@@ -1481,6 +1481,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:feCnVrPPlKhl701x",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1493,6 +1494,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1505,6 +1512,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1RfnAiyQ5FR7vnuH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1517,6 +1525,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1545,6 +1559,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1557,6 +1581,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1569,6 +1599,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:yBvGqA6Edp6ImaR3",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1581,6 +1612,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1593,6 +1625,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gmnx7e1g08bppbqt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1605,6 +1638,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:7D8duG4ARFxLLm9F",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1617,6 +1656,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VKRjmXxBFLrJK01c",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1629,6 +1669,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gU7epgcPSm0TD1UK",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1641,6 +1687,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1653,6 +1705,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2goYo6VNbwC6aKF1",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -1676,6 +1729,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:H6ziAPvCipTPG8SH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1688,6 +1742,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:70jqXP2eS4tRZ0Ok",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1700,6 +1760,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1794,6 +1860,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:qgEIQPhtEV6d1zB2",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1806,6 +1878,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tgh1l7cWQtdpkJvC",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 6
+              },
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1818,6 +1908,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CdDcUXv9J3aEo9HR",
+            "proficiencies": [
+              {
+                "selector": "guardian",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1830,6 +1926,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:4nFnYNPMXIaI7KiY",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1842,6 +1944,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:e6PhXRpuyZkVoCQb",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -1859,6 +1962,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1871,6 +1975,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gdSmSTaGDxf4g2d8",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1883,6 +1993,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Ak646ZUtxhQdYEi9",
+            "proficiencies": [
+              {
+                "selector": "guardian",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1895,6 +2011,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1907,6 +2029,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:U9t3cmF4eXFiF7oI",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -1924,6 +2047,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -1941,6 +2065,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2mVEzA3OtfLMBNRm",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1953,6 +2087,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:qbTwR81TKsv4fOHk",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -1965,6 +2100,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:QqgWFjBWbiK2fS1A",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 8
+              },
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 8
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1977,6 +2130,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ejP4jVQkS48uKRFz",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -1989,6 +2156,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uSRq2tneVCknhI0P",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -2022,6 +2190,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2034,6 +2212,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2136,6 +2315,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:0NyPgi6UACMTmAGE",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2148,6 +2341,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:O04RZa20X6fcbLAy",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2160,6 +2359,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JH6um0St37UrjLNG",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -2177,6 +2377,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2189,6 +2395,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:j0klWHkH3AxUAgok",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2201,6 +2408,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SXv9bJFbntDOMRIL",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2213,6 +2421,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2225,6 +2447,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2237,6 +2460,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2249,6 +2486,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tXbadIT3LzwuSR19",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -2272,6 +2510,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Uu8VnpAo3XZZEKPd",
+            "proficiencies": [
+              {
+                "selector": "inventor",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2284,6 +2528,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2296,6 +2541,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -2313,6 +2559,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:78HIjRbGoONMpF31",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -2336,6 +2583,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:mQVC1iDyNi2tfsF8",
+            "proficiencies": [
+              {
+                "selector": "inventor",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2348,6 +2601,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:o1omL2LdHvjEwh3P",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2360,6 +2614,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:rOaLbipkComjc6qh",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2372,6 +2627,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pEm1RTNuzzQVKkR0",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -2389,6 +2645,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:oP5zM5Yu41xcx3iu",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -2406,6 +2663,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:J46wcNqKXvtokBD1",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2418,6 +2676,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:YMKxN56w617BYwu4",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2430,6 +2689,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VSbNezLoWtWRDok7",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2442,6 +2707,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:mJpPaoVlNmTK47x1",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2454,6 +2733,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F8oXHnu9iNTcpXbJ",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -2472,6 +2752,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2484,6 +2770,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:jIAgXe2FetAKBwt7",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -2588,6 +2875,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2600,6 +2893,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2612,6 +2911,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2624,6 +2924,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NjsOpWbbzUY2Hpk3",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2636,6 +2937,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2648,6 +2955,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1RfnAiyQ5FR7vnuH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2660,6 +2968,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:s0VbbQJNlSgPocui",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2672,6 +2981,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VKRjmXxBFLrJK01c",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2684,6 +2994,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2696,6 +3012,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2708,6 +3030,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:AIOBWGOS4nkfH3kW",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -2731,6 +3054,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2743,6 +3076,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:fEOj0eOBe34qYdAa",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2755,6 +3089,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:mRobjNNsABQdUUZq",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2767,6 +3107,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nPwYSuMLkJWMB4CH",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2779,6 +3125,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2814,6 +3166,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:4lp8oG9A3zuqhPBS",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2927,6 +3293,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:malYpr0CYL4fDGhr",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -2939,6 +3306,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nLwPMPLRne1HnL00",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -2951,6 +3324,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:6FasgIXUJ1X8ekRn",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -2972,6 +3346,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:i6563IU7x4L9oRgC",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3000,6 +3388,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3012,6 +3410,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3024,6 +3428,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:DZWQspPi4IkfXV2E",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3036,6 +3441,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3048,6 +3459,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SHpjmM4A3Sw4GgDz",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3060,6 +3481,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uhHg9BXBiHpL5ndS",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -3083,6 +3505,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uuHRYE8Oljk1ORxJ",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3095,6 +3523,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PFvB79O2VFdiAeSj",
+            "proficiencies": [
+              {
+                "selector": "investigator",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3107,6 +3541,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uTBiXs4zWkmRG7qF",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3119,6 +3559,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:flEx8eY0NinF9XZU",
+            "proficiencies": [
+              {
+                "selector": "investigator",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3131,6 +3577,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3143,6 +3590,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:lgo65ldX7WkXC8Ir",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -3160,6 +3608,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2Fe4YZCvAr9Yf6w7",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3172,6 +3621,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:dmK1wya8GBi9MmCB",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3184,6 +3634,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3196,6 +3656,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3208,6 +3669,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:XFcCeBYqeXgfiA84",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3302,6 +3769,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SQSq8uyENctclqew",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -3319,6 +3787,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ZUwcrAG9XNwRqbEi",
+            "proficiencies": [
+              {
+                "selector": "runesmith",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3331,6 +3805,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3343,6 +3823,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:p5FAn20HQcWNdS0A",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3371,6 +3852,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3383,6 +3874,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:q8NjjXLLhKq9Sub7",
+            "proficiencies": [
+              {
+                "selector": "runesmith",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3395,6 +3892,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nTI9tKJ2yriFFL3h",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -3416,6 +3914,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tWglojKfzQjwm4af",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3428,6 +3927,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3440,6 +3945,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -3457,6 +3963,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ejP4jVQkS48uKRFz",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3469,6 +3989,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:fEhjpcmxclOQVRYv",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3481,6 +4002,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NtUXHcEzlfZsPkLy",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3493,6 +4020,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3505,6 +4046,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:C7RJqJNEs3sz1j1i",
+            "proficiencies": [
+              {
+                "selector": "runesmith",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3517,6 +4064,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3529,6 +4090,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CjNCG9BNXFCoXbBy",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3622,6 +4184,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nfBn8QB6HVdzpTFV",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3634,6 +4197,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3646,6 +4223,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3658,6 +4241,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8STJEFVJISujgpMR",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -3681,6 +4265,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:RiAGlnnp4S21BAG3",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3693,6 +4278,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3705,6 +4296,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -3722,6 +4314,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3734,6 +4327,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3746,6 +4345,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:d5BFFHXFJYKs5LXr",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -3769,6 +4369,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:b8pnRxGuNzG0buuh",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3781,6 +4382,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:yqaRnXFjRnFWsWvY",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3793,6 +4400,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3805,6 +4418,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3817,6 +4436,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3829,6 +4454,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nzgb43mQmLgaqDoQ",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -3857,6 +4483,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3951,6 +4587,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F5VenhIQMDkeGvmV",
+            "proficiencies": [
+              {
+                "selector": "advanced",
+                "rank": 4
+              },
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [
               {
                 "index": 0,
@@ -3969,6 +4623,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:bAaI7h937Nr3g93U",
+            "proficiencies": [
+              {
+                "selector": "fighter",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3981,6 +4641,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 4
+              },
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -3993,6 +4671,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4010,6 +4689,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gdSmSTaGDxf4g2d8",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4022,6 +4707,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:W2rwudMNcAxs8VoX",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4034,6 +4720,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:hmShTfPOcTaKgbf4",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4051,6 +4738,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TIvzBALymvb56L79",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4063,6 +4756,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:GJKJafDGuX4BeAeN",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4075,6 +4774,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CGB1TczFhQhdQxml",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4087,6 +4800,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8g6HzARbhfcgilP8",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4099,6 +4813,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4123,6 +4838,7 @@
           ],
           "acquisition": {
             "sourceId": "class-features:gApJtAdNb9ST4Ms9",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -4141,6 +4857,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4153,6 +4870,28 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0H2LxtiZTJ275pSD",
+            "proficiencies": [
+              {
+                "selector": "advanced",
+                "rank": 6
+              },
+              {
+                "selector": "fighter",
+                "rank": 6
+              },
+              {
+                "selector": "martial",
+                "rank": 8
+              },
+              {
+                "selector": "simple",
+                "rank": 8
+              },
+              {
+                "selector": "unarmed",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4165,6 +4904,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2ImD2TB0RVic1VUc",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4258,6 +5003,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SgY4tejqWzTpEjfi",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "reflex",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4270,6 +5033,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:AHMjKkIx21AoMc9W",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4282,6 +5046,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:bRAjde9LlavcOUuM",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4294,6 +5059,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:itTk4dBouzz89vs9",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4306,6 +5081,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:h825m7hd9qDO3369",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4318,6 +5094,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4330,6 +5107,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:P3rO6yeGY7YbccRG",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -4353,6 +5131,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1MHXjNczVZfVvDP6",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4365,6 +5144,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4377,6 +5162,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:avLo2Jl3mNWssp0W",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4389,6 +5175,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4401,6 +5193,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4413,6 +5211,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8LhwKWBxF2lgxEG5",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4425,6 +5229,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4437,6 +5247,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4546,6 +5362,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4558,6 +5384,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4570,6 +5402,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4582,6 +5420,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4594,6 +5438,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gU7epgcPSm0TD1UK",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4606,6 +5456,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4618,6 +5469,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FuVO8ksHI1B5ozVI",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4630,6 +5487,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4642,6 +5505,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:zT6QiTMxxj8JYoN9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4654,6 +5518,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:yksPhweBZYVCsE1A",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4671,6 +5536,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9uLh5z2uPo6LDFRY",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4683,6 +5549,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:KPtF29AaeX2sJW0K",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -4706,6 +5573,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:70jqXP2eS4tRZ0Ok",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4718,6 +5591,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4730,6 +5609,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cDnFXfl3i5Z2l7JP",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4823,6 +5703,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:DutW12WMFPHBoLTH",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -4851,6 +5732,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:AvNbdGSOTWNRgcxs",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -4863,6 +5745,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tyrBwBTzo5t9Zho7",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -4886,6 +5769,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Qejo7FUWQtPTpgWH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4903,6 +5787,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gblTFUOgolqFS9v4",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -4921,6 +5806,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4933,6 +5824,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:OnfrrwCfDFCFw0tc",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4950,6 +5842,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -4962,6 +5860,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:o8nHreMyiLi64rZz",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4979,6 +5878,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gxNxfN9OBlQ1icus",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -4996,6 +5896,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0mJTp4LdEHBLInoe",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5008,6 +5914,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0TjNGzs0FuD7JBf4",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5020,6 +5932,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Zb7DuGbFoLEp0H1K",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -5037,6 +5950,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5049,6 +5963,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:urBGOPrUwBmkixAo",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -5066,6 +5981,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:3uf31A91h3ywmlqm",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5159,6 +6075,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:6HCI2iHyBZAr7a4P",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5171,6 +6088,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5183,6 +6101,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:dHY429Go6TC2cSKn",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5211,6 +6135,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5223,6 +6157,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JQAujUXjczVnYDEI",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5235,6 +6175,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5247,6 +6193,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5259,6 +6211,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5271,6 +6229,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:09iL38CZZEa0q0Mt",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -5288,6 +6247,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VmPIJomEdmgGrCMS",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -5305,6 +6265,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ejP4jVQkS48uKRFz",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5317,6 +6291,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FTeIs1Z1Qeli4BIF",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -5340,6 +6315,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5352,6 +6341,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5364,6 +6354,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:KVj5ofUwu3VJSrVw",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -5381,6 +6372,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5393,6 +6398,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FkbFgmoVz5lHhSMo",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5405,6 +6411,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:wXaz41gwqNtTn6tf",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5417,6 +6424,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5510,6 +6523,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:iXwqJyBsjJNrKJae",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5538,6 +6552,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5550,6 +6574,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1tyNn9sduyexXLfL",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5562,6 +6587,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:HwUps0waR29bwlTI",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -5579,6 +6605,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:79ZetrRF6S01P4Vf",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -5602,6 +6629,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0fv6NVMZZ0peGL9e",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -5625,6 +6653,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VKRjmXxBFLrJK01c",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5637,6 +6666,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:k9MeSdp2DbGd1hFz",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5649,6 +6679,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Ftz5jVa9X6aXybkC",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5661,6 +6697,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5673,6 +6715,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:wOl7EeF7S6i753Ef",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5685,6 +6733,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Kf9lSN6pVS2Hy4KI",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5697,6 +6751,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:MtHLCQGD6OW98WC2",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5709,6 +6769,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5721,6 +6787,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:a58MGVX2L589sC9g",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5733,6 +6800,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5745,6 +6818,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hw6Ji7Fgx0XkVkac",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5757,6 +6836,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:mZwD2brwXlyR9RAR",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5769,6 +6849,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5781,6 +6867,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1RfnAiyQ5FR7vnuH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5895,6 +6982,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5920,6 +7008,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:v8UNEJR5IDKi8yqa",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5932,6 +7034,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SHpjmM4A3Sw4GgDz",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5944,6 +7056,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:myvcir1LEkaVxOlE",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5956,6 +7082,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5968,6 +7100,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -5980,6 +7113,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -5992,6 +7135,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:oa3TJpPnvL98EUHh",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6004,6 +7153,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:xmZ7oeTDcQVXegUP",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6016,6 +7171,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:f3Dh32EU4VsHu01b",
+            "proficiencies": [
+              {
+                "selector": "rogue",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6028,6 +7189,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:j1JE61quDxdge4mg",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6040,6 +7202,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uGuCGQvUmioFV2Bd",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -6063,6 +7226,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:BTpL6XvMk4jvVYYJ",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6075,6 +7244,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:fMHYzXEUMoWskKMF",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6087,6 +7262,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9SruVg2lZpNaYLOB",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -6104,6 +7280,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:W1FkMHYVDg3yTU5r",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6116,6 +7293,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nLwPMPLRne1HnL00",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6128,6 +7311,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:w6rMqmGzhUahdnA7",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6140,6 +7324,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PNpmVmD21zViDtGC",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6152,6 +7337,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SUUdWG0t33VKa5q4",
+            "proficiencies": [
+              {
+                "selector": "rogue",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": [
               {
@@ -6251,6 +7442,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8NtRuNYGiU2iTwgL",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6263,6 +7455,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:wHVfwjs6LJOgDERO",
+            "proficiencies": [
+              {
+                "selector": "commander",
+                "rank": 6
+              }
+            ],
             "choices": [
               {
                 "index": 0,
@@ -6295,6 +7493,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ejP4jVQkS48uKRFz",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6307,6 +7519,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6331,6 +7544,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:VCJVuqByBxnUxQoH",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6343,6 +7570,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CGB1TczFhQhdQxml",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6355,6 +7596,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2IysodKQuf62jmd7",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -6414,6 +7656,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:KQ87ZZVAT4q00Dyr",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6426,6 +7674,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:jMxFu2vsw9ZOw61O",
+            "proficiencies": [
+              {
+                "selector": "commander",
+                "rank": 8
+              }
+            ],
             "choices": [
               {
                 "index": 0,
@@ -6458,6 +7712,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ZvsiPWL9mVZk5Tz1",
+            "proficiencies": [
+              {
+                "selector": "commander",
+                "rank": 4
+              }
+            ],
             "choices": [
               {
                 "index": 0,
@@ -6490,6 +7750,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:A5nOG2HuM8ZhMJ5p",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6502,6 +7763,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6514,6 +7776,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:WXATTZWhe3QpyrYR",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6526,6 +7789,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:fbMy0ltflHJjxFPD",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6538,6 +7807,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6550,6 +7825,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -6567,6 +7843,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6579,6 +7861,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 4
+              },
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6672,6 +7972,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cCTqkTHYnVCJKg4S",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6684,6 +7990,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:7AVspOB6ITNzGFZi",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6696,6 +8003,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PRJYLksQEwT39bTl",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -6719,6 +8027,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VKRjmXxBFLrJK01c",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6731,6 +8040,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6743,6 +8058,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:571c1aGnvNVwfF6b",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6755,6 +8071,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ibX2EhKkyUtbOHLj",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6767,6 +8084,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6795,6 +8113,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6807,6 +8135,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NXUOtO9NytHQurlg",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6819,6 +8148,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6831,6 +8170,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:rrzItB68Er0DzKx7",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6843,6 +8183,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F4brPlp1tHGUqyuI",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6855,6 +8196,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:70jqXP2eS4tRZ0Ok",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6867,6 +8214,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tIpJHInpblTed5ZK",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6879,6 +8232,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6891,6 +8250,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:iwAzV1IlQ2pMHQoB",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6903,6 +8263,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Kj59CmXnMJDKXKWx",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6915,6 +8281,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1RfnAiyQ5FR7vnuH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -6927,6 +8294,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -6939,6 +8312,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eTQZQGPMIZJHIR6J",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7033,6 +8412,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eTHq1Cwf1pOvsx2R",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7045,6 +8430,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SHpjmM4A3Sw4GgDz",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7057,6 +8452,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:a6fIKxCViZwwHZLJ",
+            "proficiencies": [
+              {
+                "selector": "kineticist",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7069,6 +8470,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SIkSIln5G1J73PrM",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7081,6 +8483,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:xhCYkt3acfFd0hr2",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -7102,6 +8505,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:DvuPpIaM4BkHLX4y",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7130,6 +8534,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7142,6 +8556,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:vEiENk0IzuzRQesp",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -7188,6 +8603,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7200,6 +8625,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8ZAc21SvRO2rfPez",
+            "proficiencies": [
+              {
+                "selector": "kineticist",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7212,6 +8643,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:f0BF2210l9k66cso",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -7229,6 +8661,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NhcF2CbXA8R1UCg4",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7241,6 +8679,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:IDBB44egwiQ4qZNh",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 2,
@@ -7278,6 +8717,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7290,6 +8735,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:DPxpBIxPidJfn0Xv",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7302,6 +8748,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:GfQ5MngIn74OYhQL",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -7348,6 +8795,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:N5Gnf73TvuO6Reoj",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -7394,6 +8842,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:jyCEC3eC4B6YaGoy",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -7411,6 +8860,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:dGiMAdZEQoXQWJbn",
+            "proficiencies": [
+              {
+                "selector": "kineticist",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7423,6 +8878,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:o8QHrhc9MsWIoKUv",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -7469,6 +8925,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7481,6 +8938,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:i3qjbhL7uukg9I80",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7493,6 +8956,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9BUk7zy1aE092XCS",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7586,6 +9055,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:S6WW4Yyg4XonXGHD",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -7603,6 +9073,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:7nbKDBGvwSx9T27G",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -7626,6 +9097,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:au0lwQ1nAcNQwcGh",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -7643,6 +9115,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7655,6 +9128,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7667,6 +9146,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7679,6 +9164,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Hfaa7TuLn3nE8lr3",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7691,6 +9182,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ZjwJHmjPrSs6VDez",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7719,6 +9211,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7731,6 +9233,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:j5TZw3xoIo6Lz0Re",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7743,6 +9251,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7755,6 +9269,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7767,6 +9287,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:70jqXP2eS4tRZ0Ok",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7779,6 +9305,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:M89l9FOnjHe63wD7",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -7802,6 +9329,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gU7epgcPSm0TD1UK",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7899,6 +9432,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:LzYi0OuOoypNb6jd",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7911,6 +9445,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:RQH6vigvhmiYKKjg",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7923,6 +9458,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pyo0vmxUFIFX2GNl",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -7940,6 +9476,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7952,6 +9489,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8BOFeRE7ZfJ02N0O",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -7980,6 +9518,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -7992,6 +9540,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ypfT3iybew6ZSIUl",
+            "proficiencies": [
+              {
+                "selector": "swashbuckler",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8004,6 +9558,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8016,6 +9571,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:beW1OqibVQ3fBvRw",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -8039,6 +9595,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:5cjr4uwygBp6vihP",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8051,6 +9613,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pthjQIK9pDxnbER6",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8063,6 +9626,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8075,6 +9644,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SHpjmM4A3Sw4GgDz",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8087,6 +9666,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TALz3cU06Hb14Key",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8099,6 +9679,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Jtn7IugykXDlIoZq",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -8116,6 +9697,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:KxpaxUSuBC7hr4F7",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8128,6 +9710,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8140,6 +9732,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:F57Na5VxfBp56kke",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8152,6 +9750,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:HBTLwREPKK3H4xVD",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8164,6 +9768,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:syEkISIi0F9946zo",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8176,6 +9786,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Pk3Ht0KZyFxSeL07",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8188,6 +9799,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:U74JoAcLHTOsZG6q",
+            "proficiencies": [
+              {
+                "selector": "swashbuckler",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8200,6 +9817,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:13QpCrR8a8XULbJa",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8212,6 +9830,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:i6563IU7x4L9oRgC",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8306,6 +9938,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -8323,6 +9956,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2x6Nlt4vGhkNtwOj",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8335,6 +9982,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8347,6 +10000,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Csggpxb5Mp4lPUwh",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8359,6 +10026,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cAuV9xgPTwZ26Nj0",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8371,6 +10039,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:e2MJdkZQorNwhbGn",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8383,6 +10057,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:8AdMvVrcx40iaMwT",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -8406,6 +10081,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:AVI5SJET99zRqfpZ",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8418,6 +10094,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:A8rAsfXHpO8lWe2r",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8430,6 +10112,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2CtYJJjesShbkyOv",
+            "proficiencies": [
+              {
+                "selector": "exemplar",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8442,6 +10130,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8454,6 +10148,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Mlane2mQ7gCFQrfw",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -8477,6 +10172,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tmTlnyVxo6zPqJvh",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8489,6 +10185,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ScUPQN2FDfr9shQj",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8501,6 +10203,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Zb8SS1tbpbtEwqNh",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8513,6 +10221,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:yQY2griL1Sykw25V",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -8552,6 +10261,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8564,6 +10283,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:GtxSH6TudkQoKToW",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 1,
@@ -8609,6 +10329,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nFZW9LZ6lV39dhBf",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8621,6 +10355,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VDz0zSZOmdzRxy65",
+            "proficiencies": [
+              {
+                "selector": "exemplar",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8714,6 +10454,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:lM2qUPIKrxDGp5HQ",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -8737,6 +10478,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8749,6 +10491,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gwhBQkj1I9S95ak0",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8761,6 +10509,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:lnWtf7Pm9mfDNbdu",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -8778,6 +10527,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:OLeNZP6oq13wQXXd",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8790,6 +10545,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:kSSD172CQdHmfvoH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8802,6 +10558,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:3lEayfk8eSNihPt7",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8814,6 +10576,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0iUpOlHsG1meXXX9",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8826,6 +10594,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:izD7eTUOgb1Fc0os",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8838,6 +10607,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:P6jOiGkQYSmalYNB",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8850,6 +10620,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8862,6 +10638,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1qt9KS6pCqXK8NQd",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -8874,6 +10651,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:fliFnICLk5Tgq72z",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8886,6 +10669,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PGUiN4995rreH3aU",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -8909,6 +10693,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:oa47wZGEpPlVwPVz",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -8942,6 +10727,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8954,6 +10749,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pZYkb12t5DSwtts7",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8966,6 +10771,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -8978,6 +10789,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NF9ygkyLVy7yN7N7",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9072,6 +10889,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:x5jaCJxsmD5sx3KB",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 4
+              },
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9084,6 +10919,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VgmfNKtQLgBaNi5r",
+            "proficiencies": [
+              {
+                "selector": "champion",
+                "rank": 4
+              },
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9096,6 +10941,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9108,6 +10959,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:z5G0o04uV65zyxDB",
+            "proficiencies": [
+              {
+                "selector": "champion",
+                "rank": 6
+              },
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9120,6 +10981,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9132,6 +10994,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ehL7mnkqxN5wIkgu",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -9168,6 +11031,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:D4k8wuq1ncHFCBZz",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -9191,6 +11055,24 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:voiSCh7ZXA2ogwiC",
+            "proficiencies": [
+              {
+                "selector": "heavy",
+                "rank": 8
+              },
+              {
+                "selector": "light",
+                "rank": 8
+              },
+              {
+                "selector": "medium",
+                "rank": 8
+              },
+              {
+                "selector": "unarmored",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9203,6 +11085,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:xygfZopqXBJ6dKBA",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9215,6 +11103,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uptzvOLrZ3fctrl2",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9227,6 +11116,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:3XK573A7GH1rrLgO",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9239,6 +11129,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Q1VfQZp49hkhY0HY",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9267,6 +11158,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9279,6 +11180,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9291,6 +11198,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CGB1TczFhQhdQxml",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9303,6 +11224,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:AkIJrmsX3kjHqQ0b",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9315,6 +11242,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:LzB6X9vOaq3wq1FZ",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9327,6 +11255,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9339,6 +11268,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:i6563IU7x4L9oRgC",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9351,6 +11294,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZNCckLzbH3GyncH",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9368,6 +11312,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ERwuazupczhUSZ73",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -9473,6 +11418,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:w3aS3tsvH2Ub6XMn",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9506,6 +11452,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NhcF2CbXA8R1UCg4",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9518,6 +11470,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cU2ofQLj7pg6wTSi",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -9541,6 +11494,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PjuFdRe1moLd1VhP",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9553,6 +11512,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9565,6 +11538,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9577,6 +11551,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:76cwNLJEm4Yetnee",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9589,6 +11564,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:4ocPy4O0OCLY0XCM",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9601,6 +11586,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:basYH3RUrT7omPQk",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9613,6 +11608,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:MEwvBnT2VsO5lQ6I",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9630,6 +11626,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9642,6 +11644,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:3e1PlMXmlSwKoc6d",
+            "proficiencies": [
+              {
+                "selector": "alchemist",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9654,6 +11662,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ZqNKqBJWagU1fg4A",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9666,6 +11680,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:tVxAFMBen8D516BQ",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9683,6 +11698,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9695,6 +11724,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:X9oHc6wtyJB7gFzK",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9712,6 +11742,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:IxxPEahbqXwIXum7",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9729,6 +11760,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:7JK2a1D3VeWDcObo",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9741,6 +11773,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eG7FBDjCdEFzW9V9",
+            "proficiencies": [
+              {
+                "selector": "alchemist",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9835,6 +11873,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9ItMYxEkvxqBHrV1",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9847,6 +11886,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VSQJtzQE6ikKdsnP",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 1,
@@ -9870,6 +11910,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9882,6 +11923,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9894,6 +11949,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ZEUxZ4Ta1kDPHiq5",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -9917,6 +11973,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cvQmPkJtybMcHinK",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -9934,6 +11991,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:zxZzjN2T53wnH4vU",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -9957,6 +12015,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PbNS8d3w3pYQYcVN",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -9969,6 +12028,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:puHtHGCjsJLWCP1u",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -9981,6 +12046,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z8WpDAdAXyefLB7Q",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -10004,6 +12070,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10016,6 +12088,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:HlRYDdBh8oydCWgj",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10028,6 +12106,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:QEtgbY8N2V4wTbsI",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -10051,6 +12130,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Obm4ItMIIr0whYeO",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 1,
@@ -10074,6 +12154,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10086,6 +12167,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VywXtJCa0Y9fdGVH",
+            "proficiencies": [
+              {
+                "selector": "thaumaturge",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10098,6 +12185,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ejP4jVQkS48uKRFz",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10110,6 +12211,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:uwLNfBprqZw2osTb",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -10127,6 +12229,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VdwNvQwq9sHflEwe",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -10144,6 +12247,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10156,6 +12273,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10168,6 +12291,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cF7GqQQvQbnUVf5o",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10180,6 +12309,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:yvdSUIRU5uLr5eF2",
+            "proficiencies": [
+              {
+                "selector": "thaumaturge",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10208,6 +12343,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9XLUh9iMepZesdmc",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10302,6 +12447,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TuL0UfqH14MtqYVh",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10322,6 +12473,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:EEUTd0jAyfwTLzjk",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10334,6 +12499,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10346,6 +12525,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ejP4jVQkS48uKRFz",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10358,6 +12551,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:BZnqKnqKVImjSIFE",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10370,6 +12569,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:TUOeATt52P43r5W0",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10382,6 +12587,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10394,6 +12605,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:OMZs5y16jZRW9KQK",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10406,6 +12623,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VLiT503OLOM3vaDx",
+            "proficiencies": [
+              {
+                "selector": "barbarian",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10418,6 +12641,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:fctFBBqWwwwdbgdx",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10430,6 +12654,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:7JjhxMFo8DMwpGx0",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10442,6 +12667,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:88Q33X2a0iYPkbzd",
+            "proficiencies": [
+              {
+                "selector": "barbarian",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10454,6 +12685,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CGB1TczFhQhdQxml",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10466,6 +12711,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10478,6 +12724,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ie6xDX9GMEcA2Iuq",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10490,6 +12737,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:dU7xRpg4kFd01hwZ",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -10513,6 +12761,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:WZUCvxqbigXos1L9",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -10530,6 +12779,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:qMtyQGUllPdgpzUo",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10542,6 +12792,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:04lXNnt73rF3RNc4",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -10641,6 +12892,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:RVZC4wVy5B5W2OeS",
+            "proficiencies": [
+              {
+                "selector": "ranger",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": [
               {
@@ -10666,6 +12923,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10678,6 +12936,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:PeZi7E9lI4vz8EGY",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10690,6 +12949,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:j2R64kwUgEJ1TudD",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10702,6 +12962,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10714,6 +12988,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:rpLPCkTXCZlQ51SR",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10726,6 +13006,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gc6OMDRxTpSfsVtk",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10738,6 +13024,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:mzkkj9LEWjJPBhaq",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -10761,6 +13048,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:bBGb1LcffXEqar0p",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10773,6 +13061,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10785,6 +13074,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nLwPMPLRne1HnL00",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10811,6 +13106,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:QhoW8ivPvYmWzyEZ",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10823,6 +13132,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:i6563IU7x4L9oRgC",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10835,6 +13158,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:7dMDxvzGKbqoEAdX",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10847,6 +13176,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:RlwE99yKnhq8FUuy",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -10859,6 +13189,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10871,6 +13215,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0nIOGpHQNHsKSFKT",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -10888,6 +13233,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NhcF2CbXA8R1UCg4",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10900,6 +13251,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:5likl5SAxQPrQ3KF",
+            "proficiencies": [
+              {
+                "selector": "ranger",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -10912,6 +13269,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11006,6 +13369,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:D2AE8RfMlZ3D1FuV",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11018,6 +13382,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11030,6 +13395,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:y6qnbUc8y0815QNE",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -11048,6 +13414,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11060,6 +13427,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Cq6NjvcKZOMySBVj",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11080,6 +13448,16 @@
           ],
           "acquisition": {
             "sourceId": "class-features:VgZIutWjFl8oZQFi",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11092,6 +13470,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NLHHHiAcdnZ5ohc2",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11104,6 +13483,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JCqACxgrm5ixX0Jy",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11116,6 +13501,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:JWDfzYub3JfuEtth",
+            "proficiencies": [
+              {
+                "selector": "monk",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11128,6 +13523,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:SB8UJ8rZmvbcBweJ",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11140,6 +13536,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:95LI24ZSx0d4qfKX",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11152,6 +13554,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:lxImO5D0qWp0gXFB",
+            "proficiencies": [
+              {
+                "selector": "monk",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11164,6 +13572,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:CoRfFkisEsHE1e43",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11176,6 +13585,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:5cthRUkRqRtduVvN",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11188,6 +13598,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1K6m6AVmn3r8XZ9d",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -11206,6 +13617,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:KmTfg7Sg5va4yU00",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11218,6 +13630,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:haoTkr2U5k7kaAKN",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -11236,6 +13649,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0iidKkzC2yy13lIf",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11329,6 +13752,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:qOEpe596B0UjhcG0",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -11364,6 +13788,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:2CZPYoyWih6zYTcb",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11376,6 +13801,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11388,6 +13814,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cD3nSupdCvONuHiE",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11400,6 +13832,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:H0iWhiyP0QqgmAKs",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11412,6 +13845,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:QiMlJ33kNEoyh1M0",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11424,6 +13863,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:NIzHfVcVMhDmvA49",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11436,6 +13876,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:eZPfHVz14j42jCnS",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11448,6 +13894,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:IPcdQAwJk0aZe5mg",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -11471,6 +13918,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:q1Y12Pg2gQg2FJPR",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11483,6 +13936,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:B5SyM7qHrU0gTGR0",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11495,6 +13949,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gU7epgcPSm0TD1UK",
+            "proficiencies": [
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11507,6 +13967,16 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:itTk4dBouzz89vs9",
+            "proficiencies": [
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11519,6 +13989,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:gWcN75VNpSZ4FqNb",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11531,6 +14002,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:VKRjmXxBFLrJK01c",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11543,6 +14015,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:1RfnAiyQ5FR7vnuH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11555,6 +14028,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:pda6iUaU9waXId5Q",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11567,6 +14041,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:skQBrwRwJW2K6ACj",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11579,6 +14054,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:l1InYvhnQSz6Ucxc",
+            "proficiencies": [
+              {
+                "selector": "spellcasting",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11591,6 +14072,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:oCnyGRvkfjTsZXcX",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11603,6 +14085,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nCE9DzkugRefREqT",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11615,6 +14098,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0WvI8KM5m0SaZ3MH",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11627,6 +14111,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:dZNAXTQovlWVvAyX",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11639,6 +14129,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:wguqw300DB5XdD8W",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11733,6 +14224,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:RkofVX55ciXZyfAA",
+            "proficiencies": [
+              {
+                "selector": "gunslinger",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11745,6 +14242,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:aKr6OE8vI2BsJzf1",
+            "proficiencies": [
+              {
+                "selector": "gunslinger",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11757,6 +14260,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:yc9RuXXxmZ9YidH6",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -11794,6 +14298,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:3JLW5vPshsJf3nCY",
+            "proficiencies": [],
             "choices": [],
             "grants": [
               {
@@ -11831,6 +14336,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:FCEp9jjxxgRJDJV3",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 4
+              },
+              {
+                "selector": "medium",
+                "rank": 4
+              },
+              {
+                "selector": "unarmored",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11843,6 +14362,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:LDqVxLKrwEqSegiu",
+            "proficiencies": [],
             "choices": [
               {
                 "index": 0,
@@ -11866,6 +14386,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:vXbk7Nm1TOTTUNvF",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11878,6 +14399,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:cGMSYAErbUG5E8X2",
+            "proficiencies": [
+              {
+                "selector": "light",
+                "rank": 6
+              },
+              {
+                "selector": "medium",
+                "rank": 6
+              },
+              {
+                "selector": "unarmored",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11890,6 +14425,20 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:ULOAZWZEokbJC6Rq",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 6
+              },
+              {
+                "selector": "simple",
+                "rank": 6
+              },
+              {
+                "selector": "unarmed",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11902,6 +14451,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Uz2Izzi5A8N6Dxjn",
+            "proficiencies": [
+              {
+                "selector": "reflex",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11914,6 +14469,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:i7NKYQNGu5AaR1qb",
+            "proficiencies": [
+              {
+                "selector": "fortitude",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11926,6 +14487,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:9EqIasqfI8YIM3Pt",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -11938,6 +14500,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Wpdeh6EkcAKA60oH",
+            "proficiencies": [
+              {
+                "selector": "will",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11962,6 +14530,20 @@
           ],
           "acquisition": {
             "sourceId": "class-features:9nRT8aq05Fy2D3i3",
+            "proficiencies": [
+              {
+                "selector": "martial",
+                "rank": 4
+              },
+              {
+                "selector": "simple",
+                "rank": 4
+              },
+              {
+                "selector": "unarmed",
+                "rank": 4
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11974,6 +14556,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:nLwPMPLRne1HnL00",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 8
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11986,6 +14574,12 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:0npO4rPscGm0dX13",
+            "proficiencies": [
+              {
+                "selector": "perception",
+                "rank": 6
+              }
+            ],
             "choices": [],
             "grants": []
           }
@@ -11998,6 +14592,7 @@
           "critical": [],
           "acquisition": {
             "sourceId": "class-features:Z7HX6TeFsaup7Dx9",
+            "proficiencies": [],
             "choices": [],
             "grants": []
           }
@@ -16057,6 +18652,12 @@
       "uuid": "{actor|flags.system.cleric.fifthDoctrine}",
       "childId": "class-features:kmimy4VOaoEOgOiQ",
       "childName": "Fifth Doctrine (Warpriest)",
+      "proficiencies": [
+        {
+          "selector": "fortitude",
+          "rank": 6
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 15,
       "actionType": "passive",
@@ -16070,6 +18671,12 @@
       "uuid": "{actor|flags.system.cleric.finalDoctrine}",
       "childId": "class-features:N1ugDqZlslxbp3Uy",
       "childName": "Final Doctrine (Warpriest)",
+      "proficiencies": [
+        {
+          "selector": "spellcasting",
+          "rank": 6
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 19,
       "actionType": "passive",
@@ -16083,6 +18690,20 @@
       "uuid": "{actor|flags.system.cleric.firstDoctrine}",
       "childId": "class-features:xxkszluN9icAiTO4",
       "childName": "First Doctrine (Warpriest)",
+      "proficiencies": [
+        {
+          "selector": "fortitude",
+          "rank": 4
+        },
+        {
+          "selector": "light",
+          "rank": 2
+        },
+        {
+          "selector": "medium",
+          "rank": 2
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 1,
       "actionType": "passive",
@@ -16096,6 +18717,12 @@
       "uuid": "{actor|flags.system.cleric.fourthDoctrine}",
       "childId": "class-features:px3gVYp7zlEQIpcl",
       "childName": "Fourth Doctrine (Warpriest)",
+      "proficiencies": [
+        {
+          "selector": "spellcasting",
+          "rank": 4
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 11,
       "actionType": "passive",
@@ -16109,6 +18736,12 @@
       "uuid": "{actor|flags.system.cleric.secondDoctrine}",
       "childId": "class-features:D34mPo29r1J3DPaX",
       "childName": "Second Doctrine (Warpriest)",
+      "proficiencies": [
+        {
+          "selector": "martial",
+          "rank": 2
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 3,
       "actionType": "passive",
@@ -16122,6 +18755,20 @@
       "uuid": "{actor|flags.system.cleric.thirdDoctrine}",
       "childId": "class-features:Zp81uTBItG1xlH4O",
       "childName": "Third Doctrine (Warpriest)",
+      "proficiencies": [
+        {
+          "selector": "martial",
+          "rank": 4
+        },
+        {
+          "selector": "simple",
+          "rank": 4
+        },
+        {
+          "selector": "unarmed",
+          "rank": 4
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 7,
       "actionType": "passive",
@@ -16135,6 +18782,12 @@
       "uuid": "{actor|flags.system.cleric.fifthDoctrine}",
       "childId": "class-features:n9W8MjjRgPpUTvWf",
       "childName": "Fifth Doctrine (Cloistered Cleric)",
+      "proficiencies": [
+        {
+          "selector": "spellcasting",
+          "rank": 6
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 15,
       "actionType": "passive",
@@ -16148,6 +18801,12 @@
       "uuid": "{actor|flags.system.cleric.finalDoctrine}",
       "childId": "class-features:DgGefatQ4v6xT6f9",
       "childName": "Final Doctrine (Cloistered Cleric)",
+      "proficiencies": [
+        {
+          "selector": "spellcasting",
+          "rank": 8
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 19,
       "actionType": "passive",
@@ -16161,6 +18820,7 @@
       "uuid": "{actor|flags.system.cleric.firstDoctrine}",
       "childId": "class-features:aiwxBj5MjnafCMyn",
       "childName": "First Doctrine (Cloistered Cleric)",
+      "proficiencies": [],
       "childBook": "Pathfinder Player Core",
       "childLevel": 1,
       "actionType": "passive",
@@ -16174,6 +18834,16 @@
       "uuid": "{actor|flags.system.cleric.fourthDoctrine}",
       "childId": "class-features:vxOf4LXZcqUG3P7a",
       "childName": "Fourth Doctrine (Cloistered Cleric)",
+      "proficiencies": [
+        {
+          "selector": "simple",
+          "rank": 4
+        },
+        {
+          "selector": "unarmed",
+          "rank": 4
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 11,
       "actionType": "passive",
@@ -16187,6 +18857,12 @@
       "uuid": "{actor|flags.system.cleric.secondDoctrine}",
       "childId": "class-features:sa7BWfnyCswAvBVa",
       "childName": "Second Doctrine (Cloistered Cleric)",
+      "proficiencies": [
+        {
+          "selector": "fortitude",
+          "rank": 4
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 3,
       "actionType": "passive",
@@ -16200,6 +18876,12 @@
       "uuid": "{actor|flags.system.cleric.thirdDoctrine}",
       "childId": "class-features:s8WEmc4GGZSHSC7q",
       "childName": "Third Doctrine (Cloistered Cleric)",
+      "proficiencies": [
+        {
+          "selector": "spellcasting",
+          "rank": 4
+        }
+      ],
       "childBook": "Pathfinder Player Core",
       "childLevel": 7,
       "actionType": "passive",
