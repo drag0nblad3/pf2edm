@@ -31,7 +31,11 @@ for (const hero of roster) {
     for (const f of added) {
       const source = lookupCompendiumFeat(f.name);
       if (f.category === 'Feature') assert.ok(f.level <= level, f.name);
-      else assert.ok(source && source.l <= level, f.name);
+      else {
+        assert.ok(source && source.l <= level, f.name);
+        assert.ok(f.publishedFeatSourceId, f.name+' source identity');
+        assert.ok(f.slot?.startsWith('Advancement '+level+' '), f.name+' slot ownership');
+      }
       assert.ok(!old.feats.some(o => canonicalFeatName(o.name) === canonicalFeatName(f.name)));
     }
     for (const [index, sc] of pc.spellcasters.entries()) {

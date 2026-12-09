@@ -155,7 +155,7 @@ export function settleAdvancementFeatChoices(
 
 /** One validated acquisition on the inert projection. Used by both explicit
  * settlement and automatic intent search; never publishes partial choices. */
-function acquireAdvancementFeat(character:CharacterSheet,pick:AdvancementFeatPick,freeArchetype=false):
+export function acquireAdvancementFeat(character:CharacterSheet,pick:AdvancementFeatPick,freeArchetype=false):
  {ok:true;character:CharacterSheet;record:ImportedFeat;highlight:string}|{ok:false;reason:string}{
     const slots=advancementFeatSlots(character.className,character.level,freeArchetype);
     if(!slots)return {ok:false,reason:'Unknown advancement level or class'};
