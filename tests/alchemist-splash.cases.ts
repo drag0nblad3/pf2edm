@@ -39,7 +39,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const replay=routeNativeBomb(native.result.snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,{next:()=>{throw Error('replayed splash rolled');}});
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
  assert.deepEqual(replay.result.snapshot.state,after);
- const payload={...fire,id:'authored-splash',category:'scroll' as const,damageFormula:'2',damageType:'fire',splashDamage:2,persistentDamage:undefined,appliesConditionToTarget:undefined};
+ const payload={...fire,id:'authored-splash',category:'scroll' as const,damageFormula:'2',damageType:'cold',splashDamage:2,persistentDamage:undefined,appliesConditionToTarget:undefined};
  const authoredActor={...beforeActor,consumables:[payload]};
  const authored=initialCombatantSnapshot([authoredActor,foe({weaknesses:[]}),ally]);
  const used=routeNativeAuthoredDamageItem(authored,'authored-splash',fum.id,'foe',payload.id,geometry,rng(0.99,0.5));
@@ -56,7 +56,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  // Source-bound fixed splash components; no inference from a trait alone.
  const w:WeaponAttack={id:'probe-bomb',name:'Probe Bomb',group:'bomb',attackBonus:10,damageDice:1,damageDie:6,damageBonus:0,damageType:'fire',propertyRunes:[],isRanged:true,rangeIncrementFt:20,reachFt:5,reload:0,loaded:true,traits:['Splash','Bomb','Fire'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'2',type:'fire',category:'splash'}]};
  const enemy=foe({id:'comb-en-splash-probe-0',sourceEnemyId:'splash-probe',weapons:[w]});
- const arena={...encounter,enemies:[{id:'splash-probe',weapons:[w]}]} as CombatEncounterData;
+ const arena={...encounter,enemies:[{id:'splash-probe',weapons:[w]}]} as unknown as CombatEncounterData;
  assert.deepEqual(ownedStrikeSplash(enemy,w,arena),{packets:[{type:'fire',amount:2}]});
  assert.ok('issue' in ownedStrikeSplash({...enemy,sourceEnemyId:'foreign'},w,arena));
  assert.ok('issue' in ownedStrikeSplash(enemy,{...w,damageComponents:[{formula:'1d6',type:'fire'},{formula:'3',type:'fire',category:'splash'}]},arena));
