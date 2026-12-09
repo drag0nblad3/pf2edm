@@ -8,7 +8,9 @@ import type { BoardEffectArea } from './rules/integration/boardEffectPreview';
 import type { ExpendedPhysicalCopy } from './rules/integration/physicalGroundInventory';
 import type { BattleMapSpriteId, SpriteLayer } from '../data/battleMapSpriteAtlas';
 
-export type BattleMapLayerMode = 'clean_art' | 'standard' | 'rules_high';
+import type { MapLayerPreference } from './battleMapPreferences';
+
+export type BattleMapLayerMode = MapLayerPreference;
 
 export interface GroundLootVisual {
   id: string;
@@ -169,12 +171,12 @@ export function resolveHazardSpriteId(tile: GridTile, hazardsDisabled: boolean):
 
   const text = `${tile.label ?? ''} ${tile.hazardDamage ?? ''} ${tile.hazardKind ?? ''}`.toLowerCase();
 
-  if (/\b(starstone|conduit|shear)\b/.test(text) && !/\b(electric|arc|lightning)\b/.test(text)) {
+  if (/\b(starstone|conduit|shear)\b/.test(text) && !/\b(electric(?:ity|al)?|arc|lightning)\b/.test(text)) {
     return 'vfx_starstone_conduit';
   }
   if (/\b(rift|mirror feedback|planar|void tear)\b/.test(text)) return 'patch_planar_rift';
   if (/\b(molten|lava|magma|crucible|slag|ember|fire|flame|scorch)\b/.test(text)) return 'patch_lava_embers';
-  if (/\b(electric|lightning|arc-conduit|siphon-conduit|rune-surge|shock|tesla|coil)\b/.test(text)) {
+  if (/\b(electric(?:ity|al)?|lightning|arc-conduit|siphon-conduit|rune-surge|shock|tesla|coil)\b/.test(text)) {
     return 'trap_electric_conduit';
   }
   if (/\b(steam|gas|vapor|fume|smoke|vent|surge vent|miasma)\b/.test(text)) return 'trap_gas_vent';
@@ -206,7 +208,7 @@ export function resolveTerrainPatchSpriteId(
   tile: GridTile,
   hasBackgroundMap: boolean
 ): BattleMapSpriteId | undefined {
-  if (tile.spriteId && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open')) {
+  if (tile.spriteId && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open' || tile.terrain === 'water')) {
     return tile.spriteId;
   }
   if (tile.terrain !== 'difficult' && tile.terrain !== 'greater_difficult') return undefined;
@@ -214,8 +216,8 @@ export function resolveTerrainPatchSpriteId(
   const label = (tile.label ?? '').toLowerCase();
   if (label.includes('crate debris')) return 'patch_crate_debris';
   if (/\b(grease|oil slick|slick)\b/.test(label)) return 'patch_grease_slick';
-  if (/\b(web|cobweb|silk)\b/.test(label)) return 'patch_webbing';
-  if (/\b(entangl|vine|bramble|briar|root)\b/.test(label)) return 'patch_entangling_vines';
+  if (/\b(webs?|cobwebs?|silk)\b/.test(label)) return 'patch_webbing';
+  if (/\b(entangl(?:e|ed|ing|ement)|vines?|brambles?|briars?|roots?)\b/.test(label)) return 'patch_entangling_vines';
   if (/\b(slime|ooze|tar)\b/.test(label)) return 'patch_green_slime';
   if (/\b(acid|caustic)\b/.test(label)) return 'patch_acid_pool';
   if (/\b(mold|spore|fung)\b/.test(label)) return 'patch_poison_mold';
@@ -256,7 +258,7 @@ export function resolveBarrierPropSpriteId(
   if (hasBackgroundMap) return undefined;
 
   if (tile.terrain === 'cover') {
-    if (/\b(barrel|keg|cargo|sack)\b/.test(label)) return 'prop_barrels_cover';
+    if (/\b(barrels?|kegs?|cargo|sacks?)\b/.test(label)) return 'prop_barrels_cover';
     if (/\b(pillar|column|statue|obelisk)\b/.test(label)) return 'prop_stone_pillar';
     if (/\b(boulder|rock|slag|stone)\b/.test(label)) return 'prop_boulder_slag';
     if (/\b(baffle|steel|iron|plate|shield)\b/.test(label)) return 'prop_steel_baffle';
