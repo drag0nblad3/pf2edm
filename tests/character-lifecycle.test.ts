@@ -255,3 +255,54 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(carriedItemCheckpointIssue([without],expectedCarriedItems([dropped])),undefined);
 }
 
+
+import {ordinaryFullListCapacity,fullListAdvancementPool,settleFullListPreparedAdvance} from '../src/lib/campaigns/preparedSpellAdvancement';
+import {advanceCharacterSpellcasting} from '../src/lib/campaigns/characterSpellAdvancement';
+import {getClassProgressionProfile} from '../src/lib/pf2eClassProgression';
+import {applyClassSpellRules,ensurePreparedSlots} from '../src/lib/spellcasting';
+import {weaponAttributeAdvancement} from '../src/lib/inventoryWeapon';
+
+// Every ordinary full-list rank boundary, including Font growth at 5 and 15.
+for(const className of ['Druid','Cleric'] as const){
+ let actor=applyClassSpellRules(buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),selectedFeats:[]}));
+ const first=ensurePreparedSlots(actor.spellcasters[0]);
+ const prepared=first.preparedSlots![1].map((s,i)=>({...s,expended:i===0||i===2&&!!s.font}));
+ actor={...actor,spellcasters:[{...first,preparedSlots:{1:prepared},slotsUsed:{1:prepared.filter(s=>s.expended).length}}]};
+ const zero={str:0,dex:0,con:0,int:0,wis:0,cha:0};
+ const limit=className==='Cleric'?18:20;
+ for(let level=2;level<=limit;level++){
+  const prior=fullListAdvancementPool(actor,level);
+  assert.ok(prior,className+' admission '+level);
+  const projected=advanceCharacterSpellcasting(actor,level,getClassProgressionProfile(className),undefined,actor.attributes,zero,0,[],true).updatedSpellcasters[0];
+  const settled=settleFullListPreparedAdvance(prior,projected,level);
+  assert.ok(settled,className+' settlement '+level);
+  const rank=Math.ceil(level/2),font=className==='Cleric'?(level>=15?6:level>=5?5:4):0;
+  assert.equal(settled.slotsMax[rank],ordinaryFullListCapacity(level)[rank]+font);
+  assert.equal(settled.preparedSlots![1].filter(s=>!s.font&&s.expended).length,1);
+  assert.equal(Object.values(settled.preparedSlots!).flat().filter(s=>s.font&&s.expended).length,className==='Cleric'?1:0);
+  assert.equal(Object.values(settled.slotsUsed).reduce((sum,n)=>sum+n,0),className==='Cleric'?2:1);
+  actor={...actor,level,spellcasters:[settled]};
+ }
+ if(className==='Druid')assert.equal(actor.spellcasters[0].slotsMax[10],1);
+ else assert.equal(fullListAdvancementPool(actor,19),undefined);
+}
+assert.deepEqual(ordinaryFullListCapacity(3),{1:3,2:2});
+assert.deepEqual(ordinaryFullListCapacity(20),{1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9:3,10:1});
+
+// Preserve imported weapon residuals while switching to the better finesse
+// attribute; positive propulsive damage changes only at even Strength.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
+ const actor={...base,attributes:{...base.attributes,str:4,dex:2}};
+ const weapon={...base.weapons[0],isRanged:false,traits:['finesse'],attackAttribute:'str' as const};
+ assert.deepEqual(weaponAttributeAdvancement(actor,weapon,{...actor.attributes,str:5}),{attackAttribute:'str',attack:1,damage:1});
+ assert.deepEqual(weaponAttributeAdvancement(actor,weapon,{...actor.attributes,dex:5}),{attackAttribute:'dex',attack:1,damage:0});
+ const bow={...weapon,isRanged:true,traits:['propulsive'],attackAttribute:'dex' as const};
+ assert.equal(weaponAttributeAdvancement(actor,bow,{...actor.attributes,str:5}).damage,0);
+ assert.equal(weaponAttributeAdvancement(actor,bow,{...actor.attributes,str:6}).damage,1);
+ const thrown={...bow,traits:['thrown 20 ft.']};
+ assert.equal(weaponAttributeAdvancement(actor,thrown,{...actor.attributes,str:5}).damage,1);
+ const advanced=applyPf2eLevelUp({...actor,weapons:[{...weapon,id:'opaque-finesse'}]},['str','dex','con','wis']);
+ assert.equal(advanced.weapons[0].attackAttribute,'str');
+ assert.equal(advanced.weapons[0].damageBonus,weapon.damageBonus+(advanced.attributes.str-actor.attributes.str));
+}
