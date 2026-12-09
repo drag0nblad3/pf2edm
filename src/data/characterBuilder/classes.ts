@@ -477,4 +477,15 @@ export const BUILDER_CLASSES: ClassOption[] = [
     portraitColor: '#4E9DA6',
     roleSummary: 'CON-based elemental channeler unleashing unlimited Elemental Blasts.',
   },
+  {
+    // Pathfinder Battlecry!, classes:1L7geK3aoosye3Xj. No subclass.
+    name: 'Guardian', hpPerLevel: 12, keyAbilities: ['str'], subclasses: [''],
+    perceptionRank: 2, saves: { fortitude: 4, reflex: 2, will: 4 },
+    weaponProfLvl1: 2, armorProfLvl1: 2, baseTrainedSkills: 3, autoSkills: ['athletics'],
+    autoFeats: ["Guardian's Armor", "Guardian's Techniques", 'Taunt', 'Shield Block'],
+    recommendedFeats: ['Shielded Taunt', 'Hampering Sweeps', 'Stomp Ground', 'Toughness'],
+    defaultWeaponId: 'longsword', defaultArmorId: 'breastplate', defaultShieldId: 'steel_shield',
+    portraitColor: '#8297A6',
+    roleSummary: 'Armored protector with 12 HP per level and physical resistance. Taunt and Intercept Attack require manual resolution until their native actions are implemented.',
+  },
 ];

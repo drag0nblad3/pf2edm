@@ -8,6 +8,7 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
+import {sourceClassRankFloor} from './sourceClassProgression';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
@@ -311,6 +312,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
+    if(cls.name==='Guardian')return Math.max(sourceClassRankFloor(cls.name,lvl)?.[category]??0,dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
   };
