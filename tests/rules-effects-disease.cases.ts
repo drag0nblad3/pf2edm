@@ -91,7 +91,7 @@ import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
 import type {CombatEncounterData} from '../src/types/pf2e';
 
 const placedRat=instantiateCreature({compendiumId:rat.source.rootId,id:'disease-rat',spawnX:1,spawnY:1});
-const encounter={id:'rat-disease-native',title:'Rat exposure',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placedRat],tiles:[],xpReward:10} as CombatEncounterData;
+const encounter={id:'rat-disease-native',title:'Rat exposure',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placedRat],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Disease exposure fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
 const nativeRat=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
 const nativeVictim={id:'comb-pc-disease-victim',name:'Disease victim',side:'pc',level:2,size:'Medium',x:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:0,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
 const tileMap=buildTileMap([]);
