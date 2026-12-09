@@ -33,7 +33,7 @@ The thirteen published iconics were compared with page 1 of their individual she
 - Run campaign and iconic regression suites, full typecheck/build, and update the campaign census to include Session 0 and new level-one party ownership. No local checkout available; CI is required.
 
 
-## Session 0 content and boundaries briefing
+## Session 0 content disclosure
 
 Reviewed the authored narrative node modules for Sessions 1–26 and encounter modules (including early split encounter parts) on this branch. This is a spoiler-light qualitative content scan, not a full visual-asset or imported monster/spell-description audit. Examples below are developer-facing and should not be surfaced as plot spoilers in the briefing.
 
@@ -49,4 +49,4 @@ Reviewed the authored narrative node modules for Sessions 1–26 and encounter m
 
 No explicit sexual violence or deliberate self-harm scene was identified in this authored-text scan. That is not an exhaustive guarantee about future content, imported creature text or artwork.
 
-Implementation: Valsin's opening turn contains the warnings before either orientation or tutorial skip; an optional no-roll discussion returns to the same choice. The introductory narration explains lines, veils, private discussion and the ability to stop or revise boundaries. No reasons or personal preferences are stored, and no response implies agreement or affects rewards or progression. This is a conversation aid, not an implemented content filter or alternate-scene system. Both routes preserve their existing level milestone and XP semantics. Regression assertions check warning placement, discussion return, absence of flags/skill gates, and the zero-XP tutorial bypass. Execution remains unverified until CI/local tests run.
+Implementation: Valsin's opening turn contains the spoiler-light disclosure before either orientation or tutorial skip. Per user direction, no separate boundaries discussion, acknowledgement, preference storage, content filtering or alternate-scene system is included. Both routes preserve their existing level milestone and XP semantics. Regression assertions check warning placement, the original two choices and the zero-XP tutorial bypass. Execution remains unverified until CI/local tests run.
