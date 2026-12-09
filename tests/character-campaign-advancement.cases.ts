@@ -218,3 +218,10 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
  assert.equal(psychicFocusCapacity(4),2);
  assert.equal(psychicFocusCapacity(5),3);
 }
+
+import {heightenSpell} from '../src/lib/rules/spellcasting/preparation';
+{
+ const unresolved={...resolveSpellEntry('Force Barrage',2,'occult',3),manualOnly:true};
+ assert.equal(heightenSpell(unresolved,1).manualOnly,true);
+ assert.equal(heightenSpell(unresolved,3).manualOnly,true);
+}
