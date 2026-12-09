@@ -14,6 +14,8 @@ on:
       - 'tests/skill-advancement.test.ts'
       - 'tests/level-advancement-transaction.test.ts'
       - 'src/lib/campaigns/characterSpellAdvancement.ts'
+      - 'src/lib/campaigns/preparedSpellAdvancement.ts'
+      - 'src/lib/campaigns/classAdvancementChoices.ts'
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
