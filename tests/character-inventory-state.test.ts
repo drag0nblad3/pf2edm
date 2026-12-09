@@ -1,3 +1,6 @@
+import { inventoryEncumbrance, INVENTORY_BULK_SOURCE } from '../src/lib/inventoryEncumbrance';
+import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
+import { combatStatusPenalty } from '../src/lib/rules/integration/combatConditionModifiers';
 import { containerCapacityIssue } from '../src/lib/inventoryContainers';
 import { setInventoryContainer } from '../src/lib/inventoryState';
 import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
@@ -405,4 +408,16 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  const pouch={...backpack,name:'Spacious Pouch (Type I)',equipmentSourceId:'equipment:jaEEvuQ32GjAa8jy',bulk:1};
  assert.equal(computeBulkTotals([pouch,{...cargo,bulk:25}],0).totalBulk,1);
  assert.equal(computeBulkTotals([pouch,{...cargo,bulk:26}],0).totalBulk,27);
+}
+
+// Inventory-generated Encumbered uses the existing Speed and Clumsy consumers.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const pc:CharacterSheet={...base,size:'Medium',inventory:[{id:'heavy-cargo',name:'Heavy cargo',category:'other',quantity:1,carryState:'stowed',bulk:30,bulkVerified:true}],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[],specials:[]};
+ const burden=inventoryEncumbrance(pc);assert.ok(burden);assert.equal(burden.sourceId,INVENTORY_BULK_SOURCE);
+ const actor={id:'pc',side:'pc',conditions:[burden],speedFt:25,level:1,feats:[],playerSpecials:[],weapons:[],attributes:pc.attributes} as unknown as import('../src/types/pf2e').Combatant;
+ assert.equal(movementAllowanceFt(actor,[actor],'stride'),15);
+ assert.equal(combatStatusPenalty(actor,'skill-dex'),1);
+ assert.equal(inventoryEncumbrance({...pc,inventory:pc.inventory!.map(i=>({...i,carryState:'dropped'}))}),undefined);
+ assert.equal(inventoryEncumbrance({...pc,inventory:pc.inventory!.map(i=>({...i,bulkVerified:false}))}),undefined);
 }

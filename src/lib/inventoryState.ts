@@ -223,6 +223,7 @@ export function setInventoryItemInvested(
           invested,
           investable: invested ? true : i.investable,
           carryState: invested ? ('worn' as ItemCarryState) : i.carryState,
+          containerId:invested?undefined:i.containerId,
           wornSlot: invested && !i.wornSlot ? 'worn' : i.wornSlot,
         }
       : i
