@@ -1,3 +1,8 @@
+import { recordedInnateResource } from '../src/lib/characterSheetPresentation';
+import { innateResourceKey } from '../src/lib/rules/spellcasting/castOptions';
+import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
+import { preserveCampaignCharacterState } from '../src/lib/characterSync';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import { recordedRankResource } from '../src/lib/characterSheetPresentation';
 import { publishedHeritageSheetFacts } from '../src/lib/characterSheetPresentation';
 import { getReviewedClassWeaponTraining } from '../src/lib/pf2eClassProgression';
@@ -115,4 +120,29 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  assert.equal(recordedRankResource({...spontaneous,slotsUsed:{1:4}},1).state,'conflict');
  assert.equal(recordedRankResource({...spontaneous,slotsUsed:{1:-1}},1).state,'conflict');
  assert.equal(recordedRankResource({...spontaneous,castingType:'innate'},1).state,'unknown');
+}
+
+// Innate counters belong to the exact caster pool and spell, not its name.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const spell={...resolveSpellEntry('Force Barrage',1,'arcane',1,false,true),id:'audit-innate',innateUsesPerDay:2};
+ const pool:SpellcasterProfile={name:'Ancestry magic',tradition:'arcane',castingType:'innate',ability:'cha',attackBonus:5,spellDC:15,slotsMax:{},slotsUsed:{},spells:[spell]};
+ const other={...pool,name:'Other innate pool'};
+ const pc={...base,spellcasters:[pool,other],daily:{innateUsed:{}}};
+ const key=innateResourceKey(0,spell.id);
+ const cast=planCastResources(pc,{actorId:pc.id,optionKey:key,rank:1});
+ assert.ok(cast.ok);
+ const spent={...pc,daily:cast.resources.daily};
+ assert.deepEqual(recordedInnateResource(spent,0,spell.id),{state:'recorded',capacity:2,used:1,available:1});
+ assert.equal(recordedInnateResource(spent,1,spell.id).available,2);
+ assert.equal(recordedInnateResource({...spent,daily:undefined},0,spell.id).state,'unknown');
+ assert.equal(recordedInnateResource({...spent,daily:{innateUsed:{[key]:-1}}},0,spell.id).state,'conflict');
+ assert.equal(recordedInnateResource({...spent,spellcasters:[{...pool,spells:[spell,spell]},other]},0,spell.id).state,'conflict');
+ const changed={...pool,spells:[{...spell,id:'new-id'}]};
+ const next=preserveCampaignCharacterState(spent,{...spent,spellcasters:[other,changed]});
+ assert.deepEqual(next.daily?.innateUsed,{[innateResourceKey(1,'new-id')]:1});
+ assert.equal(recordedInnateResource(next,1,'new-id').available,1);
+ assert.equal(recordedInnateResource(next,0,spell.id).available,2);
+ assert.strictEqual(preserveCampaignCharacterState(spent,{...spent,spellcasters:[other]}),spent);
+ assert.strictEqual(preserveCampaignCharacterState(spent,{...spent,spellcasters:[{...pool,spells:[{...spell,innateUsesPerDay:0}]},other]}),spent);
 }
