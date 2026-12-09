@@ -1,9 +1,10 @@
 import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
 import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,containerCapacityIssue} from './inventoryContainers';
+import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true}
+export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number}
 /** One held dose per unpacked owned stack. Draw selects one interchangeable
  * unit; the remaining units stay stowed. A packed stack retains its original
  * container when a single dose is held, consumed, or returned. */
@@ -18,7 +19,18 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
   return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory.map(x=>x.id===i.id?{...x,carryState:'stowed' as const}:x),parent.id);
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
- return inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
+ const physical:CombatCarriedItem[]=inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
+ // Daily prepared elixirs have encounter-start stock authority, but are
+ // not permanent inventory entries. The existing daily settlement owns
+ // their remaining quantity; carry settlement must not manufacture gear.
+ const prepared=advancedAlchemyConsumables(pc);
+ for(const item of prepared){
+  const id='prepared-dose:'+item.id;
+  if(item.category!=='elixir'||!item.healFormula||!Number.isSafeInteger(item.quantity)||item.quantity<1||
+     prepared.filter(x=>x.id===item.id).length!==1||pc.consumables.some(x=>x.id===item.id)||physical.some(x=>x.id===id||x.consumableId===item.id))continue;
+  physical.push({id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,preparedDoseQuantity:item.quantity});
+ }
+ return physical;
 }
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
@@ -26,7 +38,7 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(!item||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&item.consumableId){
   const stock=actor.consumables?.filter(c=>c.id===item.consumableId)??[],c=stock[0];
-  if(stock.length!==1||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&!item.packedDoseStack&&c.quantity-c.usedThisSession!==1)return null;
+  if(stock.length!==1||item.preparedDoseQuantity!==undefined&&(!c.infused||!!c.quickAlchemyExpiry||c.quantity!==item.preparedDoseQuantity||c.name!==item.name)||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&!item.packedDoseStack&&c.quantity-c.usedThisSession!==1)return null;
  }
  const next={...held};
  if(draw)next[itemId]=item.hands;else delete next[itemId];
@@ -65,6 +77,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(trusted?.links?.some(i=>(i.weaponId?actor.heldWeaponHands?.[i.weaponId]:actor.shieldHeld)&&!unpacked.includes(i.itemId)))return 'Held linked equipment is still marked packed.';
   if(expected?.some(i=>i.initialContainerId&&held?.[i.id]&&!unpacked.includes(i.id)))return 'Held equipment is still marked packed.';
   if(expected?.some(i=>i.packedDoseStack&&unpacked.includes(i.id)!==!!held?.[i.id]))return 'Packed dose retrieval differs from held hand state.';
+  if(expected?.some(i=>{if(i.preparedDoseQuantity===undefined)return false;const stock=actor.consumables?.filter(c=>c.id===i.consumableId)??[],c=stock[0];return stock.length!==1||!c.infused||!!c.quickAlchemyExpiry||c.name!==i.name||c.quantity!==i.preparedDoseQuantity||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.usedThisSession>c.quantity;}))return 'Prepared healing dose stock differs from encounter-start daily resources.';
   if(expected?.some(i=>i.consumableId&&held?.[i.id]&&exhaustedLinkedConsumable(actor,i.consumableId)))return 'Exhausted consumable occupies a hand.';
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
   if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items)!==JSON.stringify(expected))return 'Ordinary equipment ownership differs from character sheet.';
@@ -77,7 +90,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>i.preparedDoseQuantity===undefined).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */

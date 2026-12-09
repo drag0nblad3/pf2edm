@@ -289,3 +289,5 @@ assert.equal(healingDoseReadiness(packedStackActor,packedStackActor.consumables!
 assert.equal(healingDoseReadiness(stackHeld,stackHeld.consumables![0]).held,true);
 assert.equal(healingDoseReadiness({...stackHeld,unpackedItemIds:[]},stackHeld.consumables![0]).held,false);
 assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).held,false);
+
+import './rules-alchemical-healing-doses.cases';
