@@ -11,10 +11,10 @@ for (const hero of roster) {
   assert.ok(getIconicPlan(hero), hero.name);
   const before = JSON.stringify(hero);
   const plan = previewIconicLevelPlan(hero);
-  assert.equal(plan.length, 18, hero.name);
+  assert.equal(plan.length, 19, hero.name);
   assert.equal(JSON.stringify(hero), before, 'forecast must not mutate the hero');
   let pc = { ...hero, equipment: [...hero.equipment, 'Test campaign loot'] };
-  for (let level = 3; level <= ICONIC_LEVEL_CAP; level++) {
+  for (let level = 2; level <= ICONIC_LEVEL_CAP; level++) {
     const old = pc;
     const preview = previewPf2eLevelUp(old);
     pc = applyPf2eLevelUp(old);
