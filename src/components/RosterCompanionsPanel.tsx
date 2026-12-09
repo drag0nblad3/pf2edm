@@ -183,7 +183,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                 </div>
               </div>
 
-              <CompanionSheetFields companion={comp}/>
+              <CompanionSheetFields companion={comp} owner={selected}/>
               {comp.weapons.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {comp.weapons.map((w) => (
