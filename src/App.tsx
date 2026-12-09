@@ -11,8 +11,9 @@ import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSav
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
 import {restoreExpeditionRest} from './lib/campaigns/restCheckpoint';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
-import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
-import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
+import {usesMilestoneAdvancement,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
+import {persistCampaignLevelDraft,commitCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
+import type {LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -628,29 +629,9 @@ export default function App() {
     return true;
   };
 
-  const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[]) => {
-    if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => {
-      const target = prev.roster.find((c) => c.id === pcId);
-      if(!target||!campaignLevelReady(prev,target)||requiresLevelBoostChoices(target)&&boosts?.length!==4)return prev;
-      const upgraded=usesMilestoneAdvancement(prev)?advanceToCampaignMilestone(prev,target,target.level+1,c=>applyPf2eLevelUp(c,boosts)):applyPf2eLevelUp(target,boosts);
-      if(upgraded.level<=target.level)return prev;
-      const entry: DowntimeActivityRecord = {
-        id: `dt-lvl-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        afterSessionNumber: prev.completedSessions.length,
-        characterId: upgraded.id,
-        characterName: upgraded.name,
-        activityType: 'level_up',
-        summary: `${upgraded.name} advanced to Level ${upgraded.level} (Max HP ${upgraded.maxHp}, AC ${upgraded.ac}).`,
-      };
-      return {
-        ...prev,
-        roster: prev.roster.map((c) => (c.id === pcId ? upgraded : c)),
-        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
-      };
-    });
-  };
+  const handleSaveLevelDraft=(pcId:string,draft?:LevelAdvancementDraft)=>updateActiveCampaign(prev=>persistCampaignLevelDraft(prev,pcId,draft));
+  const handleLevelUpCharacter=(pcId:string,boosts?:readonly AttributeKey[],draft?:LevelAdvancementDraft)=>
+    updateActiveCampaign(prev=>commitCampaignLevelUp(prev,pcId,boosts,draft,new Date().toISOString()));
 
   const handleBuyLodgeSupply = (offer:MerchantOffer,targetPcId:string,funding:MerchantFunding='treasury') => {
     if(campaign.activeSessionId)return;
@@ -725,6 +706,7 @@ export default function App() {
               onEarnIncome={handleEarnIncome}
               onRecordDowntimeProject={handleRecordDowntimeProject}
               onLevelUpCharacter={handleLevelUpCharacter}
+              onSaveLevelDraft={handleSaveLevelDraft}
               onBuyLodgeSupply={handleBuyLodgeSupply}
               onSellVaultItem={handleSellVaultItem}
               onAssignVaultItem={handleAssignVaultItem}
