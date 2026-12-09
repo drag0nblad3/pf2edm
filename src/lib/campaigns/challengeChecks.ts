@@ -1,12 +1,29 @@
 import type { CharacterSheet, SkillKey } from '../../types/pf2e';
 import { explorationSkillModifier } from '../rules/exploration/untrainedImprovisation';
 import { resolveCheck, type DieRoller } from '../rules/resolution/checks';
+import {ALL_SKILLS} from '../pf2eRules';
+import {conditionModifiers,effectiveConditions} from '../rules/effects/conditions';
+import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
+import {stackModifiers} from '../rules/resolution/modifiers';
+
+const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
+export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
+ const active=effectiveConditions(effects(pc));
+ return ['unconscious','dying','paralyzed','petrified'].some(name=>active.has(name));
+}
+export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore'){
+ const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
+ return conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute});
+}
+export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,NonNullable<CharacterSheet['persistentConditions']>>){
+ return party.map(pc=>({...pc,currentHp:hp[pc.id]??pc.currentHp,persistentConditions:conditions[pc.id]??pc.persistentConditions}));
+}
 
 export function canParticipate(pc:CharacterSheet):boolean {
- return pc.currentHp>0 && !(pc.persistentConditions??[]).some(c=>['Unconscious','Dying','Paralyzed'].includes(c.name));
+ return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
 }
 export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
- return explorationSkillModifier(pc,skill);
+ return explorationSkillModifier(pc,skill)+stackModifiers(sessionSkillModifiers(pc,skill)).total;
 }
 export function bestChallengeActor(party:readonly CharacterSheet[],skill:SkillKey):CharacterSheet|undefined {
  return party.filter(pc=>canParticipate(pc)&&pc.skills?.[skill]).sort((a,b)=>challengeModifier(b,skill)-challengeModifier(a,skill))[0];

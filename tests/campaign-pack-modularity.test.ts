@@ -1,3 +1,5 @@
+import './campaign-hazard-detection.cases';
+import {checkCampaignTraversal} from './campaign-traversal.cases';
 import { checkCampaignStorageKeys, checkCampaignMilestones } from './campaign-storage.cases';
 import './starstone-scene-splits.cases';
 import './starstone-finale-scenes.cases';
@@ -348,3 +350,4 @@ checkCampaignElapsedTime(original,custom);
 checkCampaignStorageKeys();
 
 checkCampaignMilestones(original,custom);
+checkCampaignTraversal(original);
