@@ -36,6 +36,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: node scripts/build-character-source-facts.mjs --check
       - run: bun tests/character-source-facts.test.ts
+      - run: bun tests/character-class-progression-matrix.test.ts
       - run: bun tests/skill-advancement.test.ts
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-build-record.test.ts
