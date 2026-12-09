@@ -25,7 +25,7 @@ import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import {builderAdditionalLores,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
 import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
-import { applyClassSpellRules } from './spellcasting';
+import { applyClassSpellRules, ensurePreparedSlots } from './spellcasting';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
@@ -532,7 +532,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
     weapons,
     shield,
-    spellcasters,
+    // A newly created class caster owns an explicit preparation ledger from day one.
+    // This is not a migration or a refresh of an existing campaign character.
+    spellcasters: spellcasters.map(sc=>sc.castingSource==='class'&&sc.castingType==='prepared'?ensurePreparedSlots(sc):sc),
     focusPointsMax: cls.name === 'Psychic' ? (lvl>=5?3:2) : patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
     focusPointsCurrent: cls.name === 'Psychic' ? (lvl>=5?3:2) : patron?witchFocusCapacity(focusSpells):cls.name==='Bard'?Math.min(3,focusSpells.filter(s=>!s.isCantrip).length):focusPool,
     focusSpells,
