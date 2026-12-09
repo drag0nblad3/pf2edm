@@ -5,7 +5,7 @@ import { getIconicPlan, iconicSlots, ICONIC_LEVEL_CAP } from '../src/lib/iconicL
 import { canonicalFeatName } from '../src/lib/rulesFilter';
 import { lookupCompendiumFeat, lookupCompendiumSpell } from '../src/lib/pf2eRulesCompendium';
 
-const roster = createStarterRoster();
+const roster = createStarterRoster(1);
 assert.equal(roster.length, 14);
 for (const hero of roster) {
   assert.ok(getIconicPlan(hero), hero.name);
