@@ -125,3 +125,21 @@ const invalidIdentity=ensureCharacterInventory({...copied,equipmentSourceIds:{Ba
 assert.equal(invalidIdentity.equipmentSourceId,'equipment:missing-test-source');
 assert.equal(invalidIdentity.priceGp,undefined);
 console.log('Iconic starting gear acquisition and exact inventory identity passed');
+
+import {bindInitialIconicArmor,verifiedWornRuneCarrier} from '../src/lib/inventoryArmor';
+import {setInventoryItemCarryState} from '../src/lib/inventoryState';
+const breastplate=verifiedWornRuneCarrier(starter);
+assert.ok(breastplate,'Level-one Valeros owns a verified mundane breastplate');
+assert.deepEqual(breastplate.armorRunes,{potency:0,resilient:0});
+assert.equal(starter.ac,18);
+assert.equal(starter.sheetDetails?.proficiencies?.armor?.medium,2);
+const unarmored=setInventoryItemCarryState(starter,breastplate.id,'stowed');
+assert.ok(unarmored.ok);
+assert.equal(unarmored.sheet.ac,15);
+const reequipped=setInventoryItemCarryState(unarmored.sheet,breastplate.id,'worn');
+assert.ok(reequipped.ok);
+assert.equal(reequipped.sheet.ac,18);
+const opaque={...starter,inventory:undefined,ac:99};
+assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership against an inconsistent authored AC');
+assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
+console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
