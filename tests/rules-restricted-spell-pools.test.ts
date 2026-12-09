@@ -490,7 +490,15 @@ assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{[m
 assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{[member.id]:[dailyProfile,dailyProfile]},'resume').ok,false);
 const freshSession=restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],undefined,'new-session');
 assert.ok(freshSession.ok);
-assert.equal(freshSession.party[0].spellcasters[0].slotsUsed[1],0);
+assert.equal(freshSession.party[0].spellcasters[0].slotsUsed[1],sessionWizard.spellcasters[0].slotsUsed[1]);
+// A new chapter is not a daily preparation. Persisted authorized school
+// expenditure must survive even without a child session checkpoint.
+const spentSheet={...sessionWizard,spellcasters:sessionSaved[member.id]};
+const spentCampaign={...sessionCampaign,roster:sessionCampaign.roster.map(p=>p.id===spentSheet.id?spentSheet:p)};
+const nextSession=restoreRestrictedSessionCasters(spentCampaign,[spentSheet],undefined,'new-session');
+assert.ok(nextSession.ok);
+assert.equal(nextSession.party[0].spellcasters[0].slotsUsed[1],1);
+assert.deepEqual(nextSession.party[0].spellcasters[0].preparedSlots,spentSheet.spellcasters[0].preparedSlots);
 const unrelated=legacyRoster.spellcasters[0]??{...dailyProfile,curriculum:undefined,preparedSlots:undefined};
 const sessionWithOther={...sessionParty[0],spellcasters:[dailyProfile,unrelated]};
 const finalActor={...sessionActor,spellcasters:[sessionCast.resources.spellcasters[0],{...unrelated,spellDC:999}]};

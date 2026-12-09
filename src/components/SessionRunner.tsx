@@ -67,12 +67,13 @@ import {
   wardMedicCapacity,
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
-import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
+import { buildCastOptions, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
 import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
-import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
+import { familiarFocusAvailable, regainVials } from '../lib/dailyResources';
+import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
@@ -140,15 +141,6 @@ interface SessionRunnerProps {
   onUpdateCharacter?: (char: CharacterSheet) => void;
 }
 
-/** Fresh casters from the sheet, keeping slot usage and preparations saved for this session. */
-function reconcileCasters(fresh: SpellcasterProfile[], saved?: SpellcasterProfile[]): SpellcasterProfile[] {
-  return fresh.map((sc, i) => {
-    const old = saved?.[i];
-    if (!old || old.name !== sc.name) return refreshSlots(sc);
-    return { ...sc, slotsUsed: old.slotsUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells, preparedCantrips: old.preparedCantrips ?? sc.preparedCantrips };
-  });
-}
-
 const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
   'Scout',
   'Avoid Notice',
@@ -194,7 +186,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
     if(!restored.ok)return restored;
     const casters=Object.fromEntries(restored.party.map(p=>{
       const expected=restored.authority.get('comb-pc-'+p.id);
-      const legacy=reconcileCasters(p.spellcasters,saved?.partyCasters?.[p.id]);
+      const legacy=reconcileSessionCasters(p.spellcasters,saved?.partyCasters?.[p.id]);
       return [p.id,p.spellcasters.map((sc,i)=>expected?.has(i)?sc:legacy[i])];
     }));
     return {ok:true as const,saved,casters};
@@ -254,23 +246,16 @@ function useSessionRunnerController({
   const setLootFound=(value:React.SetStateAction<SavedSessionProgress['lootFound']>)=>commerce.setField('loot',value);
   const setGoldPurseGp=(value:React.SetStateAction<number>)=>commerce.setField('gold',value);
   const setPurchasedConsumablesByPc=(value:React.SetStateAction<Record<string,ConsumableItem[]>>)=>commerce.setField('purchases',value);
-  const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, p.currentHp]));
-    return savedProgress?.partyHp ? { ...defaults, ...savedProgress.partyHp } : defaults;
-  });
-  const [partyFocus, setPartyFocus] = useState<Record<string, number>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax]));
-    return savedProgress?.partyFocus ? { ...defaults, ...savedProgress.partyFocus } : defaults;
-  });
+  const [entryResources]=useState(()=>sessionEntryResources(party,savedProgress));
+  const [partyHp, setPartyHp] = useState<Record<string, number>>(entryResources.hp);
+  const [partyFocus, setPartyFocus] = useState<Record<string, number>>(entryResources.focus);
 
   const [partyCasters, setPartyCasters] = useState<Record<string, SpellcasterProfile[]>>(() =>
     initialCasters
   );
   const restrictedAuthority = useMemo(()=>restrictedSpellSessionAuthority(campaign,party.map(p=>({...p,spellcasters:partyCasters[p.id]??p.spellcasters}))),[campaign,party,partyCasters]);
 
-  const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
-    Object.fromEntries(party.map((p) => [p.id, savedProgress?.partyDaily?.[p.id] ? ensureDailyResources({...p,daily:savedProgress.partyDaily[p.id]}) : refreshDailyResources(p,p.daily)]))
-  );
+  const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(entryResources.daily);
 
   const [partyHeroPoints, setPartyHeroPoints] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, 1]));
@@ -508,13 +493,14 @@ function useSessionRunnerController({
     setAdjudicationNotes([]);
     setConsumablesUsedByPc({});
     setLootFound([]);
-    setPartyHp(Object.fromEntries(party.map((p) => [p.id, p.currentHp])));
-    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
-    setPartyCasters(Object.fromEntries(party.map((p) => [p.id, p.spellcasters.map(refreshSlots)])));
+    const baseline=sessionEntryResources(party);
+    setPartyHp(baseline.hp);
+    setPartyFocus(baseline.focus);
+    setPartyCasters(baseline.casters);
     setPartyHeroPoints(Object.fromEntries(party.map((p) => [p.id, 1])));
     setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
     setBattleMedicineImmunity({});
-    setPartyDaily(Object.fromEntries(party.map(p=>[p.id,refreshDailyResources(p,p.daily)])));
+    setPartyDaily(baseline.daily);
     setHotspotGmDetails({});
     setRecoveryLog([]);
     setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp])));
