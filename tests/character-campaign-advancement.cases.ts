@@ -297,7 +297,7 @@ for(const cls of ['Magus','Summoner']){
  }
 }
 
-import {advancementFeatSlots,settleAdvancementFeatChoices,suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors} from '../src/lib/advancementFeatChoices';
+import {advancementFeatSlots,applyOwnedDedicationSkillFloors} from '../src/lib/advancementFeatChoices';
 {
  const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
  const actor={...base,feats:[],specials:[],spellcasters:[],xp:1000,pendingLevelUp:true,skills:{...base.skills,acrobatics:{profRank:2 as const,modifier:base.attributes.dex+3},society:{profRank:2 as const,modifier:base.attributes.int+3},thievery:{profRank:2 as const,modifier:base.attributes.dex+3}}};
@@ -316,5 +316,7 @@ import {advancementFeatSlots,settleAdvancementFeatChoices,suggestAdvancementFeat
  assert.equal(bonus.length,1);
  assert.equal(bonus[0].category,'Archetype');
  assert.equal(bonus[0].slot,'Free Archetype 2');
+ const fixed=applyOwnedDedicationSkillFloors(result.character);
+ assert.equal(fixed,result.character,'dedication rank projection is idempotent');
  assert.equal(settleCampaignLevelUp(variant,result.character,undefined,auto.draft).ok,false);
 }
