@@ -15,7 +15,7 @@ for(const className of ['Druid','Cleric'] as const){
  const prepared=first.preparedSlots![1].map((s,i)=>({...s,expended:i===0||i===2&&!!s.font}));
  actor={...actor,spellcasters:[{...first,preparedSlots:{1:prepared},slotsUsed:{1:prepared.filter(s=>s.expended).length}}]};
  const zero={str:0,dex:0,con:0,int:0,wis:0,cha:0};
- const limit=className==='Cleric'?18:20;
+ const limit=20;
  for(let level=2;level<=limit;level++){
   const prior=fullListAdvancementPool(actor,level);
   assert.ok(prior,className+' admission '+level);
@@ -29,7 +29,8 @@ for(const className of ['Druid','Cleric'] as const){
   assert.equal(Object.values(settled.slotsUsed).reduce((sum,n)=>sum+n,0),className==='Cleric'?2:1);
   actor={...actor,level,spellcasters:[settled]};
  }
- if(className==='Druid')assert.equal(actor.spellcasters[0].slotsMax[10],1);
+ assert.equal(actor.spellcasters[0].slotsMax[10],className==='Cleric'?7:1);
+ if(className==='Cleric')assert.equal(actor.spellcasters[0].preparedSlots?.[10]?.filter(s=>s.font).length,6);
  else assert.equal(fullListAdvancementPool(actor,19),undefined);
 }
 assert.deepEqual(ordinaryFullListCapacity(3),{1:3,2:2});
