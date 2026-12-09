@@ -39,6 +39,7 @@ Adoption first (user-directed, 2026-12-06): follow the [engine review adoption o
 - Do not weaken test coverage or frozen dependencies to reduce runtime. Do not trigger builds/deployments solely to produce a status report. Keep existing release/build gates.
 
 ## Project invariants
+**Enemy ammunition (user-directed, 2026-12-08):** enemy ranged attacks never require ammunition stock or quantity; reload action costs, loaded state, actual weapon ownership, and legal targeting still apply. Player ammunition and finite non-ammunition consumables are unchanged. Never invent NPC ammunition inventory to unlock a Strike.
 Use the native rules resolver, ownership, transactions, condition state, event clocks and save paths, not duplicate engines. Maintain the offline source archive and pinned compendiums. No automatic bonus/rune progression; unsupported mechanics remain explicitly manual or fail closed. Distinguish imported/compiled/bound/executable/verified. Preserve authored campaign identity, separate saves per story, stable IDs and compatibility facades. Keep hand-authored modules cohesive (generally 200–500 lines, not numerous tiny files). Follow current user direction on compatibility and game design.
 
 ## Before ending a turn

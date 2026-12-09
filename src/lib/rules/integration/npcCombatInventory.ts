@@ -1,5 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
-import {validateAbilityResourceState,type AbilityFrequency} from './abilityResources';
+import {abilityResourceCheckpointIssue,spendAbilityResource,validateAbilityResourceState,type AbilityClock,type AbilityFrequency} from './abilityResources';
 
 /** Starting quantities from the pinned source archive. Only combat-relevant
  * expendables are represented. No NPC sheets, campaign inventory, price,
@@ -15,6 +15,21 @@ type StockId=keyof typeof npcCombatStock;
 const ids=Object.keys(npcCombatStock) as StockId[];
 export function npcStockKey(id:StockId){const s=npcCombatStock[id];return s.parentId+'/item:'+s.itemId;}
 export function npcStockPolicy(id:StockId):AbilityFrequency{return {kind:'scope',scope:'encounter',limit:npcCombatStock[id].quantity};}
+/** Enemy ammunition is unlimited. Retain bounded legacy accounting solely
+ * for compatibility with existing encounter receipts and saves. Exhaustion is
+ * never an admission condition; real consumables still use finite policies. */
+export function enemyAmmoHistoryIssue(actor:Combatant,key:string,quantity:number,clock:AbilityClock):string|undefined{
+ const state=actor.abilityResources,issue=abilityResourceCheckpointIssue(state,actor.id,clock.round,clock.encounterId);
+ if(issue)return issue;
+ const row=state?.entries.find(e=>e.key===key);
+ if(row&&(row.policy.kind!=='scope'||row.policy.scope!=='encounter'||row.policy.limit!==quantity))return 'Invalid legacy ammunition history';
+}
+export function recordEnemyAmmoHistory(actor:Combatant,key:string,quantity:number,clock:AbilityClock){
+ const issue=enemyAmmoHistoryIssue(actor,key,quantity,clock);
+ if(issue)throw Error(issue);
+ if((actor.abilityResources?.entries.find(e=>e.key===key)?.uses.length??0)>=quantity)return actor.abilityResources;
+ return spendAbilityResource(actor.abilityResources,actor.id,key,{kind:'scope',scope:'encounter',limit:quantity},clock);
+}
 function ownsStock(actor:Combatant,id:StockId){
  const root=actor.monsterSaveRoot,s=npcCombatStock[id];
  return actor.side==='enemy'&&root?.parentId===s.parentId&&root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&!!root.placementId;
@@ -36,14 +51,13 @@ export function npcCombatStockIssue(actor:Combatant,encounterId?:string,round?:n
   if(!ownsStock(actor,id)||!('weaponId' in s))continue;
   const w=actor.weapons.find(w=>w.id===s.weaponId);
   // Older saves may lack a newly reviewed weapon. Do not invent it.
-  if(w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
+  if(id!=='bolt'&&w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
  }
 }
-/** Read-only DM view. Quantity includes a drawn bottle or loaded bolt.
- * Missing or malformed source binding is never displayed as unlimited. */
+/** Read-only DM view of finite consumables. Enemy ammunition is not inventory. */
 export function npcCombatInventory(actor:Combatant,encounterId:string){
  if(npcCombatStockIssue(actor,encounterId))return [];
- return ids.filter(id=>ownsStock(actor,id)).flatMap(id=>{
+ return ids.filter(id=>id!=='bolt'&&ownsStock(actor,id)).flatMap(id=>{
   const s=npcCombatStock[id],weapon='weaponId' in s?actor.weapons.find(w=>w.id===s.weaponId):undefined;
   if('weaponId' in s&&!weapon)return [];
   const remaining=s.quantity-(actor.abilityResources?.entries.find(e=>e.key===npcStockKey(id))?.uses.length??0);
