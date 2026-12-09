@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import type {Combatant,ConsumableItem,GridTile,CombatEncounterData} from '../src/types/pf2e';
+import type {Combatant,ConsumableItem,GridTile,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
 import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
 import {splashRecipients} from '../src/lib/rules/combat/splashTargets';
 import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
+import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
+import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 
 export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Combatant,fire:ConsumableItem,tiles:Map<string,GridTile>,foe:(over?:Partial<Combatant>)=>Combatant,encounter:CombatEncounterData){
@@ -37,11 +39,29 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const replay=routeNativeBomb(native.result.snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,{next:()=>{throw Error('replayed splash rolled');}});
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
  assert.deepEqual(replay.result.snapshot.state,after);
+ const payload={...fire,id:'authored-splash',category:'scroll' as const,damageFormula:'2',damageType:'fire',splashDamage:2,persistentDamage:undefined,appliesConditionToTarget:undefined};
+ const authoredActor={...beforeActor,consumables:[payload]};
+ const authored=initialCombatantSnapshot([authoredActor,foe({weaknesses:[]}),ally]);
+ const used=routeNativeAuthoredDamageItem(authored,'authored-splash',fum.id,'foe',payload.id,geometry,rng(0.99,0.5));
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ assert.equal(used.result.snapshot.state.find(c=>c.id===fum.id)?.currentHp,authoredActor.currentHp-2);
+ assert.equal(used.result.snapshot.state.find(c=>c.id==='ally')?.currentHp,ally.currentHp-2);
+ assert.equal(used.result.snapshot.state.find(c=>c.id==='foe')?.currentHp,54);
+
  const selective=planBombStrike([...adjacent,ally],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:true});
  assert.ok(selective.ok&&selective.plan.damage.length===1,'owned Bomber choice still works');
 }
 
 
+ // Source-bound fixed splash components; no inference from a trait alone.
+ const w:WeaponAttack={id:'probe-bomb',name:'Probe Bomb',group:'bomb',attackBonus:10,damageDice:1,damageDie:6,damageBonus:0,damageType:'fire',propertyRunes:[],isRanged:true,rangeIncrementFt:20,reachFt:5,reload:0,loaded:true,traits:['Splash','Bomb','Fire'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'2',type:'fire',category:'splash'}]};
+ const enemy=foe({id:'comb-en-splash-probe-0',sourceEnemyId:'splash-probe',weapons:[w]});
+ const arena={...encounter,enemies:[{id:'splash-probe',weapons:[w]}]} as CombatEncounterData;
+ assert.deepEqual(ownedStrikeSplash(enemy,w,arena),{packets:[{type:'fire',amount:2}]});
+ assert.ok('issue' in ownedStrikeSplash({...enemy,sourceEnemyId:'foreign'},w,arena));
+ assert.ok('issue' in ownedStrikeSplash(enemy,{...w,damageComponents:[{formula:'1d6',type:'fire'},{formula:'3',type:'fire',category:'splash'}]},arena));
+ const incomplete={...w,damageComponents:undefined};
+ assert.ok('issue' in ownedStrikeSplash({...enemy,weapons:[incomplete]},incomplete,{...arena,enemies:[{...arena.enemies[0],weapons:[incomplete]}]}));
  // Synthetic footprint/degree controls independent of the alchemist class.
  const primary={id:'large',x:1,y:1,size:'Large'};
  const adjacent={id:'corner',x:3,y:3,size:'Medium'};
