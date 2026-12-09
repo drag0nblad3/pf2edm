@@ -53,9 +53,12 @@ export function settleReservedHazardStrike(snapshot:RuleSnapshot<HazardSettlemen
  const source:RuleSource={id:hazard.strike.sourceId,kind:'hazard',name:'Published hazard Strike',origin:hazard.sourceId};
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds};
  const events:RuleEvent[]=[{...base,id:request.id+':check',type:'check.degree',data:{natural:check.natural,total:check.total,dc:check.dc,degree:check.degree,sourceId:source.id}}];
- if(result)events.push({...base,id:request.id+':damage',type:'damage.after',data:{amount:result.damage,hpLost:result.hpDamage,damageType:hazard.strike.damageType,raw:amount}});
+ // The damage resolver reports damage after temporary HP, which can exceed
+ // actual remaining HP on a knockout. The campaign receipt records HP lost.
+ const hpLost=result?target.currentHp-(result.state.find(c=>c.id===target.id)?.currentHp??target.currentHp):0;
+ if(result)events.push({...base,id:request.id+':damage',type:'damage.after',data:{amount:result.damage,hpLost,damageType:hazard.strike.damageType,raw:amount}});
  events.push({...base,id:request.id+':spent',type:'action.completed',data:{placementId:hazard.placementId,sourceId:hazard.sourceId}});
- const changes:StateChange[]=[{id:request.id+':settlement',type:'hazard.strike.settlement',entityId:target.id,source,data:{placementId:hazard.placementId,degree:check.degree,rolled,amount,damage:result?.damage??0,hpLost:result?.hpDamage??0,phase:'spent'}}];
+ const changes:StateChange[]=[{id:request.id+':settlement',type:'hazard.strike.settlement',entityId:target.id,source,data:{placementId:hazard.placementId,degree:check.degree,rolled,amount,damage:result?.damage??0,hpLost,phase:'spent'}}];
  const next:HazardSettlementState={hazard:{...checkpoint,phase:'spent'},combatants:result?.state??state.combatants};
  return commitResolution(snapshot,next,request,{events,changes,trace:[]},'completed',[],randomDraws);
 }
