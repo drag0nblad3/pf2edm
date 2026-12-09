@@ -7,6 +7,12 @@ import {classifyReloadStock} from '../scripts/primitive-reload-stock-wiring.mjs'
 import {publishedReloadSources,publishedReloadRequest,publishedReloadCheckpointIssue,publishedReloadHistoryIssue,projectPublishedReloadGrip} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies.ts';
+import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
+import {guardRootId,reviewedGuardCrossbow,guardBoltIssue} from '../src/lib/rules/integration/guardWeapons.ts';
+import {nativeEnemyDecisionRequest,enemyTurnIssues} from '../src/lib/rules/integration/enemyGreenlight.ts';
+import {canEnemyReload} from '../src/lib/rules/integration/equipmentActions.ts';
+import {npcCombatInventory,npcStockKey} from '../src/lib/rules/integration/npcCombatInventory.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
@@ -89,10 +95,123 @@ for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSource
  for(let i=2;i<quantity;i++)exhausted=spendAbilityResource(exhausted,actor.id,row.ammoId,row.policy,clock);
  assert.ok(abilityResourceIssue(exhausted,actor.id,row.ammoId,row.policy,clock));
  const depleted={...final,actionsRemaining:1,abilityResources:exhausted};
- assert.equal(allowed(initialCombatantSnapshot([depleted,target]),publishedReloadRequest('depleted:'+id,depleted,weaponId)),false);
+ assert.equal(allowed(initialCombatantSnapshot([depleted,target]),publishedReloadRequest('depleted:'+id,depleted,weaponId)),true);
  const forged={...depleted,weapons:depleted.weapons.map(w=>w.id===weaponId?{...w,loaded:true}:w)};
- assert.ok(publishedReloadCheckpointIssue(forged));assert.ok(publishedReloadCheckpointIssue({...depleted,monsterSaveRoot:undefined}));
+ assert.equal(publishedReloadCheckpointIssue(forged),undefined);assert.ok(publishedReloadCheckpointIssue({...depleted,monsterSaveRoot:undefined}));
+ const extraStart=initialCombatantSnapshot([{...depleted,actionsRemaining:2,attacksThisTurn:0},target]);
+ const extraReload=dispatchCombatAction(extraStart,publishedReloadRequest('extra-reload:'+id,depleted,weaponId),0,geometry,{next:()=>{throw Error('Reload rolled');}});
+ assert.equal(extraReload.route.result.status,'completed');
+ const extraShot=dispatchCombatAction(extraReload.snapshot,strikeRequest('extra-shot:'+id,actor.id,target.id,weaponId),extraReload.snapshot.revision,geometry,{next:()=>0.01});
+ assert.equal(extraShot.route.result.status,'completed');
+ const extraActor=extraShot.snapshot.state.find(a=>a.id===actor.id);
+ assert.equal(extraActor.actionsRemaining,0);assert.equal(extraActor.weapons.find(w=>w.id===weaponId).loaded,false);
+ assert.equal(extraActor.abilityResources.entries.find(e=>e.key===row.ammoId).uses.length,quantity);
  verified.push(id);
 }
 assert.equal(verified.length,5);
 console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explicit fixture current grip; native Strike/reload/Strike payment and replay, no production acquisition claim'}));
+
+ // Custom campaign crossbows use the existing native equipment action,
+ // not an invented ammunition catalog row or direct board mutation.
+ for(const placementId of ['aspis-sapper','causeway-arbalest']){
+  const encounter=Object.values(INITIAL_SESSION_ONE.nodes).find(n=>n.type==='combat'&&n.encounter?.enemies.some(e=>e.id===placementId)).encounter;
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId===placementId),w=origin.weapons.find(w=>w.name==='Crossbow');
+  assert.equal(w.reload,1);
+  const actor={...origin,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const target={...bodies.find(a=>a.side==='pc'),x:4,y:0,zFt:0,conditions:[],currentHp:1000,maxHp:1000,reactionAvailable:false};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  let snapshot=initialCombatantSnapshot([actor,target]);
+  const reload=equipmentRequest('authored-reload:'+placementId,actor.id,'basic:reload',{kind:'weapon',weaponId:w.id});
+  assert.equal(previewBasicAction(snapshot,reload,geometry).result?.allowed,false);
+  for(const request of [strikeRequest('authored-first:'+placementId,actor.id,target.id,w.id),reload,strikeRequest('authored-second:'+placementId,actor.id,target.id,w.id)]){
+   const result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,{next:()=>0.01});
+   assert.equal(result.route.route,'resolver',JSON.stringify(result.route));assert.equal(result.route.result.status,'completed');
+   snapshot=result.snapshot;
+  }
+  const done=snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(done.actionsRemaining,0);assert.equal(done.attacksThisTurn,2);assert.equal(done.weapons.find(v=>v.id===w.id).loaded,false);
+  assert.deepEqual(done.abilityResources,actor.abilityResources);
+ }
+
+ // Independently exercise the older Guard route in this focused CI suite,
+ // without relying on the broad monster-rules suite to reach the fixture.
+ {
+  const enemy=instantiateCreature({compendiumId:guardRootId,id:'unlimited-guard',spawnX:1,spawnY:1});
+  const encounter={id:'guard-unlimited',title:'Guard reload fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId===enemy.id),weapon=reviewedGuardCrossbow(origin);
+  assert.ok(weapon);
+  const target={...bodies.find(a=>a.side==='pc'),conditions:[],currentHp:1000,maxHp:1000,reactionAvailable:false};
+  let snapshot=initialCombatantSnapshot([origin,target]);
+  for(let round=1;round<=12;round++){
+   snapshot={...snapshot,state:snapshot.state.map(a=>a.id===origin.id?{...a,actionsRemaining:3,attacksThisTurn:0}:a)};
+   const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:origin.id}};
+   const current=()=>snapshot.state.find(a=>a.id===origin.id);
+   if(round>1){
+    const request=nativeEnemyDecisionRequest('guard-reload:'+round,current(),{type:'reload',weapon:reviewedGuardCrossbow(current())});
+    assert.ok(request);
+    const result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,{next:()=>0.01});
+    assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+    snapshot=result.snapshot;
+    assert.equal(current().actionsRemaining,2);assert.equal(reviewedGuardCrossbow(current()).loaded,true);
+   }
+   const result=dispatchCombatAction(snapshot,strikeRequest('guard-shot:'+round,origin.id,target.id,weapon.id),snapshot.revision,geometry,{next:()=>0.01});
+   assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+   snapshot=result.snapshot;
+   assert.equal(current().actionsRemaining,round===1?2:1);assert.equal(reviewedGuardCrossbow(current()).loaded,false);
+   assert.equal(guardBoltIssue(current(),{encounterId:encounter.id,round}),undefined);
+   assert.deepEqual(npcCombatInventory(current(),encounter.id),[]);
+   assert.equal(current().abilityResources.entries.find(e=>e.key===npcStockKey('bolt')).uses.length,Math.min(round,10));
+  }
+  console.log('GUARD_UNLIMITED_AMMO_EXECUTION 12 shots with paid reload and saturated legacy ledger');
+ }
+
+ // Synthetic ordinary Reload 2: isolate native action cost and readiness.
+ {
+  const encounter=Object.values(INITIAL_SESSION_ONE.nodes).find(n=>n.type==='combat'&&n.encounter?.enemies.some(e=>e.id==='causeway-arbalest')).encounter;
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest');
+  const source=origin.weapons.find(w=>w.name==='Crossbow'),weapon={...source,reload:2,loaded:false,traits:['Range Increment 120','Reload 2']};
+  const actor={...origin,actionsRemaining:3,attacksThisTurn:0,conditions:[],weapons:[weapon]};
+  const target={...bodies.find(a=>a.side==='pc'),reactionAvailable:false,conditions:[]};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  const request=nativeEnemyDecisionRequest('reload-two',actor,{type:'reload',weapon});
+  assert.ok(request);assert.equal(request.actionId,'basic:enemy-reload-two');
+  const before=initialCombatantSnapshot([actor,target]);
+  assert.equal(canEnemyReload([actor,target],actor,weapon,geometry),true);
+  for(const blocked of [{...actor,actionsRemaining:1},{...actor,heldWeaponHands:{}},{...actor,conditions:[{name:'Confused'}]}]){
+   assert.equal(canEnemyReload([blocked,target],blocked,weapon,geometry),false);
+  }
+  const special={...weapon,traits:[...weapon.traits,'repeating']},specialActor={...actor,weapons:[special]};
+  assert.equal(canEnemyReload([specialActor,target],specialActor,special,geometry),false);
+  const cheap=equipmentRequest('cheap-reload',actor.id,'basic:reload',{kind:'weapon',weaponId:weapon.id});
+  assert.notEqual(previewBasicAction(before,cheap,geometry).result?.allowed,true);
+  const short=initialCombatantSnapshot([{...actor,actionsRemaining:1},target]);
+  assert.notEqual(previewBasicAction(short,request,geometry).result?.allowed,true);
+  const pc=initialCombatantSnapshot([{...actor,side:'pc'},target]);
+  assert.notEqual(previewBasicAction(pc,request,geometry).result?.allowed,true);
+  const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.01});
+  assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+  const next=result.snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(next.actionsRemaining,1);assert.equal(next.weapons[0].loaded,true);assert.equal(next.attacksThisTurn,0);
+  assert.deepEqual(next.abilityResources,actor.abilityResources);
+  assert.notEqual(previewBasicAction(result.snapshot,{...request,id:'already-loaded'},geometry).result?.allowed,true);
+  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
+  console.log('NPC_RELOAD_TWO_EXECUTION paid two actions, no stock, no player bypass');
+ }
+
+ // Run the complete campaign AI and persistence path in focused CI, not only
+ // the broad atomic-strike suite (which can be blocked by unrelated tests).
+ {
+  const encounter=INITIAL_SESSION_ONE.nodes['node-cairnlands-road-combat'].encounter;
+  const bodies=[];
+  spawnEncounterEnemies(bodies,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+  const arbalest=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest');
+  assert.ok(arbalest);
+  assert.deepEqual(enemyTurnIssues(arbalest,encounter),{ai:[],persistence:[]});
+  assert.equal(nativeEnemyDecisionRequest('unbound',arbalest,{type:'ability',abilityIndex:0}),undefined);
+  for(const type of ['heft-crate','command','pike','followup'])assert.equal(nativeEnemyDecisionRequest('missing',arbalest,{type}),undefined,type);
+  console.log('CAMPAIGN_ARBALEST_AI_CHECKPOINT native decisions and checkpoint replay');
+ }
+
