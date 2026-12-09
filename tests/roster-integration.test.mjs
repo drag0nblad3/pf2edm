@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const roster = readFileSync(new URL('../src/components/RosterManager.tsx', import.meta.url),'utf8');
+assert.match(roster, /sheetTab === 'inventory' && <RosterInventoryPanel/);
+assert.match(roster, /sheetTab === 'build' && <RosterBuildHistoryPanel/);
+assert.doesNotMatch(roster, /<RosterInventory character=/);
+const panel = readFileSync(new URL('../src/components/RosterInventoryPanel.tsx', import.meta.url),'utf8');
+assert.match(panel, /computeInventorySummary\(selected\)/);
+assert.match(panel, /<RosterInventoryFacts character=\{selected\}/);
+console.log('Roster integration wiring passed');

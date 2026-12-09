@@ -5,6 +5,7 @@ import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
+import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
 import {rollFormula} from '../../pf2eRules';
 import {scaleSpellDamagePackets} from '../../spellEffects';
 import {maneuverGreenlightIssues} from './maneuverGreenlight';
@@ -151,6 +152,8 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const key=monsterAbilityRuleKey(ability);
+ if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
+ if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
  if(maneuver!==undefined)return maneuver;
  if(key==='rugged-travel')return ruggedTravelGreenlightIssues(actor,ability,encounter);

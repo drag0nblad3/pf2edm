@@ -71,7 +71,7 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
     if (slots.length !== existing.length) changed = true;
     const atRank = known.filter((s) => s.rank === r);
     const lower = known.filter((s) => s.rank < r).sort((a, b) => b.rank - a.rank);
-    const pool = atRank.length ? atRank : lower;
+    const pool = sc.archetypeDedicationSourceId ? [] : atRank.length ? atRank : lower;
     let i = 0;
     while (slots.length < normalMax) {
       changed = true;
@@ -144,7 +144,8 @@ function standardTopSlots(level: number): number {
  */
 export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
   if (pc.className.toLowerCase() !== 'cleric') return pc;
-  const idx = pc.spellcasters.findIndex((sc) => sc.castingType === 'prepared' && sc.tradition === 'divine');
+  const candidates=pc.spellcasters.map((sc,i)=>({sc,i})).filter(({sc})=>sc.castingType==='prepared'&&sc.tradition==='divine'&&sc.castingSource!=='archetype'&&!sc.archetypeDedicationSourceId&&(sc.castingSource==='class'||!sc.castingSource&&['cleric','cleric (divine)','cleric spellcasting','divine prepared spells'].includes(sc.name.trim().toLowerCase())));
+  const idx=candidates.length===1?candidates[0].i:-1;
   if (idx < 0 || pc.spellcasters[idx].fontSlots !== undefined) return pc;
   const sc = pc.spellcasters[idx];
   const ranks = slotRanks(sc);

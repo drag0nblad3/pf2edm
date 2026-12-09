@@ -42,10 +42,11 @@ import {
 } from '../pf2eClassProgression';
 import { ALL_SKILLS } from '../pf2eRules';
 import type { PathbuilderParseOptions } from './types';
-import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeProf, profBonus, extractConsumables, importedMaximumHp } from './support';
+import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeProf, profBonus, extractConsumables, importedMaximumHp, importedSheetProficiencies } from './support';
 import { importFeats } from './feats';
 import { importWeapons } from './weapons';
 import { importSpellcasters } from './spells';
+import {bindImportedArchetypePools} from '../rules/spellcasting/archetypeSlots';
 import { importCompanions } from './companions';
 import { withPathbuilderRecords } from '../characterBuildRecord';
 
@@ -297,6 +298,8 @@ export function parsePathbuilderJson(
 
   let { spellcasters, focusPointsMax, focusSpells, rituals } = importSpellcasters({ build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, keyAbility, featNameStrings });
 
+  spellcasters=bindImportedArchetypePools(spellcasters,importedFeats,className,level,Object.fromEntries(Object.entries(skills).map(([key,v])=>[key,v.profRank])));
+
   const mindChoices=classLower==='psychic'?Object.keys(PSYCHIC_MINDS).filter(n=>allFeatureLower.includes(n.toLowerCase())):[];
   const confirmedMind=mindChoices.length===1?mindChoices[0]:undefined;
   const mind=confirmedMind?psychicMind(confirmedMind):undefined;
@@ -471,6 +474,7 @@ export function parsePathbuilderJson(
     speedFt,
     perception,
     classDC,
+    sheetDetails: importedSheetProficiencies(rawProfs, isSlicedDown, [percRank,classDcRank,fortRank,refRank,willRank], Boolean(doctrineRanks), startingWealthStipendGp===undefined?build.money:undefined),
     saves: finalSaves,
     skills,
     lores,

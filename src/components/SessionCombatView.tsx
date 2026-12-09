@@ -1,3 +1,4 @@
+import { applyCombatCarrySettlement } from '../lib/combatCarriedItems';
 import {advanceElapsedConditions} from '../lib/rules/integration/elapsedConditions';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
@@ -9,14 +10,14 @@ import { battleMedicineEncounterRounds, settleBattleMedicineClock, encounterMinu
 import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import { applySubtierTemplate, templateForCreature, creatureXp } from '../lib/pf2eRules';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
-import { matchLootToConsumable } from '../data/outfitterCatalog';
+import { projectSessionConsumables,sessionLootConsumables } from '../lib/campaigns/sessionConsumables';
 import { DmOnly } from '../lib/dmMode';
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionCombatView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
   return (<>
       {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
       {currentNode.type === 'combat' && !showRecoveryBar && (
@@ -79,25 +80,9 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
-              const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
-              const lootConsumables = lootFound
-                .filter((l) => l.assignedToPcId === p.id)
-                .map((l) => l.equipmentSourceId ? null : matchLootToConsumable(l.name, l.id))
-                .filter((c): c is ConsumableItem => Boolean(c));
-              const combinedConsumables: ConsumableItem[] = [
-                ...(p.consumables ?? []),
-                ...(purchasedConsumablesByPc[p.id] ?? []),
-                ...lootConsumables,
-              ].map((ci) => {
-                let alreadyUsed = ci.usedThisSession;
-                for (let u = usedNames.length - 1; u >= 0; u--) {
-                  if (usedNames[u] === ci.name && alreadyUsed < ci.quantity) {
-                    alreadyUsed += 1;
-                    usedNames.splice(u, 1);
-                  }
-                }
-                return { ...ci, usedThisSession: alreadyUsed };
-              });
+              const combinedConsumables=projectSessionConsumables([
+                ...(p.consumables??[]),...(purchasedConsumablesByPc[p.id]??[]),...sessionLootConsumables(p.id,lootFound)
+              ],consumablesUsedByPc[p.id]??[]);
               return {
                 ...p,
                 currentHp: partyHp[p.id] ?? p.maxHp,
@@ -115,6 +100,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             worldFlags={sessionFlags}
             subtierTemplate={subtierTemplate}
             onComplete={(payload: CombatCompletionPayload) => {
+              if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
@@ -126,7 +112,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               if (payload.adjudicationNotes.length > 0) {
                 setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);
               }
-              for (const [pcId, items] of Object.entries(payload.consumablesUsedByPc)) {
+              for (const [pcId, items] of Object.entries(payload.consumableExpendituresByPc??payload.consumablesUsedByPc)) {
                 setConsumablesUsedByPc((prev) => ({
                   ...prev,
                   [pcId]: [...(prev[pcId] ?? []), ...items],

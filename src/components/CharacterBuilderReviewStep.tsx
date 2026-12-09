@@ -1,3 +1,4 @@
+import { auditStartingGear } from '../lib/startingGearBudget';
 import {
   AttributeKey,
   CharacterSheet,
@@ -32,6 +33,7 @@ import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderViewContext}) {
   const { step, draft, setDraft, selectedClass, livePreview, order, druidCompanionKind, companionKind, secondCompanion } = context;
+  const funding=auditStartingGear(livePreview);
   return (<>
           {/* STEP 5: Companion / Eidolon / Familiar + Final Verification */}
           {step === 5 && (
@@ -130,6 +132,12 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
 
               <div className="pt-3 border-t border-white/10 space-y-2 text-xs text-[#B4BAC6]">
                 <div className="font-semibold text-[#E5B85C]">Ready to Deploy Summary</div>
+                {draft.level===1&&<section className="space-y-2 border border-white/15 rounded p-2">
+                  <label className="block">Starting equipment funding<select value={draft.startingGearFunding??'campaign-supplied'} onChange={e=>setDraft({...draft,startingGearFunding:e.target.value==='personal-15-gp'?'personal-15-gp':'campaign-supplied'})} className="block w-full rounded bg-[#11141B] p-2"><option value="campaign-supplied">Campaign-supplied gear (no personal funds inferred)</option><option value="personal-15-gp">Standard level 1 budget — 15 gp</option></select></label>
+                  <p>Verified purchases: {funding.spentCopper/100} gp · {funding.remainingCopper>=0?'Remaining '+funding.remainingCopper/100+' gp':'Over budget by '+(-funding.remainingCopper/100)+' gp'}</p>
+                  {funding.unresolved.length>0&&<p className="text-amber-300">Unpriced: {funding.unresolved.join(', ')}. Balance cannot be certified.</p>}
+                  <p>Wayfinder and recorded class grants are excluded as supplied gear. Campaign-supplied mode preserves existing creation behavior.</p>
+                </section>}
                 <p>
                   <strong className="text-[#F3F4F6]">{livePreview.name}</strong> — Level {livePreview.level}{' '}
                   {livePreview.ancestry} ({livePreview.heritage}) {livePreview.className}
