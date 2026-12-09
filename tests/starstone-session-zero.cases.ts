@@ -104,7 +104,7 @@ for(const skipped of [true,false]){
     routeFlags.push('s0_training_complete');
    }
    const target:string=node.nextNodeId!;
-   assert.equal(sceneExitIssue(session,id,target,exit),undefined);
+   assert.equal(sceneExitIssue(session,id,target,{...exit,xpLedger:ledger}),undefined);
    id=resolveSceneRoute(session,id,target,routeFlags).targetId;
    visited.push(id);
   }

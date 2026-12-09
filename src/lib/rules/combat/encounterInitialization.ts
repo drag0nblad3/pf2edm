@@ -1,3 +1,4 @@
+import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
@@ -412,7 +413,7 @@ export function initializeEncounterWithExploration(
 
     if(downed){
       const actor=combatants[combatants.length-1];
-      actor.defeated=actor.conditions.some(c=>c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
+      actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
     // Spawn companions next to their owner.
@@ -436,7 +437,7 @@ export function initializeEncounterWithExploration(
           y: pos.y,
           zFt: getTileElevationFt(pos.x, pos.y, tileMap),
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
-          currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
+          currentHp: isEidolon ? (downed?0:Math.max(1,pc.currentHp)) : companionHp(comp),
           tempHp: 0,
           // Familiar defenses and skills derive from the owner.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
@@ -476,7 +477,7 @@ export function initializeEncounterWithExploration(
               : comp.kind === 'familiar'
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
-          defeated: false,
+          defeated: isEidolon?downed:companionHp(comp)===0,
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,
