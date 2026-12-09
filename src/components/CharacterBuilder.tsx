@@ -1,3 +1,4 @@
+import { createClassDefaultDraft } from '../lib/classDefaultCharacters';
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
@@ -89,6 +90,7 @@ import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type Restr
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface CharacterBuilderProps {
+  startingLevel?: number;
   onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
   restrictedCreationPending?:boolean;
@@ -125,9 +127,9 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
   { id: 5, label: '5. Review' },
 ];
 
-function useCharacterBuilderController({ onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
+function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
   const [step, setStep] = useState<BuilderStep>(1);
-  const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
+  const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', startingLevel));
   const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
   const restrictedScope=restrictedSpellSelectionScope(draft);
   useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
@@ -482,6 +484,22 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
         </button>
       </div>
 
+      <div className="rounded-lg border border-white/10 p-3 space-y-2">
+        <label className="block text-xs font-semibold text-[#F3F4F6]">Use class defaults</label>
+        <div className="flex flex-wrap gap-2">
+          <select aria-label="Default character class" value={context.draft.className}
+            onChange={e=>context.handleClassChange(e.target.value)}
+            className="rounded-md bg-[#11141B] px-3 py-2 text-sm">
+            {BUILDER_CLASSES.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}
+          </select>
+          <button type="button" onClick={()=>{
+            const defaults=createClassDefaultDraft(context.draft.className, context.draft.level);
+            context.setDraft({...defaults,name:context.draft.name,faction:context.draft.faction});
+            context.setStep(5);
+          }} className="rounded-md bg-[#D4A24C] text-[#11141B] px-3 py-2 text-xs font-semibold">Use class defaults</button>
+        </div>
+        <p className="text-xs text-[#9CA3AF]">Fill recommended choices, then review and confirm. You can edit any selection before creating the character.</p>
+      </div>
       {/* Stepper Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {STEPS.map((s) => (
