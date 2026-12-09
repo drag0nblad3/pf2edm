@@ -10,8 +10,9 @@ import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
-import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
-import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
+import {usesMilestoneAdvancement,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
+import {settleCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
+import type {LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -624,13 +625,14 @@ export default function App() {
     return true;
   };
 
-  const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[]) => {
+  const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft) => {
     if(campaign.activeSessionId)return;
     updateActiveCampaign((prev) => {
       const target = prev.roster.find((c) => c.id === pcId);
-      if(!target||!campaignLevelReady(prev,target)||requiresLevelBoostChoices(target)&&boosts?.length!==4)return prev;
-      const upgraded=usesMilestoneAdvancement(prev)?advanceToCampaignMilestone(prev,target,target.level+1,c=>applyPf2eLevelUp(c,boosts)):applyPf2eLevelUp(target,boosts);
-      if(upgraded.level<=target.level)return prev;
+      if(!target)return prev;
+      const result=settleCampaignLevelUp(prev,target,boosts,draft);
+      if(!result.ok)return prev;
+      const upgraded=result.character;
       const entry: DowntimeActivityRecord = {
         id: `dt-lvl-${Date.now()}`,
         timestamp: new Date().toISOString(),
