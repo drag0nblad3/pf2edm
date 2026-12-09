@@ -33,6 +33,8 @@ export interface KnownNpcRecord {
 export interface CompletedSessionRecord {
   /** Committed game clock, independent of real-world trial timing. */
   gameTime?: { elapsedSeconds: number; downtimeDays: number };
+  /** End-of-chapter recovery authority; local times are rebased at next entry. */
+  recoveryState?: import('../../lib/campaigns/chapterRecovery').ChapterRecoveryState;
   /** Local playtest data; optional for older completed chronicles. */
   trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
   sessionId: string;
@@ -146,6 +148,7 @@ export interface SessionCompletionExtras {
   partyDaily?: Record<string,NonNullable<CharacterSheet['daily']>>;
   partyFocus?: Record<string,number>;
   partyCasters?: Record<string,SpellcasterProfile[]>;
+  partyCompanionHp?: import('../../lib/campaigns/companionVitality').CompanionHpByOwner;
   remainingGoldGp: number;
   debriefGoldAwardPerPc: number;
   lootFound: Array<{
@@ -190,6 +193,8 @@ export interface CampaignState {
   treasuryGp?: number;
   vaultItems?: CampaignVaultItem[];
   downtimeLog?: DowntimeActivityRecord[];
+  /** Durable Lodge purchase receipts, independent of the bounded activity log. */
+  merchantPurchaseIds?: string[];
   campaignArc?: CampaignActPlan[];
   /** Every role-play decision the party has made, oldest first */
   choiceLog?: StoryChoiceRecord[];

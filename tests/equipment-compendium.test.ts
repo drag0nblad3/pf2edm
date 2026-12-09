@@ -107,3 +107,21 @@ assert.equal(linkAuthoredShield({...val.shield!,equipmentSourceId:undefined,hard
 const basePotion={...val.consumables.find(x=>x.name==='Minor Healing Potion')!,equipmentSourceId:undefined};
 assert.equal(linkAuthoredConsumable({...basePotion,healFormula:'1d10'}).equipmentSourceId,undefined);
 console.log('Authored equipment links preserve native stats, explicit rune provenance, exact structured facts and unresolved aliases');
+
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {linkAuthoredEquipment} from '../src/lib/compendium/authoredEquipmentIdentity';
+const levelOneRoster=createStarterRoster(1);
+const starter=levelOneRoster.find(pc=>pc.id==='iconic-valeros')!;
+assert.ok(starter);
+const backpack=resolveEquipmentReference(undefined,['Backpack'])!;
+assert.ok(backpack);
+assert.equal(starter.equipmentSourceIds?.Backpack,backpack.id);
+const pack=ensureCharacterInventory(starter).find(i=>i.name==='Backpack')!;
+assert.equal(pack.equipmentSourceId,backpack.id);
+assert.equal(pack.priceGp,equipmentUnitPrice(backpack));
+const copied=linkAuthoredEquipment({...starter,equipment:['Backpack','Wayfinder','Unknown custom pack'],equipmentSourceIds:undefined,inventory:undefined});
+assert.deepEqual(copied.equipmentSourceIds,{Backpack:backpack.id});
+const invalidIdentity=ensureCharacterInventory({...copied,equipmentSourceIds:{Backpack:'equipment:missing-test-source'}}).find(i=>i.name==='Backpack')!;
+assert.equal(invalidIdentity.equipmentSourceId,'equipment:missing-test-source');
+assert.equal(invalidIdentity.priceGp,undefined);
+console.log('Iconic starting gear acquisition and exact inventory identity passed');
