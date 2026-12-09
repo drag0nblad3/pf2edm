@@ -1,6 +1,6 @@
 import type {ConditionInstance} from '../../../types/pf2e';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {afflictionBoundaryRequiresSave,planAfflictionStageOperations,type AfflictionOccurrence,type AfflictionBoundary,type ReviewedAfflictionOperations} from './afflictionComposition';
+import {afflictionBoundaryRequiresSave,planAfflictionStageOperations,type AfflictionOccurrence,type AfflictionBoundary} from './afflictionComposition';
 import type {EffectGroup} from '../effects/effectGroups';
 import type {SaveDegree} from '../effects/afflictions';
 import type {DieRoller} from '../resolution/checks';
