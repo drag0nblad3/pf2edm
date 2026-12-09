@@ -1,4 +1,4 @@
-import type { CharacterSheet, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
+import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
@@ -32,10 +32,53 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
   const rec=i.equipmentSourceId?lookupEquipment(i.equipmentSourceId):undefined;
   return !!rec&&normItemName(rec.n)===normItemName(i.name)&&i.bulk===recordedCompendiumBulk(rec.bulk);
  }))issue='One or more carried items lack verified Bulk.';
- return {bulk,issue};
+ return {bulk,issue,bulkItems,capacityBonus:owned?2:0};
 }
 export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefined {
  const {bulk,issue}=characterBulkProjection(pc);
  if(issue||!bulk.isEncumbered)return;
  return {name:'Encumbered',sourceId:INVENTORY_BULK_SOURCE,applicationId:pc.id};
+}
+
+/** Verified starting inventory for quantity-only live updates. Packed ordinary
+ * item draws and physical throws need separate inventory authority. */
+export interface CombatBulkBasis {
+ ownerId:string;size:'Small'|'Medium';strength:number;capacityBonus:number;
+ items:InventoryItemEntry[];
+ stock:{id:string;name:string;quantity:number;used:number}[];
+}
+export function combatBulkBasis(pc:CharacterSheet):CombatBulkBasis|undefined{
+ const size=pc.size??defaultAncestrySize(pc.ancestry);
+ if(size!=='Small'&&size!=='Medium')return;
+ const {issue,bulkItems,capacityBonus}=characterBulkProjection(pc);
+ if(issue||bulkItems.some(i=>i.containerId&&!i.linkedConsumableId)||pc.weapons.some(w=>w.traits.some(t=>/^thrown\b/i.test(t))))return;
+ const ids=bulkItems.flatMap(i=>i.linkedConsumableId?[i.linkedConsumableId]:[]);
+ if(!ids.length||new Set(ids).size!==ids.length)return;
+ const stock=ids.map(id=>pc.consumables.filter(c=>c.id===id));
+ if(stock.some(matches=>matches.length!==1))return;
+ const records=stock.map(([c])=>({id:c.id,name:c.name,quantity:c.quantity,used:c.usedThisSession}));
+ if(records.some(c=>!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.used)||c.used<0||c.quantity<c.used))return;
+ return {ownerId:pc.id,size,strength:pc.attributes.str,capacityBonus,items:bulkItems.map(i=>({...i})),stock:records};
+}
+export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
+ if(!basis||actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==basis.ownerId||actor.size!==basis.size||actor.playerAttributes?.str!==basis.strength)return;
+ const remaining=new Map<string,number>();
+ for(const initial of basis.stock){
+  const matches=actor.consumables?.filter(c=>c.id===initial.id)??[];
+  if(matches.length!==1)return;
+  const c=matches[0];
+  if(c.name!==initial.name||c.quantity!==initial.quantity||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<initial.used||c.usedThisSession>initial.quantity)return;
+  remaining.set(c.id,c.quantity-c.usedThisSession);
+ }
+ const items=basis.items.map(i=>i.linkedConsumableId?{...i,quantity:remaining.get(i.linkedConsumableId)??i.quantity}:i).filter(i=>i.quantity>0);
+ return computeBulkTotals(items,basis.strength,basis.capacityBonus);
+}
+export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
+ const bulk=liveCombatBulk(actor);
+ if(!bulk)return actor;
+ const current=actor.conditions.filter(c=>c.sourceId===INVENTORY_BULK_SOURCE&&c.name==='Encumbered');
+ if(bulk.isEncumbered&&current.length===1&&current[0].applicationId===actor.sourceCharacterId||!bulk.isEncumbered&&current.length===0)return actor;
+ const conditions=actor.conditions.filter(c=>!(c.name==='Encumbered'&&c.sourceId===INVENTORY_BULK_SOURCE));
+ if(bulk.isEncumbered)conditions.push({name:'Encumbered',sourceId:INVENTORY_BULK_SOURCE,applicationId:actor.sourceCharacterId});
+ return {...actor,conditions};
 }

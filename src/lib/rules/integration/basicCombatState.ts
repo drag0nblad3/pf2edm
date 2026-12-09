@@ -1,3 +1,4 @@
+import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {FORCED_STEP_EFFECT} from './bosunPike';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
@@ -128,7 +129,7 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp);
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileCombatInventoryBulk);
 }
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority): Combatant[] {
   const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration));

@@ -1,5 +1,5 @@
 import { ordinaryCombatItems } from '../../combatCarriedItems';
-import { inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
+import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
@@ -335,6 +335,7 @@ export function initializeEncounterWithExploration(
       weapons: playerWeapons,
       ...held,
       carriedItems:ordinaryCombatItems(pc),
+      combatBulkBasis:combatBulkBasis(pc),
       thaumaturgeImplement,
       thaumaturgeImplementWeaponId,
       thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,

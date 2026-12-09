@@ -1,4 +1,5 @@
 import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
+import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean}
@@ -16,13 +17,19 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(draw)next[itemId]=item.hands;else delete next[itemId];
  return {heldItemHands:next,freeHands:availableHands({...actor,heldItemHands:next})};
 }
-export type CarriedItemAuthority=ReadonlyMap<string,readonly CombatCarriedItem[]>;
+export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis}>;
 export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,ordinaryCombatItems(p)]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),bulk:combatBulkBasis(p)}]));
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
-  const expected=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
+  const trusted=authority.get(actor.id),expected=trusted?.items,items=actor.carriedItems,held=actor.heldItemHands;
+  if(JSON.stringify(actor.combatBulkBasis)!==JSON.stringify(trusted?.bulk))return 'Combat Bulk basis differs from encounter-start inventory.';
+  if(trusted?.bulk){
+   const bulk=liveCombatBulk(actor,trusted.bulk);
+   if(bulk){const grants=actor.conditions.filter(c=>c.name==='Encumbered'&&c.sourceId===INVENTORY_BULK_SOURCE);if(grants.length!==Number(bulk.isEncumbered)||grants.some(c=>c.applicationId!==trusted.bulk!.ownerId))return 'Combat Bulk condition differs from verified live stock.';}
+   else if(actor.size===trusted.bulk.size&&actor.playerAttributes?.str===trusted.bulk.strength)return 'Combat Bulk stock evidence is invalid.';
+  }
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
   if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items)!==JSON.stringify(expected))return 'Ordinary equipment ownership differs from character sheet.';
   if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h))))return 'Invalid ordinary held item.';
