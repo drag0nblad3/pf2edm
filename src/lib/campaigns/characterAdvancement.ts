@@ -1,11 +1,11 @@
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices } from '../advancementFeatChoices';
-import { classProficiencyDeltas } from '../characterSourceFacts';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
+import {sourceClassRankDeltas} from '../sourceClassProgression';
 import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
@@ -186,7 +186,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
-  const sourceRanks=draft?classProficiencyDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
+  const sourceRanks=draft?sourceClassRankDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
   const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
   const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
   const fortProfBump = sourceRanks?.fortitude??(oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0);
@@ -215,7 +215,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const newAc=armorAdvance?.ac??opaqueAc??pc.ac;
   if(!armorAdvance&&opaqueAc===undefined)highlights.push('Armor advancement unresolved: retained stored AC');
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
-  const classDcProfBump = profile.classDcBumpLevels.includes(toLevel)?2:0;
+  const classDcProfBump = sourceRanks?.classDC??(profile.classDcBumpLevels.includes(toLevel)?2:0);
   const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];
 
   const newSaves = {
