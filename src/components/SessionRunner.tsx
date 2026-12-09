@@ -1,6 +1,6 @@
 import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {sessionResumeIssue} from '../lib/campaigns/sessionResume';
-import {resolveSceneRoute} from '../lib/campaigns/sceneRoutes';
+import {resolveSceneRoute,sceneExitIssue} from '../lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
 import {buyExpeditionSupply,refundExpeditionSupply} from '../lib/campaigns/sessionCommerce';
 import {useSessionCommerce} from './useSessionCommerce';
@@ -609,13 +609,7 @@ function useSessionRunnerController({
 
   const routeFor=(targetId:string)=>resolveSceneRoute(session,currentNodeId,targetId,flagsNow.current).alternate;
   const navigateToNode = (targetId: string,authorizedLeadId?:string) => {
-    if(currentNode?.type==='hub'){
-      if(targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
-      const leads=currentNode.leads.filter(l=>l.targetNodeId===targetId);
-      if(targetId!==currentNode.climaxNodeId&&leads.length&&!leads.some(l=>(l.id===authorizedLeadId||visitedLeadIds.includes(l.id))&&hubLeadAvailable(currentNode,l,visitedLeadIds,flagsNow.current)))return;
-    }
-    if(currentNode?.type==='exploration'&&currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
-    if(currentNode?.type==='exploration'&&explorationLock(currentNode,hotspotResults,squeezeProgress))return;
+    if(sceneExitIssue(session,currentNodeId,targetId,{flags:flagsNow.current,visitedLeadIds,discoveredMarkerIds,hotspotResults,squeezeProgress},authorizedLeadId))return;
     const route=resolveSceneRoute(session,currentNodeId,targetId,flagsNow.current);
     targetId=route.targetId;
     const target=session.nodes[targetId];
