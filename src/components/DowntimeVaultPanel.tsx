@@ -287,7 +287,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             >
               {trainedSkills.map((sk) => (
                 <option key={sk.key} value={sk.key}>
-                  {sk.label} ({formatMod(sk.modifier)} · {profLabel(sk.profRank)})
+                  {sk.label} ({formatMod(sk.modifier)} · {profLabel(sk.profRank)}{sk.profRank===0?' · permitted; trained pay':''})
                 </option>
               ))}
             </select>

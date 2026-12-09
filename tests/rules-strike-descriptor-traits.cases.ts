@@ -65,7 +65,7 @@ for(const [session,enemyId,name] of [
 // Real campaign Strikes outside the family keep their blocker.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_FOUR as unknown as Session,'s4-demolitionist','Pyrite Thunder-Bomb');
- assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait');
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Splash amount or direct damage component unavailable');
 }
 console.log('strike descriptor traits ok');
 
