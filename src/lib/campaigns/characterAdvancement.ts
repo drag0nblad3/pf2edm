@@ -210,8 +210,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if (percProfBump > 0) highlights.push('Perception Mastery (+2)');
 
   // 4. AC, Perception, Class DC, Saves
-  const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump);
-  const opaqueAc=armorAdvance?undefined:advanceOpaqueArmor(pc,toLevel,baseAttrs,armorProfBump);
+  const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump,!!draft);
+  const opaqueAc=armorAdvance?undefined:advanceOpaqueArmor(pc,toLevel,baseAttrs,armorProfBump,!!draft);
   const newAc=armorAdvance?.ac??opaqueAc??pc.ac;
   if(!armorAdvance&&opaqueAc===undefined)highlights.push('Armor advancement unresolved: retained stored AC');
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
