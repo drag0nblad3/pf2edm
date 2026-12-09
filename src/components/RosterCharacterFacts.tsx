@@ -5,7 +5,7 @@ import type { ActorSheetDetails } from '../types/pf2e/characters';
 import { characterAncestryResistances } from '../lib/ancestryHeritageRules';
 import { getReviewedClassWeaponTraining } from '../lib/pf2eClassProgression';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
-import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText, publishedHeritageSheetFacts } from '../lib/characterSheetPresentation';
+import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText, publishedHeritageSheetFacts, equipmentSaveProjection } from '../lib/characterSheetPresentation';
 
 function Fact({label, value}: {label: string; value: React.ReactNode}) {
   return <div className="rounded bg-[#11141B] border border-white/5 p-2 min-w-0">
@@ -173,6 +173,7 @@ export function CompanionSheetFields({companion: comp, owner}: {companion: Compa
 }
 
 export function RosterVitalStrip({character: selected}: {character: CharacterSheet}) {
+  const projected=equipmentSaveProjection(selected);
   return <>
     {/* Stored statistics, not context-sensitive encounter totals. */}
     <p className="text-[11px] text-[#9CA3AF]">Stored statistics · situational modifiers and active encounter effects may change these values.</p>
@@ -193,6 +194,16 @@ export function RosterVitalStrip({character: selected}: {character: CharacterShe
         </div>
       ))}
     </div>
+    {projected?.some(row=>row.trace.length||row.issues.length) && <details className="rounded border border-white/10 p-2 text-xs space-y-2">
+      <summary className="cursor-pointer font-semibold text-[#E5B85C]">Equipment-adjusted saves</summary>
+      <p className="text-[#9CA3AF]">Reviewed unconditional equipment effects only. Conditional effects and encounter modifiers are resolved during play.</p>
+      {projected.map(row=><div key={row.save} className="space-y-1">
+        <div className="font-semibold capitalize">{row.save}: {formatMod(row.total)} <span className="font-normal text-[#9CA3AF]">(stored {formatMod(row.stored)})</span></div>
+        <div className="text-[#9CA3AF]">Stored total less included resilient: {formatMod(row.stored-row.includedResilient)}</div>
+        {row.trace.map((entry,index)=><div key={index} className="text-[#9CA3AF]">{entry.modifier.source==='armor:resilient'?'Resilient rune':entry.modifier.source} · {formatMod(entry.modifier.value)} {entry.modifier.type} · {entry.applied?'applied':'not stacked'}</div>)}
+        {row.issues.map((issue,index)=><p key={index} className="text-amber-300">{issue.message}</p>)}
+      </div>)}
+    </details>}
 
   </>;
 }

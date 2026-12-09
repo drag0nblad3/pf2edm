@@ -1,4 +1,4 @@
-import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
+import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
@@ -118,15 +118,81 @@ export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:Cha
  return pc.ac+(nextRank>0?level+nextRank:0)-(rank>0?pc.level+rank:0)+deltaDex;
 }
 
-/** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.
- * Ambiguous, reset and down-sliced exports retain their existing opaque totals. */
+/** Bind unsliced armor export records only through a complete, unique
+ * one-to-one match to existing physical items. Explicitly stowed suits must
+ * not contribute AC or receive the equipped suit's runes. No new ownership
+ * is inferred from an incomplete export or from an ambiguous duplicate. */
 export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
  if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return pc;
  const source=importedArmorRunes(raw.armor);
- if(!source.worn||source.ambiguous||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
- const name=source.worn.name;
- if(typeof name!=='string'||!name.trim())return pc;
- const items=ensureCharacterInventory(pc),matches=items.filter(i=>i.category==='armor'&&i.quantity===1&&normItemName(stripItemRunes(i.name))===normItemName(stripItemRunes(name)));
- if(matches.length!==1||worn(items).length!==1||worn(items)[0].id!==matches[0].id)return pc;
- return {...pc,inventory:items.map(i=>i.id===matches[0].id?{...i,armorRunes:{potency:source.potency,resilient:source.resilient},investable:!!(source.potency||source.resilient)||i.investable}:i)};
+ if(!source.records.length||source.ambiguous||source.invalid||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
+ const items=ensureCharacterInventory(pc);
+ const armor=items.filter(i=>i.category==='armor'&&i.quantity>0);
+ if(armor.length!==source.records.length)return pc;
+ const matched=new Map<string,{equipped:boolean;runes:ArmorRunes}>();
+ for(const record of source.records){
+  if(typeof record.name!=='string'||!record.name.trim())return pc;
+  const name=normItemName(stripItemRunes(record.name));
+  const matches=armor.filter(i=>i.quantity===1&&normItemName(stripItemRunes(i.name))===name);
+  if(matches.length!==1||matched.has(matches[0].id))return pc;
+  const tiers=importedArmorRuneTiers(record);
+  if(tiers.invalid)return pc;
+  matched.set(matches[0].id,{equipped:record===source.worn,runes:{potency:tiers.potency,resilient:tiers.resilient}});
+ }
+ return {...pc,inventory:items.map(i=>{
+  const match=matched.get(i.id);
+  if(!match)return i;
+  return {...i,carryState:match.equipped?'worn':'stowed',invested:match.equipped&&!!i.invested,containerId:undefined,
+   armorRunes:match.runes,investable:!!(match.runes.potency||match.runes.resilient)||i.investable};
+ })};
+}
+
+
+/** At initial import only, the separate armor list is evidence of ownership
+ * even if Pathbuilder omitted the corresponding general equipment label.
+ * Add only uniquely identified, supported physical suits; commit additions
+ * and exact carry/rune state atomically. Never refill a campaign inventory. */
+export function restoreImportedArmorInventory(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
+ const existing={...pc,inventory:ensureCharacterInventory(pc)};
+ if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return existing;
+ const source=importedArmorRunes(raw.armor);
+ if(!source.records.length||source.ambiguous||source.invalid)return existing;
+ const additions:string[]=[];
+ const names=new Set<string>();
+ for(const record of source.records){
+  if(typeof record.name!=='string'||!record.name.trim()||importedArmorRuneTiers(record).invalid)return existing;
+  const name=normItemName(stripItemRunes(record.name));
+  if(names.has(name))return existing;
+  names.add(name);
+  const matches=existing.inventory.filter(i=>normItemName(stripItemRunes(i.name))===name&&i.quantity>0);
+  if(matches.length>1||matches.some(i=>i.quantity!==1||i.category!=='armor'))return existing;
+  if(matches.length)continue;
+  const catalog=ARMOR_CATALOG.find(item=>item.id!=='unarmored'&&normItemName(item.name)===name);
+  const sourceItem=resolveEquipmentReference(record.equipmentSourceId,[catalog?.name],'armor');
+  if(!catalog||!sourceItem||normItemName(sourceItem.n)!==name)return existing;
+  // Do not synthesize special or property-rune armor as mundane gear.
+  if(Array.isArray(record.runes)&&record.runes.length)return existing;
+  if(typeof record.mat==='string'&&!['','none','null'].includes(record.mat.trim().toLowerCase()))return existing;
+  additions.push(catalog.name);
+ }
+ const candidate=additions.length?{...existing,equipment:[...existing.equipment,...additions]}:existing;
+ const bound=bindImportedArmorRunes(candidate,raw);
+ return bound===candidate?existing:bound;
+}
+
+
+/** When a refreshed build wears a different suit, its AC is not a valid
+ * baseline for the campaign-owned suit. Preserve the prior opaque residual,
+ * applying only the known change in the retained item's mundane baseline.
+ * A missing rank cannot authorize a different suit's AC. */
+export function projectReimportWornArmor(previous:CharacterSheet,next:CharacterSheet){
+ if(!Array.isArray(previous.equipment)||!Array.isArray(next.equipment)||!Array.isArray(previous.consumables)||!Array.isArray(next.consumables))return;
+ const inventory=ensureCharacterInventory(previous);
+ const before=worn(inventory),planned=worn(ensureCharacterInventory(next));
+ if(before.length>1||planned.length>1)return;
+ const priorArmor=catalogArmor(before[0]),plannedArmor=catalogArmor(planned[0]);
+ if(!priorArmor||!plannedArmor||priorArmor.id===plannedArmor.id)return;
+ const oldBase=knownArmorAC(previous,before[0]),retainedBase=knownArmorAC(next,before[0]);
+ if(oldBase===undefined||retainedBase===undefined||!Number.isSafeInteger(previous.ac))return {ok:false as const};
+ return {ok:true as const,ac:previous.ac+retainedBase-oldBase,inventory};
 }
