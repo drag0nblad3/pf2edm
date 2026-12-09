@@ -19,6 +19,7 @@ import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates 
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
 import {applyEnemyEscapeChange} from './enemyEscape';
+import {applyEnemyRetchChange} from './enemyRetch';
 import {HELD_TARGET_DAMAGE} from './heldDamageDefinitions';
 import {applyHeldTargetDamage} from './monsterConstrict';
 import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
@@ -157,6 +158,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
+  if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
