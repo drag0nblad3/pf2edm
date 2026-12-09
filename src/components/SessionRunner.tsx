@@ -1,3 +1,4 @@
+import {resolveSceneRoute} from '../lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
 import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/campaigns/challengeChecks';
@@ -231,6 +232,7 @@ function useSessionRunnerController({
   const [sessionFlags, setSessionFlags] = useState<string[]>(
     () => savedProgress?.sessionFlags ?? [...campaign.worldFlags]
   );
+  const flagsNow=useRef(sessionFlags);
   const [noticedSeeds, setNoticedSeeds] = useState<string[]>(
     () => savedProgress?.noticedSeeds ?? []
   );
@@ -521,7 +523,7 @@ function useSessionRunnerController({
     setVisitedNodes([session.startNodeId]);
     setVisitedLeadIds([]);
     setActiveLeadTime(null);
-    setSessionFlags([...campaign.worldFlags]);
+    flagsNow.current=[...campaign.worldFlags];setSessionFlags(flagsNow.current);
     setNoticedSeeds([]);
     setAdjudicationNotes([]);
     setConsumablesUsedByPc({});
@@ -623,28 +625,21 @@ function useSessionRunnerController({
       ? 'elite'
       : 'none';
 
-  const routeFor = (targetId: string) => session.alternateRoutes?.find(
-    (route) => route.fromNodeId === currentNodeId && route.defaultTargetId === targetId && sessionFlags.includes(route.requiresFlag)
-  );
+  const routeFor=(targetId:string)=>resolveSceneRoute(session,currentNodeId,targetId,flagsNow.current).alternate;
   const navigateToNode = (targetId: string,authorizedLeadId?:string) => {
     if(currentNode?.type==='hub'){
       if(targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
       const leads=currentNode.leads.filter(l=>l.targetNodeId===targetId);
-      if(targetId!==currentNode.climaxNodeId&&leads.length&&!leads.some(l=>(l.id===authorizedLeadId||visitedLeadIds.includes(l.id))&&hubLeadAvailable(currentNode,l,visitedLeadIds,sessionFlags)))return;
+      if(targetId!==currentNode.climaxNodeId&&leads.length&&!leads.some(l=>(l.id===authorizedLeadId||visitedLeadIds.includes(l.id))&&hubLeadAvailable(currentNode,l,visitedLeadIds,flagsNow.current)))return;
     }
     if(currentNode?.type==='exploration'&&currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
-    const alternate = routeFor(targetId);
     if(currentNode?.type==='exploration'&&explorationLock(currentNode,hotspotResults,squeezeProgress))return;
-    if (alternate && session.nodes[alternate.targetNodeId]) {
-      targetId = alternate.targetNodeId;
-      awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: 80, category: 'accomplishment' });
-    }
-    const target = session.nodes[targetId];
-    if (!target || targetId===currentNodeId) return;
-    if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
-      const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
-      if (flags.length) addFlagsAndSeeds(flags, []);
-    }
+    const route=resolveSceneRoute(session,currentNodeId,targetId,flagsNow.current);
+    targetId=route.targetId;
+    const target=session.nodes[targetId];
+    if(!target||targetId===currentNodeId)return;
+    addFlagsAndSeeds(route.earned,[]);
+    if(route.alternate)awardXp({id:'xp-route-'+route.alternate.requiresFlag,label:route.alternate.label,xp:80,category:'accomplishment'});
 
     awardSessionMilestoneXp(session,currentNodeId,currentNode,targetId,target,awardXp);
 
@@ -670,7 +665,8 @@ function useSessionRunnerController({
 
   const addFlagsAndSeeds = (flags: string[], seeds: string[]) => {
     if (flags.length > 0) {
-      setSessionFlags((prev) => Array.from(new Set([...prev, ...flags])));
+      flagsNow.current=[...new Set([...flagsNow.current,...flags])];
+      setSessionFlags(flagsNow.current);
     }
     if (seeds.length > 0) {
       setNoticedSeeds((prev) => Array.from(new Set([...prev, ...seeds])));

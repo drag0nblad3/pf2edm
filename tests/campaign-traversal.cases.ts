@@ -1,3 +1,4 @@
+import {resolveSceneRoute} from '../src/lib/campaigns/sceneRoutes';
 import {challengeReward,challengeMinutes,infiltrationMinutes} from '../src/lib/campaigns/challengeRewards';
 import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
 import {inlineDialogueKey,resolveInlineDialogue} from '../src/lib/campaigns/inlineDialogue';
@@ -24,6 +25,14 @@ export function checkCampaignTraversal(campaign:CampaignState){
  assert.equal(report.stats.debriefFound,true);
  assert.ok(report.errors.some(e=>e==='No route to debrief: loop.'));
  assert.equal(report.valid,false);
+ const start={...sample.nodes.start,derivedFlags:[{requiresAll:['second'],setsFlag:'test'},{requiresAll:['first'],setsFlag:'second'}]} as SessionNode;
+ const routed={...sample,nodes:{...sample.nodes,start}};
+ assert.equal(resolveSceneRoute(routed,'start',debrief.id,[]).targetId,debrief.id);
+ assert.equal(resolveSceneRoute(routed,'start',debrief.id,['first']).targetId,'loop');
+ assert.deepEqual(resolveSceneRoute(routed,'start',debrief.id,['first']).earned,['second','test']);
+ assert.deepEqual(resolveSceneRoute(routed,'start','loop',['first']).earned,[]);
+ const impossible={...sample,nodes:{...sample.nodes,start:{...sample.nodes.start,minHotspotsRequired:1}}} as SessionModule;
+ assert.ok(validateSessionModule(impossible).errors.some(e=>e.startsWith('Impossible investigation minimum:')));
 }
 
 export function checkHubBudget(){
