@@ -17,7 +17,8 @@ import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean}};
-type Phase={kind:'splash-familiar'|'splash-ferocity';input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
+type Phase=(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -145,7 +146,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='splash-ferocity'){
   const id=phase.followup.recipientIds[0];
   if(trigger.data.window!=='ferocity'||trigger.data.splash!==true||trigger.id!==phase.input.instance.id+':splash-ferocity:'+id||phase.reactorId!==id)throw Error('Invalid splash Ferocity response');
-  return settleSplashQueue(state,phase.input,phase.followup,geometry,random,[] ,[],-1,true);
+  return settleSplashQueue(state,phase.input,phase.followup,geometry,random,[],[],-1,true);
  }
  if(phase.kind==='splash-familiar'){
   if(trigger.data.window!=='phase-familiar'||trigger.data.splash!==true||trigger.id!==phase.input.instance.id+':splash-window:'+phase.followup.recipientIds[0])throw Error('Invalid splash response');
