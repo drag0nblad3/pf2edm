@@ -1,3 +1,4 @@
+import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
 import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
 import {validateEffectGroups} from '../effects/effectGroups';
@@ -80,7 +81,8 @@ export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string
  * not advance legacy condition clocks, or invent a campaign elapsed clock. */
 export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):Combatant{
  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
- const compiled=advanceLiveCompiledEvent(actor,event);
+ const timed=event.kind==='time'?{...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}:actor;
+ const compiled=advanceLiveCompiledEvent(timed,event);
  if(!compiled.sourceScopedEffects?.length)return compiled;
  const next=advanceScopedEffects(compiled.sourceScopedEffects,event);
  return {...compiled,sourceScopedEffects:next.active};
