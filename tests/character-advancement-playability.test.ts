@@ -4,7 +4,7 @@ import {BUILDER_CLASSES,buildCharacterSheetFromDraft,createRecommendedDraft} fro
 import {advancementSlotLabel} from '../src/lib/advancementFeatChoices';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definitions';
-import {reviewCampaignLevelUp,commitCampaignLevelUp,persistCampaignLevelDraft} from '../src/lib/campaigns/campaignLevelUp';
+import {reviewCampaignLevelUp,commitCampaignLevelUp,persistCampaignLevelDraft,settleCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {applyPf2eLevelUp,previewPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
 import type {CharacterSheet,CampaignState} from '../src/types/pf2e';
@@ -64,6 +64,8 @@ for(const className of names){
   const saved=persistCampaignLevelDraft(campaign,actor.id,review.draft);
   assert.equal(saved.roster[0].level,actor.level);
   const restored=JSON.parse(JSON.stringify(saved)) as typeof campaign;
+  const settlement=settleCampaignLevelUp(restored,restored.roster[0]);
+  assert.ok(settlement.ok,className+' L'+target+' after reload: '+(!settlement.ok?settlement.reason:''));
   const upgraded=commitCampaignLevelUp(restored,actor.id,undefined,undefined,timestamp);
   assert.notEqual(upgraded,restored,className+' reviewed choices failed after reload');
   const next=upgraded.roster[0];
