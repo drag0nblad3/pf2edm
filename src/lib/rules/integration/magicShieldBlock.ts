@@ -9,7 +9,9 @@ export function magicShieldHardnessFor(actor:Combatant):number|undefined{
 }
 /** Shared paid response. Trigger authority and event-only hardness settlement
  * belong to the caller. Keep the existing 10-minute recast cooldown. */
-export function consumeMagicShieldBlock(actor:Combatant):Combatant|undefined{
+export function consumeMagicShieldBlock(actor:Combatant,nowSeconds?:number):Combatant|undefined{
  if(magicShieldHardnessFor(actor)===undefined||!combatReactionEligible(actor))return;
- return {...spendCombatReaction(actor),conditions:addOrUpdateCondition(removeCondition(actor.conditions,'Magic Shield'),{name:'Shield Spell Immunity',durationRounds:100})};
+ if(nowSeconds!==undefined&&(!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!Number.isSafeInteger(nowSeconds+600)))throw Error('Invalid Shield cooldown clock');
+ const conditions=removeCondition(removeCondition(actor.conditions,'Magic Shield'),'Shield Spell Immunity');
+ return {...spendCombatReaction(actor),conditions:addOrUpdateCondition(conditions,{name:'Shield Spell Immunity',...(nowSeconds===undefined?{durationRounds:100}:{expiresAtSeconds:nowSeconds+600})})};
 }

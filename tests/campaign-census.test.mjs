@@ -246,3 +246,5 @@ test('foundry shape follows linked effect items and inline roll macros',async()=
  assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
  assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
 });
+
+import './campaign-census-execution.cases.mjs';
