@@ -35,16 +35,16 @@ export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounter
  return {packets};
 }
 
-/** First native slice: same-energy, non-consumable, ordinary NPC attacks.
- * Bombs still need explicit consumable stock; physical splash, mixed source
- * contexts and other mechanics are not implicitly admitted. */
+/** Explicit non-consumable energy splash packets may have independent types.
+ * Physical packets, finite stock and unsupported source effects stay gated. */
 export function strikeSplashAdmissionIssue(w:WeaponAttack,packets:readonly DamagePacket[]):string|undefined{
  const traits=normalizeTraits(w.traits,'weapon'),type=canonicalDamageType(w.damageType);
  if(w.group==='bomb'||traits.active.some(t=>t.id==='bomb'||t.id==='thrown'))return 'Splash bomb or thrown stock not migrated';
- if(w.reload!==0||w.critPersistentDamage||!['acid','cold','electricity','fire','sonic'].includes(type)||
-  packets.some(p=>p.type!==type)||w.damageComponents?.some((p,i)=>canonicalDamageType(p.type)!==type||(i===0?!!p.category:p.category!=='splash')))
-  return 'Mixed, physical or additional splash effects not migrated';
+ const energy=new Set(['acid','cold','electricity','fire','sonic']);
+ if(w.reload!==0||w.critPersistentDamage||!energy.has(type)||!packets.length||packets.some(p=>!energy.has(p.type))||
+  !w.damageComponents?.length||w.damageComponents.some((p,i)=>i===0?!!p.category||canonicalDamageType(p.type)!==type:p.category!=='splash'))
+  return 'Physical or additional splash effects not migrated';
  if(traits.active.some(t=>['nonlethal','magical','arcane','divine','occult','primal'].includes(t.id)))return 'Splash source context not migrated';
  const remaining=w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='splash'));
- if(!supportedStrikeTraits(remaining,false,false,[type],w.reload))return 'Additional splash Strike trait not migrated';
+ if(!supportedStrikeTraits(remaining,false,false,[...new Set([type,...packets.map(p=>p.type)])],w.reload))return 'Additional splash Strike trait not migrated';
 }
