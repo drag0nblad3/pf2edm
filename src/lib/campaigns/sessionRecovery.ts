@@ -146,6 +146,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
     if(!practitioner||patients.some(p=>!p))return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
+    if(targets.some(p=>(partyConditions[p.id]??[]).some(c=>c.name==='Dead')))return;
     const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
@@ -271,7 +272,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
 
   /** Rest for the night (8 hours) and make daily preparations. */
   const handleDailyRest = () => {
-    if (!dailyRestCheck.allowed) return;
+    if (!dailyRestCheck.allowed||Object.values(partyConditions).some(cs=>cs.some(c=>c.name==='Dying'))) return;
     const summary: string[] = [];
     const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p))]));
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}

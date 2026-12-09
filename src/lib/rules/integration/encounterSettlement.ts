@@ -1,9 +1,8 @@
+import {settledEncounterVitality} from './sessionVitality';
 import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
 import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
-import {persistentElapsedCondition} from './elapsedConditions';
-import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
-import {applyRageFatigue} from '../../playerRules';
+import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {settleMonsterHunterDaily} from './monsterHunter';
 import {settleAdvancedAlchemy} from '../../alchemistClass';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
@@ -92,11 +91,11 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const battleMedicineTimedExpiryRounds: Record<string, Record<string, number>> = {};
     const shieldHpByPc: Record<string, number> = {};
     // Cursebound lasts until the oracle Refocuses (Oracular Curse, class-features:ibX2EhKkyUtbOHLj).
-    const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued', 'Cursebound'];
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         const carry=combatCarrySettlement(c);if(carry)carryByPc[c.sourceCharacterId]=carry;
-        survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
+        const vitality=settledEncounterVitality(c);
+        survivingHp[c.sourceCharacterId]=vitality.hp;
         if (c.spellcasters) {
           const expected=initialRestrictedAuthority.get(c.id);
           const settled=settledParty.get(c.sourceCharacterId);
@@ -106,9 +105,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         const daily=settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables);
         if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
-        conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
-          .filter((cond) => LASTING_CONDITIONS.includes(cond.name)||persistentElapsedCondition(cond))
-          .map((cond) => ({ name: cond.name, value: cond.value,...(persistentElapsedCondition(cond)?{expiresAtSeconds:cond.expiresAtSeconds}:{}),...(cond.sourceId?{sourceId:cond.sourceId}:{}),...(cond.applicationId?{applicationId:cond.applicationId}:{}) }));
+        conditionsByPc[c.sourceCharacterId]=vitality.conditions;
         battleMedicineImmunity[c.sourceCharacterId] = [];
         battleMedicineTimedExpiryRounds[c.sourceCharacterId] = {};
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;

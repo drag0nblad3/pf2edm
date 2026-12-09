@@ -409,7 +409,7 @@ export function initializeEncounterWithExploration(
 
     if(downed){
       const actor=combatants[combatants.length-1];
-      actor.defeated=actor.conditions.some(c=>c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
+      actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
     // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!
@@ -433,7 +433,7 @@ export function initializeEncounterWithExploration(
           y: pos.y,
           zFt: getTileElevationFt(pos.x, pos.y, tileMap),
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
-          currentHp: isEidolon ? Math.max(1, pc.currentHp) : companionHp(comp),
+          currentHp: isEidolon ? (downed?0:Math.max(1,pc.currentHp)) : companionHp(comp),
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
@@ -473,7 +473,7 @@ export function initializeEncounterWithExploration(
               : comp.kind === 'familiar'
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
-          defeated: !isEidolon&&companionHp(comp)===0,
+          defeated: isEidolon?downed:companionHp(comp)===0,
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,

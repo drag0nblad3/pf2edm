@@ -1,11 +1,13 @@
-import type {ConditionInstance,CharacterSheet} from '../../../types/pf2e';
+import {persistentElapsedCondition} from './elapsedConditions';
+import {applyRageFatigue} from '../../playerRules';
+import type {ConditionInstance,CharacterSheet,Combatant} from '../../../types/pf2e';
 import {effectiveMaxHp,finishRest,healHp,clearWounded,type Vitality} from '../effects/vitality';
 
 type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
 export function sessionVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[]):Vitality{
  const value=(name:ConditionInstance['name'])=>Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
  const drained=value('Drained'),maxHp=effectiveMaxHp(pc.maxHp,drained,pc.level);
- return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:false};
+ return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:conditions.some(c=>c.name==='Dead')};
 }
 export function restClearsWounded(pc:Patient,hp:number,conditions:readonly ConditionInstance[],minutes:number):boolean{
  const before=sessionVitality(pc,hp,conditions);
@@ -14,10 +16,11 @@ export function restClearsWounded(pc:Patient,hp:number,conditions:readonly Condi
 /** Carry remaining condition applications, not fresh anonymous replacements. */
 export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,reduction=1){
  const before=sessionVitality(pc,hp,conditions);
+ if(before.dead||before.dying>0)return {hp:before.hp,maxHp:before.maxHp,conditions:[...conditions]};
  const rested=finishRest(before,pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
-  if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0)return [];
+  if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
@@ -25,8 +28,23 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
 }
 export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,surgeryDamage:number,success:boolean){
  const before=sessionVitality(pc,hp,conditions);
+ if(before.dead)return {hp:0,conditions:[...conditions]};
  const injured={...before,hp:Math.max(0,before.hp-surgeryDamage)};
  const after=healing>=0?healHp(injured,healing):{...injured,hp:Math.max(0,injured.hp+healing)};
  const cleared=success?clearWounded(after,{kind:'treat-wounds',hpRestored:Math.max(0,after.hp-injured.hp)}):after;
- return {hp:cleared.hp,conditions:conditions.filter(c=>c.name!=='Wounded'||cleared.wounded>0)};
+ const next=conditions.filter(c=>(c.name!=='Wounded'||cleared.wounded>0)&&!(cleared.hp>0&&(c.name==='Dying'||c.name==='Unconscious')));
+ if(cleared.hp>0&&cleared.wounded>before.wounded&&!success){return {hp:cleared.hp,conditions:[...next.filter(c=>c.name!=='Wounded'),{name:'Wounded' as const,value:cleared.wounded}]};}
+ if(cleared.hp===0&&!next.some(c=>c.name==='Unconscious'))next.push({name:'Unconscious'});
+ return {hp:cleared.hp,conditions:next};
+}
+
+/** Defeated primary PCs are dead, even when massive damage removed Dying.
+ * A living zero-HP PC remains downed. Never grant a free HP on victory. */
+export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
+ const hp=actor.defeated?0:Math.max(0,actor.currentHp);
+ const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)).map(c=>({name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})}));
+ if(actor.defeated)conditions.push({name:'Dead'});
+ else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
+ return {hp,conditions};
 }
