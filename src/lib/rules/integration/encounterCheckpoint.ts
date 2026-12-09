@@ -1,3 +1,4 @@
+import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
@@ -71,8 +72,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
  }
  if(expectedArmor){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor);if(issue)throw Error(issue);}
- // An authoritative linked source must not silently disappear from a save.
- // Check the expected inventory in both committed and pending states.
+ // Validate linked inventory in both snapshots.
  for(const [id,proof] of expectedWornAcquisitions??[]){
    if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
      throw Error('Missing expected linked save acquisition');
@@ -93,8 +93,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    const ancestryIssue=ancestryAuthorityIssue(c,expectedAncestries);if(ancestryIssue)throw Error(ancestryIssue);
    const sharedOwnerIds=[c.wornSaveAcquisition?.companionId?c.wornSaveAcquisition.characterId:undefined,
      c.wornSkillState?.sharedOwner?.characterId,c.eidolonWeaponLink?.characterId].filter(id=>id!==undefined);
-   // Identity strings alone do not prove a master is actually in the encounter.
-   // Validate against the full committed/working actor graph before accepting any linked claim.
+   // Validate linked claims against the actor graph.
    for(const ownerId of sharedOwnerIds){
      if(!string(ownerId)||c.masterCombatantId!=='comb-pc-'+ownerId||
        !value.some(owner=>owner.id===c.masterCombatantId&&owner.side==='pc'&&
@@ -142,7 +141,7 @@ function checkMedicineExpiry(actor:Combatant,round:number){
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
 export type RegenerationCheckpointBinding=RegenerationCheckpointAuthority|((checkpoint:EncounterCheckpoint)=>RegenerationCheckpointAuthority|undefined);
-export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>):EncounterCheckpoint{
+export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>,expectedCarried?:CarriedItemAuthority):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
  if(value.nativeRegeneration!==undefined&&(value.nativeRegeneration!==true||typeof expectedRegeneration!=='function'))throw Error('Invalid native regeneration checkpoint mode');
@@ -150,6 +149,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
  validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
+ if(expectedCarried){const issue=carriedItemCheckpointIssue(s.state,expectedCarried);if(issue)throw Error(issue);}
  if(s.state.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected committed Ferocity choice');
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
@@ -168,7 +168,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }
- // Require independent aura inventory, clock and geometry; no pending aura graph yet.
+ // Require independent aura authority.
  let auraAuthority:ReviewedAuraAuthority|undefined;
  if(value.auraGroups!==undefined||expectedAuras){
    if(!expectedAuras||!expectedBattlefield||!Array.isArray(value.auraGroups))throw Error('Aura checkpoint requires authoritative parent inventory and battlefield');
@@ -186,13 +186,13 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(value.auraGroups?.length||auraAuthority?.applications.length)throw Error('Pending aura transaction requires working parent authority');
    if(p.request?.actionId===HEFT_CRATE||p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE))throw Error('Unsupported pending crate terrain');
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
+   if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);
    if(p.workingState.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected pending Ferocity choice');
    for(const id of expectedDiehard?.keys()??[])if(!p.workingState.some(c=>c.id===id))throw Error('Missing Diehard owner');
    for(const c of p.workingState){const diehardIssue=diehardCheckpointIssue(c,expectedDiehard);if(diehardIssue)throw Error(diehardIssue);checkMedicineExpiry(c,value.round);const resourceIssue=abilityResourceCheckpointIssue(c.abilityResources,c.id,value.round,expectedBattlefield?.id);if(resourceIssue)throw Error(resourceIssue);const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round)??publishedReloadCheckpointIssue(c);if(stockIssue)throw Error(stockIssue);}
-   // No current pending action grants or changes an encounter creature root.
-   // Reject a stamp appearing/disappearing between committed and working state.
+   // Pending actions cannot change creature roots.
    for(const working of p.workingState){
      const committed=s.state.find(c=>c.id===working.id);
      if((working.monsterSaveRoot||committed?.monsterSaveRoot)&&
@@ -217,14 +217,14 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  const ammoHistoryIssue=publishedReloadHistoryIssue(s,expectedBattlefield,value.round)??strikeSplashHistoryIssue(s,expectedBattlefield,value.round);if(ammoHistoryIssue)throw Error(ammoHistoryIssue);
  return value;
 }
-export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>):CheckpointLoad{
- try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard,expectedAuras,expectedRegeneration,expectedOwnedResources,expectedComposition)};}
+export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>,expectedCarried?:CarriedItemAuthority):CheckpointLoad{
+ try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard,expectedAuras,expectedRegeneration,expectedOwnedResources,expectedComposition,expectedCarried)};}
  catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
 }
-export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>){
+export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedWornSkills?:ReadonlyMap<string,EncounterWornSkillAuthority>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData,expectedAncestries?:AncestryAuthority,expectedDiehard?:ReadonlyMap<string,DiehardAcquisition>,expectedAuras?:AuraCheckpointAuthority,expectedRegeneration?:RegenerationCheckpointBinding,expectedOwnedResources?:OwnedResourceCheckpointAuthority,expectedComposition?:EffectComponentCheckpointAuthority<Combatant[]>,expectedCarried?:CarriedItemAuthority){
  // Retain complete RNG and receipt history for replay protection.
  const raw=JSON.stringify(value);
- decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard,expectedAuras,expectedRegeneration,expectedOwnedResources,expectedComposition);
+ decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield,expectedAncestries,expectedDiehard,expectedAuras,expectedRegeneration,expectedOwnedResources,expectedComposition,expectedCarried);
  storage.setItem(key,raw);
 }
 export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {readCommittedCampaign} from './browser-save-reader.mjs';
+import {readCommittedCampaign,completeFreeSkillChoices,waitForCommittedCharacter} from './browser-save-reader.mjs';
 
 // Actual browser builder and App persistence callbacks, not a constructed
 // character or injected approval. Engine settlement is separately exercised
@@ -31,12 +31,12 @@ try{
   await label.locator('..').locator('button').nth(i).click();
  }
  await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
+ await completeFreeSkillChoices(page);
  await page.getByLabel(/General Feat 3 — exact reviewed source/).selectOption(documentId);
  await page.getByRole('button',{name:'5. Review',exact:true}).click();
  await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();
  const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
- try { await page.waitForFunction(readCommittedCampaign,{key,name},{timeout:20000}); } catch(e) { throw new Error('Builder did not persist character; page errors: '+errors.join('; ')+'\n'+(await page.locator('body').innerText()),{cause:e}); }
- const saved=await readCampaign();
+ const saved=await waitForCommittedCharacter(page,key,name,errors);
  const sheet=saved.roster.find(c=>c.name===name);
  assert.ok(sheet);assert.equal(sheet.source,'builder');assert.equal(sheet.level,3);
  const feat=sheet.feats.find(f=>f.name==='Incredible Initiative');

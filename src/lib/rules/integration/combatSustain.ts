@@ -219,7 +219,7 @@ export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:strin
  * renewable duration. Authorization uses the same effect lifecycle. */
 export function auraSustainBenefitAvailable(c:ConditionInstance,round:number):boolean{
  const benefit=c.auraSustain;
- return !!benefit&&(benefit.frequency==='each-action'||c.sustainedRound!==round)&&(benefit.maximumRadiusFt===undefined||benefit.maximumRadiusFt>(c.auraRadiusFt??0));
+ return !!benefit&&Number.isSafeInteger(round)&&round>=1&&(benefit.frequency==='each-action'||c.sustainedRound===undefined||Number.isSafeInteger(c.sustainedRound)&&round>c.sustainedRound)&&(benefit.maximumRadiusFt===undefined||benefit.maximumRadiusFt>(c.auraRadiusFt??0));
 }
 export function eligibleAuraSustain(caster:Combatant,name:ConditionName,round:number):ConditionInstance|undefined{
  if(caster.defeated||!Number.isSafeInteger(round))return;

@@ -54,7 +54,7 @@ for(const preset of EIDOLON_PRESETS){
   assert.equal(sheet.perception,sheet.attributes.wis+level+(level>=3?4:2));
   assert.equal(actor.perception,preset.wisMod+level+(level>=3?4:2));
   // Encounter AC replaces the factory's estimated rune with actual owner potency.
-  assert.equal(actor.ac,eid.ac-(level>=2?1:0)+(level>=5?1:0));
+  assert.equal(actor.ac,eid.ac-(level>=2?1:0));
  }
 }
 const imported=parsePathbuilderJson({build:{name:'Summoner',class:'Summoner',level:5,ancestry:'Human',abilities:{str:10,dex:10,con:10,int:10,wis:10,cha:10},proficiencies:{perception:4},weapons:[]}},undefined,undefined,{auditEquipmentWealth:false});

@@ -1,5 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import {hasCondition} from '../combat/conditionState';
+import {magicShieldHardnessFor} from './magicShieldBlock';
 import {combatReactionEligible} from './combatReactionDebit';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 
@@ -19,7 +20,7 @@ export function damageReactionCandidate(
  if(!target||target.defeated)return;
  const phase=phaseFamiliarCandidate(state,targetId);
  if(phase)return {kind:'phase-familiar',reactorId:phase.caster.id};
- if(magical&&target.side==='pc'&&combatReactionEligible(target)&&hasCondition(target,'Magic Shield'))
+ if(magical&&target.side==='pc'&&combatReactionEligible(target)&&magicShieldHardnessFor(target)!==undefined)
   return {kind:'magic-shield-block',reactorId:target.id};
 }
 
