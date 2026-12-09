@@ -106,7 +106,8 @@ assert.equal(resolveExplorationAssurance(animalHotspot,[assured,empathic],'auto'
 import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
 const budgetCampaign={...campaign,roster:[{...a,currentHp:1}],treasuryGp:0,downtimeLog:[]};
 const firedJob={id:'job-1',timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:4,characterId:a.id,characterName:'A',activityType:'earn_income' as const,daysSpent:1,summary:'Fired',goldDeltaGp:0};
-assert.equal(settleDowntimeActivity({...budgetCampaign,roster:[{...a,currentHp:0}]},firedJob,0).downtimeLog.length,0);
+const unconsciousBudget={...budgetCampaign,roster:[{...a,currentHp:0}]};
+assert.equal(settleDowntimeActivity(unconsciousBudget,firedJob,0),unconsciousBudget);
 const afterJob=settleDowntimeActivity(budgetCampaign,firedJob,0);
 assert.equal(getDowntimeBudget(afterJob,afterJob.roster[0]).remaining,11);
 assert.equal(afterJob.roster[0].downtimeCompletedSession,undefined);
