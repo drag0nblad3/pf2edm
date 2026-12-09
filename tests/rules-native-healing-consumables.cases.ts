@@ -114,3 +114,17 @@ if(rescue.kind==='native'){
  assert.equal(healed.conditions.find(c=>c.name==='Wounded')?.value,1);
 }
 console.log('Adjacent ally administration, recipient eligibility, recovery and owner-only debit cases');
+
+import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumableGreenlight';
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+const published=searchEquipment({query:'Healing Potion',type:'consumable',maxLevel:1}).find(x=>/healing potion/i.test(x.n));
+assert.ok(published,'Pinned healing potion fixture missing');
+const owned={...actor,sourceCharacterId:'healing-probe',consumables:[{...item,category:'potion' as const,equipmentSourceId:published.id,name:published.n}]};
+const [proof]=probePartyConsumables(owned,geometry.encounter);
+assert.equal(proof.route,'native-healing-consumable');
+assert.equal(proof.activationVerified,true,JSON.stringify(proof));
+assert.ok(proof.issues.includes('bind:published-consumable-activation-not-bound'));
+const [missingLink]=probePartyConsumables({...owned,carriedItems:[]},geometry.encounter);
+assert.equal(missingLink.activationVerified,false);
+const [drawProof]=probePartyConsumables({...owned,heldItemHands:{}},geometry.encounter);
+assert.equal(drawProof.activationVerified,true,JSON.stringify(drawProof));

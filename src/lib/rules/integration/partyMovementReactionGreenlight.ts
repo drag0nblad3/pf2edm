@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
-import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,resumeCombatAction,equipmentRequest} from './basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,resumeCombatAction,equipmentRequest,strikeRequest} from './basicCombatActions';
 import {collectActionGrants} from '../imports/actionGrants';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
 
@@ -7,8 +7,8 @@ const REACTION='reaction:reactive-strike';
 const rng={next:()=>0.999999};
 import {sourceRecords} from '../imports/runtimeModifiers';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
-/** Native movement and equipment Manipulate are separate trigger families.
- * Ranged attacks and other Manipulate consumers still need native ownership.
+/** Native movement, equipment Manipulate and ordinary ranged Strikes are
+ * independently executed. Other attack/Manipulate consumers remain blocked.
  * This probe never grants the reaction or fabricates a weapon for its owner. */
 export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
  if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
@@ -76,6 +76,40 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
  }catch(e){issues.push('probe:reactive-strike-manipulate:'+ (e instanceof Error?e.message:String(e)));}
  result.verified=result.verified||!issues.some(i=>i.startsWith('probe:reactive-strike-manipulate'));
  if(issues.some(i=>i.startsWith('probe:reactive-strike-manipulate')))issues.push('bind:reactive-strike-equipment-manipulate-unverified');
- issues.push('bind:reactive-strike-other-manipulate-and-ranged-triggers-unverified');
+ // A loaded ordinary ranged attack uses the same root action and pre-roll
+ // reaction scheduler as the board. Do not substitute a melee attack or
+ // infer reaction success from a passive capability flag.
+ try{
+  const weapon:WeaponAttack={id:'probe-ranged-weapon',name:'Probe bow',group:'bow',weaponCategory:'simple',attackBonus:0,
+   attackAttribute:'dex',damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',propertyRunes:[],traits:[],isRanged:true,rangeIncrementFt:30,reload:1,loaded:true,handsRequired:2,attackHands:2};
+  const ranged=(accept:boolean,available:boolean)=>{
+   const shooter={...mover,weapons:[weapon]};
+   const owner={...reactor,currentHp:999,maxHp:999,reactionAvailable:available};
+   const request=strikeRequest('reactive-ranged-probe',shooter.id,owner.id,weapon.id);
+   let next=dispatchCombatAction(initialCombatantSnapshot([owner,shooter]),request,0,g,rng);
+   let offered=false;
+   for(let i=0;next.snapshot.pending&&i<20;i++){
+    const p=next.snapshot.pending,choice=p.choices.find(c=>c.reactorId===owner.id&&c.actionId===REACTION);
+    if(choice){
+     offered=true;
+     const firing=p.workingState.find(c=>c.id===shooter.id)!;
+     if(p.phase!=='start'||firing.actionsRemaining!==2||firing.attacksThisTurn!==0||firing.weapons[0].loaded!==true)throw Error('Ranged trigger was not before the roll and after payment');
+    }
+    next=resumeCombatAction(next.snapshot,{id:request.id+':decision:'+i,transactionId:request.id,windowId:p.windowId,choiceId:choice&&accept?choice.id:null},next.snapshot.revision,g,rng);
+   }
+   if(next.route.route!=='resolver'||next.route.result.status!=='completed'||next.snapshot.pending)throw Error('Native ranged Strike did not settle');
+   const a=next.snapshot.state.find(c=>c.id===owner.id)!,t=next.snapshot.state.find(c=>c.id===shooter.id)!;
+   if(t.actionsRemaining!==2||t.attacksThisTurn!==1||t.weapons[0].loaded!==false||a.actionsRemaining!==0||a.attacksThisTurn!==2)throw Error('Ranged reaction action, load or MAP debit mismatch');
+   return {offered,lost:shooter.currentHp-t.currentHp,available:a.reactionAvailable};
+  };
+  const declined=ranged(false,true),accepted=ranged(true,true),spent=ranged(true,false);
+  if(!declined.offered||declined.lost!==0||!declined.available)issues.push('probe:reactive-strike-ranged-decline');
+  if(!accepted.offered||accepted.lost<=0||accepted.available)issues.push('probe:reactive-strike-ranged-response');
+  if(spent.offered||spent.lost!==0||spent.available)issues.push('probe:reactive-strike-ranged-spent');
+ }catch(e){issues.push('probe:reactive-strike-ranged:'+ (e instanceof Error?e.message:String(e)));}
+ const rangedVerified=!issues.some(i=>i.startsWith('probe:reactive-strike-ranged'));
+ result.verified=result.verified||rangedVerified;
+ if(!rangedVerified)issues.push('bind:reactive-strike-ordinary-ranged-unverified');
+ issues.push('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified');
  return [result];
 }
