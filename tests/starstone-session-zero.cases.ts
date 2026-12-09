@@ -63,8 +63,8 @@ assert.equal(tutorial.advancementXp,0);
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {resolveSceneRoute,sceneExitIssue} from '../src/lib/campaigns/sceneRoutes';
 import {buildCompletedSessionRecord} from '../src/lib/campaigns/sessionDebrief';
-import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
-import {campaignLevelReady,milestoneLevel} from '../src/lib/campaigns/milestoneAdvancement';
+import {settleCompletedSession,sessionCompletionIssue} from '../src/lib/campaigns/sessionSettlement';
+import {campaignLevelReady,milestoneLevel,advanceToCampaignMilestone} from '../src/lib/campaigns/milestoneAdvancement';
 import {sessionLaunchIssue} from '../src/lib/campaigns/sessionLaunch';
 import {findNextRoadmapSessionInfo} from '../src/lib/roadmapSessionBuilder';
 import {migrateCampaignState} from '../src/lib/campaigns/stateMigration';
@@ -114,6 +114,11 @@ for(const skipped of [true,false]){
  const earned=ledger.reduce((sum,item)=>sum+item.xp,0);
  const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:[],noticedSeeds:[],totalEarnedXp:earned,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:routeFlags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:visited,adjudicationNotes:[],storyChoices:[],reflection:{id:'tutorial',question:'What did you learn?',reason:'fixture'}},debrief);
  assert.ok(record.perCharacterDeltas.every(d=>d.previousLevel===1&&d.newLevel===2&&d.leveledUp&&d.xpGained===earned));
+ assert.equal(sessionCompletionIssue(active,record),undefined);
+ assert.match(sessionCompletionIssue(active,{...record,sessionNumber:1})??'',/active expedition/);
+ assert.match(sessionCompletionIssue(active,{...record,partyIds:record.partyIds.slice(1)})??'',/party/);
+ assert.match(sessionCompletionIssue(active,{...record,perCharacterDeltas:record.perCharacterDeltas.slice(1)})??'',/party/);
+ assert.match(sessionCompletionIssue(active,{...record,visitedNodes:[session.startNodeId]})??'',/debrief/);
  const hp=Object.fromEntries(party.map(pc=>[pc.id,skipped?pc.currentHp:Math.max(1,pc.currentHp-1)]));
  const gain={faction:debrief.factionAffected,amount:debrief.reputationAward};
  const settled=settleCompletedSession(active,record,routeFlags,[],gain,hp);
@@ -127,4 +132,46 @@ for(const skipped of [true,false]){
  const restored=migrateCampaignState(JSON.parse(JSON.stringify(settled)));
  assert.equal(findNextRoadmapSessionInfo(restored)?.sessionNumber,1);
  assert.ok(restored.roster.filter(pc=>restored.activePartyIds.includes(pc.id)).every(pc=>pc.level===1&&pc.pendingLevelUp));
+}
+
+// All authored milestones, including the finale, exercise the same production
+// admission and settlement functions. This is a boundary fixture: scene
+// outcomes and level-up selections are supplied, not a combat/UI playthrough.
+{
+ let state=createCampaignState();
+ const untouched=createCampaignState();
+ const sessions=[...state.sessions].sort((a,b)=>a.sessionNumber-b.sessionNumber);
+ assert.equal(sessions.length,27);
+ for(const [index,session] of sessions.entries()){
+  const party=state.roster.filter(pc=>state.activePartyIds.includes(pc.id));
+  assert.equal(milestoneLevel(state),session.levelRange.min);
+  assert.equal(sessionLaunchIssue(state,session,party),undefined,session.title);
+  assert.equal(findNextRoadmapSessionInfo(state)?.sessionNumber,session.sessionNumber);
+  const active={...state,activeSessionId:session.id};
+  const debrief=Object.values(session.nodes).find(node=>node.type==='debrief');
+  if(!debrief||debrief.type!=='debrief')throw Error('Missing debrief: '+session.title);
+  const next=sessions[index+1];
+  const earned=index%2===0?0:1200;
+  const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:[],noticedSeeds:[],totalEarnedXp:earned,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:[],trialActiveMs:0,trialTimingPartial:false,xpLedger:[],visitedNodes:[session.startNodeId,debrief.id],adjudicationNotes:[],storyChoices:[],reflection:{id:'milestone-fixture',question:'What happened?',reason:'fixture'}},debrief);
+  assert.equal(sessionCompletionIssue(active,record),undefined);
+  const expectedLevel=next?.levelRange.min??session.levelRange.min;
+  assert.ok(record.perCharacterDeltas.every(d=>d.newLevel===expectedLevel&&d.xpGained===earned));
+  const gain={faction:debrief.factionAffected,amount:debrief.reputationAward};
+  const hp=Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp]));
+  const settled=settleCompletedSession(active,record,[],[],gain,hp);
+  assert.equal(settled.completedSessions.length,index+1);
+  assert.equal(settled.treasuryGp,Math.round((active.treasuryGp+debrief.goldAwardPerPc*party.length)*100)/100);
+  assert.equal(settleCompletedSession(settled,record,[],[],gain,hp),settled);
+  assert.equal(milestoneLevel(settled),expectedLevel);
+  assert.ok(settled.roster.filter(pc=>settled.activePartyIds.includes(pc.id)).every(pc=>pc.level===session.levelRange.min&&pc.xp===0));
+  // Explicitly supplied level-up outcome for the test, never used in runtime.
+  const roster=settled.roster.map(pc=>settled.activePartyIds.includes(pc.id)?advanceToCampaignMilestone(settled,pc,expectedLevel,c=>({...c,level:c.level+1})):pc);
+  state=JSON.parse(JSON.stringify({...settled,roster}));
+ }
+ assert.equal(state.completedSessions.length,27);
+ assert.equal(findNextRoadmapSessionInfo(state),null);
+ assert.ok(state.roster.filter(pc=>state.activePartyIds.includes(pc.id)).every(pc=>pc.level===20&&!campaignLevelReady(state,pc)));
+ assert.ok(sessionLaunchIssue(state,sessions[0],state.roster.filter(pc=>state.activePartyIds.includes(pc.id))));
+ assert.equal(untouched.completedSessions.length,0);
+ assert.equal(milestoneLevel(untouched),1);
 }

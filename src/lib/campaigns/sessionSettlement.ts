@@ -24,6 +24,19 @@ import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeC
 import { matchLootToConsumable } from '../../data/outfitterCatalog';
 import { DEFAULT_STARTING_TREASURY_GP } from './stateMigration';
 
+/** Validate the live expedition boundary before the durable settlement transaction.
+ * The pure settlement reducer also serves migration and test fixtures. */
+export function sessionCompletionIssue(campaign:CampaignState,record:CompletedSessionRecord):string|undefined{
+  const session=campaign.sessions.find(s=>s.id===campaign.activeSessionId);
+  if(!session||session.id!==record.sessionId||session.sessionNumber!==record.sessionNumber)return 'This chronicle does not belong to the active expedition.';
+  if(campaign.completedSessions.some(c=>c.sessionId===record.sessionId||c.sessionNumber===record.sessionNumber))return 'This chronicle has already been recorded.';
+  const ids=campaign.activePartyIds;
+  const sameParty=(other:readonly string[])=>other.length===ids.length&&new Set(other).size===ids.length&&ids.every(id=>other.includes(id));
+  if(!ids.length||!sameParty(ids)||!ids.every(id=>campaign.roster.some(pc=>pc.id===id))||!sameParty(record.partyIds)||!sameParty(record.perCharacterDeltas.map(d=>d.characterId)))return 'The chronicle party does not match the deployed characters.';
+  if(!record.visitedNodes.some(id=>session.nodes[id]?.type==='debrief'))return 'Reach the expedition debrief before recording its chronicle.';
+  return undefined;
+}
+
 /**
  * Merges session completion results into persistent CampaignState:
  * - Updates XP & sets pendingLevelUp when crossing 1000 XP
