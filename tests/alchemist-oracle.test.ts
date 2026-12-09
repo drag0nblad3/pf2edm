@@ -1,6 +1,7 @@
 /** Alchemist and Oracle, levels 1-4: data cross-checked against the Foundry archive,
  * builder output, and every automated effect run through the rules engine. */
 import assert from 'node:assert/strict';
+import {checkSplashRecipients} from './alchemist-splash.cases';
 import { readFileSync, readdirSync } from 'node:fs';
 import type { CharacterSheet, Combatant, CombatEncounterData } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaBook } from '../src/lib/pf2eBuilderData';
@@ -114,6 +115,8 @@ const unselective = planBombStrike([...withFire, ally], fum.id, fum.id, 'foe', '
 assert.ok(unselective.ok && unselective.plan.damage.some(d => d.targetId === 'ally' && d.splash));
 const miss = planBombStrike(withFire, fum.id, fum.id, 'foe', 'af', rng(0.0), tiles);
 assert.ok(miss.ok && miss.plan.degree === 'criticalFailure' && miss.plan.damage.length === 0);
+
+checkSplashRecipients(withFire,fum,ally,fire,tiles,foe,fight());
 
 // Riders: Dread Ampoule frightened 1/2, Frost Vial speed penalty, Ghost Charge only vs undead.
 const dread = { ...alchemicalItemByName('Dread Ampoule (Lesser)')!, id: 'da', quantity: 2, usedThisSession: 0 };
