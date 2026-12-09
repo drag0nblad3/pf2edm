@@ -30,10 +30,39 @@ export const INITIAL_SESSION_ZERO: SessionModule = {
   advancementXp: 0,
   downtimeDays: 0,
   foreshadowingSeeds: [],
-  startNodeId: 'node-s0-arrival',
+  startNodeId: 'node-s0-choice',
+  alternateRoutes: [{
+    fromNodeId: 'node-s0-choice', defaultTargetId: 'node-s0-arrival',
+    targetNodeId: 'node-s0-debrief', requiresFlag: 's0_orientation_skipped',
+    label: 'Skip to level 2', xpReward: 0,
+  }],
   authoredBy: 'builtin',
   createdAt: '2026-12-08T00:00:00.000Z',
   nodes: {
+    'node-s0-choice': {
+      id: 'node-s0-choice',
+      type: 'conversation',
+      title: 'Welcome to Absalom',
+      location: 'Absalom · Foreign Quarter',
+      backdropUrl: grandLodgeHero,
+      npcId: 'npc-ambrus-valsin',
+      introNarration: 'You arrive in Absalom, where a Pathfinder Society welcome awaits you.',
+      startTurnId: 's0-orientation-choice',
+      returnNodeId: 'node-s0-arrival',
+      nextNodeId: 'node-s0-arrival',
+      turns: {
+        's0-orientation-choice': {
+          id: 's0-orientation-choice',
+          speakerName: 'Venture-Captain Ambrus Valsin',
+          speakerRole: 'Chamberlain of the Grand Lodge',
+          text: 'Welcome, recruits. Would you like a brief orientation and practice bout, or are you already familiar with the Society and how to play?',
+          options: [
+            { id: 's0-tutorial', label: 'Show me around.', concludesConversation: true, outcomes: { success: 'Very well. We will start at the Lodge gates.' } },
+            { id: 's0-skip', label: 'I know my way around… (skip tutorial and advance to level 2)', setsFlag: 's0_orientation_skipped', concludesConversation: true, outcomes: { success: 'Excellent. Let us finish your registration and prepare for your Confirmation.' } },
+          ],
+        },
+      },
+    },
     'node-s0-arrival': {
       id: 'node-s0-arrival',
       type: 'exploration',
@@ -70,6 +99,7 @@ export const INITIAL_SESSION_ZERO: SessionModule = {
       npcId: 'npc-ambrus-valsin',
       introNarration: 'Venture-Captain Ambrus Valsin welcomes your new team to the Lodge.',
       startTurnId: 's0-welcome',
+      returnNodeId: 'node-s0-training',
       nextNodeId: 'node-s0-training',
       turns: {
         's0-welcome': {
@@ -99,7 +129,7 @@ export const INITIAL_SESSION_ZERO: SessionModule = {
       type: 'debrief',
       title: 'Ready for Confirmation',
       location: 'Grand Lodge',
-      baseSummary: 'You have found your way to the Society, met Valsin and practiced working as a team. Rest, review your character and advance to level 2 before your first official Confirmation.',
+      baseSummary: 'Your registration with the Grand Lodge is complete. You are ready to undertake your Confirmation. Rest, review your character and advance to level 2 before your first official Confirmation.',
       xpAward: 0,
       goldAwardPerPc: 0,
       reputationAward: 0,
