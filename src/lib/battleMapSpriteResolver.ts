@@ -127,26 +127,35 @@ export function resolveHazardSpriteId(tile: GridTile, hazardsDisabled: boolean):
   if (isBattleMapSpriteId(tile.spriteId) && !hazardsDisabled) return tile.spriteId;
   if (hazardsDisabled) return 'trap_disarmed_marker';
 
-  const text = `${tile.label ?? ''} ${tile.hazardDamage ?? ''} ${tile.hazardKind ?? ''}`.toLowerCase();
+  const label = (tile.label ?? '').toLowerCase();
+  const damage = (tile.hazardDamage ?? '').toLowerCase();
+  const text = `${label} ${damage}`;
+  // The artwork describes the authored feature, not its damage type. A hot
+  // steam vent is still a vent, and a Starstone rift is still a rift.
+  if (/\b(steam|hydrothermal|gas|vapou?r|fume|smoke|vent|miasma)\b/.test(label)) return 'trap_gas_vent';
+  if (/\b(rift|mirror feedback|planar tear|void tear|gravity fracture)\b/.test(label)) return 'patch_planar_rift';
+  if (/\b(pendulum|scythe|blade|saw)\b/.test(label)) return 'trap_scythe_blades';
+  if (/\b(psychic|mind-siphon|mental|stasis|temporal|entropy)\b/.test(label) && !/\b(pit|chasm|drop-off|trench)\b/.test(label)) return 'trap_arcane_glyph';
+  if (/\b(harmonic|harmonium|resonant|standing-wave|resonance)\b/.test(label) && /\bsonic\b/.test(damage)) return 'trap_arcane_glyph';
 
   if (/\b(starstone|conduit|shear)\b/.test(text) && !/\b(electric(?:ity|al)?|arc|lightning)\b/.test(text)) {
     return 'vfx_starstone_conduit';
   }
   if (/\b(rift|mirror feedback|planar|void tear)\b/.test(text)) return 'patch_planar_rift';
-  if (/\b(molten|lava|magma|crucible|slag|ember|fire|flame|scorch)\b/.test(text)) return 'patch_lava_embers';
+  if (/\b(molten|lava|magma|crucible|slag|embers?|fire|flames?|scorch|burning)\b/.test(text)) return 'patch_lava_embers';
   if (/\b(electric(?:ity|al)?|lightning|arc-conduit|siphon-conduit|rune-surge|shock|tesla|coil)\b/.test(text)) {
     return 'trap_electric_conduit';
   }
   if (/\b(steam|gas|vapor|fume|smoke|vent|surge vent|miasma)\b/.test(text)) return 'trap_gas_vent';
   if (/\b(ice|frost|rime|cold|freez|glacier|crevasse)\b/.test(text)) return 'patch_frost_ice';
   if (/\b(crystal|shattered-glass|shard|glass)\b/.test(text)) return 'patch_crystal_shards';
-  if (/\b(surf|tide|whirlpool|flood|undertow|rapids|vortex)\b/.test(text)) return 'patch_flood_whirlpool';
-  if (/\b(acid|caustic|vitriol|corros)\b/.test(text)) return 'patch_acid_pool';
-  if (/\b(poison|mold|spore|fung|blight)\b/.test(text)) return 'patch_poison_mold';
+  if (/\b(surf|tide|whirlpool|flood(?:ed|ing)?|undertow|rapids|vortex|spillway|tide-drop)\b/.test(text)) return 'patch_flood_whirlpool';
+  if (/\b(acid|caustic|vitriol|corros(?:ive|ion))\b/.test(text)) return 'patch_acid_pool';
+  if (/\b(poison|mold|spores?|fung(?:us|i|al)|blight)\b/.test(text)) return 'patch_poison_mold';
   if (/\b(slime|ooze|tar|ichor)\b/.test(text)) return 'patch_green_slime';
   if (/\b(quicksand|mud|mire|bog)\b/.test(text)) return 'patch_quicksand_mud';
-  if (/\b(snare|jaw|bear trap|clamp)\b/.test(text)) return 'trap_snare_jaws';
-  if (/\b(caltrop|spike|thorn|briar)\b/.test(text)) return 'trap_caltrops_spikes';
+  if (/\b(snares?|jaws?|bear trap|clamps?)\b/.test(text)) return 'trap_snare_jaws';
+  if (/\b(caltrops?|spikes?|thorns?|briars?)\b/.test(text)) return 'trap_caltrops_spikes';
   if (/\b(concealed pit|hidden pit|trapdoor)\b/.test(text)) return 'trap_pit_concealed';
   if (/\b(pit|chasm|drop-off|abyss|shaft|trench)\b/.test(text)) return 'trap_pit_open';
   if (/\b(scythe|blade|pendulum|saw|razor)\b/.test(text)) return 'trap_scythe_blades';
@@ -154,12 +163,14 @@ export function resolveHazardSpriteId(tile: GridTile, hazardsDisabled: boolean):
   if (/\b(deadfall|falling|crush|block|ceiling)\b/.test(text)) return 'trap_deadfall_block';
   if (/\b(tripwire|wire|rig)\b/.test(text)) return 'trap_tripwire_rig';
   if (/\b(haunt|spirit|ghost|phantom|wraith|skull|necrot)\b/.test(text)) return 'trap_haunt_anchor';
-  if (/\b(flytrap|maw|vine|plant|carnivor)\b/.test(text)) return 'trap_flytrap_maw';
+  if (/\b(flytraps?|maw|vines?|plants?|carnivor(?:ous|e))\b/.test(text)) return 'trap_flytrap_maw';
   if (/\b(chest|lock|coffer)\b/.test(text)) return 'trap_chest_lock';
-  if (/\b(pressure|plate|grate)\b/.test(text)) return 'trap_pressure_plate';
-  if (/\b(glyph|rune|sigil|ward|sonic|force|arcane|harmonic)\b/.test(text)) return 'trap_arcane_glyph';
+  if (/\b(glyph|rune|sigil|ward|sonic|force|arcane|harmonic|psychic|mental|void|vitality|spirit)\b/.test(text)) return 'trap_arcane_glyph';
+  if (/\b(pressure plate|trigger plate|pressure-pad)\b/.test(label)) return 'trap_pressure_plate';
 
-  return tile.hazardKind === 'environmental' ? 'patch_stone_rubble' : 'trap_pressure_plate';
+  // Legacy hazard tiles may be unclassified. Do not invent a mechanical
+  // pressure plate for a natural or unknown hazard; keep its rules unchanged.
+  return tile.hazardKind === 'trap' ? 'trap_pressure_plate' : 'patch_stone_rubble';
 }
 
 export function resolveTerrainPatchSpriteId(
@@ -179,13 +190,13 @@ export function resolveTerrainPatchSpriteId(
   if (/\b(entangl(?:e|ed|ing|ement)|vines?|brambles?|briars?|roots?)\b/.test(label)) return 'patch_entangling_vines';
   if (/\b(slime|ooze|tar)\b/.test(label)) return 'patch_green_slime';
   if (/\b(acid|caustic)\b/.test(label)) return 'patch_acid_pool';
-  if (/\b(mold|spore|fung)\b/.test(label)) return 'patch_poison_mold';
+  if (/\b(mold|spores?|fung(?:us|i|al))\b/.test(label)) return 'patch_poison_mold';
   if (/\b(lava|ember|magma|coal)\b/.test(label)) return 'patch_lava_embers';
   if (/\b(quicksand|mud|mire|silt)\b/.test(label)) return 'patch_quicksand_mud';
-  if (/\b(whirlpool|surge|eddy)\b/.test(label)) return 'patch_flood_whirlpool';
+  if (/\b(whirlpool|surge|surging|eddy|flooded|spillway)\b/.test(label)) return 'patch_flood_whirlpool';
   if (/\b(ice|frost|rime|glaze)\b/.test(label)) return 'patch_frost_ice';
-  if (/\b(crystal|shard|broken glass|shattered glass)\b/.test(label)) return 'patch_crystal_shards';
-  if (/\b(rift|tear|distortion)\b/.test(label)) return 'patch_planar_rift';
+  if (/\b(crystals?|crystallized|shards?|broken glass|shattered glass)\b/.test(label)) return 'patch_crystal_shards';
+  if (/\b(rift|tear|distortion|gravity fracture)\b/.test(label)) return 'patch_planar_rift';
   if (/\b(remains|bones|corpse|skeleton)\b/.test(label)) return 'patch_fallen_remains';
 
   if (!hasBackgroundMap) {
