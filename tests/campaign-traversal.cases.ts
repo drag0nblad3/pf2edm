@@ -72,3 +72,16 @@ assert.equal(combatVictoryRecorded('session-b','encounter-a',[cleared],[]),false
 assert.equal(combatVictoryRecorded('session-a','encounter-b',[cleared,'shared_story_flag'],[]),false);
 assert.equal(combatVictoryRecorded('session-a','encounter-a',[],[{id:'xp-combat-encounter-a',category:'combat'}]),true);
 assert.equal(combatVictoryRecorded('session-a','encounter-a',[],[{id:'xp-combat-encounter-a',category:'accomplishment'}]),false);
+
+import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../src/lib/storyChoices';
+import type {StoryChoiceRecord} from '../src/types/pf2e';
+const decision={id:'oath',choice:{id:'oath-choice',value:'accept',summary:'Accepted',scope:'character' as const}};
+const speakers=[{id:'one'},{id:'two'}];
+const attempts=[dialogueAttemptKey(decision,'one')];
+assert.equal(dialogueOptionAsked(decision,attempts,'one'),true);
+assert.equal(dialogueOptionAsked(decision,attempts,'two'),false);
+assert.deepEqual(availableDialogueSpeakers(decision,speakers,attempts,[]),[speakers[1]]);
+const recorded=[{choiceId:'oath-choice',characterId:'one'} as StoryChoiceRecord];
+assert.deepEqual(availableDialogueSpeakers(decision,speakers,['oath'],recorded),[speakers[1]]);
+assert.deepEqual(availableDialogueSpeakers({...decision,choice:{...decision.choice,scope:'party'}},speakers,[],recorded),[]);
+assert.deepEqual(availableDialogueSpeakers({id:'oath'},speakers,['oath'],[]),[]);

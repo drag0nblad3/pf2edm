@@ -189,3 +189,16 @@ export function summarizeTraits(records: StoryChoiceRecord[]): Array<{ trait: st
     .map(([trait, count]) => ({ trait, count }))
     .sort((a, b) => b.count - a.count || a.trait.localeCompare(b.trait));
 }
+
+/** Ordinary topics are once per conversation visit. Character decisions are
+ * once per speaker, including when a legacy checkpoint used a bare option ID.
+ * The existing choice journal is the authority for those legacy decisions. */
+export function dialogueAttemptKey(option:{id:string;choice?:StoryChoiceSpec},actorId?:string){
+ return option.choice?.scope==='character'?JSON.stringify([option.id,actorId]):option.id;
+}
+export function dialogueOptionAsked(option:{id:string;choice?:StoryChoiceSpec},asked:readonly string[],actorId?:string){
+ return option.choice?.scope==='character'?!!actorId&&asked.includes(dialogueAttemptKey(option,actorId)):asked.includes(option.id);
+}
+export function availableDialogueSpeakers<T extends Pick<CharacterSheet,'id'>>(option:{id:string;choice?:StoryChoiceSpec},party:T[],asked:readonly string[],choices:StoryChoiceRecord[]){
+ return party.filter(p=>!dialogueOptionAsked(option,asked,p.id)&&(!option.choice||!isChoiceDecided(option.choice,choices,p.id)));
+}
