@@ -1,3 +1,4 @@
+import {sessionResumeIssue} from '../lib/campaigns/sessionResume';
 import {resolveSceneRoute} from '../lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
 import {buyExpeditionSupply,refundExpeditionSupply} from '../lib/campaigns/sessionCommerce';
@@ -183,6 +184,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
         if(existing)return {ok:false as const,reason:'unreadable-session-progress'};
       } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
     }
+    if(saved){const issue=sessionResumeIssue(saved,session,party);if(issue)return {ok:false as const,reason:issue};}
     const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
     if(!restored.ok)return restored;
     const casters=Object.fromEntries(restored.party.map(p=>{
@@ -397,7 +399,7 @@ function useSessionRunnerController({
     if(settling||!restrictedAuthority.ok)return;
     try {
       const payload: SavedSessionProgress = {
-        schemaVersion: session.schemaVersion ?? 0,
+        schemaVersion: session.schemaVersion ?? 0,partyIds:party.map(p=>p.id),
         trialActiveMs,
         trialTimingPartial,
         currentNodeId,

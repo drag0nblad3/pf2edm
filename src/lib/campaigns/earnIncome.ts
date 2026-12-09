@@ -96,7 +96,7 @@ export function runEarnIncomeCheck(
   const dc = getLevelDC(clampedLevel);
   const fixedTotal=useAssurance?incomeAssuranceTotal(pc,skill):undefined;
   if(useAssurance&&fixedTotal===undefined)throw Error('Earn Income Assurance is unavailable');
-  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,untrainedActionPermission:prof===0&&skillData?.eligible===true},()=>rollD20());
+  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,untrainedActionPermission:prof===0&&skillData?.eligible===true?true:undefined},()=>rollD20());
   const {total,degree,dailyGp,totalGp,daysSpent}=resolved;
   const naturalRoll=resolved.natural??0;
   const degreeText =

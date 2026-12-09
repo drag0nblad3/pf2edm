@@ -51,6 +51,8 @@ import { sessionProgressKey, legacySessionProgressKey, readSessionProgressRaw, c
 
 export interface SavedSessionProgress {
   schemaVersion?: number;
+  /** Party membership at checkpoint creation; older saves infer it from HP. */
+  partyIds?:string[];
   trialActiveMs?: number;
   trialTimingPartial?: boolean;
   currentNodeId: string;
