@@ -1,5 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
-import { classAdvancementEntitlements, classLevelFeatureRequirements, classSubclassGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
+import { classAdvancementEntitlements, classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
@@ -56,7 +56,8 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
     skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
     featSlots:entitlements.featSlots.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!.map(g=>({...g,
-      subclassTargets:g.sourceId?classSubclassGrantTargets(pc.className,pc.subclass??'',draft.toLevel,g.sourceId):undefined})),
+      subclassTargets:g.sourceId?classSubclassGrantTargets(pc.className,pc.subclass??'',draft.toLevel,g.sourceId):undefined,
+      actionTargets:g.sourceId?classLiteralActionGrantTargets(pc.className,draft.toLevel,g.sourceId):undefined})),
     classChoices:mandatoryClassChoiceOptions(pc,draft.toLevel),
   };
 }
@@ -111,13 +112,14 @@ export function stageLevelFeatChoices(
  * the whole parent/child batch before any effect is projected. */
 function addMandatoryFeatures(pc:CharacterSheet,records:readonly ImportedFeat[]):CharacterSheet|undefined{
  const additions:ImportedFeat[]=[];
+ const batchIds=new Set(records.map(r=>r.publishedFeatSourceId));
  for(const record of records){
   const owned=pc.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===record.publishedFeatSourceId);
   if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level===record.level&&
     (!record.extra||owned[0].extra===record.extra)&&
     (!owned[0].sourceLink||owned[0].sourceLink.revision===characterSourceRevision))continue;
   if(owned.length||[...pc.feats,...additions].some(f=>f.id===record.id||
-    f.category==='Feature'&&f.name.trim().toLowerCase()===record.name.trim().toLowerCase()))return undefined;
+    f.category==='Feature'&&f.name.trim().toLowerCase()===record.name.trim().toLowerCase()&&!batchIds.has(f.sourceLink?.documentId??f.publishedFeatSourceId)))return undefined;
   additions.push(record);
  }
  if(!additions.length)return pc;
@@ -145,7 +147,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const extra=grant.sourceId&&selected?.ok?selected.resolved.get(grant.sourceId):undefined;
     const targets=draft&&grant.sourceId&&grant.grants.length
       ?classSubclassGrantTargets(pc.className,pc.subclass??'',staged.level,grant.sourceId):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets){unresolved.push(grant);continue;}
+    const actionTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralActionGrantTargets(pc.className,staged.level,grant.sourceId):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
     const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
@@ -155,6 +158,13 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
       actions:'passive' as const,ruleStatus:'resolved' as const,publishedFeatSourceId:target.childId,sourceBook:target.childBook,
       summary:'Granted by '+edge.sourceName+' from '+target.ownerName,
     }]:[]);
+    for(const target of actionTargets??[]){
+      if(!target)continue;
+      const actions=target.actions as ImportedFeat['actions'];
+      children.push({id:record.id+':grant:'+target.childId,name:target.childName,category:'Feature',level:edge.level,
+        actions,traits:[...target.traits],ruleStatus:'resolved',publishedFeatSourceId:target.childId,sourceBook:target.childBook,
+        summary:'Granted by '+edge.sourceName});
+    }
     const updated=addMandatoryFeatures(character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
     if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
