@@ -54,7 +54,7 @@ export function synchronizeCampaignRoadmap(campaign: Pick<CampaignState, 'campai
   const acts = canonical.length ? [...canonical, ...existing.filter(a => !numbers.has(a.actNumber))] : existing;
   return acts.map(act => ({
     ...act,
-    chapters: act.chapters.map(ch => {
+    chapters: act.chapters.filter(ch => definition.id !== STARSTONE_CAMPAIGN_ID || ch.sessionNumber !== 0 || campaign.sessions.some(s=>s.sessionNumber===0)).map(ch => {
       const session = campaign.sessions.find(s => s.sessionNumber === ch.sessionNumber);
       return session ? {...ch, linkedSessionId: session.id, title: session.title, levelRange: session.levelRange} : ch;
     }),
