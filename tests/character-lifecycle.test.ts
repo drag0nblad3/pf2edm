@@ -210,3 +210,26 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.deepEqual(chosen.signatureSpells,['Fear']);
  assert.strictEqual(toggleArchetypeSignature(owner,chosen,'Soothe'),chosen);
 }
+
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const bag={id:'bag',name:'Backpack',category:'container' as const,carryState:'worn' as const,quantity:1,bulk:0,bulkVerified:true,equipmentSourceId:'equipment:3lgwjrFEsQVKzhh7'};
+ const cargo={id:'cargo',name:'Packed cargo',category:'other' as const,carryState:'stowed' as const,quantity:1,bulk:2,bulkVerified:true,containerId:bag.id};
+ const pc:CharacterSheet={...base,size:'Medium',attributes:{...base.attributes,str:0},inventory:[bag,cargo,{...cargo,id:'loose',name:'Loose cargo',bulk:5,containerId:undefined}],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[],specials:[]};
+ const encounter:CombatEncounterData={id:'unpacking',title:'Unpacking',subtitle:'Test',description:'Test',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ assert.equal(liveCombatBulk(actor)?.totalBulk,5);
+ const drawn=changeOrdinaryHeldItem(actor,cargo.id,true);assert.ok(drawn);
+ const snapshot=updateLegacyCombatants(initialCombatantSnapshot([actor]),actors=>actors.map(a=>({...a,...drawn})));
+ const unpacked=snapshot.state[0];
+ assert.equal(liveCombatBulk(unpacked)?.totalBulk,7);
+ assert.ok(unpacked.conditions.some(c=>c.name==='Encumbered'&&c.sourceId==='inventory:encumbrance'));
+ const stowed=changeOrdinaryHeldItem(unpacked,cargo.id,false);assert.ok(stowed);
+ const after={...unpacked,...stowed};
+ assert.equal(liveCombatBulk(after)?.totalBulk,7);
+ assert.equal(carriedItemCheckpointIssue(JSON.parse(JSON.stringify([after])),expectedCarriedItems([pc])),undefined);
+ assert.ok(carriedItemCheckpointIssue([{...after,unpackedItemIds:['loose']}],expectedCarriedItems([pc])));
+ const settled=applyCombatCarrySettlement(pc,combatCarrySettlement(after)!);
+ assert.equal(settled.inventory?.find(i=>i.id===cargo.id)?.containerId,undefined);
+ assert.equal(characterBulkProjection(settled).bulk.totalBulk,7);
+}
