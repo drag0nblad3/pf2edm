@@ -246,3 +246,23 @@ test('foundry shape follows linked effect items and inline roll macros',async()=
  assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
  assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
 });
+
+
+test('whole enemy consumes only its exact final ability execution evidence',()=>{
+ const a={name:'Howl',type:'manual',actions:2,description:'Pinned howl.'};
+ const enemies=[{id:'one',name:'Wolf',abilities:[a]},{id:'two',name:'Wolf',abilities:[a]},{id:'three',name:'Wolf',abilities:[{...a,description:'Variant'}]},{id:'four',name:'Wolf',abilities:[a],compendiumId:'npc:wolf'}];
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter:{id:'fight',enemies}}}}];
+ const requirement={domain:'ability',occurrence:'ability:0',name:a.name,status:'manual',detail:{...a}};
+ const enemyAudit={roots:[{id:'root',requirements:[requirement]}],placements:enemies.map(e=>({placement:JSON.stringify([1,'fight',e.id]),rootId:'root'})),findings:[]};
+ const enemyTurns=enemies.map(e=>({session:1,nodeId:'fight',enemyId:e.id,statblock:[],ai:[],persistence:[]}));
+ const enemyAbilities=enemies.filter(e=>e.id!=='two').map(e=>({session:1,nodeId:'fight',enemyId:e.id,index:0,issues:[]}));
+ const input={sessions,parties:[],playerReport:{rows:[]},enemyAudit,revision:'rev',enemyTurns,enemyAbilities,
+  integrability:{rows:[{root:'npc:wolf',ability:'Howl',status:'needs-ruling',codes:[]}]}};
+ const report=buildCampaignCensus(input);
+ const get=id=>report.entries.find(e=>e.kind==='enemy'&&e.ownerId===id);
+ assert.equal(get('one').status,'automated');
+ for(const id of ['two','three','four'])assert.notEqual(get(id).status,'automated',id);
+ assert.equal(report.entries.find(e=>e.kind==='ability'&&e.ownerId==='four').status,'partial');
+ const scoped=buildCampaignCensus({...input,enemyAudit:{...enemyAudit,roots:[{id:'root',requirements:[{...requirement,status:'scoped-native-evidence'}]}]}});
+ assert.notEqual(scoped.entries.find(e=>e.kind==='enemy'&&e.ownerId==='two').status,'automated');
+});
