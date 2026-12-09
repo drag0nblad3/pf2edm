@@ -264,8 +264,6 @@ export function initializeEncounterWithExploration(
     const armored=armorCategories.some(a=>a!=='unarmored');
     // The native builder's ancestry + Fleet Speed has no baked class bonus.
     // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
-    const armored=armorRecords.some(a=>a?.category!=='unarmored')||
-      ARMOR_CATALOG.some(a=>a.category!=='unarmored'&&armorNames.includes(a.name));
     const nativeClassLandSpeed=pc.source==='builder'
       ? pc.className==='Monk'&&!armored?'unarmored-monk' as const
         : pc.className==='Barbarian'?'barbarian' as const

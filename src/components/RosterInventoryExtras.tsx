@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
-import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
+import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
 import { addInventoryItem } from '../lib/inventoryState';
 import { searchEquipment } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
@@ -308,3 +308,21 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
     </>
   );
 };
+
+/** Explicit campaign/GM currency correction; unknown balances start blank. */
+export function PersonalCurrencyEditor({selected,onUpdateCharacter,onNotice}:{selected:CharacterSheet;onUpdateCharacter:(pc:CharacterSheet)=>void;onNotice:(msg:string|null)=>void}){
+  const coins=Object.keys(COIN_VALUES) as (keyof typeof COIN_VALUES)[];
+  const [open,setOpen]=useState(false);
+  const [draft,setDraft]=useState<Record<string,string>>({});
+  const start=()=>{setDraft(Object.fromEntries(coins.map(c=>[c,selected.sheetDetails?.currency?.[c]?.toString()??''])));setOpen(true);};
+  const save=()=>{const value=readRecordedWallet(Object.fromEntries(coins.map(c=>[c,draft[c]?.trim()?Number(draft[c]):undefined])));if(!value){onNotice('Enter nonnegative whole coin amounts for every denomination.');return;}onUpdateCharacter({...selected,sheetDetails:{...selected.sheetDetails,currency:value}});onNotice(null);setOpen(false);};
+  return <div className="text-xs">
+    {!open?<button type="button" onClick={start} className="px-2 py-1 rounded border border-white/15 text-[#E5B85C]">Record / correct personal currency</button>:
+      <div className="space-y-2 rounded border border-white/15 p-2">
+        <p className="text-[#9CA3AF]">GM correction only; does not move funds from the party treasury.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{coins.map(c=><label key={c}>{c.toUpperCase()}<input type="number" min="0" step="1" value={draft[c]??''} onChange={ev=>setDraft(old=>({...old,[c]:ev.target.value}))} className="w-full rounded bg-[#11141B] border border-white/15 p-1"/></label>)}</div>
+        <button type="button" className="px-3 py-1 rounded bg-[#D4A24C] text-[#11141B] mr-2" onClick={save}>Save balance</button>
+        <button type="button" onClick={()=>setOpen(false)}>Cancel</button>
+      </div>}
+  </div>;
+}

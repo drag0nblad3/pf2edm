@@ -302,7 +302,7 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
 // A second physical weapon has its own executable profile and no free runes.
 {
   const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
-  const rec=resolveEquipmentReference(undefined,['Dagger'],'weapon');assert.ok(rec);
+  const rec=lookupEquipmentByName('Dagger');assert.ok(rec);
   const added=addInventoryItem(pc,{name:'Dagger',equipmentSourceId:rec.id,carryState:'stowed'});assert.ok(added.ok);
   const entry=ensureCharacterInventory(added.sheet).find(i=>i.name==='Dagger');assert.ok(entry?.linkedWeaponId);
   const weapon=added.sheet.weapons.find(w=>w.id===entry.linkedWeaponId);assert.ok(weapon);
