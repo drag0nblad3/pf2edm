@@ -39,7 +39,9 @@ interface ChaseLogEntry {
   earnedPts?: number;
 }
 
+interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number}
 interface SavedChaseState {
+  pendingReroll?:PendingChaseReroll|null;
   round: number;
   obstacleIndex: number;
   chasePoints: number;
@@ -81,12 +83,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPoints ? { ...defaults, ...saved.heroPoints } : defaults;
   });
-  const [pendingReroll, setPendingReroll] = useState<{
-    pcId: string;
-    label: string;
-    skill: SkillKey;
-    dc: number;
-  } | null>(null);
+  const [pendingReroll, setPendingReroll] = useState<PendingChaseReroll | null>(()=>saved?.pendingReroll??null);
   const [outcome, setOutcome] = useState<'active' | 'won' | 'lost'>(() => saved?.outcome ?? 'active');
   const [logs, setLogs] = useState<ChaseLogEntry[]>(() => saved?.logs ?? []);
   const [showLogHistory, setShowLogHistory] = useState(false);
@@ -104,12 +101,13 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         heroPoints,
         outcome,
         logs,
+        pendingReroll,
       };
       campaignStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // ignore storage errors
     }
-  }, [storageKey, round, obstacleIndex, chasePoints, actedIds, heroPoints, outcome, logs]);
+  }, [storageKey, round, obstacleIndex, chasePoints, actedIds, heroPoints, outcome, logs, pendingReroll]);
 
   const currentObstacle = scene.obstacles[obstacleIndex];
   const isAutoBest = selectedPcId === 'auto';
@@ -194,7 +192,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     ]);
 
     if (!isReroll && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
-      setPendingReroll({ pcId: pc.id, label: approach.label, skill: approach.skill, dc: approach.dc });
+      setPendingReroll({ pcId: pc.id, label: approach.label, skill: approach.skill, dc: approach.dc, points:pts });
     } else {
       setPendingReroll(null);
       advanceChaseState(pc.id, pts);
@@ -214,17 +212,11 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     if (!pendingReroll) return;
     const id = pendingReroll.pcId;
     setPendingReroll(null);
-    advanceChaseState(id, 0);
+    advanceChaseState(id, pendingReroll.points??0);
   };
 
   const handleCompleteChase = () => {
-    if (storageKey) {
-      try {
-        campaignStorage.removeItem(storageKey);
-      } catch {
-        // ignore storage errors
-      }
-    }
+    // Parent checkpoint transition owns child checkpoint cleanup.
     onComplete({
       won: outcome === 'won',
       flagEarned: outcome === 'won' ? scene.winFlag : scene.loseFlag,
