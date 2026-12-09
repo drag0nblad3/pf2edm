@@ -438,24 +438,3 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(changeOrdinaryHeldItem(actor,'unknown',true),null);
 }
 
-// Zero stock is absent from Bulk verification even before encounter settlement.
-{
- const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
- const potion={id:'spent',name:'Audit Potion',quantity:1,usedThisSession:1,category:'potion'} as CharacterSheet['consumables'][number];
- const pc:CharacterSheet={...base,size:'Medium',inventory:[{id:'cargo',name:'Cargo',category:'other',quantity:1,carryState:'stowed',bulk:30,bulkVerified:true},{id:'inv-spent',name:potion.name,category:'consumable',quantity:0,carryState:'stowed',linkedConsumableId:potion.id}],equipment:[],weapons:[],shield:undefined,consumables:[potion],feats:[],specials:[]};
- assert.equal(ensureCharacterInventory(pc).find(i=>i.linkedConsumableId===potion.id)?.quantity,0);
- assert.equal(inventoryEncumbrance(pc)?.name,'Encumbered');
- assert.equal(inventoryEncumbrance(JSON.parse(JSON.stringify(pc)))?.name,'Encumbered');
- assert.equal(inventoryEncumbrance({...pc,consumables:[{...potion,usedThisSession:0}]}),undefined);
-}
-
- // Opaque AC totals retain their residual, but respect the equipped armor's Dex cap.
-{
- const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),armorId:'full_plate'});
- const pc={...base,ac:base.ac+1};
- const next=applyPf2eLevelUp(pc,['dex','str','con','wis']);
- assert.equal(next.ac,pc.ac+1);
- const unarmored=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),armorId:'unarmored'});
- const leveled=applyPf2eLevelUp(unarmored,['dex','str','con','wis']);
- assert.equal(leveled.ac,unarmored.ac+1+(leveled.attributes.dex-unarmored.attributes.dex));
-}

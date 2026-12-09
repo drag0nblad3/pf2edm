@@ -7,6 +7,8 @@ on:
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilder/**'
       - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/campaigns/characterSpellAdvancement.ts'
+      - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
       - 'src/lib/campaignMerchantTransactions.ts'
@@ -27,5 +29,6 @@ jobs:
       - run: bun tests/character-build-record.test.ts
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts
+      - run: bun tests/character-lifecycle.test.ts
       - run: node tests/roster-integration.test.mjs
       - run: bun tests/merchant-stock.test.ts
