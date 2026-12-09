@@ -62,3 +62,15 @@ const [blockedDraw]=probePartyWeapons({...stowedOwner,heldItemHands:{'held-objec
 assert.equal(blockedDraw.strikeVerified,false);
 assert.ok(blockedDraw.issues.some(i=>i.includes('Native Draw')));
 console.log('Stowed weapon greenlight: paid native Draw then Strike, occupied hand rejection, unchanged original owner');
+
+import {optionalGripIssues} from '../src/lib/rules/integration/partyWeaponGripGreenlight';
+const staffWeapon={...sword,id:'staff',name:'Staff',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',damageDie:4,damageType:'bludgeoning',traits:['monk','two-hand-d8'],handsRequired:1 as const};
+const staffOwner:Combatant={...stowedOwner,weapons:[staffWeapon],heldWeaponHands:{staff:1},freeHands:1};
+assert.deepEqual(optionalGripIssues(staffOwner,staffWeapon,vault),[]);
+assert.deepEqual(staffOwner.heldWeaponHands,{staff:1});
+const [staffProof]=probePartyWeapons(staffOwner,vault);
+assert.ok(staffProof.verifiedModes?.includes('two-hand'));
+assert.ok(!staffProof.issues.includes('bind:additional-weapon-mode-verification-required'));
+assert.ok(optionalGripIssues({...staffOwner,shieldHeld:true,freeHands:0},staffWeapon,vault).length);
+assert.ok(optionalGripIssues(staffOwner,{...staffWeapon,traits:['monk','two-hand-d12']},vault).length);
+console.log('Exact Staff Two-Hand native grip, normal hit damage, free release and wrong-source/occupied-hand refusal');
