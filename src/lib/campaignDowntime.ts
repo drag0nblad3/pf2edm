@@ -1,3 +1,4 @@
+import {canParticipate} from './campaigns/challengeChecks';
 import {nightlyRestHp,nightlyConditionReduction} from './restTracking';
 import {settleNightlyVitality} from './rules/integration/sessionVitality';
 import {refreshDailyResources} from './dailyResources';
@@ -33,9 +34,11 @@ export function recoverDuringDowntime(pc:CharacterSheet,days:number):CharacterSh
 /** Commit time, earned money and reviewed recovery once against the live campaign window. */
 export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number):CampaignState{
  if(record.activityType!=='earn_income'&&record.activityType!=='downtime_project')return campaign;
+ if(record.projectKind!==undefined&&!DOWNTIME_PROJECTS.includes(record.projectKind))return campaign;
  const actor=campaign.roster.find(c=>c.id===record.characterId);
  const days=record.daysSpent??0,gold=record.goldDeltaGp??0;
  if(campaign.activeSessionId||!actor||!Number.isSafeInteger(days)||days<1||!Number.isFinite(gold)||gold<0||
+   (record.activityType==='earn_income'&&!canParticipate(actor))||
    (record.activityType==='downtime_project'&&gold!==0)||
    (campaign.downtimeLog??[]).some(r=>r.id===record.id))return campaign;
  const budget=getDowntimeBudget(campaign,actor);

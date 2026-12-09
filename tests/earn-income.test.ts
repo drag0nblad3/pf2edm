@@ -24,6 +24,12 @@ assert.equal(high.dc, 26, 'a level 9 task uses the level 9 DC instead of being c
 assert.equal(high.degree, 'criticalSuccess');
 assert.equal(high.dailyGp, 5, 'crit at task 9 pays the expert level 10 rate');
 assert.equal(high.totalGp, 10);
+const assured={...pc,feats:[{name:'Assurance (Crafting)'}],persistentConditions:[{name:'Frightened',value:2}]} as unknown as CharacterSheet;
+assert.equal(runEarnIncomeCheck(assured,'crafting',9,1,1).modifier,98);
+const fixed=runEarnIncomeCheck(assured,'crafting',9,1,1,true);
+assert.equal(fixed.total,23);
+assert.equal(fixed.naturalRoll,0);
+assert.throws(()=>runEarnIncomeCheck(pc,'crafting',9,1,1,true));
 const capped = runEarnIncomeCheck(pc, 'crafting', 15, 1, 1);
 assert.equal(capped.dc, 26, 'task level cannot exceed the character level');
 const bard = { id: 'b', name: 'Lem', level: 3, skills: { crafting: { modifier: 1, profRank: 0 }, performance: { modifier: 9, profRank: 4 }, athletics: { modifier: 12, profRank: 6 } },

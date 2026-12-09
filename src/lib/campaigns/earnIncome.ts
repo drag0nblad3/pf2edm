@@ -1,3 +1,7 @@
+import {sessionSkillModifiers} from './challengeChecks';
+import {stackModifiers} from '../rules/resolution/modifiers';
+import {assuranceResult} from '../rules/exploration/medicineFeats';
+import {loreAssuranceResult} from '../rules/exploration/skillTrainingFeats';
 import {
   AttributeKey,
   CampaignState,
@@ -50,11 +54,11 @@ export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeS
   if (skill.startsWith('lore:')) {
     const index = Number(skill.slice(5));
     const lore = Number.isSafeInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
-    return lore ? { key: skill, label: lore.name, modifier: lore.modifier, profRank: lore.profRank } : undefined;
+    return lore ? { key: skill, label: lore.name, modifier: lore.modifier+stackModifiers(sessionSkillModifiers(pc,'lore')).total, profRank: lore.profRank } : undefined;
   }
   if (skill !== 'crafting' && skill !== 'performance') return undefined;
   const entry = pc.skills[skill];
-  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: entry.modifier, profRank: entry.profRank } : undefined;
+  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: entry.modifier+stackModifiers(sessionSkillModifiers(pc,skill)).total, profRank: entry.profRank } : undefined;
 }
 
 /** Trained Crafting, Performance and Lore options, best modifier first. */
@@ -66,12 +70,19 @@ export function trainedIncomeSkills(pc: CharacterSheet): IncomeSkillOption[] {
   }).sort((a, b) => b.modifier - a.modifier);
 }
 
+export function incomeAssuranceTotal(pc:CharacterSheet,skill:IncomeSkill){
+ const data=incomeSkillData(pc,skill);
+ if(!data)return;
+ return skill==='crafting'||skill==='performance'?assuranceResult(pc,skill,pc.level,data.profRank):loreAssuranceResult(pc,data.label);
+}
+
 export function runEarnIncomeCheck(
   pc: CharacterSheet,
   skill: IncomeSkill,
   taskLevel: number,
   days: number,
-  afterSessionNumber: number
+  afterSessionNumber: number,
+  useAssurance=false
 ): EarnIncomeResult {
   // Campaign job availability policy (not a universal RAW character-level restriction).
   const clampedLevel = Math.max(0, Math.min(20, pc.level, Math.trunc(taskLevel)));
@@ -81,7 +92,9 @@ export function runEarnIncomeCheck(
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
   const modifier = skillData?.modifier ?? 0;
   const dc = getLevelDC(clampedLevel);
-  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays},()=>rollD20());
+  const fixedTotal=useAssurance?incomeAssuranceTotal(pc,skill):undefined;
+  if(useAssurance&&fixedTotal===undefined)throw Error('Earn Income Assurance is unavailable');
+  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal},()=>rollD20());
   const {total,degree,dailyGp,totalGp,daysSpent}=resolved;
   const naturalRoll=resolved.natural??0;
   const degreeText =
@@ -101,7 +114,7 @@ export function runEarnIncomeCheck(
     characterId: pc.id,
     characterName: pc.name,
     activityType: 'earn_income',
-    summary: `${pc.name} spent ${daysSpent}d on Level ${clampedLevel} ${skillLabel} work (rolled ${total} vs DC ${dc}: ${degreeText}) and earned ${formatGpAmount(totalGp)}.`,
+    summary: `${pc.name} spent ${daysSpent}d on Level ${clampedLevel} ${skillLabel} work (${useAssurance?'Assurance':'rolled'} ${total} vs DC ${dc}: ${degreeText}) and earned ${formatGpAmount(totalGp)}.`,
     goldDeltaGp: totalGp,
     daysSpent,
   };
