@@ -1,4 +1,4 @@
-import { resolveCombatPerceptionCheck, resolveCombatSkillCheck, resolveEffectiveSave } from './rules/combat/statistics';
+import { getEffectiveAC, resolveCombatPerceptionCheck, resolveCombatPerceptionDC, resolveCombatSkillCheck, resolveEffectiveSave } from './rules/combat/statistics';
 import type { ModifierTrace } from './rules/resolution/modifiers';
 import type { CharacterSheet, Combatant, SkillKey, SpellcasterProfile, ProficiencyRank } from '../types/pf2e';
 
@@ -84,21 +84,25 @@ export function advanceVerifiedCasterRank(sc:SpellcasterProfile,oldLevel:number,
 /** Context-free live check snapshot of an actual encounter actor. Never create
  * a synthetic combatant from a roster sheet, reveal enemies, or claim that
  * target/effect/geometry-dependent modifiers are included. */
-export function liveCharacterStatistics(actor:Combatant) {
+export function liveCharacterStatistics(actor:Combatant,allCombatants:readonly Combatant[]=[actor]) {
  if(actor.side==='enemy')return [];
- const row=(selector:string,result:{total:number;trace:ModifierTrace[]})=>({
-  selector,total:result.total,modifiers:result.trace.filter(t=>t.modifier.value!==0).map(t=>({
+ const row=(selector:string,result:{total:number;trace:ModifierTrace[]},kind:'check'|'dc'='check')=>({
+  selector,kind,total:result.total,modifiers:result.trace.filter(t=>t.modifier.value!==0).map(t=>({
    label:t.modifier.source,value:t.modifier.value,type:t.modifier.type,applied:t.applied,reason:t.reason,suppressedBy:t.suppressedBy,
   })),
  });
+ const ac=getEffectiveAC(actor,null,[...allCombatants],new Map());
+ const perceptionDC=resolveCombatPerceptionDC(actor);
  return [
+  row('AC',{total:ac.ac,trace:ac.modifierTrace},'dc'),
+  row('Perception DC',perceptionDC,'dc'),
   row('Perception',resolveCombatPerceptionCheck(actor,{hearingBased:true})),
   ...(['fortitude','reflex','will'] as const).map(save=>row(save,resolveEffectiveSave(actor,save))),
   ...Object.keys(actor.skills).filter(skill=>typeof actor.skills[skill as SkillKey]==='number').map(skill=>row(skill,resolveCombatSkillCheck(actor,skill as SkillKey,[],'rolled-skill'))),
  ];
 }
 
-export function formatLiveCharacterStatistics(actor:Combatant):string {
+export function formatLiveCharacterStatistics(actor:Combatant,allCombatants:readonly Combatant[]=[actor]):string {
  const signed=(n:number)=>(n>=0?'+':'')+n;
- return liveCharacterStatistics(actor).map(row=>row.selector+': '+signed(row.total)+(row.modifiers.length?' — '+row.modifiers.map(m=>m.label+' '+signed(m.value)+' '+m.type+(m.applied?'':' (not applied: '+m.reason+')')).join('; '):'')).join('\n');
+ return liveCharacterStatistics(actor,allCombatants).map(row=>row.selector+': '+(row.kind==='dc'?String(row.total):signed(row.total))+(row.modifiers.length?' — '+row.modifiers.map(m=>m.label+' '+signed(m.value)+' '+m.type+(m.applied?'':' (not applied: '+m.reason+')')).join('; '):'')).join('\n');
 }

@@ -1,6 +1,6 @@
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
-import { resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionCheck } from '../src/lib/rules/combat/statistics';
+import { getEffectiveAC, resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionCheck,resolveCombatPerceptionDC } from '../src/lib/rules/combat/statistics';
 import { liveCharacterStatistics } from '../src/lib/characterSheetPresentation';
 import type { CombatEncounterData } from '../src/types/pf2e';
 import assert from 'node:assert/strict';
@@ -40,10 +40,18 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
  const frightened={...actor,conditions:[...actor.conditions,{name:'Frightened' as const,value:2}]};
  const before=JSON.stringify(frightened),rows=liveCharacterStatistics(frightened);
+ assert.equal(rows.find(r=>r.selector==='AC')?.total,getEffectiveAC(frightened,null,[frightened],new Map()).ac);
+ assert.equal(rows.find(r=>r.selector==='Perception DC')?.total,resolveCombatPerceptionDC(frightened).total);
  assert.equal(rows.find(r=>r.selector==='fortitude')?.total,resolveEffectiveSave(frightened,'fortitude').total);
  assert.equal(rows.find(r=>r.selector==='Perception')?.total,resolveCombatPerceptionCheck(frightened,{hearingBased:true}).total);
  assert.equal(rows.find(r=>r.selector==='athletics')?.total,resolveCombatSkillCheck(frightened,'athletics',[],'rolled-skill').total);
  assert.ok(rows.find(r=>r.selector==='fortitude')?.modifiers.some(m=>m.applied&&m.value===-2));
  assert.equal(JSON.stringify(frightened),before);
  assert.deepEqual(liveCharacterStatistics({...frightened,side:'enemy'}),[]);
+ const raised={...frightened,shield:{name:'Test Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},shieldHeld:true,conditions:[...frightened.conditions,{name:'Shield Raised' as const}]};
+ const defense=liveCharacterStatistics(raised).find(r=>r.selector==='AC');
+ assert.equal(defense?.total,getEffectiveAC(raised,null,[raised],new Map()).ac);
+ assert.ok(defense?.modifiers.some(m=>m.label==='Raised shield'&&m.applied));
+ const stowed={...raised,shieldHeld:false};
+ assert.equal(liveCharacterStatistics(stowed).find(r=>r.selector==='AC')?.total,(defense?.total??0)-2);
 }
