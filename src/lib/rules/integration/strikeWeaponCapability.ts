@@ -21,7 +21,6 @@ import {hasStrikeSplash,ownedStrikeSplash} from './strikeSplashSource';
  * census. They depend only on the owner, weapon and encounter placement, not
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
- if(hasStrikeSplash(w))return 'Splash damage fan-out not migrated';
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string|undefined{
