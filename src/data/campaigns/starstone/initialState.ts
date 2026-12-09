@@ -1,5 +1,6 @@
 import type { CampaignState } from '../../../types/pf2e';
-import { createStarterRoster } from '../../../lib/pathbuilderParser';
+import { createLevelOneClassRoster } from '../../../lib/classDefaultCharacters';
+import { INITIAL_SESSION_ZERO } from './sessionZero';
 import { NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
 import { STARSTONE_ECHOES_ROADMAP } from './roadmap';
 import { INITIAL_FORESHADOWING_SEEDS, INITIAL_SESSION_ONE } from './sessionOne';
@@ -34,7 +35,7 @@ import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_17
 import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
 
 export function createInitialCampaignState(): CampaignState {
-  const roster = createStarterRoster();
+  const roster = createLevelOneClassRoster();
   return {
     id: 'camp-starstone-echoes',
     campaignDefinitionId: 'starstone-echoes',
@@ -202,6 +203,7 @@ export function createInitialCampaignState(): CampaignState {
     roster,
     activePartyIds: roster.slice(0, 4).map((c) => c.id),
     sessions: [
+      INITIAL_SESSION_ZERO,
       INITIAL_SESSION_ONE,
       INITIAL_SESSION_TWO,
       INITIAL_SESSION_THREE,
