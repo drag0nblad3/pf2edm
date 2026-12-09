@@ -120,7 +120,7 @@ assert.deepEqual(sourceWeaponSpecializationLevels('Summoner'),[13]);
 assert.deepEqual(sourceWeaponSpecializationLevels('Exemplar'),[]);
 
 import {preparedBookRequirements,suggestPreparedBook,settlePreparedBook} from '../src/lib/campaigns/preparedBookAdvancement';
-for(const className of ['Wizard','Witch'] as const){
+for(const className of ['Wizard','Witch','Magus'] as const){
  const draft=createRecommendedDraft(className,1);
  let actor=buildCharacterSheetFromDraft({...draft,...(className==='Wizard'?{subclassName:'School of Unified Magical Theory' as const,wizardThesis:'Spell Substitution' as const}:{}),selectedFeats:[]});
  // Recommended Unified Theory is distinct from a curriculum school: ensure
@@ -137,7 +137,7 @@ for(const className of ['Wizard','Witch'] as const){
  initial.preparedSlots={1:initial.preparedSlots![1].map((s,i)=>({...s,expended:i===0}))};
  initial.slotsUsed={1:1};
  actor={...actor,spellcasters:[initial]};
- for(let level=2;level<=18;level++){
+ for(let level=2;level<=(className==='Magus'?6:20);level++){
   const req=preparedBookRequirements(actor,level);
   assert.ok(req,className+' book admission '+level);
   const choices=suggestPreparedBook(req,level);
@@ -147,8 +147,9 @@ for(const className of ['Wizard','Witch'] as const){
   const settled=settlePreparedBook(req,projected,level,choices);
   assert.ok(settled.ok,className+' book settlement '+level);
   assert.equal(settled.pool.spells.length,count+2);
-  assert.equal(settled.pool.slotsUsed[1],1);
-  assert.ok(settled.pool.preparedSlots![1][0].expended);
+  assert.equal(Object.values(settled.pool.slotsUsed).reduce((a,b)=>a+b,0),1);
+  if(className!=='Magus'||level<5)assert.ok(settled.pool.preparedSlots![1][0].expended);
+  if(className==='Magus'&&level>=5)assert.equal(settled.pool.preparedSlots![1],undefined);
   assert.equal(settlePreparedBook(req,projected,level,{ordinarySourceIds:[choices.ordinarySourceIds[0],choices.ordinarySourceIds[0]]}).ok,false);
   actor={...actor,level,spellcasters:[settled.pool]};
  }
