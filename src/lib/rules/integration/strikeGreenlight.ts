@@ -1,6 +1,7 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
-import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
+import {weaponHeld} from '../../playerEquipmentRules';
+import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,equipmentRequest} from './basicCombatActions';
 import {strikeWeaponNativeIssues} from './strikeWeaponCapability';
 
 /** Automatic greenlight by execution. A placed Strike is turned on only when
@@ -15,10 +16,11 @@ const probeTarget=(actor:Combatant,x:number):Combatant=>({
  reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1,
 } as unknown as Combatant);
 
-export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData):string[]{
+export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData,drawStowedWeapon=false):string[]{
  const weapon=actor.weapons.find(w=>w.id===weaponId);
  if(!weapon)return ['Weapon not projected'];
- const staticIssues=strikeWeaponNativeIssues(actor,weapon,encounter);
+ const requiresDraw=drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
+ const staticIssues=requiresDraw?[]:strikeWeaponNativeIssues(actor,weapon,encounter);
  if(staticIssues.length)return staticIssues;
  // Adjacent for melee; one square further for ranged (within first increment).
  const attacker={...actor,x:0,y:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],...(actor.side==='pc'?{heroPoints:0}: {})} as Combatant;
@@ -29,10 +31,23 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  const issues=new Set<string>();
  for(const seed of GREENLIGHT_SEEDS){
   try{
-   const {route,snapshot}=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),strikeRequest('greenlight:'+seed,attacker.id,target.id,weapon.id),0,geometry as never,new SeededRandom(seed));
+   const random=new SeededRandom(seed);
+   let initial=initialCombatantSnapshot([attacker,target]);
+   if(requiresDraw){
+    const draw=dispatchCombatAction(initial,equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
+    const owner=draw.snapshot.state.find(c=>c.id===attacker.id);
+    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||!weaponHeld(owner,weapon)||owner.actionsRemaining!==2||owner.attacksThisTurn!==0){
+     issues.add('Native Draw unavailable or did not settle exact hand and action cost');continue;
+    }
+    const drawnIssues=strikeWeaponNativeIssues(owner,weapon,encounter);
+    if(drawnIssues.length){drawnIssues.forEach(i=>issues.add(i));continue;}
+    initial=draw.snapshot;
+   }
+   const {route,snapshot}=dispatchCombatAction(initial,strikeRequest('greenlight:'+seed,attacker.id,target.id,weapon.id),initial.revision,geometry as never,random);
    if(route.route!=='resolver')issues.add('Strike routed to '+route.route);
    else if(route.result.status!=='completed')issues.add('Native Strike '+route.result.status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message:''));
-   else if(snapshot.state.find(c=>c.id===attacker.id)?.actionsRemaining!==2)issues.add('Native Strike did not debit one action');
+   else if(snapshot.state.find(c=>c.id===attacker.id)?.actionsRemaining!==(requiresDraw?1:2))issues.add('Native Strike did not debit one action');
+   else if(requiresDraw&&snapshot.state.find(c=>c.id===attacker.id)?.attacksThisTurn!==1)issues.add('Draw-to-Strike did not record one attack');
   }catch(e){issues.add('Native Strike threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  }
  return [...issues];
