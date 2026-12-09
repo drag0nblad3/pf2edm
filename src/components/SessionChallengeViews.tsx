@@ -1,35 +1,15 @@
+import {challengeReward,challengeMinutes} from '../lib/campaigns/challengeRewards';
 import {rewardCashGp} from '../lib/campaigns/sessionInventory';
-import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
-import { SceneErrorBoundary } from './SceneErrorBoundary';
-import {
-  FATIGUE_WARNING_MINUTES,
-  RestClock,
-  advanceMinutes,
-  battleMedicineActive,
-  recordForensicMedicine,
-  canTakeDailyRestNow,
-  canTakeShortRestNow,
-  formatClock,
-  formatDuration,
-  isFatiguedFromAwakeTime,
-  logTreatWounds,
-  newRestClock,
-  nightlyRestHp,
-  hillockHealingBonus,
-  resolveNodeRestRules,
-  takeDailyRest,
-  takeShortRest,
-  treatWoundsCooldown,
-  wardMedicCapacity,
-  treatWoundsImmunityMinutes,
-} from '../lib/restTracking';
+import {sessionProgressKey} from '../lib/campaigns/sessionProgress';
+import {SceneErrorBoundary} from './SceneErrorBoundary';
+import {formatDuration} from '../lib/restTracking';
 import { InfluenceSubsystem } from './InfluenceSubsystem';
 import { ChaseSubsystem } from './ChaseSubsystem';
 import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionChallengeViews({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, liveParty, sessionFlags, noticedSeeds, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, liveParty, sessionFlags, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
   const completed=sessionFlags.includes('challenge-complete:'+currentNode.id);
   if(completed&&(currentNode.type==='influence'||currentNode.type==='chase'||currentNode.type==='infiltration')){
     const next=currentNode.type==='infiltration'?(sessionFlags.includes('challenge-complete:'+currentNode.id+':clean')?currentNode.cleanNextNodeId:currentNode.blownNextNodeId):currentNode.nextNodeId;
@@ -57,23 +37,9 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               addFlagsAndSeeds([completionFlag],[]);
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
-              const isMajorSubsystem =
-                currentNode.id.startsWith('node-s3-') ||
-                currentNode.id.startsWith('node-s4-') ||
-                currentNode.id.startsWith('node-s5-');
-              awardXp({
-                id:
-                  currentNode.id === 'node-teahouse-influence'
-                    ? 'xp-lead-teahouse'
-                    : `xp-influence-${currentNode.id}`,
-                label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
-                xp: isMajorSubsystem ? 80 : 30,
-                category: 'accomplishment',
-              });
-              advanceClockWithFatigue(
-                currentNode.durationMinutes ?? 30,
-                `Completed ${currentNode.title} (${formatDuration(currentNode.durationMinutes ?? 30)}).`
-              );
+              awardXp(challengeReward(campaign,currentNode));
+              const minutes=challengeMinutes(currentNode);
+              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);
             }}
           />
@@ -112,12 +78,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
                 if (coinGain > 0) setGoldPurseGp((g) => g + coinGain);
                 setLootFound((prev) => [...prev, ...drops]);
               }
-              awardXp({
-                id: `xp-infil-${currentNode.id}`,
-                label: `${currentNode.title} (${res.clean ? 'Clean Infiltration' : 'Cover Blown'})`,
-                xp: res.clean ? 100 : 60,
-                category: 'accomplishment',
-              });
+              awardXp(challengeReward(campaign,currentNode,res.clean));
               advanceClockWithFatigue(
                 res.minutesElapsed,
                 `Completed ${currentNode.title} (${formatDuration(res.minutesElapsed)}).`
@@ -145,20 +106,9 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               addFlagsAndSeeds([completionFlag],[]);
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
-              const isMajorSubsystem =
-                currentNode.id.startsWith('node-s3-') ||
-                currentNode.id.startsWith('node-s4-') ||
-                currentNode.id.startsWith('node-s5-');
-              awardXp({
-                id: `xp-chase-${currentNode.id}`,
-                label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
-                xp: isMajorSubsystem ? 80 : 30,
-                category: 'accomplishment',
-              });
-              advanceClockWithFatigue(
-                currentNode.durationMinutes ?? 10,
-                `Completed ${currentNode.title} (${formatDuration(currentNode.durationMinutes ?? 10)}).`
-              );
+              awardXp(challengeReward(campaign,currentNode));
+              const minutes=challengeMinutes(currentNode);
+              advanceClockWithFatigue(minutes,`Completed ${currentNode.title} (${formatDuration(minutes)}).`);
               navigateToNode(currentNode.nextNodeId);
             }}
           />

@@ -208,6 +208,7 @@ export const nodes: Record<string, SessionNode> = {
     },
     'node-s3-witness-hearing': {
       id: 'node-s3-witness-hearing',
+      xpReward:80,
       type: 'influence',
       title: 'The Case Against Transfer House Four',
       location: 'The Puddles · Harbor watch office',

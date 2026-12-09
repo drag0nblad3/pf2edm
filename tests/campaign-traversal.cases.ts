@@ -1,3 +1,4 @@
+import {challengeReward,challengeMinutes,infiltrationMinutes} from '../src/lib/campaigns/challengeRewards';
 import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
 import {inlineDialogueKey,resolveInlineDialogue} from '../src/lib/campaigns/inlineDialogue';
 import assert from 'node:assert/strict';
@@ -37,3 +38,13 @@ export function checkHubBudget(){
  assert.equal(hubLeadAvailable(hub,{...lead,hiddenUntilFlag:'secret'},[],['found']),false);
 }
 checkHubBudget();
+
+const influence={type:'influence',id:'node-s3-dock-influence',title:'Parley'} as import('../src/types/pf2e').InfluenceScene;
+assert.equal(challengeReward({campaignDefinitionId:'starstone-echoes'},influence).xp,80);
+assert.equal(challengeReward({campaignDefinitionId:'custom'},influence).xp,30);
+assert.equal(challengeReward({campaignDefinitionId:'custom'},{...influence,xpReward:0}).xp,0);
+assert.equal(challengeMinutes({...influence,durationMinutes:1.5}),1.5);
+const infil={type:'infiltration',id:'test',title:'Test',beatMinutes:2,cleanXpReward:75,blownXpReward:15} as import('../src/types/pf2e').InfiltrationScene;
+assert.equal(challengeReward({campaignDefinitionId:'custom'},infil,true).xp,75);
+assert.equal(challengeReward({campaignDefinitionId:'custom'},infil,false).xp,15);
+assert.equal(infiltrationMinutes(infil,2),4);

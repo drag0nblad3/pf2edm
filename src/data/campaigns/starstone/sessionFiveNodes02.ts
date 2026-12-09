@@ -175,6 +175,7 @@ export const nodes: Record<string, SessionNode> = {
     // 4. PHASE II: MIDNIGHT SKIFF PURSUIT ACROSS THE OYSTER FLATS (Chase Subsystem!)
     'node-s5-skiff-chase': {
       id: 'node-s5-skiff-chase',
+      xpReward:80,
       type: 'chase',
       title: 'Midnight Skiff Pursuit Across the Oyster Flats',
       location: 'Diobel Outer Bay · Low-Tide Oyster Reefs',

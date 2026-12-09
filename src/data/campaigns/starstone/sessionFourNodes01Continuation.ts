@@ -129,6 +129,7 @@ export const nodes: Record<string, SessionNode> = {
 
     'node-s4-caravan-influence': {
       id: 'node-s4-caravan-influence',
+      xpReward:80,
       type: 'influence',
       title: 'Milepost Six: Caravan Survivors’ Council',
       location: 'Northern Cairnlands · Barricaded Wagon Circle',

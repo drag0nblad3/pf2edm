@@ -144,6 +144,7 @@ export const nodes: Record<string, SessionNode> = {
 
     'node-s3-dock-influence': {
       id: 'node-s3-dock-influence',
+      xpReward:80,
       type: 'influence',
       title: 'Parley at the Soggy Capstan',
       location: 'The Puddles · Dockside Taproom',
