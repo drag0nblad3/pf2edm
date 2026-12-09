@@ -1,3 +1,4 @@
+import { applyFamiliarStats } from './characterCompanionStats';
 /**
  * Daily-preparation resources beyond spell slots, and what the familiar's chosen abilities
  * actually do:
@@ -54,15 +55,6 @@ export function spellBatteryRank(sc: SpellcasterProfile): number | null {
   return ranks[ranks.length - 1] - 3;
 }
 
-function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): CompanionProfile {
-  const base = fam.baseStats ?? { speedFt: fam.speedFt, vision: fam.vision, hpBonus: 0 };
-  const has = (n: string) => (fam.dailyAbilities ?? []).some((a) => normalizeRulesName(a) === normalizeRulesName(n));
-  const hpBonus = has('Tough') ? 2 * Math.max(1, masterLevel) : 0;
-  const maxHp = fam.maxHp - base.hpBonus + hpBonus;
-  const speedFt = has('Fast Movement') ? Math.max(base.speedFt, 40) : base.speedFt;
-  const vision = has('Darkvision') ? 'darkvision' : base.vision;
-  return { ...fam, baseStats: { speedFt: base.speedFt, vision: base.vision, hpBonus }, maxHp, speedFt, vision };
-}
 
 /**
  * Applies the familiar's chosen abilities to the character: the Spell Battery slot on the

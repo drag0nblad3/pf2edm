@@ -477,3 +477,20 @@ export function getClassWeaponRank(
   // No new claims about classes outside the current native builder roster.
   return 0;
 }
+
+/** Read-only class training reference for the currently reviewed low-level
+ * range. Does not include ancestry familiarity, archetype, deity or item grants. */
+export function getReviewedClassWeaponTraining(className:string,level:number,selectedGroup?:WeaponGroup,subclass?:string) {
+  const name=className.trim().toLowerCase();
+  if(!Number.isSafeInteger(level)||level<1||level>5||!classSourceFacts(name)||
+    (name!=='fighter'&&!reviewedWeaponProgression.has(name)))return undefined;
+  if(name==='cleric'&&subclass!=='Warpriest'&&subclass!=='Cloistered Cleric')return undefined;
+  const categories=['unarmed','simple','martial','advanced'] as const;
+  const baseline=categories.map(category=>({category,rank:getClassWeaponRank(className,level,category,'brawling',undefined,subclass)}));
+  const mastery=name==='fighter'&&level>=5&&isFighterWeaponGroup(selectedGroup)
+    ? baseline.filter(row=>row.category!=='unarmed'||selectedGroup==='brawling')
+      .map(row=>({...row,rank:getClassWeaponRank(className,level,row.category,selectedGroup,selectedGroup,subclass)}))
+      .filter(row=>row.rank!==baseline.find(base=>base.category===row.category)?.rank)
+    : [];
+  return {baseline,mastery,group:mastery.length?selectedGroup:undefined};
+}
