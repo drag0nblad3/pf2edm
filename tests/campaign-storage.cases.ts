@@ -1,3 +1,4 @@
+import {encounterConsumableInstances} from '../src/lib/rules/integration/encounterSettlement';
 import assert from 'node:assert/strict';
 import { SLOT_KEY, LEGACY_KEY, SESSION_PROGRESS_PREFIX, campaignProgressPrefix, sessionProgressKey, legacySessionProgressKey, readSessionProgressRaw, combatProgressKey, matchingStorageKeys } from '../src/lib/campaigns/storageKeys';
 import { PROGRESS_PREFIX, SLOT_KEY as backupSlotKey, LEGACY_KEY as backupLegacyKey } from '../src/lib/deviceBackup';
@@ -90,6 +91,13 @@ export function checkSessionInventory(){
  assert.deepEqual(inventory.map(row=>remainingConsumable(row.item).quantity),[0,0,2]);
  assert.equal(refundEligible(pc,[bought],[drop],[carried.name],bought.id),true);
  assert.equal(refundEligible(pc,[bought],[drop],[bought.id],bought.id),false);
+ const entry=[carried,bought];
+ const exit=[carried,{...bought,usedThisSession:1}];
+ const exact=encounterConsumableInstances(entry,exit,[bought.name]);
+ assert.deepEqual(exact,[bought.id]);
+ assert.equal(refundEligible(pc,[bought],[drop],exact!,bought.id),false);
+ assert.deepEqual(encounterConsumableInstances(exit,exit,[]),[]);
+ assert.equal(encounterConsumableInstances(entry,exit,[]),undefined);
  assert.equal(vaultConsumable({...drop,originSession:1,remainingQuantity:2})?.quantity,2);
  assert.equal(vaultConsumable({...drop,originSession:1,remainingQuantity:0}),null);
 }
