@@ -73,7 +73,7 @@ export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:A
 /** AI chooses an aim, not a damage amount or recipient list. Use the same
  * target plan and availability as execution; avoid friendly fire without
  * reading opponent HP, saves or damage defenses. */
-export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):ActionRequest|undefined{
+export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<ActionRequest>{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(!actor||actor.attacksThisTurn!==0)return;
  const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
@@ -84,7 +84,13 @@ export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,ac
    const r=reviewedSaveAbilityRequest(id,actor.id,d.id,d.target.kind!=='area'?{kind:'direct',targetId:target.id}:d.target.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x:target.x,y:target.y}});
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||plan.some(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side))||planIssue(snapshot,d,r,g))continue;
-   if(previewReviewedSaveAbility(snapshot,d,r,g).allowed)return r;
+   if(previewReviewedSaveAbility(snapshot,d,r,g).allowed)yield r;
   }
  }
+}
+
+/** Keep the current tactical priority; enumeration is shared with the census
+ * so one available ability cannot mask another valid authored action. */
+export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):ActionRequest|undefined{
+ return publishedMonsterSaveCandidates(snapshot,actorId,id,g).next().value;
 }

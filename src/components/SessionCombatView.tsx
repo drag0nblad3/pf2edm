@@ -1,6 +1,7 @@
 import {combatCompletionFlag,combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
 import { applyCombatCarrySettlement } from '../lib/combatCarriedItems';
+import {advanceElapsedConditions} from '../lib/rules/integration/elapsedConditions';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
@@ -90,7 +91,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                 daily: partyDaily[p.id],
                 consumables: combinedConsumables,
                 heroPoints: partyHeroPoints[p.id] ?? 1,
-                persistentConditions: partyConditions[p.id] ?? [],
+                persistentConditions: advanceElapsedConditions(partyConditions[p.id] ?? [],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
                 battleMedicineImmuneFrom: (battleMedicineImmunity[p.id] ?? []).filter(medic=>battleMedicineActive(restClock,p.id,medic)),
                 battleMedicineImmuneUntilRound: battleMedicineEncounterRounds(restClock,p.id),
                 shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
