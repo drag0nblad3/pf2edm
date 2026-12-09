@@ -7,6 +7,7 @@ import { classifyImportedFeat } from './pf2eCompendium';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
+import {knownKineticElements,blastElements} from './playerRules';
 
 export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number]|{kind:'free-archetype';restriction?:undefined};
 /** Authority is supplied by the campaign, never by a submitted feat pick. */
@@ -55,6 +56,11 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
   const kind=featKind(feat);
+  if(pc.className==='Kineticist'&&feat.t.includes('impulse')){
+    const owned=knownKineticElements([pc.subclass??'',...pc.specials]);
+    const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
+    if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
+  }
   if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
     kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat));

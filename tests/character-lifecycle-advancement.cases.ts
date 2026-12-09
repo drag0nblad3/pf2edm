@@ -223,3 +223,23 @@ import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses'
  assert.equal(ownedDamageDefenses({...owner,level:4}).resistances.length,0);
  assert.equal(ownedDamageDefenses({...owner,feats:[]}).resistances.length,0);
 }
+
+import {kineticistForkOptions,settleKineticistFork} from '../src/lib/campaigns/kineticistThresholdAdvancement';
+import {knownKineticElements} from '../src/lib/playerRules';
+{
+ const actor=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const options=kineticistForkOptions(actor);
+ assert.ok(options.length>0);
+ assert.ok(options.every(o=>!o.startsWith('Fork: Fire')));
+ const chosen=options[0];
+ const result=settleKineticistFork(actor,{...actor,level:5},chosen);
+ assert.ok(result);
+ const elements=knownKineticElements([result.character.subclass??'',...result.character.specials]);
+ assert.ok(elements.includes('fire'));
+ assert.equal(elements.length,2);
+ assert.equal(result.children.length,2);
+ assert.equal(result.children[1].slot,"Gate's Threshold 5");
+ assert.ok(result.children.every(c=>!!c.publishedFeatSourceId));
+ assert.equal(settleKineticistFork(actor,{...actor,level:5},'forged'),undefined);
+ assert.equal(kineticistForkOptions({...actor,level:3}).length,0);
+}
