@@ -1,6 +1,6 @@
 import './campaign-hazard-detection.cases';
 import {checkCampaignTraversal} from './campaign-traversal.cases';
-import { checkCampaignStorageKeys, checkCampaignMilestones, checkSessionInventory } from './campaign-storage.cases';
+import { checkCampaignStorageKeys, checkCampaignMilestones, checkSessionInventory, checkChallengeBackup } from './campaign-storage.cases';
 import './starstone-scene-splits.cases';
 import './starstone-finale-scenes.cases';
 import './starstone-hazard-placements.cases';
@@ -351,4 +351,5 @@ checkCampaignStorageKeys();
 
 checkCampaignMilestones(original,custom);
 checkSessionInventory();
+checkChallengeBackup(original);
 checkCampaignTraversal(original);
