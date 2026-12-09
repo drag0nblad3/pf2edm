@@ -11,6 +11,8 @@ import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies.ts
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {guardRootId,reviewedGuardCrossbow,guardBoltIssue} from '../src/lib/rules/integration/guardWeapons.ts';
 import {nativeEnemyDecisionRequest,enemyTurnIssues} from '../src/lib/rules/integration/enemyGreenlight.ts';
+import {applyEnemyEscapeChange} from '../src/lib/rules/integration/enemyEscape.ts';
+import {applyEquipmentChange} from '../src/lib/rules/integration/equipmentActions.ts';
 import {canEnemyReload} from '../src/lib/rules/integration/equipmentActions.ts';
 import {npcCombatInventory,npcStockKey} from '../src/lib/rules/integration/npcCombatInventory.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
@@ -238,6 +240,17 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   assert.equal(stuck.actionsRemaining,2);assert.equal(stuck.attacksThisTurn,1);assert.equal(stuck.escapeLockedThisTurn,true);assert.equal(stuck.conditions.some(c=>c.name==='Immobilized'),true);
   assert.notEqual(previewBasicAction(failed.snapshot,{...request,id:'retry'},geometry).result?.allowed,true);
   assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
+  const receipt=result.snapshot.receipts.at(-1);
+  const change=receipt.changes.find(c=>c.type==='enemy.escape');
+  assert.ok(change);assert.throws(()=>applyEnemyEscapeChange([actor,target],{...change,data:{...change.data,dc:2}}));
+  assert.throws(()=>applyEnemyEscapeChange([actor,target],{...change,data:{...change.data,total:change.data.total+1}}));
+  assert.throws(()=>applyEnemyEscapeChange([actor,target],{...change,source:{...change.source,name:'Forged'}}));
+  const prior={...actor,attacksThisTurn:1};
+  const priorResult=dispatchCombatAction(initialCombatantSnapshot([prior,target]),{...request,id:'escape-map'},0,geometry,{next:()=>0.99});
+  assert.equal(priorResult.route.result.status,'completed');
+  const priorChange=priorResult.snapshot.receipts.at(-1).changes.find(c=>c.type==='enemy.escape');
+  assert.equal(priorChange.data.total,change.data.total-5);assert.equal(priorResult.snapshot.state.find(a=>a.id===actor.id).attacksThisTurn,2);
+  assert.notEqual(previewBasicAction(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}}).result?.allowed,true);
   console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock and replay');
  }
 
@@ -262,5 +275,17 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
    assert.notEqual(previewBasicAction(initialCombatantSnapshot([blocked,target]),request,geometry).result?.allowed,true);
   }
   assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
-  console.log('NPC_REGRIP_EXECUTION paid Interact, no fabricated ownership');
+  const grabbed={...actor,conditions:[...actor.conditions,{name:'Grabbed',spellDC:15}]};
+  const disrupted=dispatchCombatAction(initialCombatantSnapshot([grabbed,target]),{...request,id:'recover-flat-fail'},0,geometry,{next:()=>0.01});
+  assert.equal(disrupted.route.route,'resolver');
+  const stillDisarmed=disrupted.snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(stillDisarmed.actionsRemaining,2);
+  assert.equal(stillDisarmed.conditions.some(c=>c.name==='Disarmed'),true);
+  assert.equal(disrupted.snapshot.receipts.at(-1).changes.some(c=>c.type==='equipment.change'),false);
+  assert.ok(disrupted.snapshot.receipts.at(-1).events.some(e=>e.type==='check.after'&&e.data.kind==='flat'&&e.data.dc===5&&e.data.success===false));
+  const change=result.snapshot.receipts.at(-1).changes.find(c=>c.type==='equipment.change');
+  assert.ok(change);assert.throws(()=>applyEquipmentChange([actor,target],{...change,source:{...change.source,id:'other'}}));
+  assert.throws(()=>applyEquipmentChange([actor,target],{...change,data:{...change.data,weaponId:'not-owned'}}));
+  assert.notEqual(previewBasicAction(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}}).result?.allowed,true);
+  console.log('NPC_REGRIP_EXECUTION paid Interact, no fabricated ownership, Grabbed disruption');
  }
