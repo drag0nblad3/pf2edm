@@ -1,3 +1,5 @@
+import { withLevelUpRecord } from '../characterBuildRecord';
+import { advanceVerifiedArmor } from '../inventoryArmor';
 import { acquiredCatalogWeapon } from '../inventoryWeapon';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
 import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
@@ -211,7 +213,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 4. AC, Perception, Class DC, Saves
   const acDexCapBoost = attrDeltas.dex > 0 && !pc.className.toLowerCase().includes('champion') ? attrDeltas.dex : 0;
-  const newAc = pc.ac + 1 + armorProfBump + acDexCapBoost;
+  const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump);
+  const newAc = armorAdvance?.ac ?? pc.ac + 1 + armorProfBump + acDexCapBoost;
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
   const classDcProfBump =
     (pc.spellcasters.length > 0 ? spellProfBump : weaponProfBump);
@@ -474,7 +477,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
     attributes: baseAttrs,
     // Invalidate derived sheet facts until the advancement projection can certify them.
-    sheetDetails: pc.sheetDetails ? { currency: pc.sheetDetails.currency } : undefined,
+    sheetDetails: pc.sheetDetails ? { currency: pc.sheetDetails.currency, ...(armorAdvance?{proficiencies:{armor:armorAdvance.ranks}}:{}) } : undefined,
     ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
     maxHp: newMaxHp,
     currentHp: newMaxHp,
@@ -542,9 +545,11 @@ export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
 
 /**
  * Applies a full PF2e Remastered level increment to a CharacterSheet — including class proficiency
- * schedules, L5/10/15/20 ability boosts, weapon specialization, fundamental runes/ABP, skill
+ * schedules, L5/10/15/20 ability boosts, weapon specialization, skill
  * increases, sneak attack dice, spell slot/cantrip heightening, and companion scaling.
  */
 export function applyPf2eLevelUp(pc: CharacterSheet): CharacterSheet {
-  return computeLevelUpDelta(pc).updated;
+  const {updated,preview}=computeLevelUpDelta(pc);
+  if(updated.level<=pc.level)return updated;
+  return withLevelUpRecord(pc,updated,pc.pathbuilderBlueprint?'blueprint-slice':getIconicPlan(pc)?'iconic-plan':'level-up',preview.highlights,preview.hpGain);
 }

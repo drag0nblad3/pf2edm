@@ -362,7 +362,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const profCategory = familiarCategory(dedications, item);
     const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
-    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):undefined,ironFists,lethalUnarmed:dedications.lethalUnarmed});
+    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:dedications.lethalUnarmed});
   };
 
   const weapons: WeaponAttack[] = [];
