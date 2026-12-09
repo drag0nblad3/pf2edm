@@ -3,7 +3,7 @@ import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {settleWeaponParry,weaponParryAC,weaponParryIssue,reconcileWeaponParry,wieldedParryWeapon} from '../src/lib/rules/traits/weaponParry';
 import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
-const w={id:'one',name:'Parry weapon',traits:['Parry'],handsRequired:1,propertyRunes:[]} as WeaponAttack;
+const w:WeaponAttack={id:'one',name:'Parry weapon',traits:['Parry'],handsRequired:1,propertyRunes:[],isRanged:false,group:'sword',attackBonus:5,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',reachFt:5,reload:0,loaded:true};
 const two={...w,id:'two',handsRequired:2};
 const a={id:'owner',weapons:[w,two],heldWeaponHands:{one:1},conditions:[],defeated:false} as unknown as Combatant;
 const clock={encounterId:'enc',turnOwnerId:a.id};

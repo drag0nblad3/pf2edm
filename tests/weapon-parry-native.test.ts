@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction,weaponParryRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
 import {weaponParryAC} from '../src/lib/rules/traits/weaponParry';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
-const w={id:'weapon',name:'Parry weapon',traits:['parry'],handsRequired:1,propertyRunes:[],isRanged:false} as WeaponAttack;
+const w:WeaponAttack={id:'weapon',name:'Parry weapon',traits:['Parry'],handsRequired:1,propertyRunes:[],isRanged:false,group:'sword',attackBonus:5,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',reachFt:5,reload:0,loaded:true};
 const a={id:'owner',side:'pc',name:'Parry owner',level:1,actionsRemaining:3,conditions:[],weapons:[w],heldWeaponHands:{weapon:1},currentHp:20,maxHp:20,tempHp:0,ac:15,attacksThisTurn:0,defeated:false,x:1,y:1} as unknown as Combatant;
 const encounter={id:'parry-arena',enemies:[],gridWidth:10,gridHeight:10,terrainTiles:[]} as unknown as CombatEncounterData;
 const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id}};

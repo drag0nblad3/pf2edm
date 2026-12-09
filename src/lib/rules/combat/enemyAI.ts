@@ -1,3 +1,4 @@
+import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
@@ -52,7 +53,7 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   moveMode?:'stride'|'crawl';
   targetId?: string;
@@ -67,9 +68,6 @@ export interface EnemyDecision {
   pounce?:PounceSelection;
 }
 
-/**
- * Tactical Enemy AI adapted for 24x30 Flip-Mat distances & 2.5-ft elevation
- */
 export function decideEnemyAction(
   enemy: Combatant,
   allCombatants: Combatant[],
@@ -81,8 +79,6 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
-  // Legacy AI can otherwise choose a Strike or special action despite a
-  // hard condition restriction. This AI has no mental-only action choices.
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
@@ -99,8 +95,7 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  // A crit Disarm knocked the weapon to the ground: spend 1◆ Interact to pick it up before striking.
-  // (A weakened grip, value 1, ends on its own at the start of this turn, so no action is spent on it.)
+  // Recover a dropped weapon before striking.
   if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
@@ -133,9 +128,9 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
-  // Cognition (Int, mindless, instinct) and GM pressure decide how many
-  // attacks to make and which target to pick. Never by PC HP, AC or saves.
   const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
+  const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
+  if(parry)return {type:'parry',weapon:parry};
   const canAttack=enemy.attacksThisTurn<profile.attackLimit;
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
   const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{

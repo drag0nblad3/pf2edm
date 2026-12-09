@@ -1,3 +1,5 @@
+import type {GroundGeometry} from './groundMovement';
+import {weaponParryAC} from '../traits/weaponParry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -36,4 +38,15 @@ export function applyWeaponParryChange(state:readonly Combatant[],change:StateCh
     typeof d.instanceId!=='string'||!d.instanceId||change.id!==JSON.stringify([d.instanceId,effect.id])||
     typeof d.encounterId!=='string'||!d.encounterId||typeof d.weaponId!=='string'||!permitted(a,d.weaponId))throw Error('Invalid Parry receipt');
  return state.map(c=>c.id===a.id?settleWeaponParry(c,d.weaponId as string,{encounterId:d.encounterId as string,turnOwnerId:a.id}):c);
+}
+
+/** A conscious enemy with real wielding evidence may spend its final action
+ * defending instead of making a heavily penalized third Strike. Do not
+ * synthesize held hands or inspect hidden target defenses. */
+export function chooseEnemyWeaponParry(a:Combatant,distanceFt:number,geometry:GroundGeometry|undefined,mindless:boolean){
+ const g=geometry?.strike;
+ if(a.side!=='enemy'||mindless||!g||g.turnOwnerId!==a.id||g.legacyDynamicStrike||
+    g.regeneration?.grants.length||a.actionsRemaining!==1||a.attacksThisTurn<2||
+    !Number.isFinite(distanceFt)||distanceFt>15||weaponParryAC(a).length)return;
+ return a.weapons.find(w=>permitted(a,w.id));
 }
