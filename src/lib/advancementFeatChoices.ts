@@ -4,6 +4,7 @@ import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalF
 import { listCompendiumFeats, normalizeRulesName, lookupArchivedFeatMechanics, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
+import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
 
 export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number];
@@ -21,7 +22,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
     /\b(?:choose|select|pick) (?:one|a|an|two|three|four|five|up to) (?:skill|spell|cantrip|feat|language|ancestry|weapon group|archetype|heritage|familiar ability|alchemical item|formula|lesson|deity|domain)\b/i.test(feat.d);
 }
 
-function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat):boolean {
+function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
   const kind=featKind(feat);
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
     kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill';
@@ -34,7 +35,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     level:pc.level,className:pc.className,subclassName:pc.subclass,ancestryName:pc.ancestry,
     heritageName:pc.heritage,selectedFeats:[],
   }).find(s=>s.level===pc.level&&s.allowedSkills);
-  return !!restricted&&fitsRestrictedSkill(feat,restricted,feat.n);
+  return !!restricted&&fitsRestrictedSkill(feat,restricted,extra?feat.n+' ('+extra+')':feat.n);
 }
 
 /** Candidate projection takes the staged target-level sheet, after mandatory
@@ -50,13 +51,15 @@ export function advancementFeatCandidates(
   const identities=new Map<string,number>();
   for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
   return pool.flatMap(feat=>{
-    if(!fitsSlot(pc,slot,feat)||feat.l>pc.level||ownedNames.has(canonicalFeatName(feat.n)))return [];
+    const parameter=advancementParameterOptions(pc,feat);
+    const fits=parameter?parameter.options.some(extra=>fitsSlot(pc,slot,feat,extra))||parameter.allowNewLore&&fitsSlot(pc,slot,feat,'Architecture Lore'):fitsSlot(pc,slot,feat);
+    if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n)))return [];
     const result=checkFeatEligibility(feat,ctx,{slotLevel:pc.level});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
       feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
-      featNeedsSelection(feat)?'choice-required':'eligible';
+      (parameter||featNeedsSelection(feat))?'choice-required':'eligible';
     return [{feat,status}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
 }
@@ -79,7 +82,7 @@ export function validateAdvancementFeat(
 }
 
 
-export interface AdvancementFeatPick {slotIndex:number;sourceId:string}
+export interface AdvancementFeatPick {slotIndex:number;sourceId:string;extra?:string}
 export type AdvancementFeatSettlement=
  | {ok:true;character:CharacterSheet;acquired:ImportedFeat[];highlights:string[]}
  | {ok:false;reason:string};
@@ -108,17 +111,32 @@ export function settleAdvancementFeatChoices(
   for(const pick of picks){
     if(!Number.isSafeInteger(pick.slotIndex)||!slots[pick.slotIndex]||!pick.sourceId)
       return {ok:false,reason:'Invalid advancement feat slot or source'};
-    const validation=validateAdvancementFeat(character,pick.slotIndex,pick.sourceId);
-    if(!validation.ok)return validation;
-    const {feat,slot}=validation;
+    const slot=slots[pick.slotIndex];
+    const candidate=advancementFeatCandidates(character,pick.slotIndex).find(c=>c.feat.sourceId===pick.sourceId);
+    const parameter=candidate&&advancementParameterKind(candidate.feat);
+    let feat:CompendiumFeat,extra:string|undefined,choiceIdentity:string|undefined;
+    if(parameter&&candidate?.status==='choice-required'){
+      feat=candidate.feat;
+      const checked=validateAdvancementParameter(character,feat,pick.extra);
+      if(!checked.ok)return checked;
+      if(!fitsSlot(character,slot,feat,checked.extra))return {ok:false,reason:'Feat choice violates slot restriction'};
+      extra=checked.extra;choiceIdentity=checked.identity;
+    }else{
+      if(pick.extra!==undefined)return {ok:false,reason:'Unsupported feat choice payload'};
+      const validation=validateAdvancementFeat(character,pick.slotIndex,pick.sourceId);
+      if(!validation.ok)return validation;
+      feat=validation.feat;
+    }
     const kind=featKind(feat);
     const category:ImportedFeat['category']=kind==='archetype'?'Archetype':kind==='ancestry'?'Ancestry':kind==='skill'?'Skill':kind==='general'?'General':'Class';
-    const classified=classifyImportedFeat(feat.n,category,staged.level);
+    const classified=classifyImportedFeat(feat.n,category,staged.level,extra);
     if(classified.publishedFeatSourceId!==pick.sourceId)
       return {ok:false,reason:'Feat source identity changed during acquisition'};
-    const record={...classified,slot:advancementSlotLabel(staged.level,pick.slotIndex,slot)};
+    const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(staged.level,pick.slotIndex,slot)};
     if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
-    const next={...character,feats:[...character.feats,record]};
+    const acquiredCharacter={...character,feats:[...character.feats,record]};
+    const next=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):acquiredCharacter;
+    if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
     acquired.push(record);
