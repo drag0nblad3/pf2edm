@@ -22,7 +22,7 @@ export function crateTerrainPlan(encounter:CombatEncounterData,tileMap:Map<strin
  const key=tileKey(crateX,crateY),crate=tileMap.get(key);
  if(crate?.objectKind!=='crate'||crate.terrain!=='cover'||crate.blocksLight||getTileElevationFt(crateX,crateY,tileMap)!==0)return;
  const after=new Map(tileMap);
- after.set(key,{...crate,terrain:'open',objectKind:undefined,label:undefined,blocksLight:false});
+ after.set(key,{...crate,terrain:'open',objectKind:undefined,label:undefined,spriteId:undefined,blocksLight:false});
  if(getTileElevationFt(x,y,after)!==0||after.get(tileKey(x,y))?.terrain==='wall')return;
  const impactTiles=new Map(after);
  const cells=getBurstCells(x,y,5,encounter,impactTiles);
@@ -35,7 +35,7 @@ export function crateTerrainPlan(encounter:CombatEncounterData,tileMap:Map<strin
  }
  for(const k of cells){
   const [cx,cy]=k.split(',').map(Number);
-  after.set(k,{...after.get(k),x:cx,y:cy,terrain:'difficult',label:'Crate debris'});
+  after.set(k,{...after.get(k),x:cx,y:cy,terrain:'difficult',label:'Crate debris',spriteId:undefined});
  }
  return {cells:[...cells].sort(),tileMap:after,impactTiles};
 }
