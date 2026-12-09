@@ -1,3 +1,5 @@
+import type {StoryChoiceRecord} from '../../types/pf2e';
+import {isChoiceDecided} from '../storyChoices';
 import type {CharacterSheet,ExplorationInlineDialogueOption} from '../../types/pf2e';
 import {resolveDialogueCheck,resolveDialogueNarration} from '../campaignExploration';
 import {canParticipate} from './challengeChecks';
@@ -21,4 +23,10 @@ export function resolveInlineDialogue(opt:ExplorationInlineDialogueOption,party:
  if(!actor)return;
  const outcome=resolveDialogueNarration(opt,actor,party.filter(canParticipate),selectedPcId,roll);
  return outcome?{actor,...outcome}:undefined;
+}
+
+/** Filter already answered characters before the ordinary check resolver
+ * picks its best speaker. A party-scoped question has only one result. */
+export function inlineDialogueSpeakers(sceneId:string,markerId:string,opt:ExplorationInlineDialogueOption,party:CharacterSheet[],results:InlineDialogueResults,choices:StoryChoiceRecord[]){
+ return party.filter(p=>canParticipate(p)&&!results[inlineDialogueKey(sceneId,markerId,opt,p)]&&(!opt.choice||!isChoiceDecided(opt.choice,choices,p.id)));
 }
