@@ -95,9 +95,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
       ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
-      ...(maxRank >= 3 ? pickedRank(draft.selectedRank3Spells,3).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
-      ...(maxRank >= 4 ? pickedRank(draft.selectedRank4Spells ?? [],4).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
-      ...(maxRank >= 5 ? pickedRank(draft.selectedRank5Spells ?? [],5).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
+      ...(maxRank >= 3 ? (bloodline?sorcererGiftRepertoire(bloodline,3,lvl,draft.selectedRank3Spells):mystery?oracleRank(3,draft.selectedRank3Spells):pickedRank(draft.selectedRank3Spells,3)).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
+      ...(maxRank >= 4 ? (bloodline?sorcererGiftRepertoire(bloodline,4,lvl,draft.selectedRank4Spells ?? []):mystery?oracleRank(4,draft.selectedRank4Spells ?? []):pickedRank(draft.selectedRank4Spells ?? [],4)).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
+      ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
     ];
 
     // Fail closed for psi cantrips rather than cast their ordinary versions.
