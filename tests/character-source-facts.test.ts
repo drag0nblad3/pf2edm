@@ -77,3 +77,18 @@ assert.ok(ancestryLanguagePlan('Gremlin','',1,['Aklo']).languages.includes('Aklo
 assert.equal(ancestryLanguagePlan('Human','',0).maximum,1);
 assert.equal(ancestryLanguagePlan('Halfling','Nomadic Halfling',1).maximum,3);
 assert.equal(ancestryLanguagePlan('Elf','Nomadic Halfling',1).maximum,1);
+
+import {classAdvancementEntitlements} from '../src/lib/characterSourceFacts';
+assert.deepEqual(classAdvancementEntitlements('Fighter',2),{featSlots:[{kind:'class'},{kind:'skill'}],skillIncreases:[]});
+assert.deepEqual(classAdvancementEntitlements('Wizard',3),{featSlots:[{kind:'general'}],skillIncreases:[{}]});
+assert.deepEqual(classAdvancementEntitlements('Rogue',3),{featSlots:[{kind:'skill'},{kind:'general'}],skillIncreases:[{}]});
+assert.deepEqual(classAdvancementEntitlements('Investigator',3),{featSlots:[{kind:'skill',restriction:'skillful-lessons'},{kind:'general'}],skillIncreases:[{}]});
+assert.deepEqual(classAdvancementEntitlements('Investigator',4),{featSlots:[{kind:'class'},{kind:'skill'}],skillIncreases:[{}]});
+for(const level of [3,7,15]){
+ const entitlement=classAdvancementEntitlements('Swashbuckler',level)!;
+ assert.ok(entitlement.featSlots.some(s=>s.kind==='skill'&&s.restriction==='stylish-tricks'));
+ assert.deepEqual(entitlement.skillIncreases,[{},{restriction:'stylish-tricks'}]);
+}
+assert.deepEqual(classAdvancementEntitlements('Swashbuckler',5),{featSlots:[{kind:'ancestry'}],skillIncreases:[{}]});
+assert.equal(classAdvancementEntitlements('Unknown Class',2),undefined);
+assert.equal(classAdvancementEntitlements('Fighter',21),undefined);

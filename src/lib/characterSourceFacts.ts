@@ -48,3 +48,30 @@ export function classCriticalRules(className:string,level:number):ClassCriticalR
  return source.grants.filter(g=>g.level<=level).flatMap(g=>g.critical as ClassCriticalRule[])
   .filter(r=>!r.predicate.some(p=>typeof p==='string'&&p.startsWith('class:')&&p!==classOption));
 }
+
+export type AdvancementFeatSlot = 'class' | 'skill' | 'general' | 'ancestry';
+export type AdvancementRestriction = 'skillful-lessons' | 'stylish-tricks';
+export interface ClassAdvancementEntitlements {
+ featSlots: { kind: AdvancementFeatSlot; restriction?: AdvancementRestriction }[];
+ skillIncreases: { restriction?: AdvancementRestriction }[];
+}
+
+/** Elective entitlement only; a restricted slot must not be spent as a general
+ * slot. Pinned class schedules already include extra skill feat levels, but
+ * Stylish Tricks adds skill increases through its class-feature description. */
+export function classAdvancementEntitlements(className:string,level:number):ClassAdvancementEntitlements|undefined {
+ const source=classSourceFacts(className);
+ if(!source||!Number.isSafeInteger(level)||level<1||level>20)return undefined;
+ const schedule=source.advancement;
+ const acquired=(name:string)=>source.grants.some(g=>g.name===name&&g.level<=level);
+ const stylish=acquired('Stylish Tricks')&&[3,7,15].includes(level);
+ const lessons=acquired('Skillful Lessons')&&level>=3&&level%2===1;
+ const featSlots:ClassAdvancementEntitlements['featSlots']=[];
+ if(schedule.classFeatLevels.includes(level))featSlots.push({kind:'class'});
+ if(schedule.skillFeatLevels.includes(level))featSlots.push({kind:'skill',...(stylish?{restriction:'stylish-tricks' as const}:lessons?{restriction:'skillful-lessons' as const}:{})});
+ if(schedule.generalFeatLevels.includes(level))featSlots.push({kind:'general'});
+ if(schedule.ancestryFeatLevels.includes(level))featSlots.push({kind:'ancestry'});
+ const skillIncreases:ClassAdvancementEntitlements['skillIncreases']=schedule.skillIncreaseLevels.includes(level)?[{}]:[];
+ if(stylish)skillIncreases.push({restriction:'stylish-tricks'});
+ return {featSlots,skillIncreases};
+}
