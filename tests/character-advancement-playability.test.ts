@@ -18,6 +18,14 @@ import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.js
 import {magusStudiousBookGrants,remasteredMagusSlotCapacity} from '../src/lib/rules/spellcasting/magusSpellcasting';
 import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 
+import {TOUGH_TO_KILL,guardianDiehardGrant} from '../src/lib/rules/integration/guardianVitality';
+import {initializeCombatants,getConditionValue} from '../src/lib/combatEngine';
+import {dyingMaximum,settleDyingRecovery} from '../src/lib/rules/integration/dyingState';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {projectPacketDefenses} from '../src/lib/damagePackets';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+import type {CombatEncounterData} from '../src/types/pf2e';
+
 const TARGET_LEVEL=8;
 const PREVIOUS_VERIFIED_LEVEL=6;
 const names=allClassSourceNames();
@@ -90,6 +98,32 @@ for(const className of names){
   }
   assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,timestamp),upgraded,'Stale draft replay');
   assert.equal(JSON.stringify(campaign),original);
+  if(className==='Guardian'&&target===3){
+   const parent=next.feats.find(f=>f.publishedFeatSourceId===TOUGH_TO_KILL);
+   assert.ok(parent&&parent.category==='Feature');
+   const grant=guardianDiehardGrant(next);
+   assert.ok(grant&&!grant.slot);
+   const encounter:CombatEncounterData={id:'guardian-vitality',title:'Guardian vitality',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+   const guardian=initializeCombatants([next],encounter,[]).find(c=>c.side==='pc')!;
+   assert.equal(guardian.wornArmorCategory,'medium');
+   assert.equal(dyingMaximum(guardian),5);
+   assert.ok(projectPacketDefenses(guardian).resistances.some(r=>r.type==='physical'&&r.value===2));
+   assert.ok(!projectPacketDefenses({...guardian,wornArmorCategory:'light'}).resistances.some(r=>r.type==='physical'));
+   const injured={...guardian,currentHp:1,conditions:[{name:'Wounded' as const,value:1}]};
+   const hit=applyCombatDamage([injured],{targetId:injured.id,rawDamage:10,damageType:'slashing',isCrit:true},injured.id,()=>10).state[0];
+   assert.equal(hit.currentHp,0);
+   assert.equal(getConditionValue(hit,'Dying'),2);
+   assert.ok(hit.daily?.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
+   assert.equal(hit.defeated,false);
+   const second=settleDyingRecovery(hit,'failure').actor;
+   assert.equal(getConditionValue(second,'Dying'),3);
+   const restedDaily=refreshDailyResources(next,hit.daily);
+   assert.ok(!restedDaily.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
+   const recovered=settleDyingRecovery({...hit,daily:restedDaily},'failure').actor;
+   assert.equal(getConditionValue(recovered,'Dying'),2);
+   assert.ok(recovered.daily?.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
+   assert.equal(dyingMaximum({...guardian,feats:guardian.feats?.filter(f=>f.publishedFeatSourceId!==TOUGH_TO_KILL)}),4);
+  }
   if(className==='Thaumaturge'&&target===7){
    const parent=next.feats.find(f=>f.publishedFeatSourceId==='class-features:Obm4ItMIIr0whYeO');
    assert.ok(parent?.extra);
