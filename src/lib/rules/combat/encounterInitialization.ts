@@ -18,9 +18,9 @@ import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type Initia
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
-import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmentCompendium';
+import { resolveEquipmentReference } from '../../equipmentCompendium';
 import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
-import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
+import { wornArmorCategories } from '../../inventoryArmor';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -259,9 +259,9 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
-    const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
-    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||ARMOR_CATALOG.some(a=>a.category==='heavy'&&armorNames.includes(a.name));
+    const armorCategories=wornArmorCategories(pc);
+    const heavyArmor=armorCategories.includes('heavy');
+    const armored=armorCategories.some(a=>a!=='unarmored');
     // The native builder's ancestry + Fleet Speed has no baked class bonus.
     // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
     const armored=armorRecords.some(a=>a?.category!=='unarmored')||

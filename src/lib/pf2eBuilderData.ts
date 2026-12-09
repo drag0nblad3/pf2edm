@@ -304,21 +304,25 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
-  // At levels 1–3 the Ruffian alone has native medium-armor training.
-  // A selected Armor Proficiency feat can grant the next category.
-  const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
-    (armor.category==='unarmored'||armor.category==='light'||
-     armor.category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
-     armor.category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
-  // Player Core Warpriest's Armor: trained in heavy armor at level 2.
-  // Bulk relief and later armor expertise need the inventory/advancement path.
-  const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
-    feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
-  const classArmorProf = armor.category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
-  // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
-  const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
-    || !classArmorCats || classArmorCats.includes(armor.category);
-  const armorProf = rogueArmorProf!==undefined ? (Math.max(rogueArmorProf,dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0) as ProficiencyRank) : classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
+  const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
+    // At levels 1–3 the Ruffian alone has native medium-armor training.
+    // A selected Armor Proficiency feat can grant the next category.
+    const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
+      (category==='unarmored'||category==='light'||
+       category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
+       category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
+    // Player Core Warpriest's Armor: trained in heavy armor at level 2.
+    // Bulk relief and later armor expertise need the inventory/advancement path.
+    const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
+      feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
+    const classArmorProf = category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+    // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
+    const classTrainsArmor = category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
+      || !classArmorCats || classArmorCats.includes(category);
+    return rogueArmorProf!==undefined ? (Math.max(rogueArmorProf,dedications.armor[category as 'light' | 'medium' | 'heavy'] ?? 0) as ProficiencyRank) : classTrainsArmor ? classArmorProf : (dedications.armor[category as 'light' | 'medium' | 'heavy'] ?? 0);
+  };
+  const armorRanks = { unarmored: armorRankFor('unarmored'), light: armorRankFor('light'), medium: armorRankFor('medium'), heavy: armorRankFor('heavy') };
+  const armorProf = armorRanks[armor.category];
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -574,7 +578,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     sheetDetails: { proficiencies: {
       perception: percProf, classDC: classDCProf,
       saves: { fortitude: doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels), reflex: rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels), will: rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels) },
-      armor: { [armor.category]: armorProf },
+      armor: armorRanks,
     } },
     skills,
     lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]

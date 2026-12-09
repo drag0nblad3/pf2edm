@@ -1,4 +1,5 @@
 import { equipmentUnitPrice, lookupEquipmentByName } from './equipmentCompendium';
+import { reconcileWornArmor } from './inventoryArmor';
 import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import {
   ownedWornItemSources,
@@ -166,7 +167,9 @@ export function setInventoryItemCarryState(
     if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
     else if (!target.investable) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true, false);
   }
-  return { ok: true, sheet: recordInvestmentSpend(sheet,nextSheet,0,computeInventorySummary(sheet).investedCount) };
+  const armorResult = reconcileWornArmor(sheet,nextSheet);
+  if (!armorResult.ok) return armorResult;
+  return { ok: true, sheet: recordInvestmentSpend(sheet,armorResult.sheet,0,computeInventorySummary(sheet).investedCount) };
 }
 
 export function setInventoryItemInvested(
@@ -225,7 +228,9 @@ export function setInventoryItemInvested(
     nextSheet = { ...synced, inventory: nextItems };
   }
   const spend = Number(invested && !target.invested);
-  return { ok: true, sheet: recordInvestmentSpend(sheet,nextSheet,spend,summary.investedCount) };
+  const armorResult = reconcileWornArmor(sheet,nextSheet);
+  if (!armorResult.ok) return armorResult;
+  return { ok: true, sheet: recordInvestmentSpend(sheet,armorResult.sheet,spend,summary.investedCount) };
 }
 
 export function clearDailyInvestments(sheet: CharacterSheet): CharacterSheet {
@@ -293,14 +298,11 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     notes: input.notes?.trim() || undefined,
   };
 
-  return {
-    ok: true,
-    sheet: {
-      ...sheet,
-      equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
-      inventory: [...items, newEntry],
-    },
-  };
+  return reconcileWornArmor(sheet,{
+    ...sheet,
+    equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
+    inventory: [...items, newEntry],
+  });
 }
 
 export function removeInventoryItem(sheet: CharacterSheet, itemId: string): CharacterSheet {
@@ -314,7 +316,8 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
     nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
   }
-  return recordInvestmentSpend(sheet,nextSheet,0,computeInventorySummary(sheet).investedCount);
+  const armorResult=reconcileWornArmor(sheet,nextSheet);
+  return armorResult.ok?recordInvestmentSpend(sheet,armorResult.sheet,0,computeInventorySummary(sheet).investedCount):sheet;
 }
 
 export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, delta: number): CharacterSheet {
@@ -335,5 +338,6 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   if (nextQty === 0) return removeInventoryItem(sheet, itemId);
   const index = indices.get(itemId);
   const nextEquipment = sheet.equipment.map((raw, n) => n === index ? formatEquipmentString(target.name, nextQty) : raw);
-  return { ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) };
+  const result=reconcileWornArmor(sheet,{ ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) });
+  return result.ok?result.sheet:sheet;
 }
