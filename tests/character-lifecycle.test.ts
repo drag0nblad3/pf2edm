@@ -81,7 +81,8 @@ console.log('Character lifecycle regression passed');
  assert.equal(characterBulkProjection(hauling).bulk.maxBulk,12);
  assert.equal(inventoryEncumbrance(hauling),undefined);
  assert.ok(characterBulkProjection({...hauling,feats:[{...feat,publishedFeatSourceId:undefined}]}).issue);
- assert.ok(characterBulkProjection({...hauling,size:'Large'}).issue);
+ assert.equal(characterBulkProjection({...hauling,size:'Large'}).issue,undefined);
+ assert.equal(characterBulkProjection({...hauling,size:'Large'}).bulk.encumberedLimit,14);
 }
 
 assert.equal(recordedCompendiumBulk(undefined),undefined);

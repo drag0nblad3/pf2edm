@@ -322,7 +322,7 @@ function buildEnemyDmStatblock(c: Combatant): string {
   return lines.join('\n');
 }
 
-export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: number): InspectDetail {
+export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: number,allCombatants:readonly Combatant[]=[c]): InspectDetail {
   const summary = getCombatantConditionSummary(c, flanked);
 
   // Enemies NEVER reveal un-deduced raw stats! Only combat deductions & Recall Knowledge.
@@ -533,7 +533,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
     });
   }
 
-  const sections: InspectDetail['sections'] = [{heading:'Live checks (no target or effect context)',body:formatLiveCharacterStatistics(c)}];
+  const sections: InspectDetail['sections'] = [{heading:'Live defenses & checks (no attacker, geometry or effect context)',body:formatLiveCharacterStatistics(c,allCombatants)}];
 
   if (summary.persistentDamages.length > 0 || summary.statBadges.length > 0 || c.conditions.length > 0) {
     const condLines: string[] = [];
