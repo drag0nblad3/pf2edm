@@ -241,6 +241,7 @@ export default function App() {
   // replay if React retries an updater. Commit both journals and roster together.
   const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
     {ok:true;id:string}|{ok:false;reason:string} => {
+    if(campaign.sessions.some(s=>s.sessionNumber===0) && !campaign.completedSessions.length && draft.level!==1)return {ok:false,reason:'New Starstone recruits must begin at level 1.'};
     if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
     const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
       const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
