@@ -114,12 +114,6 @@ export function useBattleMapSpritePlacements(
     return keys;
   }, [visualActors]);
 
-  const positionedLights = useMemo(() => lightSources.flatMap(light => {
-    if (!light.attachedToCombatantId) return [light];
-    const actor = storedCombatants.find(c => c.id === light.attachedToCombatantId && !c.defeated);
-    return actor ? [{ ...light, x: actor.x, y: actor.y }] : [];
-  }), [lightSources, storedCombatants]);
-
   return useMemo(() => {
     const all = collectBattleMapSpritePlacements({
       encounter,
@@ -154,7 +148,7 @@ export function useBattleMapSpritePlacements(
     mapLayerMode,
     physicalGroundCopies,
     occupiedTileKeys,
-    storedCombatants,
+    visualActors,
     dmMode,
   ]);
 }
