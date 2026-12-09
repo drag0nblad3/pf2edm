@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
+import {addInventoryItem,ensureCharacterInventory} from '../src/lib/inventoryState';
+import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {applyCombatCarrySettlement,changeOrdinaryHeldItem,combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
+import {migrateCampaignState} from '../src/lib/campaigns/stateMigration';
+import type {CharacterSheet,CombatEncounterData,CompletedSessionRecord} from '../src/types/pf2e';
+
+// Zero stock is absent from Bulk verification even before encounter settlement.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const potion={id:'spent',name:'Audit Potion',quantity:1,usedThisSession:1,category:'potion'} as CharacterSheet['consumables'][number];
+ const pc:CharacterSheet={...base,size:'Medium',inventory:[{id:'cargo',name:'Cargo',category:'other',quantity:1,carryState:'stowed',bulk:30,bulkVerified:true},{id:'inv-spent',name:potion.name,category:'consumable',quantity:0,carryState:'stowed',linkedConsumableId:potion.id}],equipment:[],weapons:[],shield:undefined,consumables:[potion],feats:[],specials:[]};
+ assert.equal(ensureCharacterInventory(pc).find(i=>i.linkedConsumableId===potion.id)?.quantity,0);
+ assert.equal(inventoryEncumbrance(pc)?.name,'Encumbered');
+ assert.equal(inventoryEncumbrance(JSON.parse(JSON.stringify(pc)))?.name,'Encumbered');
+ assert.equal(inventoryEncumbrance({...pc,consumables:[{...potion,usedThisSession:0}]}),undefined);
+}
+
+ // Opaque AC totals retain their residual, but respect the equipped armor's Dex cap.
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),armorId:'full_plate'});
+ const pc={...base,ac:base.ac+1};
+ const next=applyPf2eLevelUp(pc,['dex','str','con','wis']);
+ assert.equal(next.ac,pc.ac+1);
+ const unarmored=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),armorId:'unarmored'});
+ const leveled=applyPf2eLevelUp(unarmored,['dex','str','con','wis']);
+ assert.equal(leveled.ac,unarmored.ac+1+(leveled.attributes.dex-unarmored.attributes.dex));
+}
+
+// Builder -> encounter -> hand settlement -> session settlement -> level-up
+// -> serialized campaign migration -> next encounter, with exact ownership.
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
+ const acquired=addInventoryItem(base,{name:'Lifecycle Torch',category:'held',carryState:'stowed',hands:1,bulk:0.1});assert.ok(acquired.ok);
+ const potion={id:'lifecycle-potion',name:'Healing Potion (Minor)',category:'potion',quantity:1,usedThisSession:0} as CharacterSheet['consumables'][number];
+ let pc={...acquired.sheet,xp:900,consumables:[potion],equipment:[...acquired.sheet.equipment,potion.name]};
+ pc={...pc,inventory:ensureCharacterInventory(pc)};
+ const torch=pc.inventory!.find(i=>i.name==='Lifecycle Torch')!;
+ const encounter:CombatEncounterData={id:'character-lifecycle',title:'Lifecycle',subtitle:'Test',description:'Character lifecycle regression',severity:'Low',xpReward:100,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ assert.equal(carriedItemCheckpointIssue([actor],expectedCarriedItems([pc])),undefined);
+ const drawn=changeOrdinaryHeldItem(actor,torch.id,true);assert.ok(drawn);
+ const carried=applyCombatCarrySettlement(pc,combatCarrySettlement({...actor,...drawn})!);
+ const campaign={...createCampaignState(),roster:[carried],activePartyIds:[carried.id],completedSessions:[]};
+ const record:CompletedSessionRecord={sessionId:'lifecycle-session',sessionNumber:1,title:'Lifecycle',completedAt:'2026-01-01T00:00:00Z',partyIds:[pc.id],partyNames:[pc.name],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],adjudicationNotes:[],chronicleSummary:'Test',perCharacterDeltas:[{characterId:pc.id,characterName:pc.name,previousLevel:1,newLevel:1,leveledUp:false,xpGained:100,goldGained:0,lootClaimed:[],consumablesUsed:[potion.name],reputationChange:'',newNpcTies:[]}]};
+ const settled=settleCompletedSession(campaign,record,[],[],{faction:'Grand Archive',amount:0},{[pc.id]:pc.maxHp-5});
+ const persisted=settled.roster[0];
+ assert.ok(persisted.pendingLevelUp);assert.equal(persisted.consumables.length,0);assert.equal(persisted.currentHp,persisted.maxHp-5);
+ assert.strictEqual(settleCompletedSession(settled,record,[],[],{faction:'Grand Archive',amount:0},{}),settled);
+ const leveled=applyPf2eLevelUp(persisted);assert.equal(leveled.level,2);assert.equal(leveled.maxHp-leveled.currentHp,5);
+ const reloaded=migrateCampaignState(JSON.parse(JSON.stringify({...settled,roster:[leveled]}))).roster[0];
+ assert.equal(reloaded.level,2);assert.equal(reloaded.currentHp,leveled.currentHp);assert.equal(reloaded.consumables.length,0);
+ assert.equal(ensureCharacterInventory(reloaded).find(i=>i.id===torch.id)?.carryState,'held');
+ const again=initializeCombatants([reloaded],encounter,[]).find(c=>c.side==='pc')!;
+ assert.equal(again.heldItemHands?.[torch.id],1);
+ assert.equal(carriedItemCheckpointIssue([again],expectedCarriedItems([reloaded])),undefined);
+}
+console.log('Character lifecycle regression passed');
