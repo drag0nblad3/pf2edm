@@ -1,3 +1,7 @@
+import {nightlyRestHp,nightlyConditionReduction} from './restTracking';
+import {settleNightlyVitality} from './rules/integration/sessionVitality';
+import {refreshDailyResources} from './dailyResources';
+import {refreshSlots} from './spellcasting';
 import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 
@@ -13,19 +17,34 @@ export function getDowntimeBudget(campaign: CampaignState, pc?: CharacterSheet) 
   return { sessionNumber, total, used:spent, remaining:total-spent };
 }
 
-/** Commit only actual time and earned money, once, against the live campaign window. */
+/** Explicit recovery uses existing nightly recovery primitives, not arbitrary
+ * condition removal, full healing, or unreviewed crafting/retraining grants.
+ * Unstable zero-HP characters need treatment before ordinary downtime rest. */
+export function recoverDuringDowntime(pc:CharacterSheet,days:number):CharacterSheet{
+ if(!Number.isSafeInteger(days)||days<1||days>14||pc.currentHp<=0||(pc.persistentConditions??[]).some(c=>c.name==='Dying'||c.name==='Unconscious'||c.name==='Petrified'))return pc;
+ let current=pc;
+ for(let day=0;day<days;day++){
+  const recovered=settleNightlyVitality(current,current.currentHp,current.persistentConditions??[],nightlyRestHp(current),nightlyConditionReduction(current));
+  current={...current,currentHp:recovered.hp,persistentConditions:recovered.conditions};
+ }
+ return {...current,focusPointsCurrent:current.focusPointsMax,spellcasters:current.spellcasters.map(refreshSlots),daily:refreshDailyResources(current,current.daily)};
+}
+
+/** Commit time, earned money and reviewed recovery once against the live campaign window. */
 export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeActivityRecord,expectedUsed:number):CampaignState{
  if(record.activityType!=='earn_income'&&record.activityType!=='downtime_project')return campaign;
  const actor=campaign.roster.find(c=>c.id===record.characterId);
  const days=record.daysSpent??0,gold=record.goldDeltaGp??0;
- if(!actor||!Number.isSafeInteger(days)||days<1||!Number.isFinite(gold)||gold<0||
+ if(campaign.activeSessionId||!actor||!Number.isSafeInteger(days)||days<1||!Number.isFinite(gold)||gold<0||
    (record.activityType==='downtime_project'&&gold!==0)||
    (campaign.downtimeLog??[]).some(r=>r.id===record.id))return campaign;
  const budget=getDowntimeBudget(campaign,actor);
  if(!budget.sessionNumber||record.afterSessionNumber!==budget.sessionNumber||budget.used!==expectedUsed||days>budget.remaining)return campaign;
  const used=budget.used+days;
+ const recovered=record.activityType==='downtime_project'&&record.projectKind==='Recovery'?recoverDuringDowntime(actor,days):actor;
+ if(record.projectKind==='Recovery'&&recovered===actor)return campaign;
  return {...campaign,treasuryGp:Math.round(((campaign.treasuryGp??24)+gold)*100)/100,
    completedSessions:recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),
-   roster:campaign.roster.map(c=>c.id===actor.id?{...c,downtimeUsage:{sessionNumber:budget.sessionNumber,days:used},downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
+   roster:campaign.roster.map(c=>c.id===actor.id?{...recovered,downtimeUsage:{sessionNumber:budget.sessionNumber,days:used},downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
    downtimeLog:[record,...(campaign.downtimeLog??[])].slice(0,40)};
 }

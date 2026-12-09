@@ -1,5 +1,5 @@
 import { rebaseSavedAssets } from './lib/assetPaths';
-import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
+import { recoverDuringDowntime, DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
 import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
@@ -590,7 +590,7 @@ export default function App() {
 
   const handleRecordDowntimeProject = (pcId: string, kind: DowntimeProject, days: number, description: string): boolean => {
     const pc = campaign.roster.find(c => c.id === pcId);
-    if (!pc || !DOWNTIME_PROJECTS.includes(kind) || !description.trim() || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
+    if (!pc || campaign.activeSessionId || !DOWNTIME_PROJECTS.includes(kind) || (kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()) || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
     updateActiveCampaign(prev => {
       const current = prev.roster.find(c => c.id === pcId);
       if (!current) return prev;
@@ -598,8 +598,8 @@ export default function App() {
       if (days > budget.remaining) return prev;
       const entry: DowntimeActivityRecord = {
         id: `project-${Date.now()}-${pcId}`, timestamp: new Date().toISOString(), afterSessionNumber: budget.sessionNumber,
-        characterId: pcId, characterName: current.name, activityType: 'downtime_project', daysSpent: days,
-        summary: `${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0, 240)} (GM adjudication required).`
+        characterId: pcId, characterName: current.name, activityType:'downtime_project',projectKind:kind,daysSpent:days,
+        summary:kind==='Recovery'?`${current.name} rested ${days}d.`:`${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0,240)} (GM adjudication required).`
       };
       return settleDowntimeActivity(prev,entry,budget.used);
     });
