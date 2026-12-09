@@ -1,6 +1,6 @@
 import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {companionVitality,type CompanionHpByOwner} from '../lib/campaigns/companionVitality';
-import {captureRestCheckpoint} from '../lib/campaigns/restCheckpoint';
+import {useRestAutosave} from './useRestAutosave';
 import {sessionResumeIssue} from '../lib/campaigns/sessionResume';
 import {resolveSceneRoute,sceneExitIssue,combatCompletionFlag,combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
@@ -295,9 +295,6 @@ function useSessionRunnerController({
     () => savedProgress?.shortRestsAtNode ?? {}
   );
   const [dailyPrep, setDailyPrep] = useState<{ summary: string[] } | null>(savedProgress?.dailyPrep??null);
-  const restAnchor=useRef(savedProgress?.restCheckpoint);
-  const anchorEntry=useRef(!savedProgress);
-  const anchorDay=useRef(restClock.day);
   const [confirmDailyRest, setConfirmDailyRest] = useState(false);
   const [showRecoveryBar, setShowRecoveryBar] = useState(savedProgress?.showRecoveryBar??false);
   const [recoveryLog, setRecoveryLog] = useState<string[]>([]);
@@ -396,11 +393,7 @@ function useSessionRunnerController({
   const [copiedHandoff, setCopiedHandoff] = useState(false);
   const [inlineDialogueResults,setInlineDialogueResults]=useState<NonNullable<SavedSessionProgress['inlineDialogueResults']>>(()=>savedProgress?.inlineDialogueResults??{});
 
-  // Autosave expedition progress.
-  useEffect(() => {
-    if(settling||!restrictedAuthority.ok)return;
-    try {
-      const payload: SavedSessionProgress = {
+  const resetRestAutosave=useRestAutosave(campaign,session,party,savedProgress,{
         schemaVersion: session.schemaVersion ?? 0,partyIds:party.map(p=>p.id),dailyPrep,showRecoveryBar,
         trialActiveMs,
         trialTimingPartial,
@@ -442,67 +435,11 @@ function useSessionRunnerController({
         sessionNotes,
         reflectionAnswers,
         downtimeProgress,
-      };
-      const newRest=restClock.day>anchorDay.current;
-      const prepFinished=restAnchor.current?.kind==='long-rest'&&restAnchor.current.progress.restClock?.day===restClock.day&&restAnchor.current.progress.currentNodeId===currentNodeId&&!!restAnchor.current.progress.dailyPrep&&!dailyPrep;
-      if(anchorEntry.current||newRest||prepFinished){
-        const next=captureRestCheckpoint(campaign,session,payload,party,anchorEntry.current?'entry':'long-rest',campaignStorage);
-        saveSessionProgress(campaign.id,session,{...payload,restCheckpoint:next});
-        restAnchor.current=next;anchorEntry.current=false;anchorDay.current=restClock.day;
-      }else saveSessionProgress(campaign.id,session,{...payload,restCheckpoint:restAnchor.current});
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [
-    campaign.id,
-    session.id,
-    session.schemaVersion,
-    restrictedAuthority.ok,settling,party,dailyPrep,showRecoveryBar,
-    trialActiveMs,
-    trialTimingPartial,
-    currentNodeId,
-    visitedNodes,
-    visitedLeadIds,
-    timeSegmentsUsed,
-    activeLeadTime,
-    sessionFlags,
-    noticedSeeds,
-    adjudicationNotes,
-    consumablesUsedByPc,
-    lootFound,
-    partyHp,
-    partyCompanionHp,
-    partyFocus,
-    partyCasters,
-    partyDaily,
-    partyHeroPoints,
-    partyConditions,
-    battleMedicineImmunity,
-    partyShieldHp,
-    creatureTemplatesByNode,
-    enemyDifficulty,
-    restClock,
-    shortRestsAtNode,
-    hotspotResults,hotspotGmDetails,
-    squeezeProgress,
-    simpleHazardStates,simpleHazardReceipts,
-    inlineDialogueResults,convTurnId,
-    convTranscript,
-    convCompleted,
-    askedOptionIds,
-    discoveredMarkerIds,
-    xpLedger,
-    goldPurseGp,
-    purchasedConsumablesByPc,
-    storyChoices,
-    sessionNotes,
-    reflectionAnswers,
-    downtimeProgress,
-  ]);
+      },!!settling||!restrictedAuthority.ok);
 
   const handleRestartSession = () => {
     clearSessionProgress(campaign.id, session.id);
-    restAnchor.current=undefined;anchorEntry.current=true;anchorDay.current=entryRecovery.clock.day;
+    resetRestAutosave();
     resetTrialClock();
     const startNode = session.nodes[session.startNodeId];
     nodeNow.current=session.startNodeId;
