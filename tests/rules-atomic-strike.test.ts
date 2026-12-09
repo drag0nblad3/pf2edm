@@ -29,3 +29,5 @@ import './rules-atomic-strike.spell-greenlight.cases';
 import './rules-atomic-strike.ability-greenlight.cases';
 import './rules-atomic-strike.enemy-greenlight.cases';
 import './rules-atomic-strike.creature-default-on.cases';
+
+import './rules-native-healing-consumables.cases';
