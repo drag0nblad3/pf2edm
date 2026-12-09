@@ -338,6 +338,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 addFlagsAndSeeds(['puzzle-bypass-attempt:' + id, ...(hint ? ['puzzle-bypass-hint:' + id] : [])], []);
               }}
               onSolve={(res) => {
+                if(sessionFlags.includes(currentNode.optionalPuzzle!.setsFlagOnSolve))return;
                 addFlagsAndSeeds([res.flag], res.noticesSeedId ? [res.noticesSeedId] : []);
                 awardXp({
                   id: `xp-puzzle-${currentNode.optionalPuzzle!.id}`,
@@ -351,7 +352,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   setLootFound((prev) => [
                     ...prev,
                     {
-                      id: `puzzle-loot-${Date.now()}`,
+                      id: `puzzle-loot-${session.id}-${currentNode.optionalPuzzle!.id}`,
                       ...res.lootReward!,
                       assignedToPcId: party[0]?.id ?? '',
                     },
