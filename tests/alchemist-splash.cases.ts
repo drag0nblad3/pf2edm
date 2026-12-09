@@ -106,7 +106,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   }
  }
  // Secondary Ferocity triggers on mitigated damage, not the raw splash.
- const orc=foe({id:'comb-pc-orc-probe',sourceCharacterId:'orc-probe',side:'pc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1'}] as Combatant['feats'],x:4,y:1,currentHp:2,weaknesses:[],resistances:[],reactionAvailable:true});
+ const orc=foe({id:'comb-pc-orc-probe',sourceCharacterId:'orc-probe',side:'pc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{id:'orc-ferocity-probe',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage'}],x:4,y:1,currentHp:2,weaknesses:[],resistances:[],reactionAvailable:true});
  assert.ok(ownsAncestryAbility(orc,'Orc Ferocity'));
  const orcGeometry={...geometry,strike:{...geometry.strike,defensiveWindows:true,outcomeWindows:true}};
  const orcRequest=strikeRequest('splash-ferocity',caster.id,primary.id,spray.id);
@@ -128,6 +128,20 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  assert.equal(strikeSplashHistoryIssue(orcDeclined.snapshot,sprayArena,1),undefined);
  const resistant=dispatchCombatAction(initialCombatantSnapshot([caster,primary,{...orc,resistances:[{type:'fire',value:1}]},far]),orcRequest,0,orcGeometry,rng(0.99,0.5));
  assert.equal(resistant.snapshot.pending,undefined,'nonlethal mitigated splash does not offer Ferocity');
+ const lead={...orc,id:'comb-pc-orc-primary',sourceCharacterId:'orc-primary',x:3,y:1,ac:20,currentHp:10};
+ const bothRequest=strikeRequest('two-splash-ferocity',caster.id,lead.id,spray.id);
+ const both=dispatchCombatAction(initialCombatantSnapshot([caster,lead,orc,far]),bothRequest,0,orcGeometry,rng(0.99,0.5));
+ const leadPrompt=pendingCombatPrompt(both.snapshot);
+ assert.ok(leadPrompt&&leadPrompt.reactorId===lead.id);
+ const next=resumeCombatAction(both.snapshot,combatPromptDecision(leadPrompt,leadPrompt.choices[0].id),both.snapshot.revision,orcGeometry,rng(0.5));
+ const nextPrompt=pendingCombatPrompt(next.snapshot);
+ assert.ok(nextPrompt&&nextPrompt.reactorId===orc.id);
+ assert.equal(strikeSplashHistoryIssue(next.snapshot,sprayArena,1),undefined);
+ const final=resumeCombatAction(next.snapshot,combatPromptDecision(nextPrompt,nextPrompt.choices[0].id),next.snapshot.revision,orcGeometry,rng(0.5));
+ assert.ok(final.route.route==='resolver'&&final.route.result.status==='completed',JSON.stringify(final.route));
+ for(const id of [lead.id,orc.id])assert.equal(final.snapshot.state.find(v=>v.id===id)?.currentHp,1);
+ assert.equal(final.snapshot.state.find(v=>v.id===caster.id)?.actionsRemaining,2);
+ assert.equal(strikeSplashHistoryIssue(final.snapshot,sprayArena,1),undefined);
  // A secondary familiar gets an independent damage response. The primary
  // damage is settled once before the window, and declining preserves focus.
  const witch=foe({id:'witch',side:'pc',x:0,y:4,level:3,focusSpells:[resolveSpellEntry('Phase Familiar',1,'primal',3,true)],focusPointsCurrent:1,hexCastThisTurn:false,reactionAvailable:true});
