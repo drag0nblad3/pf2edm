@@ -266,3 +266,13 @@ test('authored hazard visuals prefer actual features over incidental damage type
  assert.equal(resolveTerrainPatchSpriteId({x:0,y:0,terrain:'difficult',label:'Surging Flooded Airlock Spillway'},true),'patch_flood_whirlpool');
  assert.equal(resolveTerrainPatchSpriteId({x:0,y:0,terrain:'difficult',label:'Warping Gravity Fracture'},true),'patch_planar_rift');
 });
+
+
+test('large summons receive a full footprint sigil, not a single-tile marker', () => {
+ const p=collectBattleMapSpritePlacements({
+  encounter:{gridWidth:10,gridHeight:10},visibleTiles:[],lightSources:[],areas:[],
+  showEffectAreas:true,completedObjectiveIds:[],hazardsDisabled:false,mapLayerMode:'art_rules',
+  summonedUnits:[{id:'large',x:3,y:4,span:2}],
+ }).find(p=>p.key==='summon:large');
+ assert.deepEqual([p?.x,p?.y,p?.spanCols,p?.spanRows,p?.renderBand],[3,4,2,2,'underlay']);
+});
