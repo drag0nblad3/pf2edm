@@ -24,6 +24,8 @@ export interface RestClock {
   totalMinutes: number;
   /** Minutes since the last daily preparations (or session start). */
   minutesSinceDailyPrep: number;
+  /** Individual awake clocks after separately committed downtime recovery. */
+  awakeMinutesByPc?:Record<string,number>;
   shortRestsToday: number;
   /** When each PC last began Treat Wounds (legacy saves stored completion time). */
   treatWoundsAt: Record<string, number>;
@@ -78,6 +80,7 @@ export function advanceMinutes(clock: RestClock, minutes: number, note?: string)
     ...clock,
     totalMinutes: total/10,
     minutesSinceDailyPrep: awake/10,
+    ...(clock.awakeMinutesByPc?{awakeMinutesByPc:Object.fromEntries(Object.entries(clock.awakeMinutesByPc).map(([id,value])=>{const ticks=gameTimeTicks(value)+delta;if(!Number.isSafeInteger(ticks))throw RangeError('Individual game time overflow');return [id,ticks/10];}))}:{})
   };
   return note ? withLog(next, 'note', note) : next;
 }
@@ -143,14 +146,14 @@ export const DAILY_PREPARATION_MINUTES = 60;
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60 + DAILY_PREPARATION_MINUTES);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {}, treatWoundsUntil: {}, battleMedicineUntilTick: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, ...(slept.awakeMinutesByPc?{awakeMinutesByPc:Object.fromEntries(Object.keys(slept.awakeMinutesByPc).map(id=>[id,0]))}:{}), shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {}, treatWoundsUntil: {}, battleMedicineUntilTick: {} },
     'daily',
     text
   );
 }
 
-export function isFatiguedFromAwakeTime(clock: RestClock): boolean {
-  return clock.minutesSinceDailyPrep >= FATIGUE_THRESHOLD_MINUTES;
+export function isFatiguedFromAwakeTime(clock: RestClock,pcId?:string): boolean {
+  return (pcId===undefined?clock.minutesSinceDailyPrep:clock.awakeMinutesByPc?.[pcId]??clock.minutesSinceDailyPrep) >= FATIGUE_THRESHOLD_MINUTES;
 }
 
 export function resolveNodeRestRules(node: SessionNode): ResolvedNodeRestRules {

@@ -150,12 +150,14 @@ assert.ok(sessionResumeIssue({...checkpoint,partyIds:['other']},resumeModule,res
 assert.ok(sessionResumeIssue({...checkpoint,partyHp:{one:21}},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,partyHp:{one:-1}},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,partyFocus:{one:2}},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,partyHeroPoints:{one:4}},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,goldPurseGp:-0.01},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,sessionFlags:null} as unknown as SavedSessionProgress,resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,consumablesUsedByPc:{other:['supply']}},resumeModule,resumeParty));
 
 import {challengeProgressKey} from '../src/lib/campaigns/storageKeys';
-import {challengeCheckpointValid,challengeResumeIssue} from '../src/lib/campaigns/challengeCheckpoint';
+import {challengeCheckpointValid,challengeResumeIssue,challengeHeroPointsValid} from '../src/lib/campaigns/challengeCheckpoint';
+import {offerInfiltrationReroll,settleInfiltrationCheck,type InfiltrationProgress} from '../src/lib/campaigns/infiltrationProgress';
 import {buildDeviceBackup,parseDeviceBackup,restoreDeviceBackup} from '../src/lib/deviceBackup';
 export function checkChallengeBackup(campaign:CampaignState){
  const slot={...campaign};
@@ -170,8 +172,36 @@ export function checkChallengeBackup(campaign:CampaignState){
    types.add(node.type);values.clear();
    const progress={...checkpoint,schemaVersion:session.schemaVersion,currentNodeId:node.id,visitedNodes:[node.id]};
    const common={logs:[],pendingReroll:null};
-   const saved=node.type==='influence'?{...common,round:1,actedThisRound:[],selectedNpcId:node.npcs[0]?.id??'',pointsByNpc:{},discoveredNotes:{},heroPointsByPc:{},finished:false}:node.type==='chase'?{...common,round:1,obstacleIndex:0,chasePoints:0,actedIds:[],heroPoints:{},outcome:'active'}:{...common,vectorId:null,beat:1,awareness:0,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],heroPoints:{},outcome:'active'};
-   assert.ok(challengeCheckpointValid(node,saved));
+   const saved=node.type==='influence'?{...common,round:1,actedThisRound:[],selectedNpcId:node.npcs[0]?.id??'',pointsByNpc:{},discoveredNotes:{},heroPointsByPc:{one:1},finished:false}:node.type==='chase'?{...common,round:1,obstacleIndex:0,chasePoints:0,actedIds:[],heroPoints:{one:1},outcome:'active'}:{...common,vectorId:null,beat:1,awareness:0,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],heroPoints:{one:1},outcome:'active'};
+   assert.ok(challengeCheckpointValid(node,saved,progress));
+   const heroKey=node.type==='influence'?'heroPointsByPc':'heroPoints';
+   assert.equal(challengeCheckpointValid(node,{...saved,[heroKey]:{one:1,foreign:1}},progress),false);
+   assert.equal(challengeCheckpointValid(node,{...saved,[heroKey]:{one:2}},progress),false);
+   assert.equal(challengeCheckpointValid(node,{...saved,[heroKey]:{}},progress),false);
+   assert.equal(challengeCheckpointValid(node,saved,{...progress,partyIds:['foreign']}),false);
+   assert.equal(challengeCheckpointValid(node,saved,{...progress,partyHeroPoints:{one:0}}),false);
+   assert.equal(challengeHeroPointsValid({one:0},['one'],{one:1}),true);
+   if(node.type==='infiltration'){
+    const obstacle=node.obstacles[0],approach=obstacle.approaches[0];
+    const state:InfiltrationProgress={beat:1,awareness:node.maxAwareness-1,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],outcome:'active'};
+    assert.equal(offerInfiltrationReroll('failure',1,false),true);
+    assert.equal(offerInfiltrationReroll('criticalFailure',1,true),false);
+    assert.equal(offerInfiltrationReroll('failure',0,false),false);
+    const held={...saved,...state,vectorId:node.entryVectors[0].id,heroPoints:{one:1},pendingReroll:{pcId:'one',obstacleId:obstacle.id,approachId:approach.id,label:approach.label,skill:approach.skill,dc:approach.dc,awarenessDeltaOnCrit:approach.awarenessDeltaOnCrit,originalDegree:'failure',originalTotal:approach.dc-1}};
+    const resumed=JSON.parse(JSON.stringify(held));
+    assert.equal(challengeCheckpointValid(node,resumed),true);
+    assert.equal(challengeCheckpointValid(node,{...resumed,pendingReroll:{...resumed.pendingReroll,dc:999}}),false);
+    assert.equal(challengeCheckpointValid(node,{...resumed,actedIds:['one']}),false);
+    const kept=settleInfiltrationCheck(node,state,'one',['one'],obstacle.id,'failure');
+    assert.equal(kept?.outcome,'blown');assert.equal(kept?.awareness,node.maxAwareness);
+    const replacement=settleInfiltrationCheck(node,resumed,'one',['one'],obstacle.id,'success');
+    assert.ok(replacement);assert.equal(replacement.awareness,state.awareness);
+    assert.equal(replacement.flagsEarned.includes(node.blownCoverFlag),false);
+    assert.equal(replacement.infiltrationPoints,1);
+    const other=settleInfiltrationCheck(node,state,'one',['one','two'],obstacle.id,'success')!;
+    assert.deepEqual(other.actedIds,['one']);
+    assert.equal(settleInfiltrationCheck(node,other,'one',['one','two'],obstacle.id,'success'),undefined);
+   }
    assert.equal(challengeResumeIssue(parent,node,storage),undefined);
    storage.setItem(child,'{');
    assert.match(challengeResumeIssue(parent,node,storage)??'',/Unreadable saved challenge/);
@@ -179,6 +209,10 @@ export function checkChallengeBackup(campaign:CampaignState){
    assert.match(challengeResumeIssue(parent,node,storage)??'',/Invalid saved challenge/);
    storage.setItem(parent,JSON.stringify(progress));storage.setItem(child,JSON.stringify(saved));
    assert.equal(challengeResumeIssue(parent,node,storage),undefined);
+   storage.setItem(child,JSON.stringify({...saved,[heroKey]:{one:1,foreign:1}}));
+   assert.match(challengeResumeIssue(parent,node,storage,progress)??'',/Invalid saved challenge/);
+   assert.throws(()=>buildDeviceBackup(store,storage),/Invalid challenge checkpoint/);
+   storage.setItem(child,JSON.stringify(saved));
    storage.setItem(parent+':chase:stale','{}');
    const backup=parseDeviceBackup(buildDeviceBackup(store,storage));
    assert.deepEqual(backup.progress[child],saved);
