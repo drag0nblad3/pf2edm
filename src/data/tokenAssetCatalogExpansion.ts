@@ -71,6 +71,24 @@ import tokenAbyssalKrakenFullbody from '../assets/images/token_abyssal_kraken_17
 import tokenRadiantWardenFullbody from '../assets/images/token_radiant_warden_1796728553767.jpg';
 import tokenOkenevemArchonFullbody from '../assets/images/token_okenevem_archon_1796728554165.jpg';
 import tokenAnimatedColossusFullbody from '../assets/images/token_animated_colossus_1796728553816.jpg';
+import tokenAbrikandiluDemonFullbody from '../assets/images/token_abrikandilu_demon_1796818267948.jpg';
+import tokenSargassumHeapFullbody from '../assets/images/token_sargassum_heap_1796818268548.jpg';
+import tokenPukwudgieFeyFullbody from '../assets/images/token_pukwudgie_fey_1796818269921.jpg';
+import tokenStygiraFeyFullbody from '../assets/images/token_stygira_fey_1796818275131.jpg';
+import tokenAnimatedFurnaceFullbody from '../assets/images/token_animated_furnace_1796818274107.jpg';
+import tokenIfritGenieFullbody from '../assets/images/token_ifrit_genie_1796818274462.jpg';
+import tokenDraxieFeyFullbody from '../assets/images/token_draxie_fey_1796819946251.jpg';
+import tokenAqudelAberrationFullbody from '../assets/images/token_aqudel_aberration_1796819948364.jpg';
+import tokenLivingTarFullbody from '../assets/images/token_living_tar_1796819947192.jpg';
+import tokenTheletosAeonFullbody from '../assets/images/token_theletos_aeon_1796819950075.jpg';
+import tokenVigiliaAeonFullbody from '../assets/images/token_vigilia_aeon_1796819951101.jpg';
+import tokenSacristanVelstracFullbody from '../assets/images/token_sacristan_velstrac_1796819951948.jpg';
+import tokenMelodyWindFullbody from '../assets/images/token_melody_wind_1796821350035.jpg';
+import tokenPhistophilusDevilFullbody from '../assets/images/token_phistophilus_devil_1796821353361.jpg';
+import tokenIrlgauntAberrationFullbody from '../assets/images/token_irlgaunt_aberration_1796821352937.jpg';
+import tokenViperVineFullbody from '../assets/images/token_viper_vine_1796821354601.jpg';
+import tokenThanadaemonFiendFullbody from '../assets/images/token_thanadaemon_fiend_1796821356596.jpg';
+import tokenKroothBeastFullbody from '../assets/images/token_krooth_beast_1796821357730.jpg';
 
 export const TOKEN_ASSET_CATALOG_EXPANSION = {
   greaterHerexen: tokenGreaterHerexenFullbody,
@@ -146,6 +164,24 @@ export const TOKEN_ASSET_CATALOG_EXPANSION = {
   radiantWarden: tokenRadiantWardenFullbody,
   okenevemArchon: tokenOkenevemArchonFullbody,
   animatedColossus: tokenAnimatedColossusFullbody,
+  abrikandiluDemon: tokenAbrikandiluDemonFullbody,
+  sargassumHeap: tokenSargassumHeapFullbody,
+  pukwudgieFey: tokenPukwudgieFeyFullbody,
+  stygiraFey: tokenStygiraFeyFullbody,
+  animatedFurnace: tokenAnimatedFurnaceFullbody,
+  ifritGenie: tokenIfritGenieFullbody,
+  draxieFey: tokenDraxieFeyFullbody,
+  aqudelAberration: tokenAqudelAberrationFullbody,
+  livingTar: tokenLivingTarFullbody,
+  theletosAeon: tokenTheletosAeonFullbody,
+  vigiliaAeon: tokenVigiliaAeonFullbody,
+  sacristanVelstrac: tokenSacristanVelstracFullbody,
+  melodyWind: tokenMelodyWindFullbody,
+  phistophilusDevil: tokenPhistophilusDevilFullbody,
+  irlgauntAberration: tokenIrlgauntAberrationFullbody,
+  viperVine: tokenViperVineFullbody,
+  thanadaemonFiend: tokenThanadaemonFiendFullbody,
+  kroothBeast: tokenKroothBeastFullbody,
 } as const;
 
 export function resolveEncounterTokenExpansion(hay: string): string | undefined {
@@ -230,5 +266,23 @@ export function resolveEncounterTokenExpansion(hay: string): string | undefined 
   if (hay.includes('radiant warden')) return tokenRadiantWardenFullbody;
   if (hay.includes('okenevem') || hay.includes('prime cantor')) return tokenOkenevemArchonFullbody;
   if (hay.includes('animated colossus') || hay.includes('talmandor prime colossus')) return tokenAnimatedColossusFullbody;
+  if (hay.includes('abrikandilu') || hay.includes('wrecker demon') || hay.includes('wrecker-demon')) return tokenAbrikandiluDemonFullbody;
+  if (hay.includes('sargassum heap') || hay.includes('sargassum')) return tokenSargassumHeapFullbody;
+  if (hay.includes('pukwudgie')) return tokenPukwudgieFeyFullbody;
+  if (hay.includes('stygira')) return tokenStygiraFeyFullbody;
+  if (hay.includes('animated furnace') || hay.includes('smogstack animated furnace')) return tokenAnimatedFurnaceFullbody;
+  if (hay.includes('ifrit')) return tokenIfritGenieFullbody;
+  if (hay.includes('draxie')) return tokenDraxieFeyFullbody;
+  if (hay.includes('aqudel')) return tokenAqudelAberrationFullbody;
+  if (hay.includes('living tar')) return tokenLivingTarFullbody;
+  if (hay.includes('theletos')) return tokenTheletosAeonFullbody;
+  if (hay.includes('vigilia')) return tokenVigiliaAeonFullbody;
+  if (hay.includes('sacristan')) return tokenSacristanVelstracFullbody;
+  if (hay.includes('melody on the wind') || hay.includes('melody-wind')) return tokenMelodyWindFullbody;
+  if (hay.includes('phistophilus')) return tokenPhistophilusDevilFullbody;
+  if (hay.includes('irlgaunt')) return tokenIrlgauntAberrationFullbody;
+  if (hay.includes('viper vine') || hay.includes('viper-vine')) return tokenViperVineFullbody;
+  if (hay.includes('thanadaemon')) return tokenThanadaemonFiendFullbody;
+  if (hay.includes('krooth') || hay.includes('old saltjaw')) return tokenKroothBeastFullbody;
   return undefined;
 }

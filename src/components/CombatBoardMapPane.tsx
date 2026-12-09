@@ -11,6 +11,7 @@ import { CombatBoardMapTools } from './CombatBoardMapTools';
 import { CombatBoardMapOverlays } from './CombatBoardMapOverlays';
 import { CombatBoardGridTiles } from './CombatBoardGridTiles';
 import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
+import { BattleMapSpriteBand, useBattleMapSpritePlacements } from './BattleMapSpriteLayer';
 
 export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}) {
   const { encounter, viewportRef, tilePx, pan, onPointerDown, onPointerMove, onPointerUp, mapLayerMode } = context;
@@ -19,6 +20,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
   const [showSight,setShowSight]=useState(()=>readMapPreference('sight',false,isBooleanPreference));
   useEffect(()=>writeMapPreference('effects',showEffectAreas),[showEffectAreas]);
   useEffect(()=>writeMapPreference('sight',showSight),[showSight]);
+  const spriteBands=useBattleMapSpritePlacements(context,areas,showEffectAreas);
   const stageRef=useRef<HTMLDivElement|null>(null);
   const gesture=useRef<{pointerId:number;kind:'spell'|'movement';path:string[];moved:boolean;start:{x:number;y:number};targetId?:string}|null>(null);
   const pointers=useRef(new Set<number>());
@@ -125,9 +127,11 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
 
               <CombatBoardGridTiles context={context}/>
 
+              <BattleMapSpriteBand placements={spriteBands.underlay} tilePx={tilePx}/>
               {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas}/>}
               <CombatBoardPlanningLayer context={context} showSight={showSight}/>
               <CombatBoardTokensLayer context={context}/>
+              <BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/>
             </div>
           </div>
         </div>

@@ -201,7 +201,7 @@ const RAW_S21_RELIQUARY_STEPS_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s21-f3-1', x: 15, y: 10, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Vault Threshold Chandelier' },
     { id: 'ls-s21-f3-2', x: 15, y: 31, brightRadiusFt: 30, dimRadiusFt: 60, label: 'Reliquary Gallery Braziers' },
   ],
-  backgroundMapUrl: vaultOfKeysMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.reliquaryStepsSiegeMap,
   terrainTiles: buildReliquaryStepsGrandMatTiles(),
   pcSpawns: [
     { x: 12, y: 32 },

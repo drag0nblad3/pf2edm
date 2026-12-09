@@ -50,6 +50,8 @@ import {resolveBroadTokenFallback} from './tokenAssetFallback';
 import {resolveEncounterTokenExpansion} from './tokenAssetCatalogExpansion';
 import {resolveEncounterTokenEarly} from './tokenAssetEncounterEarly';
 import {resolveEncounterTokenLate} from './tokenAssetEncounterLate';
+import {resolveHoldingTokenAsset} from './artHolding/tokenArtHolding';
+import {resolveEarlierActHoldingTokenAsset} from './artHolding/earlierActTokenArtHolding';
 
 /**
  * Checks whether a portrait URL is legacy SVG code art so saved rosters
@@ -215,6 +217,8 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('ysra') || hay.includes('inf-s4-ysra')) return npcTrackerYsra;
 
   return (
+    resolveHoldingTokenAsset(hay) ??
+    resolveEarlierActHoldingTokenAsset(hay) ??
     resolveEncounterTokenExpansion(hay) ??
     resolveEncounterTokenEarly(hay) ??
     resolveEncounterTokenLate(hay) ??

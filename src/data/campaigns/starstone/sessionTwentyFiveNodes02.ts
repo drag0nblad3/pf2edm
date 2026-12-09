@@ -31,7 +31,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'downtime',
     title: 'Vigil at the Golden Doors: One Breath Before the Finale',
     location: 'Absalom · Starstone Sub-Cathedral · First-Age Sanctuary Alcove',
-    backdropUrl: starstoneChasmMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.ascendedChampionsClimaxMap,
     narration:
       'Beyond these golden doors waits the **First Age Harmonic Nexus**—the Veiled Mastermind’s inner sanctum and the **Awakened First Age Echo** itself. Protected by a brief, timeless dome of Starstone serenity, your **Level 20 squad** restores every spell slot, Hero Point, and daily preparation while sharing one last quiet moment through Sorrina Westyr’s sending-crystal with the friends holding Absalom above.',
     vignettes: [

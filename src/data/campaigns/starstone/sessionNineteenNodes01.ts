@@ -12,7 +12,7 @@ import {
 
 const azlantChoirMap = FUTURE_SESSION_BATTLEMAPS.azlantChoirMap;
 // TODO(act5-art): swap to glassChoirGalleryMap once generated
-const glassChoirGalleryMap = FUTURE_SESSION_BATTLEMAPS.crystalBurrowMap;
+const glassChoirGalleryMap = FUTURE_SESSION_BATTLEMAPS.glassChoirGalleryMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. MASTER KREIGHTON SHAINE'S FIELD BRIEFING AT THE SUNKEN ATOLL

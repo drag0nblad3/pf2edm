@@ -165,6 +165,8 @@ import npcRiverCaptainKhafra from '../assets/images/npc_river_captain_khafra_179
 import npcLadySelvara from '../assets/images/npc_lady_selvara_1796596556938.jpg';
 import npcInspectorDax from '../assets/images/npc_inspector_dax_1796596557374.jpg';
 import { TOKEN_ASSET_CATALOG_EXPANSION } from './tokenAssetCatalogExpansion';
+import { ART_HOLDING_TOKENS_STAGED } from './artHolding/tokenArtHolding';
+import { EARLIER_ACT_HOLDING_TOKENS } from './artHolding/earlierActTokenArtHolding';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -299,6 +301,8 @@ export const FULLBODY_TOKEN_ASSETS = {
   brimorakDemon: tokenBrimorakDemonFullbody,
   shriezyxHorror: tokenShriezyxHorrorFullbody,
   ...TOKEN_ASSET_CATALOG_EXPANSION,
+  ...ART_HOLDING_TOKENS_STAGED,
+  ...EARLIER_ACT_HOLDING_TOKENS,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,

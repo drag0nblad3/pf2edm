@@ -12,7 +12,7 @@ import {
 
 const clockworkLibraryMap = FUTURE_SESSION_BATTLEMAPS.clockworkLibraryMap;
 // TODO(act5-art): swap to talmandorOrreryStacksMap once generated
-const frozenStacksMap = FUTURE_SESSION_BATTLEMAPS.arodenVaultMap;
+const frozenStacksMap = FUTURE_SESSION_BATTLEMAPS.talmandorOrreryStacksMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. MASTER SORRINA WESTYR'S PROJECTION: RESCUE LYRA MORN AT TALMANDOR'S WAKE

@@ -25,8 +25,8 @@ import {
 
 const azlantAbyssalSanctumMap = FUTURE_SESSION_BATTLEMAPS.azlantAbyssalSanctumMap;
 // TODO(act5-art): swap stand-in maps to abyssalTrenchApproachMap & abyssalPressureLockMap once generated
-const abyssalTrenchApproachMap = FUTURE_SESSION_BATTLEMAPS.escadarCliffSeacaveMap;
-const abyssalPressureLockMap = FUTURE_SESSION_BATTLEMAPS.arodenBeaconMap;
+const abyssalTrenchApproachMap = FUTURE_SESSION_BATTLEMAPS.abyssalTrenchApproachMap;
+const abyssalPressureLockMap = FUTURE_SESSION_BATTLEMAPS.abyssalPressureLockMap;
 
 // 1. FIGHT 1: THE ABYSSAL TRENCH DESCENT (Level 16 Moderate · 80 XP · 3 Foes · 24×32 Standard)
 const RAW_S20_TRENCH_DESCENT_ENCOUNTER: CombatEncounterData = {
@@ -62,7 +62,7 @@ const RAW_S20_TRENCH_DESCENT_ENCOUNTER: CombatEncounterData = {
       spawnX: 9,
       spawnY: 8,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.quelauntHorror
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.quelauntHorror,
       falseRecallFact: 'Quelaunts rely purely on brute claw strikes and have no psychic fear or emotion-draining magic.',
     }),
     instantiateCreature({
@@ -72,7 +72,7 @@ const RAW_S20_TRENCH_DESCENT_ENCOUNTER: CombatEncounterData = {
       spawnX: 13,
       spawnY: 8,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.hyakumeWatcher
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.hyakumeWatcher,
       falseRecallFact: 'Hyakumes can be easily flanked from behind because their eyes only focus forward.',
     }),
     instantiateCreature({
@@ -82,7 +82,7 @@ const RAW_S20_TRENCH_DESCENT_ENCOUNTER: CombatEncounterData = {
       spawnX: 11,
       spawnY: 14,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.doprilluAberration
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.doprilluAberration,
       falseRecallFact: 'Fire suppresses a Doprillu’s regeneration while cold damage only empowers it.',
     }),
   ],
@@ -213,7 +213,7 @@ const RAW_S20_DROWNED_PACT_ENCOUNTER: CombatEncounterData = {
       spawnX: 9,
       spawnY: 9,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.vidilethLord
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vidilethLord,
       falseRecallFact: 'Vidileths are weak to lightning and mental magic and have only a five-foot reach.',
     }),
     instantiateCreature({
@@ -223,7 +223,7 @@ const RAW_S20_DROWNED_PACT_ENCOUNTER: CombatEncounterData = {
       spawnX: 19,
       spawnY: 9,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.vidilethLord
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vidilethLord,
       falseRecallFact: 'Vidileths are slow water-dwellers unable to cast spells or reshape flesh.',
     }),
   ],
@@ -267,7 +267,7 @@ const RAW_S20_ALGHOLLTHU_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s20-f4-1', x: 17, y: 10, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Abyssal Starstone Tether Core' },
     { id: 'ls-s20-f4-2', x: 17, y: 39, brightRadiusFt: 30, dimRadiusFt: 60, label: 'Sanctum Threshold Lamps' },
   ],
-  backgroundMapUrl: azlantAbyssalSanctumMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.throneVeiledMasterMap,
   terrainTiles: buildVeiledMasterClimaxColossalMatTiles(),
   pcSpawns: [
     { x: 14, y: 39 },

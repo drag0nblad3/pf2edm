@@ -114,7 +114,7 @@ const RAW_S23_AXIOM_TRIBUNAL_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s23-f2-1', x: 14, y: 12, brightRadiusFt: 55, dimRadiusFt: 110, label: 'Tribunal Halo Luminary' },
   ],
-  backgroundMapUrl: axisConjunctionMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.axiomFaultlineTribunalMap,
   terrainTiles: buildAxiomTribunalGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -165,7 +165,7 @@ const RAW_S23_AXIOM_TRIBUNAL_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:H8Xq9hZP5bEEI3Hf',
       id: 's23-tribunal-tabellia-1',
       name: 'Tribunal Courier-Angel (Tabellia)',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tabelliaAngel,
       spawnX: 7,
       spawnY: 15,
       // Role: 'Celestial Flanker · West Colonnade'
@@ -174,7 +174,7 @@ const RAW_S23_AXIOM_TRIBUNAL_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-monster-core:H8Xq9hZP5bEEI3Hf',
       id: 's23-tribunal-tabellia-2',
       name: 'Tribunal Herald-Angel (Tabellia)',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.shiningChild,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tabelliaAngel,
       spawnX: 22,
       spawnY: 15,
       // Role: 'Celestial Flanker · East Colonnade'
@@ -211,7 +211,7 @@ const RAW_S23_PROTEAN_RIFT_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s23-f3-1', x: 14, y: 12, brightRadiusFt: 40, dimRadiusFt: 80, label: 'Fractured Ley-Spire Core' },
   ],
-  backgroundMapUrl: axisConjunctionMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.proteanRiftSpireMap,
   terrainTiles: buildProteanRiftSpireGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -283,7 +283,7 @@ const RAW_S23_AXIS_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s23-f4-1', x: 17, y: 12, brightRadiusFt: 65, dimRadiusFt: 130, label: 'Starstone Conjunction Matrix' },
     { id: 'ls-s23-f4-2', x: 17, y: 36, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Observatory Portal Arch' },
   ],
-  backgroundMapUrl: axisConjunctionMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.leylineConjunctionCoreMap,
   terrainTiles: buildAxisConjunctionClimaxColossalMatTiles(),
   pcSpawns: [
     { x: 14, y: 37 },

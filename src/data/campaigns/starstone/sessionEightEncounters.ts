@@ -170,7 +170,7 @@ const RAW_S8_SEA_CISTERN_ENCOUNTER: CombatEncounterData = {
       name: 'Cistern-Lurking Aqudel',
       spawnX: 10,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.aqudelAberration,
       falseRecallFact: 'Aqudels are purely aquatic beasts unable to strike targets standing on dry stone walkways.',
     }),
     instantiateCreature({
@@ -266,7 +266,7 @@ const RAW_S8_CLIFF_SEACAVE_ENCOUNTER: CombatEncounterData = {
       template: 'weak',
       spawnX: 15,
       spawnY: 19,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sargassumHeap,
     }),
   ],
   objectives: [

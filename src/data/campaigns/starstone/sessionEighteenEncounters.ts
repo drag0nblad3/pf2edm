@@ -22,8 +22,8 @@ import {
 
 const clockworkLibraryMap = FUTURE_SESSION_BATTLEMAPS.clockworkLibraryMap;
 // TODO(act5-art): swap stand-in maps to talmandorOrreryStacksMap & talmandorPendulumVaultMap once generated
-const frozenStacksMap = FUTURE_SESSION_BATTLEMAPS.arodenVaultMap;
-const pendulumVaultMap = FUTURE_SESSION_BATTLEMAPS.sluiceGateGearworksMap;
+const frozenStacksMap = FUTURE_SESSION_BATTLEMAPS.talmandorOrreryStacksMap;
+const pendulumVaultMap = FUTURE_SESSION_BATTLEMAPS.talmandorPendulumVaultMap;
 
 // 1. FIGHT 1: THE LOOPING ENTRY ROTUNDA (Level 15 Moderate · 80 XP · 4 Foes · 24×32 Standard)
 const RAW_S18_ROTUNDA_LOOP_ENCOUNTER: CombatEncounterData = {
@@ -58,7 +58,7 @@ const RAW_S18_ROTUNDA_LOOP_ENCOUNTER: CombatEncounterData = {
       spawnX: 8,
       spawnY: 10,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.assaultAlloy
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkEnforcer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.assaultAlloy,
       falseRecallFact: 'Assault Alloys are fragile metal shards that shatter against ordinary blades.',
     }),
     instantiateCreature({
@@ -68,7 +68,7 @@ const RAW_S18_ROTUNDA_LOOP_ENCOUNTER: CombatEncounterData = {
       spawnX: 15,
       spawnY: 10,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.assaultAlloy
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkEnforcer,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.assaultAlloy,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:QkjZNv3kb7BErPHR',
@@ -77,7 +77,7 @@ const RAW_S18_ROTUNDA_LOOP_ENCOUNTER: CombatEncounterData = {
       spawnX: 7,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.venatorAeon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.venatorAeon,
       falseRecallFact: 'Venator aeons cannot track planar intruders or strike with precise ranged beams.',
     }),
     instantiateCreature({
@@ -87,7 +87,7 @@ const RAW_S18_ROTUNDA_LOOP_ENCOUNTER: CombatEncounterData = {
       spawnX: 16,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.venatorAeon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.venatorAeon,
     }),
   ],
   flagEffects: [
@@ -139,7 +139,7 @@ const RAW_S18_FROZEN_STACKS_ENCOUNTER: CombatEncounterData = {
       spawnX: 13,
       spawnY: 8,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.runeDragon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.starstoneDrake,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.runeDragon,
       falseRecallFact: 'Rune Dragons are purely mundane lizards with no counterspell wards or breath magic.',
     }),
     instantiateCreature({
@@ -149,7 +149,7 @@ const RAW_S18_FROZEN_STACKS_ENCOUNTER: CombatEncounterData = {
       spawnX: 9,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.akhanaAeon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.akhanaAeon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:085JMzkQqhNEWWWL',
@@ -158,7 +158,7 @@ const RAW_S18_FROZEN_STACKS_ENCOUNTER: CombatEncounterData = {
       spawnX: 20,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.akhanaAeon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.akhanaAeon,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:NqbaJG3tPG0NGJud',
@@ -227,7 +227,7 @@ const RAW_S18_PENDULUM_VAULT_ENCOUNTER: CombatEncounterData = {
       spawnX: 10,
       spawnY: 18,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.spiralCenturion
-      portraitUrl: FULLBODY_TOKEN_ASSETS.azlantiClockworkSoldier,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.spiralCenturion,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj',
@@ -236,7 +236,7 @@ const RAW_S18_PENDULUM_VAULT_ENCOUNTER: CombatEncounterData = {
       spawnX: 19,
       spawnY: 18,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.spiralCenturion
-      portraitUrl: FULLBODY_TOKEN_ASSETS.azlantiClockworkSoldier,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.spiralCenturion,
     }),
   ],
   flagEffects: [
@@ -271,7 +271,7 @@ const RAW_S18_ESCAPEMENT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s18-f4-1', x: 17, y: 22, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Grand Escapement Failsafe Core' },
   ],
-  backgroundMapUrl: clockworkLibraryMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.escapementClockfaceClimaxMap,
   terrainTiles: buildEscapementClimaxColossalMatTiles(),
   pcSpawns: [
     { x: 15, y: 37 },
@@ -307,7 +307,7 @@ const RAW_S18_ESCAPEMENT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 23,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.phaseDragon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.starstoneDrake,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.phaseDragon,
       falseRecallFact: 'Phase Dragons are bound to solid space and cannot blink out of reach or breathe spatial force.',
     }),
   ],

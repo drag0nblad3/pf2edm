@@ -12,5 +12,6 @@ Current delivery target is campaign-first, level 1–5 RAW completion. The prima
 6. [Session enemy completion](docs/SESSION_ENEMY_COMPLETION.md) and [creature footprints](docs/CREATURE_FOOTPRINTS.md): encounter-specific work. Check current PRs before repeating.
 7. [Foundry compatibility execution](docs/FOUNDRY_COMPATIBILITY_EXECUTION_PLAN.md): current seven-worker integration plan, shared native contracts, compiler/handler dependency order and independent verification. The existing campaign-first target remains in force.
 8. [Verification](VERIFICATION.md): reproducible checks and independent evidence; [work in progress](WORK_IN_PROGRESS.md): live coordination.
+9. [Battle map sprite sheets](docs/BATTLE_MAP_SPRITE_SHEETS.md) (deferred): 5-sheet 4×4 sprite atlas plan covering traps, ground hazards, modular temporary walls/cover/lights, generic dropped-loot/objectives/puzzle props, and black-backdrop emissive spell VFX.
 
 Keep existing priorities unless the user changes them. Favor complete, testable vertical slices over whole-catalog claims. Historical progress in linked documents is evidence at its recorded revision, not a live dashboard. New plans should extend the relevant authoritative document rather than create another competing roadmap.

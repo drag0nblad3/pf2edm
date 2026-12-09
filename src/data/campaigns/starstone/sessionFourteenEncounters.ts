@@ -208,7 +208,7 @@ const RAW_S14_SCARAB_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Gallery Choir Ghost Mage',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.undeadSpecter,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ghostMage,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:Ro49rEZwBLkkoEKE',
@@ -284,7 +284,7 @@ const RAW_S14_BURIED_COURT_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s14-crt-1', x: 11, y: 14, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Turquoise Funerary Brazier' },
   ],
-  backgroundMapUrl: watiCryptSanctumMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.buriedCourtAntechamberMap,
   terrainTiles: buildWatiCryptSanctumFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -318,7 +318,7 @@ const RAW_S14_BURIED_COURT_ENCOUNTER: CombatEncounterData = {
       name: 'Buried Court Ghost Mage',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.archivistVaelen,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ghostMage,
     }),
   ],
   flagEffects: [
@@ -388,7 +388,7 @@ const RAW_S14_SINGING_SCARAB_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Choir-Cantor Ghost Mage',
       spawnX: 7,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.archivistVaelen,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ghostMage,
     }),
   ],
   objectives: [

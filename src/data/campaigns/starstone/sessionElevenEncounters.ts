@@ -201,7 +201,7 @@ const RAW_S11_RIFT_SPIRE_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s11-sp-1', x: 11, y: 10, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Primal-Rift Relay Spire' },
   ],
-  backgroundMapUrl: manaWastesCanyonMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.whisperingRiftSpireMap,
   terrainTiles: buildManaWastesCanyonFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -346,7 +346,7 @@ const RAW_S11_SILENT_SUN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Harmonic Melody on the Wind',
       spawnX: 14,
       spawnY: 11,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.melodyWind,
       falseRecallFact: 'A Melody on the Wind is a harmless mirage that cannot strike armored foes.',
     }),
   ],

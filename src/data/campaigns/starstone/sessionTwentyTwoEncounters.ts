@@ -114,7 +114,7 @@ const RAW_S22_LOST_EXPEDITIONS_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s22-f2-1', x: 14, y: 12, brightRadiusFt: 35, dimRadiusFt: 70, label: 'Memorial Flame Lantern' },
     { id: 'ls-s22-f2-2', x: 14, y: 30, brightRadiusFt: 30, dimRadiusFt: 60, label: 'Hedge Court Arch-Lamp' },
   ],
-  backgroundMapUrl: mazeOpenRoadMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.lostExpeditionsGalleryMap,
   terrainTiles: buildLostExpeditionsGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -203,7 +203,7 @@ const RAW_S22_THREE_SCHOOLS_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s22-f3-1', x: 14, y: 12, brightRadiusFt: 50, dimRadiusFt: 100, label: 'Starlit Span Crown-Brazier' },
     { id: 'ls-s22-f3-2', x: 14, y: 30, brightRadiusFt: 40, dimRadiusFt: 80, label: 'Bridge Entry Beacon' },
   ],
-  backgroundMapUrl: mazeOpenRoadMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.bridgeThreeSchoolsMap,
   terrainTiles: buildThreeSchoolsBridgeGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -274,7 +274,7 @@ const RAW_S22_HEART_OPEN_ROAD_CLIMAX: CombatEncounterData = {
     { id: 'ls-s22-f4-1', x: 17, y: 12, brightRadiusFt: 60, dimRadiusFt: 120, label: 'Resonance Key Starlight Font' },
     { id: 'ls-s22-f4-2', x: 17, y: 36, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Golden Briar Gateway' },
   ],
-  backgroundMapUrl: mazeOpenRoadMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.sovereignOpenRoadClimaxMap,
   terrainTiles: buildHeartOpenRoadColossalMatTiles(),
   pcSpawns: [
     { x: 14, y: 37 },

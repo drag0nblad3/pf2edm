@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed-tactical-draft",
+  "campaignId": "beyond-the-frontier",
+  "mechanicsPolicy": "Upgrades alter battlefield geometry, cover, elevation, water access, escape routes, revealed entry telemetry, and allied guard placements only. Never grant synthetic flat attack/AC building bonuses.",
+  "defenseMaps": [
+    {
+      "defenseId": "raid-on-wayfarer",
+      "opportunityId": "first-winter",
+      "level": 3,
+      "title": "Raid on Fort Wayfarer — First Winter",
+      "gridWidth": 24,
+      "gridHeight": 20,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "Sleet-slick timber palisade above the frozen Ashwater bank as Black Briar raiders test the west gate under Erastil's stag-horn lanterns.",
+      "baselineTerrain": [
+        { "id": "north-palisade", "kind": "blocking", "x": 0, "y": 0, "w": 24, "h": 1, "label": "Northern timber palisade", "spriteHint": "prop_timber_barricade" },
+        { "id": "south-palisade", "kind": "blocking", "x": 0, "y": 19, "w": 24, "h": 1, "label": "Southern timber palisade", "spriteHint": "prop_timber_barricade" },
+        { "id": "west-wall-north", "kind": "blocking", "x": 4, "y": 1, "w": 1, "h": 7, "label": "West palisade (north wing)", "spriteHint": "prop_timber_barricade" },
+        { "id": "west-wall-south", "kind": "blocking", "x": 4, "y": 12, "w": 1, "h": 7, "label": "West palisade (south wing)", "spriteHint": "prop_timber_barricade" },
+        { "id": "west-gate-barricade", "kind": "cover", "x": 4, "y": 8, "w": 1, "h": 4, "label": "Hasty timber gate barricade", "spriteHint": "prop_door_closed" },
+        { "id": "storehouse-walls", "kind": "blocking", "x": 14, "y": 3, "w": 6, "h": 1, "label": "Storehouse north wall", "spriteHint": "wall_stone_segment" },
+        { "id": "storehouse-crates", "kind": "cover", "x": 14, "y": 5, "w": 2, "h": 2, "label": "Winter supply crates", "spriteHint": "prop_crate_liftable" },
+        { "id": "sleet-courtyard", "kind": "difficult", "x": 7, "y": 8, "w": 4, "h": 4, "label": "Frozen mud and sleet wash", "spriteHint": "patch_frost_ice" },
+        { "id": "watch-platform-base", "kind": "cover", "x": 6, "y": 4, "w": 2, "h": 2, "elevationFt": 10, "label": "Timber watch platform (10 ft)", "spriteHint": "prop_barrels_cover" }
+      ],
+      "lightSources": [
+        { "id": "west-gate-brazier", "x": 5, "y": 7, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "West Gate Pitch Brazier", "spriteHint": "light_brazier_lit" },
+        { "id": "storehouse-lantern", "x": 14, "y": 7, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "Storehouse Storm Lantern", "spriteHint": "light_lantern" }
+      ],
+      "objectives": [
+        { "id": "obj-protect-storehouse", "kind": "defend_zone", "x": 16, "y": 6, "title": "Winter Provisions Storehouse", "spriteHint": "obj_siege_target" },
+        { "id": "obj-evacuate-refuge", "kind": "evacuate_to", "x": 21, "y": 15, "title": "East Refuge Cellar", "spriteHint": "obj_checkpoint_arch" }
+      ],
+      "partyStarts": [[8, 9], [8, 10], [9, 9], [9, 10]],
+      "attackerEntries": [[1, 8], [1, 10], [1, 11], [2, 9]],
+      "civilianAnchors": [[12, 14], [13, 15], [15, 14]],
+      "retreatAnchors": [[22, 15], [22, 16]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "defenses-1",
+          "summary": "Reinforced Palisades seal the west gate gap with a double-barred timber gate and add firing-slit cover along the inner walkway.",
+          "terrainChanges": [
+            { "id": "upgrade-west-gate-ironbound", "kind": "blocking", "x": 4, "y": 8, "w": 1, "h": 4, "label": "Barred Palisade Gate (requires Force Open or Breach)", "spriteHint": "prop_portcullis_gate" },
+            { "id": "upgrade-south-watch-platform", "kind": "cover", "x": 6, "y": 13, "w": 2, "h": 2, "elevationFt": 10, "label": "South Watch Platform (10 ft)", "spriteHint": "prop_timber_barricade" }
+          ]
+        },
+        {
+          "requiredTierId": "military-1",
+          "summary": "Guardhouse provides two trained militia sentries stationed on the watch platform and inner yard (standard published Guard stat blocks).",
+          "alliedAnchors": [[6, 5], [7, 13]]
+        },
+        {
+          "requiredTierId": "intelligence-1",
+          "summary": "Scout Lodge patrol spots the Black Briar flanking lane one round early, revealing attacker entry tiles before initiative.",
+          "intelRevealed": ["attackerEntries", "raider-torch-bearers"]
+        }
+      ]
+    },
+    {
+      "defenseId": "night-of-ash",
+      "opportunityId": "the-merchant-road",
+      "level": 5,
+      "title": "Night of Ash — Arson on the Market Row",
+      "gridWidth": 28,
+      "gridHeight": 22,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "Smoke rolls across Fort Wayfarer's Abadaran market stalls as arsonists torch the carpenter's row beside the central stone well.",
+      "baselineTerrain": [
+        { "id": "burning-workshop-wall", "kind": "blocking", "x": 4, "y": 3, "w": 7, "h": 1, "label": "Burning Workshop North Wall", "spriteHint": "prop_timber_barricade" },
+        { "id": "burning-workshop-fire", "kind": "hazard", "x": 5, "y": 4, "w": 5, "h": 4, "label": "Blazing Workshop Embers & Smoke", "spriteHint": "patch_lava_embers" },
+        { "id": "market-stalls-cover", "kind": "cover", "x": 14, "y": 8, "w": 4, "h": 3, "label": "Market Stalls & Canvas Carts", "spriteHint": "prop_barrels_cover" },
+        { "id": "central-well", "kind": "water", "x": 12, "y": 11, "w": 2, "h": 2, "label": "Settlement Stone Well (Water Source)", "spriteHint": "patch_flood_whirlpool" },
+        { "id": "supply-shed", "kind": "blocking", "x": 20, "y": 4, "w": 5, "h": 4, "label": "Dry-Goods Supply Shed", "spriteHint": "prop_crate_liftable" },
+        { "id": "ash-drift", "kind": "difficult", "x": 10, "y": 6, "w": 3, "h": 4, "label": "Fallen Burning Timbers", "spriteHint": "patch_crate_debris" }
+      ],
+      "lightSources": [
+        { "id": "workshop-blaze", "x": 7, "y": 6, "brightRadiusFt": 30, "dimRadiusFt": 60, "label": "Workshop Roof Blaze", "spriteHint": "light_campfire" },
+        { "id": "market-lantern", "x": 16, "y": 12, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "Market Square Lantern", "spriteHint": "light_lantern" }
+      ],
+      "objectives": [
+        { "id": "obj-rescue-workshop", "kind": "interact_check", "x": 8, "y": 8, "title": "Free Trapped Workshop Civilians", "spriteHint": "obj_beacon_marker" },
+        { "id": "obj-protect-supplies", "kind": "defend_zone", "x": 20, "y": 8, "title": "Keep Fireline Off Dry-Goods Shed", "spriteHint": "obj_siege_target" },
+        { "id": "obj-south-refuge", "kind": "evacuate_to", "x": 14, "y": 19, "title": "South Refuge & East Exit", "spriteHint": "obj_checkpoint_arch" }
+      ],
+      "partyStarts": [[12, 14], [13, 14], [14, 14], [15, 14]],
+      "attackerEntries": [[2, 5], [2, 10], [3, 15], [25, 12]],
+      "civilianAnchors": [[7, 8], [8, 8], [15, 9], [16, 9]],
+      "retreatAnchors": [[14, 20], [26, 18]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "logistics-1",
+          "summary": "Warehouse adds stone-lined firebreaks and an auxiliary water trough beside the supply row.",
+          "terrainChanges": [
+            { "id": "upgrade-firebreak-trough", "kind": "water", "x": 19, "y": 9, "w": 2, "h": 1, "label": "Bucket-Brigade Cistern Trough", "spriteHint": "patch_flood_whirlpool" },
+            { "id": "upgrade-stone-firebreak", "kind": "cover", "x": 18, "y": 4, "w": 1, "h": 5, "label": "Masonry Firebreak Wall", "spriteHint": "wall_stone_segment" }
+          ]
+        },
+        {
+          "requiredTierId": "medicine-1",
+          "summary": "Infirmary triage tent opens at the refuge plaza for immediate smoke-inhalation stabilization.",
+          "alliedAnchors": [[13, 18], [15, 18]]
+        },
+        {
+          "requiredTierId": "construction-1",
+          "summary": "Carpenter's Shop clears an eastern cart alley, adding a second unobstructed evacuation lane.",
+          "terrainChanges": [
+            { "id": "upgrade-east-escape-lane", "kind": "open", "x": 22, "y": 14, "w": 4, "h": 2, "label": "Cleared East Cart Alley", "spriteHint": "obj_checkpoint_arch" }
+          ]
+        }
+      ]
+    },
+    {
+      "defenseId": "broken-gate",
+      "opportunityId": "red-banner-truce",
+      "level": 7,
+      "title": "The Broken Gate — Holding the Breach",
+      "gridWidth": 26,
+      "gridHeight": 24,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "Red Banner cavalry pound the splintered main gatehouse while Five Kings engineers haul oak beams and iron plates into the breach.",
+      "baselineTerrain": [
+        { "id": "outer-wall-left", "kind": "blocking", "x": 0, "y": 8, "w": 10, "h": 2, "label": "Outer Rampart (West)", "spriteHint": "wall_stone_segment" },
+        { "id": "outer-wall-right", "kind": "blocking", "x": 16, "y": 8, "w": 10, "h": 2, "label": "Outer Rampart (East)", "spriteHint": "wall_stone_segment" },
+        { "id": "gate-breach-rubble", "kind": "difficult", "x": 10, "y": 8, "w": 6, "h": 2, "label": "Shattered Gate Breach Rubble", "spriteHint": "patch_stone_rubble" },
+        { "id": "inner-barricade", "kind": "cover", "x": 9, "y": 14, "w": 8, "h": 1, "label": "Inner Choke Barricade", "spriteHint": "prop_timber_barricade" },
+        { "id": "side-sally-door", "kind": "cover", "x": 22, "y": 14, "w": 2, "h": 1, "label": "East Side Exit Door", "spriteHint": "prop_door_closed" }
+      ],
+      "lightSources": [
+        { "id": "gate-brazier-west", "x": 9, "y": 10, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "West Gatehouse Brazier", "spriteHint": "light_brazier_lit" },
+        { "id": "gate-brazier-east", "x": 16, "y": 10, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "East Gatehouse Brazier", "spriteHint": "light_brazier_lit" }
+      ],
+      "objectives": [
+        { "id": "obj-protect-repair-crew", "kind": "interact_check", "x": 13, "y": 11, "title": "Shield Engineers Patching the Gate (3 rounds)", "spriteHint": "mech_valve_wheel" },
+        { "id": "obj-inner-line", "kind": "defend_zone", "x": 13, "y": 16, "title": "Hold Inner Courtyard Line", "spriteHint": "obj_banner_blue" }
+      ],
+      "partyStarts": [[11, 12], [12, 12], [14, 12], [15, 12]],
+      "attackerEntries": [[11, 2], [12, 2], [13, 2], [14, 2], [15, 2]],
+      "civilianAnchors": [[12, 11], [13, 11]],
+      "retreatAnchors": [[23, 21], [13, 22]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "defenses-2",
+          "summary": "Stone Walls narrow the breach by 2 squares and raise flank battlements to 15 ft elevation overlooking the killing ground.",
+          "terrainChanges": [
+            { "id": "upgrade-narrowed-breach-w", "kind": "blocking", "x": 10, "y": 8, "w": 1, "h": 2, "label": "Intact Stone Gate Jamb (West)", "spriteHint": "wall_stone_segment" },
+            { "id": "upgrade-narrowed-breach-e", "kind": "blocking", "x": 15, "y": 8, "w": 1, "h": 2, "label": "Intact Stone Gate Jamb (East)", "spriteHint": "wall_stone_segment" },
+            { "id": "upgrade-battlement-w", "kind": "cover", "x": 7, "y": 9, "w": 2, "h": 1, "elevationFt": 15, "label": "Stone Battlement (15 ft)", "spriteHint": "prop_stone_pillar" }
+          ]
+        },
+        {
+          "requiredTierId": "construction-2",
+          "summary": "Builder's Yard pre-stages iron brace beams at the breach, adding full cover for the repair crew.",
+          "terrainChanges": [
+            { "id": "upgrade-engineer-mantlet", "kind": "cover", "x": 12, "y": 10, "w": 2, "h": 1, "label": "Wheeled Engineering Mantlet", "spriteHint": "prop_steel_baffle" }
+          ]
+        }
+      ]
+    },
+    {
+      "defenseId": "assault-from-below",
+      "opportunityId": "ironroot-compact",
+      "level": 9,
+      "title": "Assault From Below — Sappers in the Undercroft",
+      "gridWidth": 26,
+      "gridHeight": 26,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "Stone collapses beneath Fort Wayfarer's warehouse vaults as Nar-Voth sappers and clockwork mages breach the foundation pillars.",
+      "baselineTerrain": [
+        { "id": "tunnel-mouth-nw", "kind": "difficult", "x": 4, "y": 4, "w": 3, "h": 3, "label": "Collapsed Northwest Sapper Tunnel", "spriteHint": "trap_pit_open" },
+        { "id": "tunnel-mouth-se", "kind": "difficult", "x": 19, "y": 17, "w": 3, "h": 3, "label": "Collapsed Southeast Sapper Tunnel", "spriteHint": "trap_pit_open" },
+        { "id": "pillar-nw", "kind": "blocking", "x": 10, "y": 9, "w": 2, "h": 2, "label": "Load-Bearing Vault Pillar NW", "spriteHint": "prop_stone_pillar" },
+        { "id": "pillar-ne", "kind": "blocking", "x": 15, "y": 9, "w": 2, "h": 2, "label": "Load-Bearing Vault Pillar NE", "spriteHint": "prop_stone_pillar" },
+        { "id": "pillar-s", "kind": "blocking", "x": 12, "y": 15, "w": 2, "h": 2, "label": "Load-Bearing Vault Pillar South", "spriteHint": "prop_stone_pillar" },
+        { "id": "warehouse-racks", "kind": "cover", "x": 5, "y": 14, "w": 4, "h": 2, "label": "Stacked Timber & Ore Crates", "spriteHint": "prop_crate_liftable" },
+        { "id": "surface-stair", "kind": "open", "x": 12, "y": 2, "w": 3, "h": 2, "elevationFt": 10, "label": "Ascent Stair to Surface Yard", "spriteHint": "obj_checkpoint_arch" }
+      ],
+      "lightSources": [
+        { "id": "vault-sconce-n", "x": 13, "y": 6, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "Vault Archway Torch", "spriteHint": "light_torch" },
+        { "id": "vault-sconce-s", "x": 13, "y": 19, "brightRadiusFt": 20, "dimRadiusFt": 40, "label": "Cellar Lamp", "spriteHint": "light_lantern" }
+      ],
+      "objectives": [
+        { "id": "obj-protect-pillars", "kind": "defend_zone", "x": 13, "y": 12, "title": "Protect Vault Support Pillars", "spriteHint": "obj_siege_target" },
+        { "id": "obj-collapse-tunnels", "kind": "interact_check", "x": 5, "y": 5, "title": "Seal or Shoring-Block Sapper Tunnel", "spriteHint": "mech_lever_switch" }
+      ],
+      "partyStarts": [[12, 6], [13, 6], [14, 6], [13, 7]],
+      "attackerEntries": [[5, 5], [6, 5], [20, 18], [21, 18]],
+      "civilianAnchors": [[8, 15], [9, 15]],
+      "retreatAnchors": [[13, 2], [14, 2]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "intelligence-2",
+          "summary": "Ranger Station mine-survey stakes reveal both breach points in advance, preventing subterranean surprise.",
+          "intelRevealed": ["tunnel-mouth-nw", "tunnel-mouth-se"]
+        },
+        {
+          "requiredTierId": "construction-2",
+          "summary": "Builder's Yard reinforces cellar arches with riveted steel blast-baffles around the central pillars.",
+          "terrainChanges": [
+            { "id": "upgrade-steel-shoring", "kind": "cover", "x": 11, "y": 12, "w": 4, "h": 1, "label": "Iron-Shored Vault Baffle", "spriteHint": "prop_steel_baffle" }
+          ]
+        }
+      ]
+    },
+    {
+      "defenseId": "siege-of-three-roads",
+      "opportunityId": "the-red-banner-siege",
+      "level": 10,
+      "title": "Siege of Three Roads — The Grand Convergence",
+      "gridWidth": 32,
+      "gridHeight": 24,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "Horn-blasts echo from the northern road, the Ashwater ford, and the south charter gate simultaneously—forcing a commander's choice.",
+      "baselineTerrain": [
+        { "id": "ashwater-river", "kind": "water", "x": 22, "y": 0, "w": 5, "h": 24, "label": "Ashwater Tributary Approach", "spriteHint": "patch_flood_whirlpool" },
+        { "id": "river-bridge", "kind": "open", "x": 22, "y": 10, "w": 5, "h": 3, "label": "Timber River Causeway", "spriteHint": "prop_timber_barricade" },
+        { "id": "central-plaza-fountain", "kind": "cover", "x": 13, "y": 10, "w": 4, "h": 4, "label": "Central Plaza Stone Monument", "spriteHint": "prop_stone_pillar" },
+        { "id": "north-barricade", "kind": "cover", "x": 11, "y": 3, "w": 6, "h": 1, "label": "North Road Cheval-de-Frise", "spriteHint": "prop_timber_barricade" },
+        { "id": "south-gate-wall", "kind": "blocking", "x": 8, "y": 20, "w": 12, "h": 1, "label": "South Gate Perimeter", "spriteHint": "wall_stone_segment" }
+      ],
+      "lightSources": [
+        { "id": "plaza-beacon", "x": 15, "y": 12, "brightRadiusFt": 30, "dimRadiusFt": 60, "label": "Plaza Signal Brazier", "spriteHint": "light_brazier_lit" }
+      ],
+      "objectives": [
+        { "id": "obj-north-approach", "kind": "defend_zone", "x": 14, "y": 4, "title": "North Road Approach", "spriteHint": "obj_banner_blue" },
+        { "id": "obj-river-approach", "kind": "defend_zone", "x": 21, "y": 11, "title": "Ashwater Bridgehead", "spriteHint": "obj_banner_neutral" },
+        { "id": "obj-south-gate", "kind": "defend_zone", "x": 14, "y": 19, "title": "South Charter Gate", "spriteHint": "obj_banner_neutral" }
+      ],
+      "partyStarts": [[12, 11], [12, 12], [17, 11], [17, 12]],
+      "attackerEntries": [[13, 1], [14, 1], [29, 11], [14, 22]],
+      "civilianAnchors": [[5, 11], [5, 12], [6, 12]],
+      "retreatAnchors": [[2, 11], [2, 12]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "military-2",
+          "summary": "Barracks deploys disciplined allied garrison squads to hold whichever secondary approach the party does not personally anchor.",
+          "alliedAnchors": [[20, 10], [20, 12], [13, 18], [15, 18]]
+        },
+        {
+          "requiredTierId": "defenses-2",
+          "summary": "Stone Walls erect a fortified bridgehead gatehouse blocking direct cavalry charge across the Ashwater causeway.",
+          "terrainChanges": [
+            { "id": "upgrade-bridgehead-gate", "kind": "blocking", "x": 21, "y": 10, "w": 1, "h": 3, "label": "Stone Bridgehead Portcullis", "spriteHint": "prop_portcullis_gate" }
+          ]
+        },
+        {
+          "requiredTierId": "intelligence-2",
+          "summary": "Ranger Station signals reveal which of the three approaches carries the enemy's main siege column before deployment.",
+          "intelRevealed": ["primary-siege-column-lane"]
+        }
+      ]
+    },
+    {
+      "defenseId": "regents-march",
+      "opportunityId": "the-regents-march",
+      "level": 16,
+      "title": "The Regent's March — Jistkan Construct Column",
+      "gridWidth": 32,
+      "gridHeight": 28,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "Bronze-plated Jistkan automata and clockwork dragons advance down the grand avenue toward Fort Wayfarer's reclaimed ley command pillar.",
+      "baselineTerrain": [
+        { "id": "command-pillar", "kind": "blocking", "x": 15, "y": 19, "w": 2, "h": 2, "label": "Reclaimed Jistkan Command Pillar", "spriteHint": "mech_arcane_prism" },
+        { "id": "engineer-station", "kind": "cover", "x": 12, "y": 21, "w": 3, "h": 2, "label": "Arcane-Engineering Cutoff Station", "spriteHint": "mech_lever_switch" },
+        { "id": "avenue-cover-w", "kind": "cover", "x": 8, "y": 11, "w": 3, "h": 2, "label": "West Avenue Stone Planters", "spriteHint": "prop_stone_pillar" },
+        { "id": "avenue-cover-e", "kind": "cover", "x": 21, "y": 11, "w": 3, "h": 2, "label": "East Avenue Steel Baffles", "spriteHint": "prop_steel_baffle" },
+        { "id": "shattered-paving", "kind": "difficult", "x": 13, "y": 8, "w": 6, "h": 3, "label": "Crushed Flagstone Crater", "spriteHint": "patch_stone_rubble" }
+      ],
+      "lightSources": [
+        { "id": "command-pillar-glow", "x": 16, "y": 20, "brightRadiusFt": 30, "dimRadiusFt": 60, "label": "Command Pillar Ley Core", "spriteHint": "vfx_starstone_conduit" }
+      ],
+      "objectives": [
+        { "id": "obj-guard-pillar", "kind": "defend_zone", "x": 16, "y": 18, "title": "Prevent Constructs Reaching Command Pillar", "spriteHint": "mech_arcane_prism" },
+        { "id": "obj-override-station", "kind": "interact_check", "x": 13, "y": 21, "title": "Redirect Jistkan Reclamation Directive", "spriteHint": "mech_valve_wheel" }
+      ],
+      "partyStarts": [[14, 15], [15, 15], [16, 15], [17, 15]],
+      "attackerEntries": [[13, 2], [15, 2], [17, 2], [19, 2]],
+      "civilianAnchors": [[13, 22], [14, 22]],
+      "retreatAnchors": [[3, 25], [28, 25]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "defenses-3",
+          "summary": "Fortified Bastions place twin elevated 20-ft stone redoubts flanking the grand avenue.",
+          "terrainChanges": [
+            { "id": "upgrade-west-bastion", "kind": "cover", "x": 6, "y": 14, "w": 4, "h": 3, "elevationFt": 20, "label": "West Fortified Bastion (20 ft)", "spriteHint": "wall_stone_segment" },
+            { "id": "upgrade-east-bastion", "kind": "cover", "x": 22, "y": 14, "w": 4, "h": 3, "elevationFt": 20, "label": "East Fortified Bastion (20 ft)", "spriteHint": "wall_stone_segment" }
+          ]
+        },
+        {
+          "requiredTierId": "adamantine-bastion",
+          "summary": "Legendary Adamantine Bastion places skymetal-shuttered bulwarks directly shielding the Command Pillar's front face.",
+          "terrainChanges": [
+            { "id": "upgrade-adamantine-bulwark", "kind": "blocking", "x": 13, "y": 17, "w": 6, "h": 1, "label": "Adamantine-Clad Bulwark", "spriteHint": "prop_steel_baffle" }
+          ]
+        },
+        {
+          "requiredTierId": "arcane-2",
+          "summary": "Mage Tower researchers isolate the Jistkan command-link cipher ahead of battle, revealing the cutoff station sequence.",
+          "intelRevealed": ["jistkan-directive-override-sequence"]
+        }
+      ]
+    },
+    {
+      "defenseId": "last-rift",
+      "opportunityId": "the-last-siege",
+      "level": 20,
+      "title": "The Last Rift — Containment Above the Starfall",
+      "gridWidth": 36,
+      "gridHeight": 30,
+      "feetPerSquare": 5,
+      "golarionAtmosphere": "The Hollow Star fractures the night sky above Fort Wayfarer as three Dark Tapestry rifts tear open across the citadel plazas.",
+      "baselineTerrain": [
+        { "id": "breach-west", "kind": "hazard", "x": 6, "y": 7, "w": 3, "h": 3, "label": "West Dark Tapestry Breach", "spriteHint": "patch_planar_rift" },
+        { "id": "breach-north", "kind": "hazard", "x": 16, "y": 4, "w": 4, "h": 3, "label": "North Starfall Breach", "spriteHint": "patch_planar_rift" },
+        { "id": "breach-east", "kind": "hazard", "x": 27, "y": 7, "w": 3, "h": 3, "label": "East Astral Shear Breach", "spriteHint": "patch_planar_rift" },
+        { "id": "central-ward-plinth", "kind": "cover", "x": 16, "y": 14, "w": 4, "h": 4, "label": "Central Containment Ward Anchor", "spriteHint": "aura_ward_sigil" },
+        { "id": "citadel-refuge-wall", "kind": "blocking", "x": 10, "y": 23, "w": 16, "h": 1, "label": "Inner Refuge Sanctuary Wall", "spriteHint": "wall_stone_segment" },
+        { "id": "skymetal-scree", "kind": "difficult", "x": 12, "y": 10, "w": 12, "h": 2, "label": "Fallen Skymetal & Gravity-Cracked Stone", "spriteHint": "patch_crystal_shards" }
+      ],
+      "lightSources": [
+        { "id": "central-ward-beacon", "x": 18, "y": 16, "brightRadiusFt": 40, "dimRadiusFt": 80, "label": "Central Ward Containment Beacon", "spriteHint": "vfx_starstone_conduit" }
+      ],
+      "objectives": [
+        { "id": "obj-seal-breach-west", "kind": "interact_check", "x": 7, "y": 8, "title": "Contain West Planar Breach", "spriteHint": "aura_ward_sigil" },
+        { "id": "obj-seal-breach-north", "kind": "interact_check", "x": 18, "y": 5, "title": "Contain North Starfall Breach", "spriteHint": "aura_ward_sigil" },
+        { "id": "obj-seal-breach-east", "kind": "interact_check", "x": 28, "y": 8, "title": "Contain East Astral Breach", "spriteHint": "aura_ward_sigil" },
+        { "id": "obj-citadel-refuge", "kind": "evacuate_to", "x": 18, "y": 26, "title": "Sanctuary Vault Evacuation", "spriteHint": "obj_checkpoint_arch" }
+      ],
+      "partyStarts": [[16, 19], [17, 19], [18, 19], [19, 19]],
+      "attackerEntries": [[7, 10], [18, 7], [28, 10], [17, 8]],
+      "civilianAnchors": [[14, 21], [18, 21], [22, 21]],
+      "retreatAnchors": [[4, 27], [31, 27]],
+      "upgradeDeltas": [
+        {
+          "requiredTierId": "worldwatch-observatory",
+          "summary": "Legendary Worldwatch Observatory forecasts all three breach coordinates one full turn before emergence, allowing pre-positioning.",
+          "intelRevealed": ["breach-west", "breach-north", "breach-east", "rift-wave-sequence"]
+        },
+        {
+          "requiredTierId": "living-aqueduct",
+          "summary": "Legendary Living Aqueduct channels primal Green Faith water barriers around the refuge stairs, dousing planar fallout.",
+          "terrainChanges": [
+            { "id": "upgrade-primal-moat", "kind": "water", "x": 10, "y": 22, "w": 16, "h": 1, "label": "Living Aqueduct Protective Canal", "spriteHint": "patch_flood_whirlpool" }
+          ]
+        },
+        {
+          "requiredTierId": "defenses-3",
+          "summary": "Fortified Bastions create elevated ward-firing galleries overlooking the west and east breach plazas.",
+          "terrainChanges": [
+            { "id": "upgrade-outer-bastion-w", "kind": "cover", "x": 3, "y": 14, "w": 3, "h": 4, "elevationFt": 20, "label": "West Citadel Bastion (20 ft)", "spriteHint": "wall_stone_segment" },
+            { "id": "upgrade-outer-bastion-e", "kind": "cover", "x": 30, "y": 14, "w": 3, "h": 4, "elevationFt": 20, "label": "East Citadel Bastion (20 ft)", "spriteHint": "wall_stone_segment" }
+          ]
+        }
+      ]
+    }
+  ]
+}

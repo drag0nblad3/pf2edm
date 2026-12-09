@@ -20,7 +20,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'conversation',
     title: 'The Radiant Heart: Entering the First Age Harmonic Nexus',
     location: 'Absalom · First Age Harmonic Nexus · Golden Threshold',
-    backdropUrl: starstoneNexusMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.radiantChoirThresholdMap,
     npcId: 'npc-decemvirate-envoy',
     introNarration:
       'Rested, luminous, and armed with every legend forged across twenty-five sessions, your **Level 20 squad** steps past the Sanctuary Doors into the breathtaking **First Age Harmonic Nexus**! Golden ley-rivers arc overhead like ribs of a celestial cathedral, converging on a floating diadem of living starlight—the **Crown of the First Age**—while the Decemvirate’s silver sending-voice resonates one final time inside your wayfinders!',
@@ -118,7 +118,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'Exploration: The Crown Antechamber & Starlight Organ',
     location: 'First Age Harmonic Nexus · Acoustic Colonnade Approach',
-    backdropUrl: starstoneNexusMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.singingStarlightGalleryMap,
     narration:
       'Seven golden rings revolve around a floating Azlanti pedestal overlooking the **Singing Starlight Gallery** (Fight 2). Unless you already broadcast the Pre-Earthfall Failsafe Codex to silence the five-foe Choir—or can dampen the Starlight Organ pipes right here—you will have to fight through the gallery before reaching the Veiled Mastermind!',
     allowExplorationActivityPick: true,

@@ -109,7 +109,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'Exploration: The Starstone Bridgehead & Ring of Nine Ascensions',
     location: 'Absalom · Ascendant Court Bridgehead',
-    backdropUrl: starstoneChasmMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.starstoneBridgeWaveMap,
     narration:
       'Blinding golden updrafts roar up from the Starstone Chasm on both sides of the marble span! Ahead, a six-foe siege wave hammers the **Starstone Bridge** (Fight 2). Unless you already inverted the bridge wards via your Session 22 Swords or Spells Resonance Key—or can trigger the Aroden-era bridge relays here—you must fight across the entire six-foe span!',
     allowExplorationActivityPick: true,
