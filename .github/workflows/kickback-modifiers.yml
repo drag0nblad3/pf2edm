@@ -1,0 +1,42 @@
+name: Kickback modifier regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/traits/kickback.ts'
+      - 'src/lib/rules/combat/actorAttributes.ts'
+      - 'src/lib/rules/combat/encounterEnemies.ts'
+      - 'src/lib/rules/traits/traitRegistry.ts'
+      - 'src/lib/rules/resolution/modifiers.ts'
+      - 'tests/kickback-modifiers.test.ts'
+      - 'tests/kickback-enemy-attributes.test.ts'
+      - 'tests/combined-weapon-traits.test.ts'
+      - 'src/lib/rules/integration/strikeWeaponCapability.ts'
+      - '.github/workflows/kickback-modifiers.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/lib/rules/traits/**'
+      - 'src/lib/rules/combat/actorAttributes.ts'
+      - 'src/lib/rules/combat/encounterEnemies.ts'
+      - 'src/lib/rules/resolution/modifiers.ts'
+      - 'tests/kickback-modifiers.test.ts'
+      - 'tests/kickback-enemy-attributes.test.ts'
+      - 'tests/combined-weapon-traits.test.ts'
+      - 'src/lib/rules/integration/strikeWeaponCapability.ts'
+      - '.github/workflows/kickback-modifiers.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/kickback-modifiers.test.ts
+      - run: bun install --frozen-lockfile
+      - run: bun tests/kickback-enemy-attributes.test.ts
+      - run: bun tests/damage-packets.test.ts
+      - run: bun tests/rules-strike-descriptor-traits.cases.ts
+      - run: bun tests/combined-weapon-traits.test.ts
