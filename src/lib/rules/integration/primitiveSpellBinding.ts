@@ -35,7 +35,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
   hit.r!==row.baseRank||cost!==row.cost||String(cost)!==hit.a||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText||
   spell.manualOnly||spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.saveOutcomes||spell.conditionApplied||
-  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!row.traditions.includes(spell.tradition)||
+  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!isJson(steps)||!Array.isArray(steps))return;
