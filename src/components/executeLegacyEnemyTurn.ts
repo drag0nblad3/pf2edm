@@ -20,8 +20,7 @@ import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
-import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
-import {isPublishedReloadWeaponId,publishedReloadRequest} from '../lib/rules/integration/publishedReloadStock';
+import {enemyReloadRequest} from '../lib/rules/integration/equipmentActions';
 import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
@@ -198,9 +197,10 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       if(!dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),activeCombatant.id,decision.type==='stow'?'basic:stow':'basic:draw',decision.shield?{kind:'shield'}:{kind:'weapon',weaponId:decision.weapon!.id}),boardStrikeGeometry()))handleEndTurn();return;
     }
     if (decision.type === 'reload' && decision.weapon) {
-      if(isPublishedReloadWeaponId(decision.weapon.id)){const request=publishedReloadRequest('board:finite-reload:'+(++pilotSequence.current),activeCombatant,decision.weapon.id);if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;}
-      if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
-      if(decision.weapon.reload===1){if(!dispatchBoardTransaction(equipmentRequest('board:reload:'+(++pilotSequence.current),activeCombatant.id,'basic:reload',{kind:'weapon',weaponId:decision.weapon.id}),boardStrikeGeometry()))handleEndTurn();return;}
+      if(decision.weapon.reload===1){
+        const request=enemyReloadRequest('board:reload:'+(++pilotSequence.current),activeCombatant,decision.weapon);
+        if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;
+      }
       if(strict){handleEndTurn();return;}
       const reloadCost=Math.max(1,decision.weapon.reload);
       spendActions(activeCombatant.id,reloadCost);

@@ -22,7 +22,7 @@ export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string|undefined{
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w)))return 'Unsupported weapon trait';
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(w.traits,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
  if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w))return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }
