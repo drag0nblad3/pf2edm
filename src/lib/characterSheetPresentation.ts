@@ -63,7 +63,9 @@ export function advanceVerifiedProficiencies(pc:CharacterSheet,level:number,attr
   const next=newTotal-base-level-newAttribute;
   return [2,4,6,8].includes(next)&&next>=rank?next as ProficiencyRank:undefined;
  };
- return {currency:pc.sheetDetails.currency,proficiencies:{
+ // Recorded descriptive facts remain recorded; only derived totals, equipment
+ // snapshots, and potentially stale proficiency ranks are invalidated.
+ return {currency:pc.sheetDetails.currency,resistances:pc.sheetDetails.resistances,weaknesses:pc.sheetDetails.weaknesses,immunities:pc.sheetDetails.immunities,senses:pc.sheetDetails.senses,alternateSpeeds:pc.sheetDetails.alternateSpeeds,proficiencies:{
   perception:derive(prior?.perception,pc.perception,totals.perception,pc.attributes.wis,attributes.wis),
   classDC:derive(prior?.classDC,pc.classDC,totals.classDC,pc.attributes[pc.keyAbility],attributes[pc.keyAbility],10),
   saves:{
@@ -95,7 +97,7 @@ export function liveCharacterStatistics(actor:Combatant,allCombatants:readonly C
  const perceptionDC=resolveCombatPerceptionDC(actor);
  return [
   row('AC',{total:ac.ac,trace:ac.modifierTrace},'dc'),
-  row('Perception DC',perceptionDC,'dc'),
+  row('Perception DC',{total:perceptionDC.dc,trace:perceptionDC.trace},'dc'),
   row('Perception',resolveCombatPerceptionCheck(actor,{hearingBased:true})),
   ...(['fortitude','reflex','will'] as const).map(save=>row(save,resolveEffectiveSave(actor,save))),
   ...Object.keys(actor.skills).filter(skill=>typeof actor.skills[skill as SkillKey]==='number').map(skill=>row(skill,resolveCombatSkillCheck(actor,skill as SkillKey,[],'rolled-skill'))),
