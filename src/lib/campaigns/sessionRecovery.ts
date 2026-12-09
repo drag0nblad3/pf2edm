@@ -1,3 +1,4 @@
+import {partyRecoveryToolkit} from './recoveryToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
@@ -144,7 +145,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     // Resolve the current party records rather than trusting stale UI objects.
     const practitioner=eligible.find(p=>p.id===medic.id);
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
-    if(!practitioner||patients.some(p=>!p))return;
+    if(!practitioner||patients.some(p=>!p)||!partyRecoveryToolkit(liveParty,'healing'))return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
     if(targets.some(p=>(partyConditions[p.id]??[]).some(c=>c.name==='Dead')))return;
     const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
@@ -202,7 +203,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet, fixed=false) => {
     if (!shortRestCheck.allowed) return;
     const practitioner=eligible.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
-    if(!practitioner||!patient?.shield)return;
+    if(!practitioner||!patient?.shield||!partyRecoveryToolkit(liveParty,'repair'))return;
     const shield=patient.shield;
     const cur=partyShieldHp[patient.id]??shield.currentHp;
     if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,practitioner.skills?.crafting?.profRank,0))return;
