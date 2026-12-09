@@ -8,7 +8,9 @@ import type { BoardEffectArea } from './rules/integration/boardEffectPreview';
 import type { ExpendedPhysicalCopy } from './rules/integration/physicalGroundInventory';
 import type { BattleMapSpriteId, SpriteLayer } from '../data/battleMapSpriteAtlas';
 
-export type BattleMapLayerMode = 'clean_art' | 'standard' | 'rules_high';
+import type { MapLayerPreference } from './battleMapPreferences';
+
+export type BattleMapLayerMode = MapLayerPreference;
 
 export interface GroundLootVisual {
   id: string;
@@ -50,6 +52,7 @@ export interface BattleMapSpriteSceneInput {
   physicalGroundCopies?: readonly ExpendedPhysicalCopy[];
   extraGroundLoot?: readonly GroundLootVisual[];
   occupiedTileKeys?: ReadonlySet<string>;
+  summonedUnits?: readonly { id: string; x: number; y: number }[];
 }
 
 const EMISSIVE_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
@@ -126,6 +129,14 @@ function inferBand(spriteId: BattleMapSpriteId): 'underlay' | 'overlay' {
   return UNDERLAY_EMISSIVE_SPRITES.has(spriteId) ? 'underlay' : 'overlay';
 }
 
+function wallRotation(tile: GridTile, tiles: ReadonlyMap<string, GridTile>, spriteId: BattleMapSpriteId, hasBackgroundMap: boolean): number {
+  const matches = (dx: number, dy: number) => {
+    const neighbor = tiles.get(`${tile.x + dx},${tile.y + dy}`);
+    return Number(!!neighbor && resolveBarrierPropSpriteId(neighbor, hasBackgroundMap) === spriteId);
+  };
+  return matches(0, -1) + matches(0, 1) > matches(-1, 0) + matches(1, 0) ? 90 : 0;
+}
+
 function tileHashRotation(x: number, y: number): number {
   const idx = Math.abs((x * 31 + y * 17) % 4);
   return idx * 90;
@@ -169,12 +180,12 @@ export function resolveHazardSpriteId(tile: GridTile, hazardsDisabled: boolean):
 
   const text = `${tile.label ?? ''} ${tile.hazardDamage ?? ''} ${tile.hazardKind ?? ''}`.toLowerCase();
 
-  if (/\b(starstone|conduit|shear)\b/.test(text) && !/\b(electric|arc|lightning)\b/.test(text)) {
+  if (/\b(starstone|conduit|shear)\b/.test(text) && !/\b(electric(?:ity|al)?|arc|lightning)\b/.test(text)) {
     return 'vfx_starstone_conduit';
   }
   if (/\b(rift|mirror feedback|planar|void tear)\b/.test(text)) return 'patch_planar_rift';
   if (/\b(molten|lava|magma|crucible|slag|ember|fire|flame|scorch)\b/.test(text)) return 'patch_lava_embers';
-  if (/\b(electric|lightning|arc-conduit|siphon-conduit|rune-surge|shock|tesla|coil)\b/.test(text)) {
+  if (/\b(electric(?:ity|al)?|lightning|arc-conduit|siphon-conduit|rune-surge|shock|tesla|coil)\b/.test(text)) {
     return 'trap_electric_conduit';
   }
   if (/\b(steam|gas|vapor|fume|smoke|vent|surge vent|miasma)\b/.test(text)) return 'trap_gas_vent';
@@ -206,16 +217,17 @@ export function resolveTerrainPatchSpriteId(
   tile: GridTile,
   hasBackgroundMap: boolean
 ): BattleMapSpriteId | undefined {
-  if (tile.spriteId && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open')) {
+  if (tile.spriteId && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open' || tile.terrain === 'water')) {
     return tile.spriteId;
   }
+  if (tile.terrain === 'water') return /\b(whirlpool|surge|eddy|rapids|undertow)\b/i.test(tile.label ?? '') ? 'patch_flood_whirlpool' : undefined;
   if (tile.terrain !== 'difficult' && tile.terrain !== 'greater_difficult') return undefined;
 
   const label = (tile.label ?? '').toLowerCase();
   if (label.includes('crate debris')) return 'patch_crate_debris';
   if (/\b(grease|oil slick|slick)\b/.test(label)) return 'patch_grease_slick';
-  if (/\b(web|cobweb|silk)\b/.test(label)) return 'patch_webbing';
-  if (/\b(entangl|vine|bramble|briar|root)\b/.test(label)) return 'patch_entangling_vines';
+  if (/\b(webs?|cobwebs?|silk)\b/.test(label)) return 'patch_webbing';
+  if (/\b(entangl(?:e|ed|ing|ement)|vines?|brambles?|briars?|roots?)\b/.test(label)) return 'patch_entangling_vines';
   if (/\b(slime|ooze|tar)\b/.test(label)) return 'patch_green_slime';
   if (/\b(acid|caustic)\b/.test(label)) return 'patch_acid_pool';
   if (/\b(mold|spore|fung)\b/.test(label)) return 'patch_poison_mold';
@@ -256,7 +268,7 @@ export function resolveBarrierPropSpriteId(
   if (hasBackgroundMap) return undefined;
 
   if (tile.terrain === 'cover') {
-    if (/\b(barrel|keg|cargo|sack)\b/.test(label)) return 'prop_barrels_cover';
+    if (/\b(barrels?|kegs?|cargo|sacks?)\b/.test(label)) return 'prop_barrels_cover';
     if (/\b(pillar|column|statue|obelisk)\b/.test(label)) return 'prop_stone_pillar';
     if (/\b(boulder|rock|slag|stone)\b/.test(label)) return 'prop_boulder_slag';
     if (/\b(baffle|steel|iron|plate|shield)\b/.test(label)) return 'prop_steel_baffle';
@@ -292,7 +304,7 @@ export function resolveObjectiveSpriteId(objective: CombatObjective): BattleMapS
 }
 
 export function resolveLightSourceSpriteId(light: MapLightSource): BattleMapSpriteId | undefined {
-  if (light.attachedToCombatantId) return undefined;
+  if (light.attachedToCombatantId && !light.magical && !light.label) return undefined;
   const label = (light.label ?? '').toLowerCase();
 
   if (/\b(starstone|triangulation|conduit|ley|resonator)\b/.test(label)) return 'vfx_starstone_conduit';
@@ -379,14 +391,16 @@ export function collectBattleMapSpritePlacements(
     physicalGroundCopies = [],
     extraGroundLoot = [],
     occupiedTileKeys,
+    summonedUnits = [],
   } = input;
 
   const hasBackgroundMap = Boolean(encounter.backgroundMapUrl);
   const rulesOpacityScale = mapLayerMode === 'rules_high' ? 0.85 : 1;
   const placements: BattleMapSpritePlacement[] = [];
   const hazardCoords = new Set<string>();
+  const tiles = new Map(Array.from(visibleTiles, tile => [`${tile.x},${tile.y}`, tile]));
 
-  for (const tile of visibleTiles) {
+  for (const tile of tiles.values()) {
     const coordKey = `${tile.x},${tile.y}`;
 
     if (tile.terrain === 'hazard') {
@@ -419,6 +433,7 @@ export function collectBattleMapSpritePlacements(
         y: tile.y,
         scale: tile.objectKind === 'crate' ? 0.88 : 0.96,
         opacity: 0.96 * rulesOpacityScale,
+        rotationDeg: /^(wall_|prop_door_|prop_portcullis)/.test(barrierSprite) ? wallRotation(tile, tiles, barrierSprite, hasBackgroundMap) : undefined,
         label: tile.label ?? (tile.objectKind === 'crate' ? 'Liftable crate' : undefined),
       });
       continue;
@@ -435,7 +450,7 @@ export function collectBattleMapSpritePlacements(
         y: tile.y,
         scale: 0.96,
         opacity: 0.88 * rulesOpacityScale,
-        rotationDeg: tileHashRotation(tile.x, tile.y),
+        rotationDeg: patchSprite.startsWith('patch_') ? tileHashRotation(tile.x, tile.y) : undefined,
         label: tile.label,
       });
     }
@@ -466,16 +481,18 @@ export function collectBattleMapSpritePlacements(
     const spriteId = resolveLightSourceSpriteId(light);
     if (!spriteId) continue;
     // Skip duplicate non-magical light fixture if a hazard (e.g., Molten Crucible) already paints this tile.
-    if (!light.magical && hazardCoords.has(coordKey)) continue;
+    if (!light.attachedToCombatantId && !light.magical && hazardCoords.has(coordKey)) continue;
     const isEmissive = EMISSIVE_SPRITES.has(spriteId);
     placements.push({
       key: `light:${light.id}`,
       spriteId,
       layer: inferLayer(spriteId),
-      renderBand: inferBand(spriteId),
+      renderBand: light.attachedToCombatantId ? 'overlay' : inferBand(spriteId),
       x: light.x,
       y: light.y,
-      scale: isEmissive ? 1.15 : 0.78,
+      scale: light.attachedToCombatantId ? 0.72 : isEmissive ? 1.15 : 0.78,
+      offsetXRatio: light.attachedToCombatantId ? 0.30 : undefined,
+      offsetYRatio: light.attachedToCombatantId ? -0.22 : undefined,
       opacity: (isEmissive ? 0.85 : 0.9) * rulesOpacityScale,
       label: light.label ?? 'Light source',
       accent: 'light',
@@ -526,6 +543,9 @@ export function collectBattleMapSpritePlacements(
 
   // Persistent aura sigils, spell clouds & darkness zones
   if (showEffectAreas) {
+    for (const unit of summonedUnits) {
+      placements.push({key: `summon:${unit.id}`, spriteId: 'aura_summon_circle', layer: 'emissive', renderBand: 'underlay', x: unit.x, y: unit.y, scale: 0.9, opacity: 0.55});
+    }
     for (const area of areas) {
       const placement = resolveEffectAreaSpritePlacement(area);
       if (!placement) continue;

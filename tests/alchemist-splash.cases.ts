@@ -6,6 +6,8 @@ import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
 import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
 import {strikeSplashHistoryIssue} from '../src/lib/rules/integration/strikeSplashHistory';
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
+import {strikeSplashContextIssue} from '../src/lib/rules/integration/strikeSplashSettlement';
+import {monsterDamageRevision} from '../src/lib/rules/imports/monsterDamageDefenses';
 import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -96,6 +98,12 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const far=foe({id:'far',x:6,y:1,reactionAvailable:false});
  const geometry={encounter:sprayArena,tileMap:tiles,strike:{encounter:sprayArena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id}};
  const snap=initialCombatantSnapshot([caster,primary,near,far]);
+ // Conditional source facts cannot be invented for a secondary splash.
+ const shadow:Combatant={...near,side:'enemy',sourceEnemyId:'shadow-probe',monsterSaveRoot:{actorId:near.id,placementId:'shadow-probe',parentId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',revision:monsterDamageRevision}};
+ const contextIssue=(actors:Combatant[])=>strikeSplashContextIssue(actors,caster,primary,spray,geometry.strike,'ordinary','basic:strike');
+ assert.equal(contextIssue([caster,primary,shadow,far]),'Splash recipient conditional damage defense requires source context');
+ assert.equal(contextIssue([caster,primary,{...shadow,x:6},far]),undefined,'out of splash range does not block the attack');
+ assert.equal(contextIssue([caster,primary,{...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,parentId:'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG'}},far]),undefined,'energy splash has no unresolved physical-material exception');
  const bombCaster={...caster,weapons:[w]},bombGeometry={...geometry,encounter:arena,strike:{...geometry.strike,encounter:arena}};
  let bombSnapshot=initialCombatantSnapshot([bombCaster,{...primary,currentHp:999,maxHp:999},near,far]);
  for(let i=0;i<3;i++){
@@ -192,7 +200,25 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const next=resumeCombatAction(both.snapshot,combatPromptDecision(leadPrompt,leadPrompt.choices[0].id),both.snapshot.revision,orcGeometry,rng(0.5));
  const nextPrompt=pendingCombatPrompt(next.snapshot);
  assert.ok(nextPrompt&&nextPrompt.reactorId===orc.id);
+ assert.equal(strikeSplashHistoryIssue(both.snapshot,sprayArena,1),undefined);
  assert.equal(strikeSplashHistoryIssue(next.snapshot,sprayArena,1),undefined);
+ // The queue is independently authenticated, not just the already settled prefix.
+ for(const [stage,original] of [['primary',both.snapshot],['secondary',next.snapshot]] as const){
+  const originalPending=original.pending!;
+  const clone=()=>structuredClone(originalPending.continuation) as unknown as {inner:{phase:{followup?:{recipientIds:string[]};plan?:{splashFollowup?:{recipientIds:string[]}}};event:{targetIds:string[]}}};
+  for(const mutate of [(ids:string[])=>[],(ids:string[])=>[...ids,far.id],(ids:string[])=>[...ids,...ids]]){
+   const saved=clone(),queue=stage==='primary'?saved.inner.phase.plan!.splashFollowup!:saved.inner.phase.followup!;
+   queue.recipientIds=mutate(queue.recipientIds);
+   const tampered={...original,pending:{...originalPending,continuation:saved as unknown as typeof originalPending.continuation}};
+   assert.ok(strikeSplashHistoryIssue(tampered,sprayArena,1),stage+' tampered recipient queue');
+   const response=stage==='primary'?leadPrompt:nextPrompt;
+   const rejected=resumeCombatAction(tampered,combatPromptDecision(response,response.choices[0].id),tampered.revision,orcGeometry,{next:()=>{throw Error('Invalid queue must not draw dice');}});
+   assert.ok(rejected.route.route==='resolver'&&rejected.route.result.status==='rejected');
+   assert.deepEqual(rejected.snapshot,tampered);
+  }
+  const wrongWindow=clone();wrongWindow.inner.event.targetIds=[far.id];
+  assert.ok(strikeSplashHistoryIssue({...original,pending:{...originalPending,continuation:wrongWindow as unknown as typeof originalPending.continuation}},sprayArena,1),stage+' mismatched window');
+ }
  const final=resumeCombatAction(next.snapshot,combatPromptDecision(nextPrompt,nextPrompt.choices[0].id),next.snapshot.revision,orcGeometry,rng(0.5));
  assert.ok(final.route.route==='resolver'&&final.route.result.status==='completed',JSON.stringify(final.route));
  for(const id of [lead.id,orc.id])assert.equal(final.snapshot.state.find(v=>v.id===id)?.currentHp,1);

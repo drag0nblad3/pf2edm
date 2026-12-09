@@ -26,6 +26,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatHealing } from './combatHealing';
 import { availableHands } from '../../playerRules';
+import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLinks} from '../../combatCarriedItems';
 import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
 import { levelDc } from '../../campaigns/generatedEncounter';
 import { consumeWhispersOfWeakness } from '../../oracleClass';
@@ -88,10 +89,10 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
-  return state.map(c => c.id !== actorId ? c : {
+  return state.map(c => c.id !== actorId ? c : attachQuickHealingDose({
     ...c, consumables: [...(c.consumables ?? []), item],
     ...(spendsVial && c.daily?.vials ? { daily: { ...c.daily, vials: { ...c.daily.vials, current: c.daily.vials.current - 1 } } } : {}),
-  });
+  },item));
 }
 
 /** Quick Alchemy (1 action, manipulate). */
@@ -101,6 +102,7 @@ export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerI
   if (problem) return { ok: false, reason: problem };
   const made = quickAlchemyItem(a!, choice, round);
   if ('reason' in made) return { ok: false, reason: made.reason };
+  if(quickHealingDoseLink(made.item)&&(!a!.heldWeaponHands||a!.consumables?.some(i=>i.id===made.item.id)||a!.carriedItems?.some(i=>i.id==='quick-dose:'+made.item.id)))return {ok:false,reason:'Quick Alchemy healing dose requires explicit hand ownership'};
   const debit = planCombatActionDebit(state, actorId, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };
   const next = addItem(applyCombatActionDebit(state, debit), actorId, made.item, made.spendsVial);
@@ -117,7 +119,7 @@ export function expireQuickAlchemy(c: Combatant, phase: 'start' | 'end', round: 
     return !(phase === 'end' && round > (i.quickAlchemyRound ?? round));
   };
   const consumables = c.consumables?.filter(keep);
-  return consumables && consumables.length !== c.consumables!.length ? { ...c, consumables } : c;
+  return consumables && consumables.length !== c.consumables!.length ? removeExpiredQuickHealingLinks({ ...c, consumables }) : c;
 }
 
 // ---------------------------------------------------------------- Bomb Strikes

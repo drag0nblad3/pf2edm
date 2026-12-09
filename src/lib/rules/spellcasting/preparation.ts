@@ -237,7 +237,7 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
-  return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly?{manualOnly:true}: {}) };
+  return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!(refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{

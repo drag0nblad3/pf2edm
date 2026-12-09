@@ -284,7 +284,7 @@
     "name": "Cornucopia",
     "source": "Pathfinder Player Core",
     "status": "manual",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "manualOrderCosts",
     "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
   },
@@ -293,7 +293,7 @@
     "name": "Untamed Shift",
     "source": "Pathfinder Player Core",
     "status": "manual",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "manualOrderCosts",
     "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
   },
@@ -302,7 +302,7 @@
     "name": "Untamed Form",
     "source": "Pathfinder Player Core",
     "status": "manual",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "manualOrderCosts",
     "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
   },
@@ -311,7 +311,7 @@
     "name": "Wildfire",
     "source": "Pathfinder Player Core",
     "status": "manual",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "manualOrderCosts",
     "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
   },
@@ -320,7 +320,7 @@
     "name": "Crushing Ground",
     "source": "Pathfinder Player Core",
     "status": "manual",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "manualOrderCosts",
     "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
   },
@@ -329,7 +329,7 @@
     "name": "Rising Surf",
     "source": "Pathfinder Player Core",
     "status": "manual",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "manualOrderCosts",
     "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
   },
@@ -357,7 +357,7 @@
     "name": "Tempest Surge",
     "source": "Pathfinder Player Core",
     "status": "partial",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "tempest surge",
     "note": "Explicit four-degree outcomes; full variant/ownership coverage not established.",
     "mechanicalRequirements": {
@@ -374,7 +374,7 @@
     "name": "Heal Animal",
     "source": "Pathfinder Player Core",
     "status": "partial",
-    "path": "src/lib/compendium/spellRules.ts",
+    "path": "src/lib/compendium/basicDruidOrderSpell.ts",
     "marker": "heal animal",
     "note": "One/two-action heal variants; complete targeting/cast paths not established.",
     "mechanicalRequirements": {
