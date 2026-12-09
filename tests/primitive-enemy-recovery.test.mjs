@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
-import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {initializeCombatants,resolveCombatSkillCheck,decideEnemyAction} from '../src/lib/combatEngine.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
 import {applyEnemyEscapeChange} from '../src/lib/rules/integration/enemyEscape.ts';
 import {applyEquipmentChange} from '../src/lib/rules/integration/equipmentActions.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
+function rejectWithoutRoll(snapshot,request,geometry){
+ const preview=previewBasicAction(snapshot,request,geometry);
+ assert.equal(preview.route,'resolver');
+ assert.equal(preview.result.allowed,false,JSON.stringify(preview.result));
+ let rolls=0;
+ const result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,{next:()=>{rolls++;throw Error('Rejected action rolled');}});
+ assert.equal(result.route.route,'resolver');
+ assert.equal(result.route.result.status,'rejected');
+ assert.equal(rolls,0);
+ assert.deepEqual(result.snapshot,snapshot);
+}
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Recovery target',attachCompanion:false});
 
  // Escape uses the existing source-backed restraint, consumes one action and
@@ -19,6 +30,7 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   const request=nativeEnemyDecisionRequest('escape',actor,{type:'escape'});
   assert.ok(request);
   const before=initialCombatantSnapshot([actor,target]);
+  rejectWithoutRoll(initialCombatantSnapshot([{...actor,finisherUsed:true},target]),request,geometry);
   const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.99});
   assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
   const next=result.snapshot.state.find(a=>a.id===actor.id);
@@ -29,7 +41,7 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   assert.equal(failed.route.result.status,'completed');
   const stuck=failed.snapshot.state.find(a=>a.id===actor.id);
   assert.equal(stuck.actionsRemaining,2);assert.equal(stuck.attacksThisTurn,1);assert.equal(stuck.escapeLockedThisTurn,true);assert.equal(stuck.conditions.some(c=>c.name==='Immobilized'),true);
-  assert.notEqual(previewBasicAction(failed.snapshot,{...request,id:'retry'},geometry).result?.allowed,true);
+  rejectWithoutRoll(failed.snapshot,{...request,id:'retry'},geometry);
   assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
   const receipt=result.snapshot.receipts.at(-1);
   const change=receipt.changes.find(c=>c.type==='enemy.escape');
@@ -41,10 +53,23 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   assert.equal(priorResult.route.result.status,'completed');
   const priorChange=priorResult.snapshot.receipts.at(-1).changes.find(c=>c.type==='enemy.escape');
   assert.equal(priorChange.data.total,change.data.total-5);assert.equal(priorResult.snapshot.state.find(a=>a.id===actor.id).attacksThisTurn,2);
-  assert.notEqual(previewBasicAction(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}}).result?.allowed,true);
-  const finisherLocked=initialCombatantSnapshot([{...actor,finisherUsed:true},target]);
-  assert.notEqual(previewBasicAction(finisherLocked,request,geometry).result?.allowed,true);
-  assert.equal(dispatchCombatAction(finisherLocked,request,0,geometry,{next:()=>{throw Error('Locked Escape rolled')}}).snapshot.revision,0);
+  rejectWithoutRoll(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}});
+  const source={...target,x:actor.x-1,y:actor.y,zFt:actor.zFt};
+  const hold={name:'Restrained',sourceId:source.id,holdingReachFt:5};
+  const separate={name:'Immobilized',sourceId:'independent-spell',spellDC:20};
+  const held={...actor,skills:{...actor.skills,athletics:30,acrobatics:0},conditions:[hold,separate]};
+  const live=initialCombatantSnapshot([held,source]);
+  const choice=decideEnemyAction(held,live.state,encounter,tileMap,1,[],[],geometry);
+  assert.equal(choice.type,'escape');
+  const escape=nativeEnemyDecisionRequest('source-hold-escape',held,choice);
+  assert.ok(escape);
+  const escaped=dispatchCombatAction(live,escape,0,geometry,{next:()=>0.99});
+  assert.equal(escaped.route.route,'resolver');assert.equal(escaped.route.result.status,'completed',JSON.stringify(escaped.route));
+  const effect=escaped.snapshot.receipts.at(-1).changes.find(c=>c.type==='enemy.escape');
+  assert.equal(effect.data.dc,10+resolveCombatSkillCheck(source,'athletics',[]).total);
+  assert.deepEqual(escaped.snapshot.state.find(a=>a.id===held.id).conditions,[separate]);
+  assert.ok(escaped.snapshot.receipts.at(-1).events.some(e=>e.type==='check.degree'&&e.data.mayStride===true));
+  rejectWithoutRoll(initialCombatantSnapshot([{...held,conditions:[{name:'Restrained',sourceId:'absent-holder'}]},source]),{...escape,id:'unknown-dc'},geometry);
   console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock and replay');
  }
 
@@ -66,7 +91,7 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   assert.deepEqual(next.conditions,[{name:'Frightened',value:1}]);assert.equal(next.heldWeaponHands,undefined);
   for(const blocked of [{...actor,side:'pc'},{...actor,heldWeaponHands:{}},{...actor,weapons:[weapon,{...weapon,id:'different'}]},{...actor,conditions:[{name:'Disarmed',value:1}]}]){
    assert.equal(nativeEnemyDecisionRequest('blocked',blocked,{type:'regrip'}),undefined);
-   assert.notEqual(previewBasicAction(initialCombatantSnapshot([blocked,target]),request,geometry).result?.allowed,true);
+   rejectWithoutRoll(initialCombatantSnapshot([blocked,target]),request,geometry);
   }
   assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
   const grabbed={...actor,conditions:[...actor.conditions,{name:'Grabbed',spellDC:15}]};
@@ -80,6 +105,6 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   const change=result.snapshot.receipts.at(-1).changes.find(c=>c.type==='equipment.change');
   assert.ok(change);assert.throws(()=>applyEquipmentChange([actor,target],{...change,source:{...change.source,id:'other'}}));
   assert.throws(()=>applyEquipmentChange([actor,target],{...change,data:{...change.data,weaponId:'not-owned'}}));
-  assert.notEqual(previewBasicAction(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}}).result?.allowed,true);
+  rejectWithoutRoll(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}});
   console.log('NPC_REGRIP_EXECUTION paid Interact, no fabricated ownership, Grabbed disruption');
  }

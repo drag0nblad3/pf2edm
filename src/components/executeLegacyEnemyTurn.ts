@@ -1,4 +1,5 @@
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
+import {canNativeEnemyRetch} from '../lib/rules/integration/enemyRetch';
 import {nativeEnemyEscapeChoice} from '../lib/rules/integration/enemyEscape';
 import {enemyRegripWeapon} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
@@ -160,6 +161,10 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(freeGrab){
       if(!dispatchBoardTransaction(improvedGrabRequest('board:improved-grab:'+(++pilotSequence.current),activeCombatant.id,freeGrab),freeGeometry))handleEndTurn();return;
     }
+    if(canNativeEnemyRetch(activeCombatant,freeGeometry.strike,combatants)){
+      const request=nativeEnemyDecisionRequest('board:retch:'+(++pilotSequence.current),activeCombatant,{type:'retch'});
+      if(!request||!dispatchBoardTransaction(request,freeGeometry))handleEndTurn();return;
+    }
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
     if(ports.tryNativeMonsterAbility())return;
     const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
@@ -168,7 +173,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw'].includes(decision.type)){handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip'].includes(decision.type)){handleEndTurn();return;}
+    if(decision.type==='retch'){if(!dispatchDecision('retch'))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
       return;
@@ -181,6 +187,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='parry'){if(!dispatchDecision('parry'))handleEndTurn();return;}
     if(decision.type==='regrip'){
       if(enemyRegripWeapon(activeCombatant)){if(!dispatchDecision('regrip'))handleEndTurn();return;}
+      if(strict){handleEndTurn();return;}
       spendActions(activeCombatant.id,1);
       if(hasCondition(activeCombatant,'Grabbed')){
         const flat=rollD20();
@@ -192,6 +199,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     }
     if(decision.type==='escape'){
       if(nativeEnemyEscapeChoice(combatants,activeCombatant.id)){if(!dispatchDecision('escape'))handleEndTurn();return;}
+      if(strict){handleEndTurn();return;}
       const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
       if(!choice){pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});handleEndTurn();return;}
       const escapeDc=choice.dc,mapPen=computeMAP(activeCombatant.attacksThisTurn,[]);
