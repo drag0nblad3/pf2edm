@@ -409,7 +409,6 @@ function useCharacterBuilderController({ onCreate, onCreateRestricted, restricte
     if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.skillUnmatched.length){setFeatError('No eligible skill or general feat slot for: '+generalAudit.skillUnmatched.join(', '));setStep(3);return;}
-    // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
       if (!hit) continue;

@@ -1,4 +1,4 @@
-import { bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
+import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
 import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
@@ -365,4 +365,14 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(ensureCharacterInventory(stowed.sheet).find(i=>i.id===carrier.id)?.armorRunes?.potency,1);
  const again=setInventoryItemCarryState(stowed.sheet,carrier.id,'worn');assert.ok(again.ok);
  assert.equal(again.sheet.ac,enchanted.ac);assert.equal(again.sheet.armorPotency,1);
+}
+
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'full_plate'});
+ const pc:CharacterSheet={...base,source:'pathbuilder',armorPotency:1,armorResilient:0,ac:base.ac+1,inventory:base.inventory?.map(i=>({...i,armorRunes:undefined}))};
+ const raw={level:1,armor:[{name:'Full Plate',worn:true,pot:1,res:''}]};
+ const bound=bindImportedArmorRunes(pc,raw);
+ assert.equal(verifiedWornRuneCarrier(bound)?.armorRunes?.potency,1);
+ assert.strictEqual(bindImportedArmorRunes(pc,{...raw,level:2}),pc);
+ assert.strictEqual(bindImportedArmorRunes(pc,{...raw,armor:[...raw.armor,...raw.armor]}),pc);
 }
