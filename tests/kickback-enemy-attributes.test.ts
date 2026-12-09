@@ -50,3 +50,20 @@ for(const template of ['none','weak','elite'] as const){
  assert.equal(publishedKickbackFacts({...a,weapons:[...a.weapons,weapon]},weapon),undefined);
 }
 console.log('Source-bound NPC Kickback: exact root, profiles, templates, shared modifiers and restored-claim checks passed.');
+
+import {kickbackAdmissionTraits} from '../src/lib/rules/imports/publishedKickback';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+{
+ const actors:Combatant[]=[];
+ spawnEncounterEnemies(actors,enc,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+ const a=actors[0],w=a.weapons.find(w=>w.traits.some(t=>t.toLowerCase()==='kickback'))!;
+ const filtered=kickbackAdmissionTraits(a,w,enc);
+ assert.deepEqual(filtered,w.traits.filter(t=>t.toLowerCase()!=='kickback'));
+ assert.equal(kickbackAdmissionTraits({...a,monsterSaveRoot:undefined},w,enc),w.traits);
+ assert.equal(kickbackAdmissionTraits(a,w,{...enc,enemies:[]}),w.traits);
+ assert.equal(kickbackAdmissionTraits(a,w,{...enc,enemies:[{...enemy,compendiumId:'foreign'}]}),w.traits);
+ assert.equal(kickbackAdmissionTraits(a,w,{...enc,enemies:[{...enemy,weapons:enemy.weapons.map(s=>s.id===w.id?{...s,damageBonus:s.damageBonus+1}:s)}]}),w.traits);
+ assert.equal(strikeWeaponTraitIssue({...a,enemyAttributes:{str:1}},w,enc),'Kickback source ownership unavailable');
+ assert.equal(strikeWeaponTraitIssue({...a,side:'pc'},w,enc),'Kickback source ownership unavailable');
+ console.log('Kickback admission preserves all remaining traits: '+filtered.join(', '));
+}
