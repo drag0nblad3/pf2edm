@@ -5,7 +5,9 @@ import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDeci
 import {applyEnemyEscapeChange} from '../src/lib/rules/integration/enemyEscape.ts';
 import {applyEquipmentChange} from '../src/lib/rules/integration/equipmentActions.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
-import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay.ts';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt.ts';
 function rejectWithoutRoll(snapshot,request,geometry){
  const preview=previewBasicAction(snapshot,request,geometry);
  assert.equal(preview.route,'resolver');
@@ -70,7 +72,25 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   assert.deepEqual(escaped.snapshot.state.find(a=>a.id===held.id).conditions,[separate]);
   assert.ok(escaped.snapshot.receipts.at(-1).events.some(e=>e.type==='check.degree'&&e.data.mayStride===true));
   rejectWithoutRoll(initialCombatantSnapshot([{...held,conditions:[{name:'Restrained',sourceId:'absent-holder'}]},source]),{...escape,id:'unknown-dc'},geometry);
-  console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock and replay');
+  // Critical Escape grants a subordinate Stride (not a Step), with no
+  // second action debit. Remaining independent immobilization prevents it.
+  const free={...held,actionsRemaining:1,conditions:[hold]},freeSnap=initialCombatantSnapshot([free,source]);
+  const retreatRequest=nativeEnemyDecisionRequest('escape-retreat',free,decideEnemyAction(free,freeSnap.state,encounter,tileMap,1,[],[],geometry));
+  assert.equal(retreatRequest.choices.escapeStride,true);
+  const retreated=dispatchCombatAction(freeSnap,retreatRequest,0,geometry,{next:()=>0.99});
+  assert.equal(retreated.route.route,'resolver');assert.equal(retreated.route.result.status,'completed',JSON.stringify(retreated.route));
+  const moved=retreated.snapshot.state.find(a=>a.id===free.id);
+  assert.equal(moved.actionsRemaining,0);assert.equal(moved.attacksThisTurn,1);
+  assert.equal(retreated.snapshot.receipts.at(-1).changes.filter(c=>c.type==='ground.move').length,1);
+  assert.ok(retreated.snapshot.receipts.at(-1).events.some(e=>e.type==='movement.leave'&&e.actionId==='basic:stride'));
+  assert.ok(retreated.snapshot.receipts.at(-1).events.some(e=>e.type==='movement.enter'&&e.data.spentFt<=5));
+  assert.deepEqual(dispatchCombatAction(retreated.snapshot,retreatRequest,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,retreated.snapshot);
+  assert.equal(escaped.snapshot.receipts.at(-1).changes.some(c=>c.type==='ground.move'),false);
+  const hardHold={...free,conditions:[{...hold,spellDC:100}]};
+  const failedRetreat=dispatchCombatAction(initialCombatantSnapshot([hardHold,source]),{...retreatRequest,id:'escape-no-retreat'},0,geometry,{next:()=>0.01});
+  assert.equal(failedRetreat.route.result.status,'completed');
+  assert.equal(failedRetreat.snapshot.receipts.at(-1).changes.some(c=>c.type==='ground.move'),false);
+  console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock, subordinate Stride and replay');
  }
 
  // Abstract single-weapon NPC recovery goes through ordinary paid Interact.
@@ -108,3 +128,55 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   rejectWithoutRoll(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}});
   console.log('NPC_REGRIP_EXECUTION paid Interact, no fabricated ownership, Grabbed disruption');
  }
+
+// A critical Escape departure is a real Stride reaction window. Both
+// declining and accepting it resume the same paid parent, including save replay.
+{
+ const encounter={...INITIAL_SESSION_ONE.nodes['node-cairnlands-road-combat'].encounter,id:'escape-reaction-fixture',gridWidth:12,gridHeight:12,terrainTiles:[],ambientLight:'bright'};
+ const bodies=initializeCombatants([sheet],encounter,[]);
+ const origin=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest');
+ const sword={id:'escape-reactive-sword',name:'Sword',attackBonus:20,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Agile'],propertyRunes:[]};
+ const source={id:'escape-reactor',name:'Reactor',side:'pc',x:4,y:5,zFt:0,level:1,actionsRemaining:3,currentHp:20,maxHp:20,tempHp:0,conditions:[],weapons:[sword],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,hasReactiveStrike:true,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:10};
+ const actor={...origin,x:5,y:5,zFt:0,actionsRemaining:1,attacksThisTurn:0,currentHp:100,maxHp:100,ac:10,skills:{...origin.skills,athletics:30,acrobatics:0},conditions:[{name:'Restrained',sourceId:source.id,holdingReachFt:5,spellDC:1}]};
+ const tileMap=new Map(),base={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+ const grant={recipientId:actor.id,sourceId:'fixture:escape',amount:5,deactivationTypes:['slashing'],activation:'active'};
+ const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+ const geometry={...base,strike:{...base.strike,regeneration:authority}};
+ const initial=initialCombatantSnapshot([actor,source]),request=nativeEnemyDecisionRequest('regen-escape-retreat',actor,{type:'escape',escapeStride:true});
+ const pending=dispatchCombatAction(initial,request,0,geometry,{next:()=>0.99});
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const saved=JSON.parse(JSON.stringify(pending.snapshot));
+ assert.equal(saved.pending.workingState[0].actionsRemaining,0);
+ assert.equal(saved.pending.workingState[0].attacksThisTurn,1);
+ assert.equal(saved.pending.workingState[0].conditions.length,0);
+ assert.equal(saved.pending.workingState[0].x,actor.x);
+ const restore=s=>replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},s,actor.id,1,geometry);
+ assert.equal(restore(saved).recipientTurnIndices.get(actor.id),1);
+ const prompt=pendingCombatPrompt(saved);
+ assert.equal(prompt.choices[0].actionId,'reaction:reactive-strike');
+ const decline=combatPromptDecision(prompt,null),accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const declined=resumeCombatAction(saved,decline,saved.revision,geometry,{next:()=>{throw Error('Declined Stride repeated the check')}});
+ assert.equal(declined.route.result.status,'completed',JSON.stringify(declined.route));
+ assert.equal(declined.snapshot.state[0].actionsRemaining,0);assert.equal(declined.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(declined.snapshot.state[0].currentHp,100);
+ assert.equal(declined.snapshot.receipts.at(-1).changes.filter(c=>c.type==='enemy.escape').length,1);
+ assert.equal(declined.snapshot.receipts.at(-1).changes.filter(c=>c.type==='ground.move').length,1);
+ assert.equal(restore(declined.snapshot).committed.size,0);
+ const hit=resumeCombatAction(saved,accept,saved.revision,geometry,{next:()=>0.99});
+ assert.ok(['completed','disrupted'].includes(hit.route.result.status),JSON.stringify(hit.route));
+ assert.ok(hit.snapshot.state.find(a=>a.id===actor.id).currentHp<100);
+ assert.equal(hit.snapshot.state.find(a=>a.id===source.id).reactionAvailable,false);
+ assert.equal(hit.snapshot.receipts.at(-1).changes.filter(c=>c.type==='enemy.escape').length,1);
+ assert.equal(restore(hit.snapshot).committed.get(actor.id)?.suppressions[0].throughTurnEnd,2);
+ const low=initialCombatantSnapshot([{...actor,currentHp:1},source]);
+ const threatened=dispatchCombatAction(low,{...request,id:'escape-interrupted'},0,base,{next:()=>0.99});
+ assert.ok(threatened.snapshot.pending,JSON.stringify(threatened.route));
+ const window=pendingCombatPrompt(threatened.snapshot);
+ const interrupted=resumeCombatAction(threatened.snapshot,combatPromptDecision(window,window.choices[0].id),threatened.snapshot.revision,base,{next:()=>0.99});
+ assert.equal(interrupted.route.result.status,'disrupted',JSON.stringify(interrupted.route));
+ const stopped=interrupted.snapshot.state.find(a=>a.id===actor.id);
+ assert.equal(stopped.currentHp,0);assert.equal(stopped.x,actor.x);assert.equal(stopped.y,actor.y);
+ assert.equal(interrupted.snapshot.receipts.at(-1).changes.filter(c=>c.type==='enemy.escape').length,1);
+ assert.equal(interrupted.snapshot.receipts.at(-1).changes.filter(c=>c.type==='ground.move').length,0);
+ console.log('NPC_ESCAPE_REACTION pending, decline, accept, disruption, regeneration replay');
+}

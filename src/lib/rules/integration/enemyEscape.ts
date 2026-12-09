@@ -12,7 +12,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 export const ENEMY_ESCAPE='basic:enemy-escape';
 const source={id:ENEMY_ESCAPE,kind:'basic' as const,name:'Escape'};
 export const enemyEscapeDefinition:ActionDefinition={id:ENEMY_ESCAPE,source,automation:'automated',traits:{action:[{id:'attack'}]},costs:[{id:ENEMY_ESCAPE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:ENEMY_ESCAPE+':effect',type:ENEMY_ESCAPE,data:{}}]};
-export function enemyEscapeRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:ENEMY_ESCAPE,targetIds:[]};}
+export function enemyEscapeRequest(id:string,actorId:string,stride=false):ActionRequest{return {id,actorId,actionId:ENEMY_ESCAPE,targetIds:[],...(stride?{choices:{escapeStride:true}}:{})};}
 
 /** Preserve the live source's Escape DC and existing enemy skill selection.
  * Shared-MAP mounted/companion cases require their own binding. */

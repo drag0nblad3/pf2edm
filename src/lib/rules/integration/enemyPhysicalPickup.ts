@@ -43,10 +43,12 @@ export function enemyPhysicalLanding(actor:Combatant,weapon:WeaponAttack,target:
  }
 }
 
-/** One native Stride to a square with a valid prospective pickup. Never
- * teleport a copy or spend the Interact in the movement transaction. */
+/** Search at most two Strides ahead, but return only the first paid move. */
 export function chooseEnemyPickupApproach(actor:Combatant,state:readonly Combatant[],g?:GroundGeometry){
- if(!g?.strike||!g.physicalGroundCopies?.length||actor.side!=='enemy'||actor.actionsRemaining<1||availableHands(actor)<1)return;
+ return pickupApproach(actor,state,g,true);
+}
+function pickupApproach(actor:Combatant,state:readonly Combatant[],g:GroundGeometry|undefined,lookahead:boolean):{type:'move';moveMode:'stride';destX:number;destY:number}|undefined{
+ if(!g?.strike||g.strike.turnOwnerId!==actor.id||!g.physicalGroundCopies?.length||actor.side!=='enemy'||actor.actionsRemaining<1||availableHands(actor)<1)return;
  const binding=standalonePhysicalBinding(actor),weapon=binding&&actor.weapons.find(w=>w.id===physicalGripKey(binding));
  if(!binding||!weapon||physicalModeReady(actor,binding,weapon)||planEquipmentAction(state,actor.id,'basic:draw',{kind:'weapon',weaponId:weapon.id},g).route==='resolver')return;
  const copies=g.physicalGroundCopies.filter(c=>c.ownerId===actor.id&&c.landing&&c.weaponId===binding.thrownId);
@@ -59,6 +61,18 @@ export function chooseEnemyPickupApproach(actor:Combatant,state:readonly Combata
   const plan=planGroundMovement(state,actor.id,'stride',x,y,g);
   if(plan.route!=='resolver'||plan.path.length<2)continue;
   const projected=projectGroundMove(state,actor.id,plan,g),moved=projected.find(c=>c.id===actor.id);
-  if(moved&&chooseEnemyPickup(moved,projected,g))return {type:'move' as const,moveMode:'stride' as const,destX:x,destY:y};
+  if(moved&&chooseEnemyPickup(moved,projected,g))return {type:'move',moveMode:'stride',destX:x,destY:y};
+ }
+ if(!lookahead)return;
+ // Bound additional work. Prefer closer landing squares, but require a
+ // real second native Stride and pickup from the projected first endpoint.
+ const distance=(x:number,y:number)=>Math.min(...copies.flatMap(c=>footprintCells({...actor,x,y}).map(p=>getPf2eDistanceFt3D(p.x,p.y,getTileElevationFt(x,y,g.tileMap),c.landing!.x,c.landing!.y,c.landing!.zFt))));
+ const start=distance(actor.x,actor.y);
+ const candidates=options.map(o=>({...o,distance:distance(o.xy[0],o.xy[1])})).filter(o=>o.distance<start).sort((a,b)=>a.distance-b.distance||a.cost-b.cost||a.xy[0]-b.xy[0]||a.xy[1]-b.xy[1]).slice(0,12);
+ for(const {xy:[x,y]} of candidates){
+  const plan=planGroundMovement(state,actor.id,'stride',x,y,g);
+  if(plan.route!=='resolver'||plan.path.length<2)continue;
+  const projected=projectGroundMove(state,actor.id,plan,g),moved=projected.find(c=>c.id===actor.id);
+  if(moved&&pickupApproach(moved,projected,g,false))return {type:'move',moveMode:'stride',destX:x,destY:y};
  }
 }
