@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {CharacterSheet} from '../src/types/pf2e';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
 import {ensurePreparedSlots} from '../src/lib/spellcasting';
@@ -18,7 +19,7 @@ for(const school of catalog.schools.filter(s=>s.curriculum!==null)){
  assert.ok(installed,school.name);
  const prepared=prepareCurriculumSpell(installed,1,rank1);
  const spent={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].map((s,i)=>i===0||s.curriculum?{...s,spellName:rank1,expended:true}:s)},slotsUsed:{...prepared.slotsUsed,1:2}};
- let actor={...pc,spellcasters:[spent]};
+ let actor:CharacterSheet={...pc,spellcasters:[spent]};
  for(const level of [6,7,8]){
   actor=applyPf2eLevelUp(actor);
   assert.equal(actor.level,level);
