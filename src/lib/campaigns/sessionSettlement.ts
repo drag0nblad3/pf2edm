@@ -1,4 +1,4 @@
-import {sessionInventory,remainingConsumable} from './sessionInventory';
+import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
@@ -108,9 +108,8 @@ export function settleCompletedSession(
   const newVaultItems: CampaignVaultItem[] = [];
   if (extras?.lootFound) {
     for (const drop of extras.lootFound) {
-      // Skip pure coin pouches already converted into goldPurseGp during combat
-      const isPureCoin = /^\d+\s*gp\b/i.test(drop.name.trim()) || /\bcoin(s| pouch)?\b/i.test(drop.name);
-      if (isPureCoin && !drop.equipmentSourceId) continue;
+      const value=vaultRewardValue(drop);
+      if(value===null)continue;
       if ([...existingVault,...newVaultItems].some((v) => v.id === drop.id)) continue;
       const matchedConsumable = drop.equipmentSourceId ? null : matchLootToConsumable(drop.name, drop.id);
       const remainder=remainingLoot.get(drop.id);
@@ -118,7 +117,7 @@ export function settleCompletedSession(
       newVaultItems.push({
         id: drop.id,
         name: drop.name,
-        gpValue: remainder?Math.round(drop.gpValue*remainder.quantity/remainder.original*100)/100:drop.gpValue,
+        gpValue: remainder?Math.round(value*remainder.quantity/remainder.original*100)/100:value,
         ...(remainder?{remainingQuantity:remainder.quantity}:{}),
         description: drop.description,
         originSession: record.sessionNumber,

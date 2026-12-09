@@ -62,7 +62,7 @@ export interface SavedSessionProgress {
   noticedSeeds: string[];
   adjudicationNotes: string[];
   consumablesUsedByPc: Record<string, string[]>;
-  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>;
+  lootFound: import('../../types/pf2e').SessionCompletionExtras['lootFound'];
   partyHp: Record<string, number>;
   /** Explicit elapsed, source-owned pools only; absent on older saves. */
   partyTemporaryHp?:SessionTemporaryHpPools;

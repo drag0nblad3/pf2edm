@@ -1,4 +1,4 @@
-import {sessionInventory} from '../lib/campaigns/sessionInventory';
+import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
@@ -112,7 +112,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                   [pcId]: [...(prev[pcId] ?? []), ...(payload.consumableInstancesUsedByPc?.[pcId]??items)],
                 }));
               }
-              if (payload.victory) {
+              if (payload.victory && !sessionFlags.includes(currentNode.victoryFlag)) {
                 // Conditional creatures already belong to the encounter roster.
                 const extraReinforcementXp = 0;
                 // XP comes from each creature's level against the party's level (after Weak/Elite adjustments).
@@ -146,11 +146,11 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                 if (combinedDrops.length > 0) {
                   let coinGain = 0;
                   const newDrops = combinedDrops.map((d, idx) => {
-                    const gpMatch = d.name.match(/(\d+)\s*gp/i);
-                    if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
+                    const creditedGoldGp=rewardCashGp(d);
+                    coinGain+=creditedGoldGp;
                     return {
-                      id: `drop-${Date.now()}-${idx}`,
-                      ...d,
+                      id:`drop-${session.id}-${currentNode.id}-${idx}`,
+                      ...d,creditedGoldGp,
                       assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
                     };
                   });

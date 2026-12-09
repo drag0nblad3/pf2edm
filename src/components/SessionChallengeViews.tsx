@@ -1,3 +1,4 @@
+import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 import {
@@ -91,11 +92,11 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
               if (res.lootEarned.length > 0) {
                 let coinGain = 0;
                 const drops = res.lootEarned.map((d, idx) => {
-                  const gpMatch = d.name.match(/(\d+)\s*gp/i);
-                  if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
+                  const creditedGoldGp=rewardCashGp(d);
+                  coinGain+=creditedGoldGp;
                   return {
                     id: `infil-loot-${session.id}-${currentNode.id}-${idx}`,
-                    ...d,
+                    ...d,creditedGoldGp,
                     assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
                   };
                 });

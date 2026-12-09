@@ -140,6 +140,8 @@ export interface SessionCompletionExtras {
   remainingGoldGp: number;
   debriefGoldAwardPerPc: number;
   lootFound: Array<{
+    /** Gold from this reward already credited to the expedition purse. */
+    creditedGoldGp?: number;
     equipmentSourceId?: string;
     id: string;
     name: string;

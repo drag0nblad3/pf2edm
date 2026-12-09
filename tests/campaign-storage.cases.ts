@@ -79,7 +79,7 @@ export function checkCampaignMilestones(original:CampaignState,custom:CampaignSt
  assert.equal(advanceToCampaignMilestone(second,injured,3,c=>c),injured);
 }
 
-import {sessionInventory,remainingConsumable,refundEligible,vaultConsumable} from '../src/lib/campaigns/sessionInventory';
+import {sessionInventory,remainingConsumable,refundEligible,vaultConsumable,rewardCashGp,vaultRewardValue} from '../src/lib/campaigns/sessionInventory';
 import {ABSALOM_OUTFITTER_CATALOG} from '../src/data/outfitterCatalog';
 export function checkSessionInventory(){
  const supply=ABSALOM_OUTFITTER_CATALOG[0];
@@ -100,4 +100,12 @@ export function checkSessionInventory(){
  assert.equal(encounterConsumableInstances(entry,exit,[]),undefined);
  assert.equal(vaultConsumable({...drop,originSession:1,remainingQuantity:2})?.quantity,2);
  assert.equal(vaultConsumable({...drop,originSession:1,remainingQuantity:0}),null);
+ const gold={...drop,id:'drop-old',name:'Pouch (12 gp)',gpValue:12};
+ assert.equal(rewardCashGp(gold),12);
+ assert.equal(vaultRewardValue(gold),null);
+ assert.equal(vaultRewardValue({...gold,id:'hotspot-old'}),12);
+ assert.equal(vaultRewardValue({...gold,gpValue:15,creditedGoldGp:12}),3);
+ assert.equal(vaultRewardValue({...gold,equipmentSourceId:'gear:1'}),12);
+ assert.equal(vaultRewardValue({...gold,name:'Decorative coin',creditedGoldGp:0}),12);
+ assert.equal(rewardCashGp({...gold,name:'Purse (2.5 gp)'}),2.5);
 }
