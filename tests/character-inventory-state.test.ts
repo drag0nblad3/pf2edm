@@ -1,3 +1,5 @@
+import {executeFundamentalRuneTransfer,formatWeaponNameWithRunes} from '../src/lib/runeTransfer';
+import {createCampaignState} from '../src/data/campaigns/factory';
 import './character-inventory-combat.cases';
 import { inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
 import { containerCapacityIssue } from '../src/lib/inventoryContainers';
@@ -418,3 +420,34 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(computeBulkTotals([pouch,{...cargo,bulk:26}],0).totalBulk,27);
 }
 
+
+
+// Rune swaps must not leave the old enhanced weapon label behind as extra
+// inventory or create an additional physical carrier when a save is loaded.
+{
+ const raw=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'dagger',shieldId:'none'});
+ const sword=raw.weapons.find(w=>w.name.toLowerCase()==='longsword')!;
+ const dagger=raw.weapons.find(w=>w.name.toLowerCase()==='dagger')!;
+ assert.ok(sword&&dagger);
+ const enhanced={...sword,name:formatWeaponNameWithRunes(sword.name,2,0),potency:2 as const,striking:0 as const,attackBonus:sword.attackBonus+2};
+ const base={...raw,weapons:raw.weapons.map(w=>w.id===sword.id?enhanced:w),equipment:[enhanced.name,dagger.name],inventory:undefined};
+ const pc={...base,inventory:ensureCharacterInventory(base)};
+ const before=computeInventorySummary(pc);
+ const campaign={...createCampaignState(),roster:[pc],activePartyIds:[pc.id],treasuryGp:1000};
+ const swap=executeFundamentalRuneTransfer(campaign,{mode:'weapon_to_weapon',sourcePcId:pc.id,sourceWeaponId:sword.id,targetPcId:pc.id,targetWeaponId:dagger.id,runeKind:'weapon_potency'});
+ assert.ok(swap.ok&&swap.updatedCampaign);
+ const next=swap.updatedCampaign.roster[0],after=computeInventorySummary(next);
+ assert.equal(next.weapons.find(w=>w.id===sword.id)?.attackBonus,sword.attackBonus);
+ assert.equal(next.weapons.find(w=>w.id===dagger.id)?.attackBonus,dagger.attackBonus+2);
+ assert.deepEqual(next.equipment,[sword.name,formatWeaponNameWithRunes(dagger.name,2,0)]);
+ assert.equal(after.items.length,before.items.length);
+ assert.deepEqual(after.bulk,before.bulk);
+ for(const id of [sword.id,dagger.id]){
+  const prior=before.items.find(i=>i.linkedWeaponId===id)!;
+  const updated=after.items.find(i=>i.linkedWeaponId===id)!;
+  assert.equal(updated.id,prior.id);
+  assert.equal(updated.carryState,prior.carryState);
+  assert.equal(updated.bulk,prior.bulk);
+ }
+ assert.deepEqual(ensureCharacterInventory(JSON.parse(JSON.stringify(next))),after.items);
+}

@@ -382,3 +382,22 @@ export function reconcileConsumableInventory(pc:CharacterSheet,consumables:Chara
  const updated={...pc,equipment,consumables,inventory:items.filter(i=>!i.linkedConsumableId||nextById.has(i.linkedConsumableId))};
  return {...updated,inventory:ensureCharacterInventory(updated)};
 }
+
+/** Change weapon profiles and their existing linked legacy labels together.
+ * A renamed rune carrier must not be synthesized as a second owned weapon.
+ * Retain the exact prior inventory identity, carry state and physical Bulk. */
+export function reconcileRenamedWeaponInventory(pc:CharacterSheet,weapons:CharacterSheet['weapons']):CharacterSheet {
+ const indices=new Map<string,number>(),items=ensureCharacterInventory(pc,indices);
+ const byId=new Map(weapons.map(w=>[w.id,w]));
+ const labels=[...pc.equipment];
+ const inventory=items.map(item=>{
+  const prior=pc.weapons.find(w=>w.id===item.linkedWeaponId);
+  const next=prior&&byId.get(prior.id);
+  if(!prior||!next||prior.name===next.name)return item;
+  const index=indices.get(item.id);
+  if(index!==undefined)labels[index]=formatEquipmentString(next.name,parseEquipmentString(labels[index]).quantity);
+  return {...item,name:next.name};
+ });
+ const updated={...pc,weapons,equipment:labels,inventory};
+ return {...updated,inventory:ensureCharacterInventory(updated)};
+}
