@@ -10,9 +10,9 @@ import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
-import {usesMilestoneAdvancement,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
-import {settleCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
-import type {LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
+import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
+import {settleCampaignLevelUp,hasSavedLevelPlan} from './lib/campaigns/campaignLevelUp';
+import {saveLevelAdvancementDraft,discardLevelAdvancementDraft,type LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -625,6 +625,16 @@ export default function App() {
     return true;
   };
 
+  const handleSaveLevelDraft=(pcId:string,draft?:LevelAdvancementDraft)=>{
+    updateActiveCampaign(prev=>{
+      if(prev.activeSessionId)return prev;
+      const pc=prev.roster.find(c=>c.id===pcId);
+      if(!pc||!campaignLevelReady(prev,pc)||draft&&hasSavedLevelPlan(pc))return prev;
+      const next=draft?saveLevelAdvancementDraft(pc,draft):discardLevelAdvancementDraft(pc);
+      return next===pc?prev:{...prev,roster:prev.roster.map(c=>c.id===pcId?next:c)};
+    });
+  };
+
   const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft) => {
     if(campaign.activeSessionId)return;
     updateActiveCampaign((prev) => {
@@ -728,6 +738,7 @@ export default function App() {
               onEarnIncome={handleEarnIncome}
               onRecordDowntimeProject={handleRecordDowntimeProject}
               onLevelUpCharacter={handleLevelUpCharacter}
+              onSaveLevelDraft={handleSaveLevelDraft}
               onBuyLodgeSupply={handleBuyLodgeSupply}
               onSellVaultItem={handleSellVaultItem}
               onAssignVaultItem={handleAssignVaultItem}
