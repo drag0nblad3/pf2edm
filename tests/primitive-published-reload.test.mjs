@@ -240,3 +240,27 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
   console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock and replay');
  }
+
+ // Abstract single-weapon NPC recovery goes through ordinary paid Interact.
+ // Explicit physical ownership is never replaced with this compatibility route.
+ {
+  const encounter=INITIAL_SESSION_ONE.nodes['node-cairnlands-road-combat'].encounter;
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest'),target={...bodies.find(a=>a.side==='pc'),reactionAvailable:false,conditions:[]};
+  const weapon=origin.weapons.find(w=>w.name==='Crossbow');
+  const actor={...origin,heldWeaponHands:undefined,actionsRemaining:3,conditions:[{name:'Disarmed',value:2},{name:'Frightened',value:1}],weapons:[weapon]};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  const request=nativeEnemyDecisionRequest('recover',actor,{type:'regrip'});assert.ok(request);
+  const before=initialCombatantSnapshot([actor,target]);
+  const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.99});
+  assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+  const next=result.snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(next.actionsRemaining,2);assert.deepEqual(next.weapons,actor.weapons);
+  assert.deepEqual(next.conditions,[{name:'Frightened',value:1}]);assert.equal(next.heldWeaponHands,undefined);
+  for(const blocked of [{...actor,side:'pc'},{...actor,heldWeaponHands:{}},{...actor,weapons:[weapon,{...weapon,id:'different'}]},{...actor,conditions:[{name:'Disarmed',value:1}]}]){
+   assert.equal(nativeEnemyDecisionRequest('blocked',blocked,{type:'regrip'}),undefined);
+   assert.notEqual(previewBasicAction(initialCombatantSnapshot([blocked,target]),request,geometry).result?.allowed,true);
+  }
+  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
+  console.log('NPC_REGRIP_EXECUTION paid Interact, no fabricated ownership');
+ }
