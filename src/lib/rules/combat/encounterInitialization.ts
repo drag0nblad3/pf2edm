@@ -1,4 +1,4 @@
-import { ordinaryCombatItems } from '../../combatCarriedItems';
+import { ordinaryCombatItems,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
@@ -204,7 +204,7 @@ export function initializeEncounterWithExploration(
 
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
     if (activity === 'Defend') {
-      if (pc.shield) {
+      if (pc.shield&&availableEncounterShield(pc)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
@@ -273,7 +273,7 @@ export function initializeEncounterWithExploration(
         : pc.className==='Swashbuckler'?'swashbuckler' as const:undefined
       :undefined;
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
-    const playerWeapons=pc.weapons.map(w=>{
+    const playerWeapons=availableEncounterWeapons(pc).map(w=>{
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
@@ -335,11 +335,12 @@ export function initializeEncounterWithExploration(
       weapons: playerWeapons,
       ...held,
       carriedItems:ordinaryCombatItems(pc),
+      packedEquipmentLinks:packedEquipmentLinks(pc),
       combatBulkBasis:combatBulkBasis(pc),
       thaumaturgeImplement,
       thaumaturgeImplementWeaponId,
       thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
-      shield: pc.shield ? { ...pc.shield } : undefined,
+      shield: availableEncounterShield(pc),
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
         slotsUsed: { ...sc.slotsUsed },

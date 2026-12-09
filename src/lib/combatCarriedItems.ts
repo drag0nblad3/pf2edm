@@ -19,9 +19,21 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  const unpacked=draw&&item.initialContainerId?[...new Set([...(actor.unpackedItemIds??[]),item.id])].sort():actor.unpackedItemIds;
  return {heldItemHands:next,freeHands:availableHands({...actor,heldItemHands:next}),...(unpacked?{unpackedItemIds:unpacked}:{})};
 }
-export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis}>;
+export interface PackedEquipmentLink {itemId:string;weaponId?:string;shield?:true}
+export function packedEquipmentLinks(pc:CharacterSheet):PackedEquipmentLink[]|undefined{
+ const links=ensureCharacterInventory(pc).filter(i=>i.containerId&&i.carryState==='stowed'&&i.quantity===1&&(i.linkedWeaponId||i.linkedShield)).map(i=>({itemId:i.id,...(i.linkedWeaponId?{weaponId:i.linkedWeaponId}:{shield:true as const})}));
+ return links.length?links:undefined;
+}
+export function availableEncounterWeapons(pc:CharacterSheet){const dropped=new Set(pc.inventory?.filter(i=>i.carryState==='dropped').map(i=>i.linkedWeaponId));return pc.weapons.filter(w=>!dropped.has(w.id));}
+export function availableEncounterShield(pc:CharacterSheet){return pc.inventory?.some(i=>i.linkedShield&&i.carryState==='dropped')?undefined:pc.shield;}
+export function reconcilePackedEquipment(actor:Combatant):Combatant{
+ const retrieved=actor.packedEquipmentLinks?.filter(i=>i.weaponId?!!actor.heldWeaponHands?.[i.weaponId]:i.shield&&actor.shieldHeld).map(i=>i.itemId)??[];
+ if(!retrieved.some(id=>!actor.unpackedItemIds?.includes(id)))return actor;
+ return {...actor,unpackedItemIds:[...new Set([...(actor.unpackedItemIds??[]),...retrieved])].sort()};
+}
+export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean}>;
 export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),bulk:combatBulkBasis(p)}]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),bulk:combatBulkBasis(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
@@ -32,8 +44,11 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
    if(bulk){const grants=actor.conditions.filter(c=>c.name==='Encumbered'&&c.sourceId===INVENTORY_BULK_SOURCE);if(grants.length!==Number(bulk.isEncumbered)||grants.some(c=>c.applicationId!==trusted.bulk!.ownerId))return 'Combat Bulk condition differs from verified live stock.';}
    else if(actor.size===trusted.bulk.size&&actor.playerAttributes?.str===trusted.bulk.strength)return 'Combat Bulk stock evidence is invalid.';
   }
+  if(JSON.stringify(actor.packedEquipmentLinks)!==JSON.stringify(trusted?.links))return 'Packed linked equipment differs from encounter-start inventory.';
+  if(trusted?.droppedWeapons?.some(id=>actor.weapons.some(w=>w.id===id))||trusted?.droppedShield&&actor.shield)return 'Dropped equipment cannot be restored as carried equipment.';
   const unpacked=actor.unpackedItemIds??[];
-  if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!expected?.some(i=>i.id===id&&i.initialContainerId&&i.drawAllowed)))return 'Invalid unpacked equipment identity.';
+  if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!expected?.some(i=>i.id===id&&i.initialContainerId&&i.drawAllowed)&&!trusted?.links?.some(i=>i.itemId===id)))return 'Invalid unpacked equipment identity.';
+  if(trusted?.links?.some(i=>(i.weaponId?actor.heldWeaponHands?.[i.weaponId]:actor.shieldHeld)&&!unpacked.includes(i.itemId)))return 'Held linked equipment is still marked packed.';
   if(expected?.some(i=>i.initialContainerId&&held?.[i.id]&&!unpacked.includes(i.id)))return 'Held equipment is still marked packed.';
   if(expected?.some(i=>i.consumableId&&held?.[i.id]&&exhaustedLinkedConsumable(actor,i.consumableId)))return 'Exhausted consumable occupies a hand.';
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
@@ -67,11 +82,13 @@ export interface CombatCarrySettlement {
  ordinary:OrdinaryCarrySettlement[];
  weaponHands:Record<string,number>;
  shieldHeld:boolean;
+ unpackedLinkedItemIds?:string[];
 }
 export function combatCarrySettlement(actor:Combatant):CombatCarrySettlement|undefined{
  const ordinary=ordinaryCarrySettlement(actor);
  if(!ordinary||!actor.heldWeaponHands)return;
- return {ordinary,weaponHands:{...actor.heldWeaponHands},shieldHeld:!!actor.shieldHeld};
+ const unpackedLinkedItemIds=actor.packedEquipmentLinks?.filter(i=>actor.unpackedItemIds?.includes(i.itemId)).map(i=>i.itemId);
+ return {ordinary,weaponHands:{...actor.heldWeaponHands},shieldHeld:!!actor.shieldHeld,...(unpackedLinkedItemIds?.length?{unpackedLinkedItemIds}:{})};
 }
 /** Preserve the complete physical hand loadout, not just the ordinary items.
  * Only existing carried links may be edited; spell-created weapons and temporary
@@ -80,6 +97,8 @@ export function applyCombatCarrySettlement(pc:CharacterSheet,settlement:CombatCa
  const ordinary=applyOrdinaryCarrySettlement(pc,settlement.ordinary);
  if(ordinary===pc&&settlement.ordinary.length)return pc;
  const items=ensureCharacterInventory(ordinary),next:InventoryItemEntry[]=[];
+ const unpacked=settlement.unpackedLinkedItemIds??[];
+ if(new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!packedEquipmentLinks(pc)?.some(i=>i.itemId===id)))return pc;
  for(const item of items){
   if(item.carryState==='dropped'){next.push(item);continue;}
   if(item.linkedWeaponId){
@@ -87,10 +106,10 @@ export function applyCombatCarrySettlement(pc:CharacterSheet,settlement:CombatCa
    if(!w){next.push(item);continue;}
    const held=settlement.weaponHands[w.id]??0,min=weaponHands(w),grip=weaponGripTraits(w);
    if(held!==0&&held!==min&&!(held===2&&min===1&&(grip.twoHand||grip.fatalAim)))return pc;
-   if(held===0&&item.carryState!=='held'||held>0&&item.carryState==='held'&&item.hands===held){next.push(item);continue;}
+   if(!unpacked.includes(item.id)&&(held===0&&item.carryState!=='held'||held>0&&item.carryState==='held'&&item.hands===held)){next.push(item);continue;}
    next.push({...item,carryState:held?'held':'stowed',hands:held===2?2:held===1?1:item.hands,containerId:undefined});
   }else if(item.linkedShield){
-   if(settlement.shieldHeld===(item.carryState==='held'))next.push(item);
+   if(settlement.shieldHeld===(item.carryState==='held')&&!unpacked.includes(item.id))next.push(item);
    else next.push({...item,carryState:settlement.shieldHeld?'held':'stowed',hands:1,containerId:undefined});
   }else next.push(item);
  }
