@@ -1,3 +1,4 @@
+import {sessionLaunchIssue} from '../src/lib/campaigns/sessionLaunch';
 import {resolveSceneRoute,combatCompletionFlag,combatVictoryRecorded} from '../src/lib/campaigns/sceneRoutes';
 import {challengeReward,challengeMinutes,infiltrationMinutes} from '../src/lib/campaigns/challengeRewards';
 import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
@@ -11,6 +12,13 @@ export function checkCampaignTraversal(campaign:CampaignState){
   assert.ok(report.stats.debriefFound,session.id+' has no reachable debrief');
   assert.deepEqual(report.errors.filter(e=>e.startsWith('No route to debrief:')),[],session.id);
  }
+ const firstChapter=campaign.sessions[0];
+ const party=campaign.roster.slice(0,4).map(p=>({...p,level:firstChapter.levelRange.min}));
+ const open={...campaign,activeSessionId:null,completedSessions:[]};
+ assert.equal(sessionLaunchIssue({...open,activeSessionId:firstChapter.id},firstChapter,[]),undefined);
+ assert.ok(sessionLaunchIssue({...open,activeSessionId:'other'},firstChapter,party));
+ assert.ok(sessionLaunchIssue(open,firstChapter,[]));
+ assert.ok(sessionLaunchIssue({...open,completedSessions:[{sessionId:firstChapter.id,sessionNumber:firstChapter.sessionNumber} as CampaignState['completedSessions'][number]]},firstChapter,party));
  const actor=campaign.roster[0];
  const opt={id:'topic',label:'Question',outcomes:{success:'Answer'}};
  assert.notEqual(inlineDialogueKey('a','m',opt,actor),inlineDialogueKey('b','m',opt,actor));
