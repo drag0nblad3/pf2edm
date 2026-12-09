@@ -141,6 +141,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       traits: prev?.traits ?? (w.traits.length ? [...w.traits] : rec?.t),
       equipmentSourceId: prev?.equipmentSourceId ?? w.equipmentSourceId ?? rec?.id,
       linkedWeaponId: w.id,
+      containerId:prev?.containerId,
       invested: prev?.invested ?? false,
       investable: prev?.investable ?? false,
       notes: prev?.notes,
@@ -164,6 +165,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       traits: existingShield?.traits ?? rec?.t,
       equipmentSourceId: existingShield?.equipmentSourceId ?? sheet.shield.equipmentSourceId ?? rec?.id,
       linkedShield: true,
+      containerId:existingShield?.containerId,
       invested: existingShield?.invested ?? false,
       investable: existingShield?.investable ?? Boolean(rec?.t.includes('invested')),
       notes: existingShield?.notes,
@@ -190,6 +192,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       traits: prev?.traits ?? c.traits ?? rec?.t,
       equipmentSourceId: prev?.equipmentSourceId ?? c.equipmentSourceId ?? rec?.id,
       linkedConsumableId: c.id,
+      containerId:prev?.containerId,
       invested: false,
       investable: false,
       notes: prev?.notes ?? c.effectNote,
@@ -262,6 +265,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
       armorRunes,
+      containerId:prev?.containerId,
     });
   }
 

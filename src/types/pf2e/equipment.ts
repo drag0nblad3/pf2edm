@@ -97,6 +97,8 @@ export interface InventoryItemEntry {
   wornRuleSourceId?: string;
   /** Linked WeaponAttack ID on CharacterSheet.weapons, when this entry represents a weapon. */
   linkedWeaponId?: string;
+  /** Exact container instance containing this stowed item. */
+  containerId?:string;
   /** True when this entry represents CharacterSheet.shield. */
   linkedShield?: boolean;
   /** Fundamental runes etched on this specific armor instance; missing means unknown. */

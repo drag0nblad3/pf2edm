@@ -8,6 +8,7 @@ import {
   removeInventoryItem,
   setInventoryItemCarryState,
   setInventoryItemInvested,
+  setInventoryContainer,
 } from '../lib/inventoryState';
 import { formatMod } from '../lib/pf2eRules';
 import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
@@ -155,7 +156,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
           </div>
           <div className="text-[11px] text-[#9CA3AF]">
             {summary.bulk.isOverloaded ? (
-              <span className="text-rose-300 font-semibold">Overloaded! Drop or stow heavy gear.</span>
+              <span className="text-rose-300 font-semibold">Overloaded! Drop heavy gear.</span>
             ) : summary.bulk.isEncumbered ? (
               <span className="text-amber-300 font-semibold">Encumbered (-10 ft Speed, Clumsy 1)</span>
             ) : (
@@ -282,6 +283,8 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                     </div>
                   )}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
+                  {item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
+                  {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · Bulk relief not yet automated</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
                 </div>
 
