@@ -62,3 +62,7 @@ Generated inventory from the pinned character source facts at revision `7d3884d3
 - Parent records with neither ChoiceSet nor GrantItem are eligible for staged identity acquisition, not proof of mechanical implementation. Class-specific resources, focus spells, feats and prose obligations are still required.
 - Next: generic source-backed weapon/armor/class DC projection; literal GrantItem targets including action and feat packs; finite choice validation, including Monk and nested subclass selections; spells; UI and campaign authorization. Add a real settlement test for each supported transition, rather than class labels alone.
 - Do not use this inventory to promote campaign automation census entries. Keep unresolved feature obligations fail-closed in the explicit transaction. No automatic rune progression.
+
+### Literal class action grants
+
+Source-derived unconditional GrantItem references now cover seven post-creation parent edges: Magus Double Spellstrike; Rogue Debilitating Strikes and Master Strike; Kineticist Extract Element; Swashbuckler Opportune Riposte; Necromancer Inevitable Return; Thaumaturge Intensify Vulnerability. These acquire exact action records with source-defined action cost and traits; execution remains independently verified. Conditional Gunslinger deeds and Ranger edge-specific grants, feat grants with extra formula/retraining obligations, and dynamic choice references remain outside this slice.
