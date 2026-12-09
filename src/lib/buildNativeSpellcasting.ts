@@ -227,6 +227,6 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
 
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.
-  const sharedRank=spellcasters.reduce((rank,sc)=>Math.max(rank,sc.proficiencyRank??0),0) as ProficiencyRank;
-  return {spellcasters:spellcasters.map(sc=>({...sc,proficiencyRank:sharedRank,attackBonus:mods[sc.ability]+lvl+sharedRank,spellDC:10+mods[sc.ability]+lvl+sharedRank})),focusSpells,focusPool,atavism};
+  const sharedRank=spellcasters.reduce<number>((rank,sc)=>Math.max(rank,sc.proficiencyRank??(sc.castingType==='innate'?(lvl>=12?4:2):0)),0) as ProficiencyRank;
+  return {spellcasters:spellcasters.map(sc=>({...sc,...(sc.castingType==='innate'?{castingSource:'innate' as const}:{}),proficiencyRank:sharedRank,attackBonus:mods[sc.ability]+(sharedRank?lvl+sharedRank:0),spellDC:10+mods[sc.ability]+(sharedRank?lvl+sharedRank:0)})),focusSpells,focusPool,atavism};
 }
