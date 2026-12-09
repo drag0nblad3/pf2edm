@@ -188,3 +188,40 @@ assert.equal(thaumaturgeLanternLights([{...lanternActor,lanternLit:false}]).leng
 assert.equal(thaumaturgeLanternLights([{...lanternActor,defeated:true}]).length,0);
 assert.equal(thaumaturgeLanternLights([{...lanternActor,x:9}])[0].x,9);
 
+
+import {planAutomaticPf2eLevelUp,applyPf2eLevelUpDraft} from '../src/lib/campaigns/characterAdvancement';
+import {implementForActivity} from '../src/lib/rules/integration/implementActivitySwap';
+{
+ // Real native advancement -> persisted character -> encounter -> actions.
+ const first=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',4),subclassName:'Wand Implement (Fire)'});
+ const intent=planAutomaticPf2eLevelUp(first);
+ assert.ok(intent.ok,intent.ok?'':intent.reason);
+ const leveled=applyPf2eLevelUpDraft(first,intent.draft);
+ assert.ok(leveled.ok,leveled.ok?'':leveled.reason);
+ assert.deepEqual(leveled.character.secondImplement,{kind:'chalice'});
+ const saved=JSON.parse(JSON.stringify(leveled.character)) as typeof leveled.character;
+ const pc:Combatant={...initializeCombatants([saved],speedEncounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,conditions:[],currentHp:20,maxHp:60};
+ assert.equal(pc.thaumaturgeImplement,'wand');
+ assert.equal(pc.thaumaturgeFirstImplement,'wand');
+ assert.equal(pc.thaumaturgeWandType,'fire');
+ assert.deepEqual(pc.secondImplement,{kind:'chalice'});
+ const geometry={encounter:speedEncounter,tileMap:speedTiles,strike:{encounter:speedEncounter,tileMap:speedTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:pc.id}};
+ const enemy:Combatant={...pc,id:'second-implement-enemy',side:'enemy',className:undefined,sourceCharacterId:undefined,sourceEnemyId:'second-implement-fixture',x:pc.x+1,conditions:[],reactionAvailable:false,weaknesses:[],resistances:[],immunities:[],saves:{fortitude:0,reflex:-20,will:0},currentHp:100,maxHp:100};
+ const initial=initialCombatantSnapshot([pc,enemy]);
+ const sip=dispatchCombatAction(initial,drinkChaliceRequest('second-implement-sip',pc.id,pc.id,'sip'),0,geometry,{next:()=>0.5});
+ const held=sip.snapshot.state[0];
+ assert.equal(sip.route.route,'resolver');
+ assert.equal(held.thaumaturgeImplement,'chalice');
+ assert.equal(held.actionsRemaining,2);
+ assert.equal(held.tempHp,5);
+ assert.deepEqual(held.heldWeaponHands,pc.heldWeaponHands);
+ assert.equal(initial.state[0].thaumaturgeImplement,'wand');
+ const wand=dispatchCombatAction(sip.snapshot,flingMagicRequest('second-implement-fling',pc.id,enemy.id,false),sip.snapshot.revision,geometry,{next:()=>0.5});
+ assert.equal(wand.route.route,'resolver');
+ assert.equal(wand.snapshot.state[0].thaumaturgeImplement,'wand');
+ assert.equal(wand.snapshot.state[0].thaumaturgeWandType,'fire');
+ assert.equal(wand.snapshot.state[0].actionsRemaining,0);
+ assert.ok(wand.snapshot.state[1].currentHp<enemy.currentHp);
+ assert.equal(implementForActivity({...pc,feats:pc.feats?.filter(f=>f.publishedFeatSourceId!=='class-features:Z8WpDAdAXyefLB7Q')},'chalice'),undefined);
+ assert.equal(implementForActivity({...pc,heldWeaponHands:{}},'chalice'),undefined);
+}
