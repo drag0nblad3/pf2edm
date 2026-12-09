@@ -13,7 +13,8 @@ const expected: Record<string,number[]> = {
   sajan:[19,19,5,6,9,7], fumbus:[15,17,3,6,8,3],
   feiya:[15,15,5,4,5,7],
 };
-const roster=createStarterRoster();
+const roster=createStarterRoster(1);
+assert.ok(createStarterRoster(2).every(pc=>pc.level===2));
 assert.equal(roster.length,14);
 for(const pc of roster){
   assert.equal(pc.level,1,pc.name);
