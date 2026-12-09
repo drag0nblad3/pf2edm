@@ -132,3 +132,27 @@ const partialInt={...intelligent,attributes:{...intelligent.attributes,int:4}};
 assert.equal(levelAdvancementRequirements(partialInt,intChoices)?.intelligenceGrant,false);
 assert.equal(stageLevelSkillChoices(partialInt,learned,{...intAttributes,int:4}).ok,false);
 assert.equal(stageLevelSkillChoices(partialInt,intChoices,{...intAttributes,int:4}).ok,true);
+
+import {stageDirectClassFeatures} from '../src/lib/campaigns/levelAdvancementDraft';
+const clean={...hero,feats:[],specials:[],maxHp:25,currentHp:15};
+const fighterThree={...clean,level:3,maxHp:35,currentHp:25};
+const direct=stageDirectClassFeatures(clean,fighterThree);
+assert.equal(direct.ok,true);
+if(direct.ok){
+ assert.equal(direct.character.feats.find(f=>f.name==='Bravery')?.publishedFeatSourceId,'class-features:GJKJafDGuX4BeAeN');
+ assert.equal(direct.character.feats.find(f=>f.name==='Bravery')?.level,3);
+ assert.equal(direct.unresolved.length,0);
+ assert.equal(stageDirectClassFeatures(clean,direct.character).ok,true);
+}
+assert.deepEqual(clean.feats,[]);
+const fighterFour={...clean,level:4};
+const mandatoryChoice=stageDirectClassFeatures(fighterFour,{...fighterFour,level:5});
+assert.equal(mandatoryChoice.ok,true);
+if(mandatoryChoice.ok){
+ assert.ok(mandatoryChoice.unresolved.some(g=>g.name==='Fighter Weapon Mastery'));
+ assert.ok(!mandatoryChoice.character.feats.some(f=>f.name==='Fighter Weapon Mastery'));
+}
+const clericTwo={...clean,className:'Cleric'};
+const nestedGrant=stageDirectClassFeatures(clericTwo,{...clericTwo,level:3});
+assert.equal(nestedGrant.ok,true);
+if(nestedGrant.ok)assert.ok(nestedGrant.unresolved.some(g=>g.name==='Second Doctrine'));
