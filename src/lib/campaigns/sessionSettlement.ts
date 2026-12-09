@@ -1,3 +1,4 @@
+import {settleNarrativeFlags} from './campaignNarrative';
 import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
@@ -43,26 +44,7 @@ export function settleCompletedSession(
   if(prev.completedSessions.some(c=>c.sessionId===record.sessionId))return prev;
   const mergedFlags = Array.from(new Set([...prev.worldFlags, ...newFlags]));
 
-  // 1. Update NPCs based on earned world flags
-  const updatedNpcs = prev.knownNpcs.map((n) => ({ ...n }));
-  for (const flag of [...new Set(newFlags)].filter(flag=>!prev.worldFlags.includes(flag))) {
-    const meta = campaignFlagMetadata(prev, flag);
-    if (!meta?.npcUpdates) continue;
-    for (const upd of meta.npcUpdates) {
-      const existing = updatedNpcs.find((n) => n.id === upd.npcId);
-      if (existing) {
-        if (upd.newAttitude) existing.attitude = upd.newAttitude;
-        if (upd.note && !existing.summary.includes(upd.note)) {
-          existing.summary = `${existing.summary} ${upd.note}`;
-        }
-      } else if (upd.addNpcIfMissing) {
-        updatedNpcs.push({
-          ...upd.addNpcIfMissing,
-          recognizedCharacters: {},
-        });
-      }
-    }
-  }
+  const updatedNpcs=settleNarrativeFlags(prev,newFlags,record.partyIds).npcs;
 
   // 2. Update roster XP, pendingLevelUp, HP recovery at Lodge, and persistent consumables
   const remainingLoot=new Map<string,{quantity:number;original:number}>();
