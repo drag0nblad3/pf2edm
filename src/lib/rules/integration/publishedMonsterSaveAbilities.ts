@@ -65,9 +65,9 @@ function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry
  if(index<0)return;
  const ab=placed.abilities[index],owned=actor.abilities?.[index];
  if(!owned||!same(ab,owned)||typeof ab.actions!=='number'||!ab.dc||!ab.saveType||!ab.rangeFt)return;
- // The compatibility ledger already owns scoped and per-target uses. Die
- // recharge is deferred until its delay is carried by the native receipt.
- if(ab.frequency!==undefined&&(!validAbilityFrequency(ab.frequency)||ab.frequency!=='unlimited'&&ab.frequency.kind!=='scope'))return;
+ // All explicit resource policies use the same encounter ledger as the
+ // legacy action, including a receipt-backed recharge delay.
+ if(ab.frequency!==undefined&&!validAbilityFrequency(ab.frequency))return;
  const common=['name','description','type','actions','rangeFt','saveType','dc','traits','ruleSlug','frequency','oncePerTargetPerEncounter'];
  const direct=ab.type==='debuff'&&!!ab.conditionApplied;
  const area=ab.type==='aoe'&&!!ab.areaShape&&!!ab.areaRadiusFt&&!!ab.damageFormula&&!!ab.damageType&&!ab.oncePerTargetPerEncounter;
