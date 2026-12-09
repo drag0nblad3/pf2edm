@@ -96,3 +96,32 @@ import {persistCampaignLevelDraft,commitCampaignLevelUp} from '../src/lib/campai
  assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,'2026-12-09T12:00:00Z'),upgraded);
  assert.equal(persistCampaignLevelDraft({...campaign,activeSessionId:'active'},actor.id,review.draft).roster[0],actor);
 }
+
+import {bardRepertoireRequirements,suggestBardRepertoire,settleBardRepertoire} from '../src/lib/campaigns/repertoireAdvancement';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {bardMuseSpell} from '../src/lib/rules/spellcasting/bardAcquisition';
+import {ordinaryFullListCapacity} from '../src/lib/campaigns/preparedSpellAdvancement';
+import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
+{
+ const draft=createRecommendedDraft('Bard',1);
+ let actor=buildCharacterSheetFromDraft(draft);
+ const pool=actor.spellcasters[0],muse=bardMuseSpell(actor.subclass??'')!;
+ assert.ok(muse);
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&s.n!==muse).filter(s=>resolveSpellEntry(s.n,1,'occult',1).publishedSpellSourceId===s.sourceId);
+ actor={...actor,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0),... [muse,...candidates.slice(0,2).map(s=>s.n)].map(n=>resolveSpellEntry(n,1,'occult',1))],slotsUsed:{1:1}}]};
+ for(let level=2;level<=18;level++){
+  const req=bardRepertoireRequirements(actor,level);
+  assert.ok(req,'Bard '+level);
+  const choices=suggestBardRepertoire(req,level);
+  assert.ok(choices,'Bard auto '+level);
+  const projection={...req.pool,slotsMax:ordinaryFullListCapacity(level)};
+  const settled=settleBardRepertoire(req,projection,level,choices);
+  assert.ok(settled.ok);
+  assert.equal(settled.pool.slotsUsed[1],1);
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,Object.values(projection.slotsMax).reduce((a,b)=>a+b,0)+1);
+  assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.ceil(level/2):0);
+  assert.equal(settleBardRepertoire(req,projection,level,{...choices,learnedSourceIds:['forged']}).ok,false);
+  actor={...actor,level,spellcasters:[settled.pool]};
+ }
+ assert.equal(bardRepertoireRequirements(actor,19),undefined);
+}
