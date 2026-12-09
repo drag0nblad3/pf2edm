@@ -1,3 +1,4 @@
+import { innateResourceKey } from './rules/spellcasting/castOptions';
 import heritageSheetReference from '../data/compendium/heritage-sheet-reference.json';
 import { characterSourceRevision, heritageSourceFacts } from './characterSourceFacts';
 import { resistanceValue } from './rules/imports/ownedDefenseTranslation';
@@ -44,6 +45,30 @@ export function recordedRankResource(sc:SpellcasterProfile,rank:number) {
  return {state:'recorded' as const,capacity,used:expended,available:slots.filter(s=>s.spellName!==null&&!s.expended).length,empty:slots.filter(s=>s.spellName===null&&!s.expended).length};
 }
 
+
+/** Use the actual cast-option identity, not the spell's display name. An absent
+ * legacy daily ledger is not evidence of an unspent daily resource. */
+export function recordedInnateResource(pc:Pick<CharacterSheet,'spellcasters'|'daily'>,casterIndex:number,spellId:string) {
+ const caster=pc.spellcasters[casterIndex];
+ if(caster?.castingType!=='innate')return {state:'unknown' as const};
+ const matches=caster.spells.filter(sp=>sp.id===spellId&&!sp.isCantrip&&!sp.isFocus&&sp.rank>0);
+ if(matches.length!==1)return {state:matches.length?'conflict' as const:'unknown' as const};
+ const capacity=matches[0].innateUsesPerDay;
+ if(capacity===undefined)return {state:'unknown' as const};
+ if(!Number.isSafeInteger(capacity)||capacity<0)return {state:'conflict' as const};
+ const ledger=pc.daily?.innateUsed;
+ if(!ledger)return {state:'unknown' as const,capacity};
+ const used=ledger[innateResourceKey(casterIndex,spellId)]??0;
+ if(!Number.isSafeInteger(used)||used<0||used>capacity)return {state:'conflict' as const,capacity};
+ return {state:'recorded' as const,capacity,used,available:capacity-used};
+}
+
+export function recordedInnateResourceText(pc:Pick<CharacterSheet,'spellcasters'|'daily'>,casterIndex:number,spellId:string):string {
+ const row=recordedInnateResource(pc,casterIndex,spellId);
+ if(row.state==='recorded')return row.available+' / '+row.capacity+' daily uses remaining (recorded)';
+ if(row.state==='conflict')return 'Conflicting innate resource record';
+ return row.capacity===undefined?'Daily frequency not recorded':row.capacity+' uses/day · expenditure not recorded';
+}
 
 /** Strike entries can include unarmed attacks; never infer they are owned items. */
 export function recordedInventory(pc: CharacterSheet) {
