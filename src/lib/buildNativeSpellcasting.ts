@@ -1,3 +1,5 @@
+import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
 import { mainClassPreparationAccess } from './rules/spellcasting/preparationAccess';
 import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
@@ -180,8 +182,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   for (const sc of dedications.spellcasting) {
     const mod = mods[sc.ability];
     const prepared = sc.castingType === 'prepared' ? sc.cantrips.slice(0, sc.cantripsPrepared ?? sc.cantrips.length) : undefined;
-    spellcasters.push({
+    const dedicationId=lookupCompendiumFeat(sc.dedication)?.sourceId;
+    const pool:SpellcasterProfile={
       castingSource: 'archetype',
+      archetypeDedicationSourceId:dedicationId,
       name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
       tradition: sc.tradition,
       castingType: sc.castingType,
@@ -194,7 +198,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       slotsUsed: {},
       spells: sc.cantrips.map((n) => resolveSpellEntry(n, 0, sc.tradition, lvl)),
       ...(prepared ? { preparedCantrips: prepared } : {}),
-    });
+    };
+    const entitlement=reviewedArchetypeSlots(pool,feats,lvl,dedications.skillRanks);
+    spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank}:pool);
   }
   for (const fs of dedications.focusSpells) {
     if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;

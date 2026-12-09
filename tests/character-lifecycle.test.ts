@@ -1,3 +1,4 @@
+import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';
 import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
 import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
@@ -152,4 +153,27 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.deepEqual(bindEncounterConsumableUses([sheet],[both],{[sheet.id]:[first.name,first.name]})[sheet.id],[exactConsumableUse(first),exactConsumableUse(purchased)]);
  const loot=sessionLootConsumables(sheet.id,[{id:'loot-potion',name:first.name,assignedToPcId:sheet.id}]);
  if(loot.length){assert.equal(remainingSessionConsumables(projectSessionConsumables(loot,[exactConsumableUse(loot[0])])).length,0);}
+}
+
+{
+ const dedication={...classifyImportedFeat('Wizard Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const basic={...classifyImportedFeat('Basic Wizard Spellcasting','Archetype',4),slot:'Free Archetype 4'};
+ const breadth={...classifyImportedFeat('Arcane Breadth','Archetype',8),slot:'Free Archetype 8'};
+ const expert={...classifyImportedFeat('Expert Wizard Spellcasting','Archetype',12),slot:'Free Archetype 12'};
+ const master={...classifyImportedFeat('Master Wizard Spellcasting','Archetype',18),slot:'Free Archetype 18'};
+ const feats=[dedication,basic,breadth,expert,master];
+ const pool:import('../src/types/pf2e').SpellcasterProfile={name:'Wizard Dedication (Arcane)',castingSource:'archetype',archetypeDedicationSourceId:dedication.publishedFeatSourceId,castingType:'prepared',tradition:'arcane',ability:'int',proficiencyRank:2,attackBonus:9,spellDC:19,slotsMax:{1:1},slotsUsed:{1:1},spells:[]};
+ const rank=(level:number,arcana=8)=>reviewedArchetypeSlots(pool,feats,level,{arcana})!;
+ assert.deepEqual(rank(5).slotsMax,{1:1});
+ assert.deepEqual(rank(6).slotsMax,{1:1,2:1});
+ assert.deepEqual(rank(8).slotsMax,{1:2,2:1,3:1});
+ assert.equal(rank(12,4).rank,2);
+ assert.equal(rank(12,6).rank,4);
+ assert.equal(rank(18,8).rank,6);
+ assert.deepEqual(rank(20).slotsMax,{1:2,2:2,3:2,4:2,5:2,6:2,7:1,8:1});
+ const advanced=advanceArchetypeSlotCapacity(pool,rank(5),rank(6),[]);
+ assert.deepEqual(advanced.slotsMax,{1:1,2:1});assert.equal(advanced.slotsUsed[1],1);assert.deepEqual(advanced.spells,[]);
+ assert.strictEqual(advanceArchetypeSlotCapacity({...pool,slotsMax:{1:2}},rank(5),rank(6),[]).slotsMax[1],2);
+ assert.equal(reviewedArchetypeSlots({...pool,archetypeDedicationSourceId:undefined},feats,6,{arcana:8}),undefined);
+ assert.deepEqual(reviewedArchetypeSlots(pool,[dedication,expert],12,{arcana:8})?.slotsMax,{});
 }

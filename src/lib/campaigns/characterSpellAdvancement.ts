@@ -1,4 +1,5 @@
 import type { AttributeKey,CharacterSheet,SpellEntry } from '../../types/pf2e';
+import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity} from '../rules/spellcasting/archetypeSlots';
 import { advanceVerifiedCasterRank } from '../characterSheetPresentation';
 import type { ClassProgressionProfile } from '../pf2eClassProgression';
 import { psychicMind } from '../../data/characterBuilder/classes';
@@ -32,7 +33,9 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
   const mainPool=classPools.length===1?classPools[0]:undefined;
   const classRank=mainPool&&(profile.isFullCaster||profile.isBoundedCaster)?Math.min(8,profile.startProf.spell+2*profile.spellBumpLevels.filter(l=>l<=toLevel).length):0;
   const verifiedRank=(sc:typeof pc.spellcasters[number])=>advanceVerifiedCasterRank(sc,fromLevel,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],0);
-  const sharedRank=Math.max(classRank,...pc.spellcasters.map(sc=>verifiedRank(sc)??0),pc.spellcasters.some(sc=>sc.castingType==='innate')?(toLevel>=12?4:2):0);
+  const skills=Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.profRank]));
+  const archetypeRank=Math.max(0,...pc.spellcasters.map(sc=>reviewedArchetypeSlots(sc,pc.feats,toLevel,skills)?.rank??0));
+  const sharedRank=Math.max(classRank,archetypeRank,...pc.spellcasters.map(sc=>verifiedRank(sc)??0),pc.spellcasters.some(sc=>sc.castingType==='innate')?(toLevel>=12?4:2):0);
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
@@ -41,7 +44,11 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
     const stats={proficiencyRank:advanceVerifiedCasterRank(sc,fromLevel,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],bump),attackBonus:sc.attackBonus+1+bump+castAttrDelta,spellDC:sc.spellDC+1+bump+castAttrDelta};
     // Never grant main-class slots or repertoire to a dedication, focus-only,
     // innate or ambiguous entry. Their acquisition-specific rules own those.
-    if(sc!==mainPool)return {...sc,...stats,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,sc.castingType==='innate'||sp.isInnate):sp)};
+    if(sc!==mainPool){
+      const heightened={...sc,...stats,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,sc.castingType==='innate'||sp.isInnate):sp)};
+      if(pc.spellcasters.filter(p=>p.archetypeDedicationSourceId&&p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length!==1)return heightened;
+      return advanceArchetypeSlotCapacity(heightened,reviewedArchetypeSlots(sc,pc.feats,fromLevel,skills),reviewedArchetypeSlots(sc,pc.feats,toLevel,skills),highlights);
+    }
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
