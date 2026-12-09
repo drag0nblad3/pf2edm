@@ -9,7 +9,7 @@ const stackGeometry={encounter:geometry.encounter,tileMap:geometry.tileMap,strik
 import {advancedAlchemyConsumables,settleAdvancedAlchemy,commonFormulas,alchemicalItemFromRecord} from '../src/lib/alchemistClass';
 const preparedFormula=commonFormulas('healing-elixir',5).find(r=>alchemicalItemFromRecord(r)?.healFormula);
 assert.ok(preparedFormula,'Published alchemical healing formula missing');
-const preparedSheet={id:'prepared-dose-probe',name:'Prepared dose probe',ancestry:'Human',size:'Medium',attributes:{str:0,dex:0,con:0,int:0,wis:0,cha:0},feats:[],specials:[],equipment:[],weapons:[],wornItemRules:[],className:'Alchemist',level:5,formulaBook:[preparedFormula.n],consumables:[],inventory:[],daily:{advancedAlchemy:[{formula:preparedFormula.n,count:2}]}} as CharacterSheet;
+const preparedSheet={id:'prepared-dose-probe',name:'Prepared dose probe',ancestry:'Human',size:'Medium',attributes:{str:0,dex:0,con:0,int:0,wis:0,cha:0},feats:[],specials:[],equipment:[],weapons:[],wornItemRules:[],className:'Alchemist',level:5,formulaBook:[preparedFormula.n],consumables:[],inventory:[],daily:{advancedAlchemy:[{formula:preparedFormula.n,count:2}]}} as unknown as CharacterSheet;
 const preparedStock=advancedAlchemyConsumables(preparedSheet);
 assert.equal(preparedStock.length,1);
 const preparedLinks=ordinaryCombatItems(preparedSheet);
