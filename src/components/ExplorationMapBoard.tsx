@@ -1,3 +1,4 @@
+import {hubLeadVisible} from '../lib/campaigns/hubProgress';
 import {inlineDialogueActor,inlineDialogueKey,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
 import {canParticipate,challengeModifier,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {useExplorationMapZoom} from './useExplorationMapZoom';
@@ -148,6 +149,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     Boolean(m.hiddenByDefault || (m.hiddenUntilAnyFlag && m.hiddenUntilAnyFlag.length > 0));
 
   const isMarkerVisible = (m: ExplorationMapMarker): boolean => {
+    const lead=hubLeads.find(l=>l.id===m.hubLeadId);
+    if(lead&&!hubLeadVisible(lead,sessionFlags))return false;
     if (!isMarkerSecret(m)) return true;
     if (discoveredMarkerIds.includes(m.id) || localDiscoveredIds.includes(m.id)) return true;
     if (m.hiddenUntilAnyFlag && m.hiddenUntilAnyFlag.some((f) => sessionFlags.includes(f))) return true;
@@ -157,12 +160,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
   const visibleMarkers = useMemo(
     () => mapConfig.markers.filter((m) => isMarkerVisible(m)),
-    [mapConfig.markers, discoveredMarkerIds, localDiscoveredIds, sessionFlags, hotspotResults]
+    [mapConfig.markers, discoveredMarkerIds, localDiscoveredIds, sessionFlags, hotspotResults,hubLeads]
   );
   // DM Mode: undiscovered secret waypoints, drawn as dimmed ghost pins the party cannot use
   const dmHiddenMarkers = useMemo(
     () => (dmMode ? mapConfig.markers.filter((m) => !isMarkerVisible(m)) : []),
-    [dmMode, mapConfig.markers, discoveredMarkerIds, localDiscoveredIds, sessionFlags, hotspotResults]
+    [dmMode, mapConfig.markers, discoveredMarkerIds, localDiscoveredIds, sessionFlags, hotspotResults,hubLeads]
   );
   const describeHiddenReveal = (m: ExplorationMapMarker): string => {
     const parts: string[] = [];
@@ -949,10 +952,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                 </p>
                 {(() => {
                   const visited = visitedLeadIds.includes(activeHubLead.id);
-                  const outOfTime =
-                    !visited &&
-                    timeRemaining !== undefined &&
-                    activeHubLead.timeCostSegments > timeRemaining;
+                  const outOfTime=Boolean(activeHubLead.requiresFlag&&!sessionFlags.includes(activeHubLead.requiresFlag))||(!visited&&timeRemaining!==undefined&&activeHubLead.timeCostSegments>timeRemaining);
                   return (
                     <button
                       type="button"
@@ -964,7 +964,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                         {visited
                           ? 'Revisit Location'
                           : outOfTime
-                          ? 'No Time Remaining'
+                          ? 'Unavailable'
                           : `Enter ${activeHubLead.title}`}
                       </span>
                       {!outOfTime && <ArrowRight className="w-3.5 h-3.5 shrink-0" />}

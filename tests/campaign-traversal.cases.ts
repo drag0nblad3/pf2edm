@@ -1,3 +1,4 @@
+import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
 import {inlineDialogueKey,resolveInlineDialogue} from '../src/lib/campaigns/inlineDialogue';
 import assert from 'node:assert/strict';
 import type {CampaignState,SessionModule,SessionNode} from '../src/types/pf2e';
@@ -23,3 +24,16 @@ export function checkCampaignTraversal(campaign:CampaignState){
  assert.ok(report.errors.some(e=>e==='No route to debrief: loop.'));
  assert.equal(report.valid,false);
 }
+
+export function checkHubBudget(){
+ const lead={id:'one',timeCostSegments:2,requiresFlag:'found'} as import('../src/types/pf2e').HubLead;
+ const hub={type:'hub',maxTimeSegments:2,leads:[lead]} as import('../src/types/pf2e').HubScene;
+ assert.equal(hubSegmentsSpent(hub,['other']),0);
+ assert.equal(hubSegmentsSpent(hub,['one','one']),2);
+ assert.equal(hubLeadAvailable(hub,lead,[],[]),false);
+ assert.equal(hubLeadAvailable(hub,lead,[],['found']),true);
+ assert.equal(hubLeadAvailable(hub,{...lead,id:'two'},['one'],['found']),false);
+ assert.equal(hubLeadAvailable(hub,lead,['one'],['found']),true);
+ assert.equal(hubLeadAvailable(hub,{...lead,hiddenUntilFlag:'secret'},[],['found']),false);
+}
+checkHubBudget();

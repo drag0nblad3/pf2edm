@@ -53,9 +53,15 @@ export function validateSessionModule(session: SessionModule): SessionValidation
   }
 
   for (const route of session.alternateRoutes ?? []) if (!session.nodes[route.fromNodeId]) errors.push(`Unknown alternate route source ${route.fromNodeId}.`);
+  const leadIds=new Set<string>();
   for(const [key,node] of Object.entries(session.nodes)){
     if(key!==node.id)errors.push(`Scene key ${key} does not match id ${node.id}.`);
     if(node.type==='hub'){
+      for(const lead of node.leads??[]){
+        if(leadIds.has(lead.id))errors.push(`Duplicate hub lead id: ${lead.id}.`);
+        leadIds.add(lead.id);
+        if(!Number.isSafeInteger(lead.timeCostSegments)||lead.timeCostSegments<0)errors.push(`Invalid hub lead cost: ${lead.id}.`);
+      }
       if(!Number.isSafeInteger(node.maxTimeSegments)||node.maxTimeSegments<0)errors.push(`Invalid hub time budget: ${key}.`);
       if(node.minTimeSegmentsRequired!==undefined&&(!Number.isSafeInteger(node.minTimeSegmentsRequired)||node.minTimeSegmentsRequired<0||node.minTimeSegmentsRequired>node.maxTimeSegments))errors.push(`Impossible hub minimum: ${key}.`);
     }
