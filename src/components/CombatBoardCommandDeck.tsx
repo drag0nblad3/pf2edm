@@ -15,7 +15,7 @@ import { CombatBoardTacticsTab } from './CombatBoardTacticsTab';
 import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
-  const { round, setMoveMode, actionTab, setActionTab, logs, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const { onDefeat,round, setMoveMode, actionTab, setActionTab, logs, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
   return (<>
         <div className="combat-dock-pane">
           {battleOutcome !== 'active' ? (
@@ -31,14 +31,14 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
               <p className="text-xs text-[#B4BAC6]">
                 {battleOutcome === 'victory'
                   ? `All hostile forces neutralized in ${round} rounds.`
-                  : 'The party has been overwhelmed. Restore the last long-rest autosave (or expedition entry if no long rest was taken).'}
+                  : onDefeat?'The party has been overwhelmed. Restore the last long-rest autosave (or expedition entry if no long rest was taken).':'The party has been overwhelmed.'}
               </p>
               <button
                 type="button"
                 onClick={handleFinishEncounter}
                 className="w-full py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
               >
-                {battleOutcome==='victory'?'Continue Chronicle':'Recover from Defeat'}
+                {battleOutcome==='victory'?'Continue Chronicle':onDefeat?'Reload last rest':'Recover from Defeat'}
               </button>
             </div>
           ) : activeCombatant?.side === 'pc' ? (

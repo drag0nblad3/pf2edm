@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {buildDeviceBackup,parseDeviceBackup} from '../src/lib/deviceBackup';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {captureRestCheckpoint,restoreRestCheckpoint,restCheckpointIssue} from '../src/lib/campaigns/restCheckpoint';
 import {saveSessionProgress,loadSessionProgress,type SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
@@ -29,3 +30,9 @@ assert.deepEqual(loadSessionProgress(active.id,session,storage)?.sessionFlags,['
 assert.ok(restCheckpointIssue({...later,campaignId:'foreign'},active,session));
 assert.ok(restCheckpointIssue({...later,progress:{...later.progress,restCheckpoint:anchor}},active,session));
 console.log('Long-rest autosave: entry fallback, immutable checkpoint, roster and resource rewind, child cleanup and campaign isolation');
+
+const store={activeCampaignId:active.id,campaigns:[active]};
+const backup=parseDeviceBackup(buildDeviceBackup(store,storage));
+assert.deepEqual((backup.progress[parent] as SavedSessionProgress).restCheckpoint,JSON.parse(JSON.stringify(later)));
+const malformed={...backup,progress:{...backup.progress,[parent]:{...backup.progress[parent] as SavedSessionProgress,restCheckpoint:{...later,campaignId:'foreign'}}},format:'wayfinder-device-backup-v1'};
+assert.throws(()=>parseDeviceBackup(JSON.stringify(malformed)),/rest autosave/i);

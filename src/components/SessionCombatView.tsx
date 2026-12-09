@@ -100,8 +100,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             subtierTemplate={subtierTemplate}
             onDefeat={onRestoreRest}
             onComplete={(payload: CombatCompletionPayload) => {
-              // Defeat leaves the board checkpoint as the authority. Do not
-              // publish healing, rewards, or a normal campaign scene transition.
+              // Defeat restores the frozen rest anchor, never a victory settlement.
               if(!payload.victory){onRestoreRest();return;}
               if(!claimCombatVictory())return;
               if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
