@@ -1,3 +1,4 @@
+import {STRIKE_AFFLICTION,applyStrikeAfflictionChange} from './strikeAffliction';
 import {settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
@@ -35,6 +36,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
+ if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type==='strike.debit'){
