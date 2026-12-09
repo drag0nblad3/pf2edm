@@ -8,6 +8,9 @@ import {publishedReloadSources,publishedReloadRequest,publishedReloadCheckpointI
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
+import {guardRootId,reviewedGuardCrossbow,guardBoltIssue} from '../src/lib/rules/integration/guardWeapons.ts';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight.ts';
+import {npcCombatInventory,npcStockKey} from '../src/lib/rules/integration/npcCombatInventory.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
@@ -127,4 +130,37 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   const done=snapshot.state.find(a=>a.id===actor.id);
   assert.equal(done.actionsRemaining,0);assert.equal(done.attacksThisTurn,2);assert.equal(done.weapons.find(v=>v.id===w.id).loaded,false);
   assert.deepEqual(done.abilityResources,actor.abilityResources);
+ }
+
+ // Independently exercise the older Guard route in this focused CI suite,
+ // without relying on the broad monster-rules suite to reach the fixture.
+ {
+  const enemy=instantiateCreature({compendiumId:guardRootId,id:'unlimited-guard',spawnX:1,spawnY:1});
+  const encounter={id:'guard-unlimited',title:'Guard reload fixture',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:16,gridHeight:16,terrainTiles:[],pcSpawns:[{x:5,y:1}],ambientLight:'bright',enemies:[enemy]};
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId===enemy.id),weapon=reviewedGuardCrossbow(origin);
+  assert.ok(weapon);
+  const target={...bodies.find(a=>a.side==='pc'),conditions:[],currentHp:1000,maxHp:1000,reactionAvailable:false};
+  let snapshot=initialCombatantSnapshot([origin,target]);
+  for(let round=1;round<=12;round++){
+   snapshot={...snapshot,state:snapshot.state.map(a=>a.id===origin.id?{...a,actionsRemaining:3,attacksThisTurn:0}:a)};
+   const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:origin.id}};
+   const current=()=>snapshot.state.find(a=>a.id===origin.id);
+   if(round>1){
+    const request=nativeEnemyDecisionRequest('guard-reload:'+round,current(),{type:'reload',weapon:reviewedGuardCrossbow(current())});
+    assert.ok(request);
+    const result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,{next:()=>0.01});
+    assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+    snapshot=result.snapshot;
+    assert.equal(current().actionsRemaining,2);assert.equal(reviewedGuardCrossbow(current()).loaded,true);
+   }
+   const result=dispatchCombatAction(snapshot,strikeRequest('guard-shot:'+round,origin.id,target.id,weapon.id),snapshot.revision,geometry,{next:()=>0.01});
+   assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+   snapshot=result.snapshot;
+   assert.equal(current().actionsRemaining,round===1?2:1);assert.equal(reviewedGuardCrossbow(current()).loaded,false);
+   assert.equal(guardBoltIssue(current(),{encounterId:encounter.id,round}),undefined);
+   assert.deepEqual(npcCombatInventory(current(),encounter.id),[]);
+   assert.equal(current().abilityResources.entries.find(e=>e.key===npcStockKey('bolt')).uses.length,Math.min(round,10));
+  }
+  console.log('GUARD_UNLIMITED_AMMO_EXECUTION 12 shots with paid reload and saturated legacy ledger');
  }
