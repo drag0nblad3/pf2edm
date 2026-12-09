@@ -92,3 +92,18 @@ for(const level of [3,7,15]){
 assert.deepEqual(classAdvancementEntitlements('Swashbuckler',5),{featSlots:[{kind:'ancestry'}],skillIncreases:[{}]});
 assert.equal(classAdvancementEntitlements('Unknown Class',2),undefined);
 assert.equal(classAdvancementEntitlements('Fighter',21),undefined);
+
+import {classLevelFeatureRequirements} from '../src/lib/characterSourceFacts';
+const braveryGrant=classLevelFeatureRequirements('Fighter',3)?.find(g=>g.name==='Bravery');
+assert.equal(braveryGrant?.sourceId,'class-features:GJKJafDGuX4BeAeN');
+assert.deepEqual(braveryGrant?.choices,[]);
+assert.deepEqual(braveryGrant?.grants,[]);
+const masteryGrant=classLevelFeatureRequirements('Fighter',5)?.find(g=>g.name==='Fighter Weapon Mastery');
+assert.equal(masteryGrant?.sourceId,'class-features:gApJtAdNb9ST4Ms9');
+assert.equal(masteryGrant?.choices[0].flag,'fighterWeaponMastery');
+assert.equal(classLevelFeatureRequirements('Fighter',4)?.some(g=>g.name==='Fighter Weapon Mastery'),false);
+const doctrine=classLevelFeatureRequirements('Cleric',3)?.find(g=>g.name==='Second Doctrine');
+assert.equal(doctrine?.sourceId,'class-features:OnfrrwCfDFCFw0tc');
+assert.equal(doctrine?.grants[0].uuid,'{actor|flags.system.cleric.secondDoctrine}');
+assert.equal(classLevelFeatureRequirements('Wizard',3)?.some(g=>g.name==='Bravery'),false);
+assert.equal(classLevelFeatureRequirements('Unknown',3),undefined);

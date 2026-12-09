@@ -75,3 +75,19 @@ export function classAdvancementEntitlements(className:string,level:number):Clas
  if(stylish)skillIncreases.push({restriction:'stylish-tricks'});
  return {featSlots,skillIncreases};
 }
+
+/** Mandatory parent-feature requirements for exactly one class level. Keep
+ * class-level edge identity (not the feature's printed minimum level).
+ * Choices and nested grants are obligations, not proof of resolved acquisition
+ * or of engine automation. No effect is activated here. */
+export function classLevelFeatureRequirements(className:string,level:number){
+ const source=classSourceFacts(className);
+ if(!source||!Number.isSafeInteger(level)||level<1||level>20)return undefined;
+ return source.grants.filter(g=>g.level===level).map(g=>({
+   classId:source.id,edge:g.key,name:g.name,level:g.level,uuid:g.uuid,
+   sourceId:g.acquisition?.sourceId??null,
+   choices:g.acquisition?.choices??[],
+   grants:g.acquisition?.grants??[],
+   identityResolved:g.acquisition!==null,
+ }));
+}
