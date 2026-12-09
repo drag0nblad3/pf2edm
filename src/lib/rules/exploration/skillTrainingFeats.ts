@@ -1,3 +1,5 @@
+import {thicketUntrainedDeception} from '../integration/liveCompiledEffects';
+import type {CompiledEffectState} from '../effects/compiledEffects';
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
@@ -69,7 +71,7 @@ export function loreAssuranceResult(owner:{level:number;lores?:readonly {name:st
 /** Player Core trained-only encounter skill actions used on the tactical
  * board: Feint (Deception) and Disarm (Athletics). Untrained Improvisation
  * does not let you use trained actions. */
-export function tacticalSkillTrainingAllows(actor:{skillRanks?:Partial<Record<string,number>>},kind:string):boolean{
+export function tacticalSkillTrainingAllows(actor:{id?:string;compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>},kind:string):boolean{
  const skill=kind==='feint'?'deception':kind==='disarm'?'athletics':undefined;
- return !skill||(actor.skillRanks?.[skill]??0)>=2;
+ return !skill||(actor.skillRanks?.[skill]??0)>=2||kind==='feint'&&thicketUntrainedDeception(actor);
 }

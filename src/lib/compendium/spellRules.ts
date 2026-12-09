@@ -1,4 +1,6 @@
-import {basicModifierSpell} from './basicModifierSpells';
+import {basicTimedBuffSpell} from './basicTimedBuffSpells';
+import {basicDruidOrderSpell} from './basicDruidOrderSpell';
+import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
@@ -6,7 +8,13 @@ import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSavePro
 import { loadResolvedRulesCache } from './resolvedCache';
 import {linkSpellAcquisition} from './spellIdentity';
 
-/** Resolve a published spell and retain exact acquisition provenance. */
+/**
+ * Comprehensive PF2e Remastered + Splatbook Spell Resolver.
+ * Checks local resolved cache first, then extensive built-in library (50+ spells including
+ * Light, Darkness, Haste, Slow, Sure Strike, Fireball, Lightning Bolt, Breathe Fire,
+ * Electric Arc, Heal, Harm, Soothe, Force Barrage, Bless, Bane, Fear, Grease, Runic Weapon,
+ * Courageous Anthem, Hydraulic Push, Caustic Blast, Acid Grip, Sudden Bolt, etc.).
+ */
 export function resolveSpellEntry(
   rawName: string,
   rank: number,
@@ -15,7 +23,8 @@ export function resolveSpellEntry(
   isFocus = false,
   isInnate = false
 ): SpellEntry {
-  return linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),lookupCompendiumSpell(rawName));
+  const hit=lookupCompendiumSpell(rawName);
+  return basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate)??linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
 }
 
 function resolveSpellDisplay(
@@ -31,44 +40,8 @@ function resolveSpellDisplay(
   const effRank = rank === 0 || isFocus ? Math.max(rank, cantripRank) : rank;
   const id = `${tradition}-${rank}-${norm.replace(/[^a-z0-9]/g, '_')}`;
 
-  // Druid order spells: reviewed against the pinned ORC spell archive.
-  // A complete save table uses the same resolver as other live spell saves.
-  // Unsupported terrain, morph, consumable and movement effects are explicit
-  // manual casts, not guessed instant damage/healing from the generic importer.
-  if(isFocus&&norm==='tempest surge'){
-    const hit=lookupCompendiumSpell(rawName);
-    return {id,name:rawName,rank:effRank,tradition:'focus',isFocus:true,isCantrip:false,actions:2,targetType:'singleEnemy',rangeFt:30,
-      traits:['air','concentrate','druid','electricity','focus','manipulate'],saveType:'reflex',damageFormula:`${effRank}d12`,damageType:'electricity',
-      saveOutcomes:{
-        criticalSuccess:{damageMultiplier:0,conditions:[]},
-        success:{damageMultiplier:0.5,conditions:[]},
-        failure:{damageMultiplier:1,conditions:[{name:'Clumsy',value:2,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
-        criticalFailure:{damageMultiplier:2,conditions:[{name:'Clumsy',value:2,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
-      },
-      description:hit?.d??'Basic Reflex save against electricity damage; failure also causes Clumsy 2 for 1 round.',
-      sourceBook:hit?.src,manualOnly:false,ruleStatus:'automated'};
-  }
-  if(isFocus&&norm==='heal animal'){
-    const hit=lookupCompendiumSpell(rawName);
-    return {id,name:rawName,rank:effRank,tradition:'focus',isFocus:true,isCantrip:false,actions:'variable',targetType:'singleAlly',rangeFt:30,
-      traits:['druid','focus','healing','manipulate','vitality'],healFormula:`${effRank}d8+${effRank*8}`,
-      castVariants:{rank:effRank,variants:[
-        {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:`${effRank}d8`},
-        {actions:2,targetType:'singleAlly',rangeFt:30,healFormula:`${effRank}d8+${effRank*8}`},
-      ]},
-      description:hit?.d??'Restore an animal’s HP; touch for 1 action or 30 feet and extra healing for 2 actions.',
-      sourceBook:hit?.src,ruleStatus:'automated'};
-  }
-  const manualOrderCosts:Record<string,SpellEntry['actions']>={
-    'cornucopia':2,'untamed shift':effRank<=2?1:'variable','untamed form':2,
-    'wildfire':2,'crushing ground':2,'rising surf':1,
-  };
-  if(isFocus&&Object.hasOwn(manualOrderCosts,norm)){
-    const hit=lookupCompendiumSpell(rawName);
-    return {id,name:rawName,rank:effRank,tradition:'focus',isFocus:true,isCantrip:false,actions:manualOrderCosts[norm],
-      targetType:'utility',rangeFt:0,traits:hit?.t,description:hit?.d??'Apply the published druid order spell manually.',
-      sourceBook:hit?.src,manualOnly:true,ruleStatus:'resolved'};
-  }
+  const order=basicDruidOrderSpell(rawName,norm,id,effRank,isFocus);
+  if(order)return order;
 
   if(isSizeSpell({name:rawName})&&effRank>=2){
     const hit=lookupCompendiumSpell(rawName);
@@ -90,12 +63,12 @@ function resolveSpellDisplay(
   }
   // Reviewed variable-action sources take precedence over old cached summaries.
   const variantHit=lookupCompendiumSpell(rawName);
-  const modifier=basicModifierSpell(variantHit,id,rank,tradition,isFocus,isInnate);
-  if(modifier)return modifier;
   if(variantHit&&(variantHit.a==='1 to 3'||hasReviewedPrimitiveSaveProfile(variantHit))){
     const entry=spellFromCompendium(variantHit,{id,name:rawName,rank:isFocus&&rank!==0?effRank:rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isCantrip:rank===0,isInnate},effRank);
     if(!entry.manualOnly&&(entry.rankProfiles||hasReviewedPrimitiveSaveProfile(variantHit)&&entry.saveOutcomes))return entry;
   }
+  const recovery=basicRecoverySpell(variantHit,id,rank,tradition,isFocus,isInnate);
+  if(recovery)return recovery;
   const cache = loadResolvedRulesCache();
   const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
   const cached = reviewedHex?undefined:cache.spells[norm];

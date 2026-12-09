@@ -69,6 +69,18 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  return {actor:{...actor,conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
 }
 
+/** Ordinary removal of Dying without restoring HP (e.g. Stabilize).
+ * Losing Dying increases Wounded; heroic recovery is a distinct exception.
+ * The casting/medicine caller owns eligibility and costs. */
+export function settleOrdinaryStabilization(actor:Combatant):Combatant|null{
+ if(actor.defeated||actor.currentHp!==0||!hasCondition(actor,'Dying'))return null;
+ const before=combatVitality(actor),after=stabilizeVitality(before);
+ if(after.dying!==0)return null;
+ let conditions=addOrUpdateCondition(removeCondition(actor.conditions,'Dying'),{name:'Wounded',value:before.wounded+1});
+ if(!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
+ return {...actor,conditions};
+}
+
 /** All remaining Hero Points are paid only on a live Dying actor.
  * The caller owns the timing window (turn start or impending Dying increase). */
 export function settleHeroicRecovery(actor:Combatant):Combatant|null{
