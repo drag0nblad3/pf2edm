@@ -130,6 +130,7 @@ export function settleCompletedSession(
         assignedToPcId: drop.assignedToPcId || undefined,
         isConsumable: Boolean(matchedConsumable),
         equipmentSourceId: drop.equipmentSourceId,
+        quantity:drop.quantity,
       });
     }
   }

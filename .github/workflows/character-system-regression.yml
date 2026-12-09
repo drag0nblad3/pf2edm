@@ -9,6 +9,9 @@ on:
       - 'src/lib/campaigns/characterAdvancement.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
+      - 'src/lib/campaignMerchantTransactions.ts'
+      - 'src/lib/merchantStock.ts'
+      - 'tests/merchant-stock.test.ts'
       - 'tests/roster-integration.test.mjs'
       - '.github/workflows/character-system-regression.yml'
   workflow_dispatch:
@@ -25,3 +28,4 @@ jobs:
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts
       - run: node tests/roster-integration.test.mjs
+      - run: bun tests/merchant-stock.test.ts
