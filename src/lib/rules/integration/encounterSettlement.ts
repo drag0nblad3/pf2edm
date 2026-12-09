@@ -1,6 +1,7 @@
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
 import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
 import {persistentElapsedCondition} from './elapsedConditions';
+import {persistentAfflictionCondition,persistentAfflictionIssue} from './afflictionConditions';
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {applyRageFatigue} from '../../playerRules';
 import {settleMonsterHunterDaily} from './monsterHunter';
@@ -103,9 +104,10 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         const daily=settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables);
         if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
+        const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
         conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
-          .filter((cond) => LASTING_CONDITIONS.includes(cond.name)||persistentElapsedCondition(cond))
-          .map((cond) => ({ name: cond.name, value: cond.value,...(persistentElapsedCondition(cond)?{expiresAtSeconds:cond.expiresAtSeconds}:{}),...(cond.sourceId?{sourceId:cond.sourceId}:{}),...(cond.applicationId?{applicationId:cond.applicationId}:{}) }));
+          .filter((cond) => LASTING_CONDITIONS.includes(cond.name)||persistentElapsedCondition(cond)||persistentAfflictionCondition(cond))
+          .map((cond) => persistentAfflictionCondition(cond)?structuredClone(cond):({ name: cond.name, value: cond.value,...(persistentElapsedCondition(cond)?{expiresAtSeconds:cond.expiresAtSeconds}:{}),...(cond.sourceId?{sourceId:cond.sourceId}:{}),...(cond.applicationId?{applicationId:cond.applicationId}:{}) }));
         battleMedicineImmunity[c.sourceCharacterId] = [];
         battleMedicineTimedExpiryRounds[c.sourceCharacterId] = {};
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
