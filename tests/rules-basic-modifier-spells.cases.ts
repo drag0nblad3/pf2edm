@@ -1,3 +1,5 @@
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {tacticalSkillTrainingAllows} from '../src/lib/rules/exploration/skillTrainingFeats';
 import assert from 'node:assert/strict';
 import type {Combatant,SpellcasterProfile} from '../src/types/pf2e';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -14,13 +16,14 @@ for(const [name,rank,tradition,selector,bonus,rounds] of [
  ['Heroism',3,'divine','attack',1,100],
  ['Fleet Step',1,'arcane','land-speed',30,10],
  ['Tailwind',2,'arcane','land-speed',10,4800],
+ ['Thicket of Knives',1,'arcane','deception',2,10],
 ] as const){
  const spell=resolveSpellEntry(name,rank,tradition,5);
  assert.ok(spell.compiledEffect,name);
  assert.equal(spell.manualOnly,false);
  assert.equal(refreshPublishedRanked({...spell,manualOnly:true},5).manualOnly,false);
  const sc:SpellcasterProfile={name:'Test',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]};
- const caster:Combatant={...hero,level:5,spellcasters:[sc],conditions:[],reactionAvailable:false};
+ const caster:Combatant={...hero,level:5,spellcasters:[sc],conditions:[],reactionAvailable:false,skills:{...hero.skills,deception:3},skillRanks:{...hero.skillRanks,deception:0},playerAttributes:{...hero.playerAttributes,cha:3} as NonNullable<Combatant['playerAttributes']>};
  const ally:Combatant={...hero,id:'buff-ally',x:1,conditions:[],reactionAvailable:false};
  const target=spell.targetType==='self'?caster:ally;
  const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
@@ -36,6 +39,7 @@ for(const [name,rank,tradition,selector,bonus,rounds] of [
  assert.equal(paid.spellcasters?.[0].slotsUsed[rank],1);
  assert.equal(liveCompiledModifiers(after,selector)[0]?.value,bonus);
  if(selector==='land-speed')assert.equal(movementAllowanceFt(after,result.snapshot.state,'stride'),caster.speedFt+bonus);
+ if(name==='Thicket of Knives'){assert.equal(tacticalSkillTrainingAllows(after,'feint'),true);assert.equal(tacticalSkillTrainingAllows(after,'disarm'),false);assert.equal(resolveCombatSkillCheck(after,'deception',[],'rolled-skill').total,10);}
  if(name==='Protection')for(const save of ['fortitude','reflex','will'])assert.equal(liveCompiledModifiers(after,save)[0]?.value,1);
  if(name==='Heroism')for(const stat of ['perception','athletics','will'])assert.equal(liveCompiledModifiers(after,stat)[0]?.value,1);
  assert.equal(after.compiledEffects?.groups[0].duration.kind,'turns');
@@ -44,8 +48,12 @@ for(const [name,rank,tradition,selector,bonus,rounds] of [
  assert.equal(clock.remaining,rounds);
  let expired=after;for(let i=0;i<rounds;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
  assert.equal(liveCompiledModifiers(expired,selector).length,0);
+ if(name==='Thicket of Knives')assert.equal(tacticalSkillTrainingAllows(expired,'feint'),false);
 }
 const heroism=heightenSpell(resolveSpellEntry('Heroism',3,'divine',5),6);
 assert.equal(heroism.compiledEffect?.members[0].kind,'modifier');
 if(heroism.compiledEffect?.members[0].kind==='modifier')assert.equal(heroism.compiledEffect.members[0].value,2);
-console.log('Basic spell batch: four owned native casts, slot/action debit, active modifiers, speed and expiry');
+console.log('Basic spell batch: five owned native casts, slot/action debit, active modifiers, speed and expiry');
+
+const tail=heightenSpell(resolveSpellEntry('Tailwind',1,'arcane',3),2);
+assert.equal(tail.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&tail.compiledEffect.duration.seconds,28800);
