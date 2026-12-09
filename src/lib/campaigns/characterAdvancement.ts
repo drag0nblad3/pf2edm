@@ -1,7 +1,11 @@
+import { classProficiencyDeltas } from '../characterSourceFacts';
+import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
+import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import { advanceAcquiredWeapon } from '../inventoryWeapon';
+import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
@@ -54,14 +58,20 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[]): { updated: CharacterSheet; preview: LevelUpPreview } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft): { updated: CharacterSheet; preview: LevelUpPreview } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
+  const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
+  if(draft&&!levelDraftMatchesActor(pc,draft))return blocked('Stale or mismatched advancement draft');
+  if(!draft&&pc.levelAdvancementDraft)return blocked('Complete or discard the saved advancement draft first');
   if (fromLevel >= ICONIC_LEVEL_CAP) {
     const highlights = ['Maximum level reached'];
     return { updated: { ...pc, pendingLevelUp: false }, preview: { fromLevel, toLevel: fromLevel, hpGain: 0, newMaxHp: pc.maxHp, newAc: pc.ac, newPerception: pc.perception, newClassDc: pc.classDC, proficiencyNote: highlights[0], highlights } };
   }
   const iconicPlan = getIconicPlan(pc);
+  if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
+  const explicitPrepared=draft&&pc.spellcasters.length?fullListAdvancementPool(pc,toLevel):undefined;
+  if(draft&&pc.spellcasters.length&&!explicitPrepared)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
@@ -116,8 +126,16 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     return { updated, preview };
   }
 
+  const classChoice=draft?resolveClassAdvancementChoices(pc,toLevel,draft.classChoices):undefined;
+  if(classChoice&&!classChoice.ok)return blocked(classChoice.reason);
+  const selectedGroup=classChoice?.ok?classChoice.fighterGroup:pc.fighterWeaponGroup;
+  const hasFighterChoice=!!classChoice?.ok&&classChoice.resolved.size>0;
+  const fighterRankTransition=!!draft&&pc.className.trim().toLowerCase()==='fighter'&&[5,13,19].includes(toLevel);
+  if(fighterRankTransition&&pc.weapons.some(w=>!fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup)))
+    return blocked('Resolve weapon source identities before settling the selected weapon group');
   const profile = getClassProgressionProfile(pc.className);
   const highlights: string[] = [];
+  if(hasFighterChoice)highlights.push('Fighter weapon group: '+selectedGroup);
 
   // 1. Ability Boosts at PF2e milestone levels (5, 10, 15, 20)
   const baseAttrs: Record<AttributeKey, number> = {
@@ -137,12 +155,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
       pc.weapons.some(w=>w.isRanged || w.traits.some(t=>t.toLowerCase().includes('finesse'))) ? 'dex' : 'str',
       'wis','dex','cha','int','str',
     ]));
-    const choices = iconicPlan?.boosts ?? selectedBoosts ?? priorityOrder.slice(0,4);
+    const choices = draft?.boosts ?? iconicPlan?.boosts ?? selectedBoosts ?? priorityOrder.slice(0,4);
     if (choices.length!==4 || new Set(choices).size!==4 || choices.some(k=>!Object.prototype.hasOwnProperty.call(baseAttrs,k))) {
       const reason='Choose four distinct valid attributes for this level';
       return {updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}};
     }
-    if (!iconicPlan && !selectedBoosts) highlights.push('Default attribute boost choices');
+    if (!draft && !iconicPlan && !selectedBoosts) highlights.push('Default attribute boost choices');
     for (const key of choices) {
       if (baseAttrs[key]>=4 && !iconicPartialBoosts.has(key)) {
         iconicPartialBoosts.add(key);
@@ -166,12 +184,13 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
+  const sourceRanks=draft?classProficiencyDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
   const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
   const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
-  const fortProfBump = oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
-  const refProfBump = profile.refBumpLevels.includes(toLevel) ? 2 : 0;
-  const willProfBump = profile.willBumpLevels.includes(toLevel) ? 2 : 0;
-  const percProfBump = profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0;
+  const fortProfBump = sourceRanks?.fortitude??(oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0);
+  const refProfBump = sourceRanks?.reflex??(profile.refBumpLevels.includes(toLevel) ? 2 : 0);
+  const willProfBump = sourceRanks?.will??(profile.willBumpLevels.includes(toLevel) ? 2 : 0);
+  const percProfBump = sourceRanks?.perception??(profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0);
   const weaponSpecDmgBump = profile.weaponSpecLevels.includes(toLevel) ? 2 : 0;
 
   if (weaponProfBump > 0) highlights.push(`Weapon Proficiency +${weaponProfBump}`);
@@ -203,44 +222,52 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     will: pc.saves.will + 1 + willProfBump + attrDeltas.wis,
   };
 
-  // 5. Skill Increases (L3, 5, 7, 9... or every level L2+ for Rogue/Investigator)
-  const shouldGrantSkillIncrease =
-    profile.skillIncreaseEveryLevel ? toLevel >= 2 : toLevel >= 3 && toLevel % 2 === 1;
-  const { skills: updatedSkills, promotedSkill: promotedSkillKey, increase } = advanceSkills(
-    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease, iconicPlan?.skills,
-  );
-  if (promotedSkillKey) {
-    const rankName = ({ 0: 'Untrained', 2: 'Trained', 4: 'Expert', 6: 'Master', 8: 'Legendary' })[updatedSkills[promotedSkillKey].profRank];
-    const label = promotedSkillKey.charAt(0).toUpperCase() + promotedSkillKey.slice(1);
-    highlights.push(`${label} → ${rankName} (+${increase})`);
-  }
-
-  // Additional Lore raises its chosen Lore at 3rd, 7th and 15th.
-  const advancedLores = advanceAdditionalLores(pc,toLevel,attrDeltas.int);
-  // Skilled Human becomes expert in the recorded chosen skill at 5th.
-  if(pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5){
-    const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
-    if(skill&&updatedSkills[skill]?.profRank===2)updatedSkills[skill]={...updatedSkills[skill],profRank:4,modifier:updatedSkills[skill].modifier+2};
+  // 5. Elective skills and Lore: draft choices replace, not replay, the legacy heuristic.
+  const skilledHuman=pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5
+    ? pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined:undefined;
+  const mandatorySkill=skilledHuman&&pc.skills[skilledHuman]?.profRank===2?skilledHuman:undefined;
+  const skillBase=draft&&mandatorySkill?{...pc,skills:{...pc.skills,[mandatorySkill]:{...pc.skills[mandatorySkill],profRank:4 as const,modifier:pc.skills[mandatorySkill].modifier+2}}}:pc;
+  let updatedSkills:CharacterSheet['skills'];
+  let advancedLores:CharacterSheet['lores'];
+  let languages=pc.languages;
+  if(draft){
+    const chosen=stageLevelSkillChoices(skillBase,draft,baseAttrs);
+    if(!chosen.ok)return blocked(chosen.reason);
+    updatedSkills=chosen.skills;
+    advancedLores=chosen.lores;
+    languages=chosen.languages;
+    for(const increase of chosen.increases)highlights.push(('skill' in increase?increase.skill:increase.lore)+' proficiency '+increase.fromRank+' → '+increase.toRank);
+    if(languages.length>pc.languages.length)highlights.push('Learned language: '+languages[languages.length-1]);
+  }else{
+    const shouldGrantSkillIncrease=profile.skillIncreaseEveryLevel?toLevel>=2:toLevel>=3&&toLevel%2===1;
+    const chosen=advanceSkills(pc.skills,pc.keyAbility,fromLevel,toLevel,attrDeltas,shouldGrantSkillIncrease,iconicPlan?.skills);
+    updatedSkills=chosen.skills;
+    if(chosen.promotedSkill)highlights.push(chosen.promotedSkill+' proficiency increased (+ '+chosen.increase+')');
+    advancedLores=advanceAdditionalLores(pc,toLevel,attrDeltas.int);
+    if(mandatorySkill&&updatedSkills[mandatorySkill].profRank===2)updatedSkills[mandatorySkill]={...updatedSkills[mandatorySkill],profRank:4,modifier:updatedSkills[mandatorySkill].modifier+2};
   }
   const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
+  if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
+    return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
   // 6. Weapons (level, proficiency, ability and specialization only)
   const updatedWeapons = pc.weapons.map((w) => {
     if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
-      const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass);
+      const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed',w.group,pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed',w.group,selectedGroup,pc.subclass);
       const nextAttribute:AttributeKey=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
       const oldAttribute=w.attackAttribute??(w.isRanged||finesse&&pc.attributes.dex>pc.attributes.str?'dex':'str');
       const thief=pc.className==='Rogue'&&/thief/i.test(pc.subclass??'');
       const dmgAttr=thief&&finesse?'dex':'str';
       return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
     }
-    const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs);
+    const acquired=advanceAcquiredWeapon(pc,w,toLevel,baseAttrs,selectedGroup);
     if(acquired)return acquired;
     const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
-    const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
-    const nativeProfDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump;
-    const nativeSpecDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump;
+    const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,selectedGroup,pc.subclass):undefined;
+    const choiceDelta=fighterRankTransition?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
+    const nativeProfDelta=choiceDelta?.attack??(oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump);
+    const nativeSpecDelta=choiceDelta?.damage??(oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump);
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
     const dmgAbilityDelta = w.isRanged
@@ -272,7 +299,13 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
   }
 
-  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights);
+  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!explicitPrepared);
+  if(explicitPrepared){
+    const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[0],toLevel);
+    if(!settled)return blocked('Prepared spell capacity or restricted resources could not be reconciled');
+    updatedSpellcasters[0]=settled;
+    highlights.push('New ordinary spell slots remain empty until preparation');
+  }
 
   // Auto-heighten Focus Spells to Math.ceil(toLevel / 2)
   const updatedFocusSpells = pc.focusSpells.map((fs) =>
@@ -308,7 +341,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     saves: newSaves,
     skills: updatedSkills,
     lores: updatedLores,
+    languages,
+    ...(draft?{levelAdvancementDraft:undefined}:{}),
     weapons: updatedWeapons,
+    ...(hasFighterChoice?{fighterWeaponGroup:selectedGroup}:{}),
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
@@ -317,7 +353,15 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
   };
-  const planned = applyIconicFeatPlan(leveled);
+  let planned:{character:CharacterSheet;highlights:string[]};
+  if(draft){
+    const mandatory=stageDirectClassFeatures(pc,leveled,draft);
+    if(!mandatory.ok)return blocked(mandatory.reason);
+    if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
+    const chosen=stageLevelFeatChoices(pc,draft,mandatory.character);
+    if(!chosen.ok)return blocked(chosen.reason);
+    planned={character:chosen.character,highlights:[...mandatory.highlights,...chosen.highlights]};
+  }else planned=applyIconicFeatPlan(leveled);
   // A new HP grant also changes the shared eidolon pool.
   if(planned.character.maxHp!==newMaxHp&&planned.character.companions?.some(c=>c.kind==='eidolon'))
     planned.character={...planned.character,companions:planned.character.companions.map(c=>c.kind==='eidolon'?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc):c)};
@@ -357,6 +401,7 @@ export function previewIconicLevelPlan(pc: CharacterSheet): LevelUpPreview[] {
   while (current.level < ICONIC_LEVEL_CAP) {
     const next = computeLevelUpDelta(current);
     result.push(next.preview);
+    if(next.updated.level<=current.level)break;
     current = next.updated;
   }
   return result;
@@ -381,4 +426,17 @@ export function applyPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly A
   const {updated,preview}=computeLevelUpDelta(pc,selectedBoosts);
   if(updated.level<=pc.level)return updated;
   return withLevelUpRecord(pc,updated,pc.pathbuilderBlueprint?'blueprint-slice':getIconicPlan(pc)?'iconic-plan':'level-up',preview.highlights,preview.hpGain);
+}
+
+
+/** Explicit draft preview and commit use the same shared progression path.
+ * Campaign authorization (milestone/XP) belongs to the caller. */
+export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):LevelUpPreview {
+  return computeLevelUpDelta(pc,undefined,draft).preview;
+}
+export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):
+ {ok:true;character:CharacterSheet;preview:LevelUpPreview}|{ok:false;character:CharacterSheet;reason:string} {
+  const {updated,preview}=computeLevelUpDelta(pc,undefined,draft);
+  if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
+  return {ok:true,character:withLevelUpRecord(pc,updated,'level-up',preview.highlights,preview.hpGain),preview};
 }

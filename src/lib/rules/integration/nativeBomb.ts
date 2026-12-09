@@ -7,6 +7,7 @@ import {planCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {splashRecipients} from '../combat/splashTargets';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {damageReactionCandidate} from './damageReactionEligibility';
@@ -35,7 +36,8 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Bomb targeting flat check not migrated';
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Bomb manipulate reaction not migrated';
  if(state.some(a=>a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
- const recipients=state.filter(a=>!a.defeated&&(a.id===target.id||a.id!==actor.id&&combatResearchField(actor)!=='Bomber'&&!!item.splashDamage&&creatureDistanceFt(a,target)<=5));
+ // Preview the superset of possible damage recipients before the attack roll.
+ const recipients=splashRecipients(state,target,'success',combatResearchField(actor)==='Bomber'||!item.splashDamage,g.tileMap);
  if(!g.defensiveWindows&&recipients.some(a=>damageReactionCandidate(state,a.id,false)))return 'Bomb damage reaction not migrated';
 }
 function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry,random:RandomSource){

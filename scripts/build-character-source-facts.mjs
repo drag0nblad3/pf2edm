@@ -14,11 +14,12 @@ const criticalGrants=(g)=>{
  const source=matches[0];
  return (source.system.rules??[]).filter(r=>r.key==='CriticalSpecialization').map(r=>({sourceId:source.id,predicate:r.predicate??[]}));
 };
+const rankRows=(source)=>Object.entries(source?.system.subfeatures?.proficiencies??{}).flatMap(([selector,p])=>p&&Number.isInteger(p.rank)&&p.rank>=0&&p.rank<=4&&Object.keys(p).every(k=>k==='rank'||k==='attribute')?[{selector,rank:p.rank*2}]:[]).sort((a,b)=>a.selector.localeCompare(b.selector));
 const acquisition=(g)=>{
  const matches=featureRows.filter(x=>g.uuid==='Compendium.pf2e.classfeatures.Item.'+x.sourceId||g.uuid==='Compendium.pf2e.classfeatures.Item.'+x.name);
  if(matches.length!==1)return null;
  const source=matches[0],rules=source.system.rules??[];
- return {sourceId:source.id,choices:rules.flatMap((r,index)=>r.key==='ChoiceSet'?[{index,flag:r.flag??null,prompt:r.prompt??null}]:[]),grants:rules.flatMap((r,index)=>r.key==='GrantItem'?[{index,uuid:r.uuid??null}]:[])};
+ return {sourceId:source.id,proficiencies:rankRows(source),choices:rules.flatMap((r,index)=>r.key==='ChoiceSet'?[{index,flag:r.flag??null,prompt:r.prompt??null}]:[]),grants:rules.flatMap((r,index)=>r.key==='GrantItem'?[{index,uuid:r.uuid??null}]:[])};
 };
 const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting,advancement:Object.fromEntries(['ancestryFeatLevels','classFeatLevels','generalFeatLevels','skillFeatLevels','skillIncreaseLevels'].map(k=>[k,r.system[k]?.value??[]])),grants:Object.entries(r.system.items??{}).map(([key,g])=>({key,name:g.name,level:g.level,uuid:g.uuid,critical:criticalGrants(g),acquisition:acquisition(g)})).sort((a,b)=>a.key.localeCompare(b.key))})).sort(byId);
 const heritages=rows('heritages').map(r=>({
@@ -29,7 +30,21 @@ const heritages=rows('heritages').map(r=>({
  extraLanguageCount:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.build.languages.max'&&x.mode==='add'&&Number.isSafeInteger(x.value)&&!(x.predicate?.length)).reduce((sum,x)=>sum+x.value,0),
  senses:(r.system.rules??[]).filter(x=>x.key==='Sense'&&['darkvision','low-light-vision'].includes(x.selector)).map(x=>({selector:x.selector,predicate:x.predicate??[]}))
 })).sort(byId);
-const output=JSON.stringify({revision,ancestries,classes,heritages},null,2)+'\n';
+// Resolve literal actor flag maps exported by a subclass feature. Do not
+// interpret arbitrary expressions, predicates or non-class-feature UUIDs.
+const subclassGrantFlags=featureRows.flatMap(owner=>(owner.system.rules??[]).flatMap((rule,index)=>{
+ if(rule.key!=='ActiveEffectLike'||rule.mode!=='override'||rule.path!=='flags.system.cleric'||rule.predicate?.length||!rule.value||typeof rule.value!=='object'||Array.isArray(rule.value))return [];
+ return Object.entries(rule.value).flatMap(([flag,uuid])=>{
+   if(typeof uuid!=='string')return [];
+   const hits=featureRows.filter(x=>uuid==='Compendium.pf2e.classfeatures.Item.'+x.sourceId||uuid==='Compendium.pf2e.classfeatures.Item.'+x.name);
+   if(hits.length!==1)return [];
+   const child=hits[0],rules=child.system.rules??[];
+   return [{ownerId:owner.id,ownerName:owner.name,ruleIndex:index,uuid:'{actor|'+rule.path+'.'+flag+'}',childId:child.id,childName:child.name,
+     proficiencies:rankRows(child),childBook:child.publication.title,childLevel:child.system.level?.value??null,actionType:child.system.actionType?.value??null,
+     hasChoices:rules.some(r=>r.key==='ChoiceSet'),hasGrants:rules.some(r=>r.key==='GrantItem')}];
+ });
+})).sort((a,b)=>a.ownerId.localeCompare(b.ownerId)||a.uuid.localeCompare(b.uuid));
+const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags},null,2)+'\n';
 const path='src/data/compendium/character-source-facts.json';
 if(process.argv.includes('--check')){
  if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');
