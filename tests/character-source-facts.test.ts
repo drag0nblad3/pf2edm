@@ -107,3 +107,12 @@ assert.equal(doctrine?.sourceId,'class-features:OnfrrwCfDFCFw0tc');
 assert.equal(doctrine?.grants[0].uuid,'{actor|flags.system.cleric.secondDoctrine}');
 assert.equal(classLevelFeatureRequirements('Wizard',3)?.some(g=>g.name==='Bravery'),false);
 assert.equal(classLevelFeatureRequirements('Unknown',3),undefined);
+
+import {classSubclassGrantTargets} from '../src/lib/characterSourceFacts';
+const secondDoctrine='class-features:OnfrrwCfDFCFw0tc';
+assert.equal(classSubclassGrantTargets('Cleric','Cloistered Cleric',3,secondDoctrine)?.[0]?.childId,'class-features:sa7BWfnyCswAvBVa');
+assert.equal(classSubclassGrantTargets('Cleric','Warpriest',3,secondDoctrine)?.[0]?.childId,'class-features:D34mPo29r1J3DPaX');
+assert.equal(classSubclassGrantTargets('Cleric','Unknown',3,secondDoctrine),undefined);
+assert.equal(classSubclassGrantTargets('Cleric','Warpriest',4,secondDoctrine),undefined);
+assert.equal(classSubclassGrantTargets('Rogue','Warpriest',3,secondDoctrine),undefined);
+assert.equal(classSubclassGrantTargets('Cleric','Warpriest',7,'class-features:gxNxfN9OBlQ1icus')?.[0]?.childId,'class-features:Zp81uTBItG1xlH4O');

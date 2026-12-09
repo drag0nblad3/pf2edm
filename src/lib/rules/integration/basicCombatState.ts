@@ -46,6 +46,7 @@ import { applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from 
 import { afterWispMove } from './wispVisibility';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import { applyStrikeChange } from './atomicStrike';
+import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 import { planCombatActionDebit } from './combatActionDebit';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -183,6 +184,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
        id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion')return applyEquipmentChange(state,change);
+  if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);

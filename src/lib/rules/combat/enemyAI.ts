@@ -65,6 +65,7 @@ export interface EnemyDecision {
   weapon?: WeaponAttack;
   groundItemId?:string;
   groundLanding?:PhysicalGroundCell;
+  escapeStride?:true;
   shield?:true;
   abilityIndex?: number;
   followupWeaponId?:string;
@@ -92,7 +93,7 @@ export function decideEnemyAction(
 
   // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
-    return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape' };
+    return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape',escapeStride:true };
   }
 
   if (hasCondition(enemy, 'Prone') && !hasCondition(enemy, 'Grabbed') && !hasCondition(enemy, 'Immobilized')) {
@@ -125,7 +126,7 @@ export function decideEnemyAction(
         (pc) => withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWep))
       );
     if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
-      if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
+      if (!enemy.escapeLockedThisTurn) return { type: 'escape',escapeStride:true };
     }
   }
 
@@ -208,7 +209,6 @@ export function decideEnemyAction(
   const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
 
-  // Prefer ranged positioning and reload.
   if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
     const losTarget = sortedByDist.find((pc) => {
       const d = creatureDistanceFt(enemy,pc);
@@ -363,7 +363,6 @@ export function decideEnemyAction(
     }
   }
 
-  // Fallback ranged attack.
   if (rangedWeapon && !rangedNeedsReload && canAttack) {
     const losTarget = pickTarget(sortedByDist.filter(
       (pc) =>

@@ -460,8 +460,8 @@ export function getClassWeaponRank(
   const startingRank=clampProfRank(2*(source?.attacks[category]??0));
   if (name === 'fighter' && source) {
     const selected = isFighterWeaponGroup(selectedGroup) && selectedGroup === group;
-    // Fighter Weapon Mastery (5) and Weapon Legend (13).
-    return clampProfRank(startingRank + (level >= 13 ? 2 : 0) + (selected && level >= 5 ? 2 : 0));
+    // Weapon Mastery (5), Weapon Legend (13), Versatile Legend (19).
+    return clampProfRank(startingRank + (level >= 19 ? 4 : (level >= 13 ? 2 : 0) + (selected && level >= 5 ? 2 : 0)));
   }
   if (reviewedWeaponProgression.has(name) && source) {
     if(category==='advanced'&&startingRank===0)return 0;
