@@ -58,7 +58,7 @@ import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus 
 export interface EnemyDecision {
   type: 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
-  moveMode?:'stride'|'crawl';
+  moveMode?:'stride'|'crawl'|'swim';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -321,6 +321,9 @@ export function decideEnemyAction(
   // Close distance or flank.
   const flight=reviewedFlySpeed(enemy)!==undefined;
   const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
+  const swimCells=flight?new Map():computeReachableCells(enemy,encounter,tileMap,allCombatants,'swim');
+  const swimDestinations=new Set<string>();
+  for(const [key,cell] of swimCells){const land=reachable.get(key);if(!land||cell.cost<land.cost){reachable.set(key,cell);swimDestinations.add(key);}}
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   if (reachable.size > 0) {
@@ -358,7 +361,7 @@ export function decideEnemyAction(
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
           : -distToNearest + (withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
       if (bestCell.score > currentScore + 2) {
-        return { type: flight?'fly':'move', destX: bestCell.x, destY: bestCell.y };
+        return { type: flight?'fly':'move', ...(swimDestinations.has(tileKey(bestCell.x,bestCell.y))?{moveMode:'swim' as const}:{}), destX: bestCell.x, destY: bestCell.y };
       }
     }
   }
