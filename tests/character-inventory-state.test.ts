@@ -280,3 +280,18 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   assert.equal(Object.values(held.heldItemHands??{}).reduce((a,b)=>a+b,0),1);
   assert.equal(availableHands(held),0);
 }
+
+// Mundane armor mutations alter AC using known proficiency, never an inferred rune grant.
+{
+  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'full_plate'});
+  const plate=ensureCharacterInventory(pc).find(i=>i.category==='armor');
+  assert.ok(plate);
+  const unarmored=setInventoryItemCarryState(pc,plate.id,'stowed');
+  assert.ok(unarmored.ok);
+  const rank=pc.sheetDetails?.proficiencies?.armor?.unarmored;
+  assert.notEqual(rank,undefined);
+  assert.equal(unarmored.sheet.ac,10+pc.attributes.dex+(rank?pc.level+rank:0));
+  const reworn=setInventoryItemCarryState(unarmored.sheet,plate.id,'worn');
+  assert.ok(reworn.ok); assert.equal(reworn.sheet.ac,pc.ac);
+  assert.equal(setInventoryItemCarryState({...pc,armorPotency:1,ac:pc.ac+1},plate.id,'stowed').ok,false);
+}

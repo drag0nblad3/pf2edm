@@ -73,7 +73,7 @@ export function inferCategoryFromRecord(name: string, rec?: EquipmentRecord): In
     if (rec.usage?.startsWith('worn')) return 'worn';
     if (rec.usage?.startsWith('held')) return 'held';
   }
-  if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.category !== 'unarmored')) {
+  if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.id !== 'unarmored')) {
     return 'armor';
   }
   if (/(backpack|pouch|sack|satchel|bag of holding|spacious pouch|bandolier|quiver|pack)/i.test(lower)) return 'container';
