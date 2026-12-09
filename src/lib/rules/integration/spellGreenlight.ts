@@ -88,9 +88,10 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         route='direct-payload';
         const p=directProfile.payload;
         const ids=directProfile.area?[]:p.kind==='projectile'?Array.from({length:p.fixedTarget?1:p.count},()=>foe.id):[p.kind==='healing'||p.kind==='vital'&&p.mode==='heal'?ally.id:foe.id];
-        const request=directPayloadSpellRequest('greenlight:payload:'+seed,selection,ids,snapshot.state,resolved,geometry);
-        if(!request||!canRouteDirectPayloadSpell(snapshot,request,geometry,resolved)){modeIssues.add('bind:direct-payload-rejected');continue;}
-        const result=executeDirectPayloadSpell(snapshot,request,snapshot.revision,geometry,random);
+        const directState=initialCombatantSnapshot([caster,{...ally,x:0,y:1},{...foe,x:1,y:0}]);
+        const request=directPayloadSpellRequest('greenlight:payload:'+seed,selection,ids,directState.state,resolved,geometry);
+        if(!request||!canRouteDirectPayloadSpell(directState,request,geometry,resolved)){modeIssues.add('bind:direct-payload-rejected');continue;}
+        const result=executeDirectPayloadSpell(directState,request,directState.revision,geometry,random);
         if(result.status!=='completed')modeIssues.add('probe:direct-payload-'+result.status);
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         for(const issue of nativeDirectSpellCoverageIssues(directProfile))modeIssues.add(issue);
