@@ -338,6 +338,12 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
           damageFormula: '3d8+4',
           damageType: 'sonic',
           conditionApplied: { name: 'Dazzled' },
+          saveOutcomes: {
+            criticalSuccess: { damageMultiplier: 0, conditions: [] },
+            success: { damageMultiplier: 0.5, conditions: [] },
+            failure: { damageMultiplier: 1, conditions: [{ name: 'Dazzled', durationRounds: 1, expiresOn: 'caster', expiresAt: 'start' }] },
+            criticalFailure: { damageMultiplier: 2, conditions: [{ name: 'Dazzled', durationRounds: 1, expiresOn: 'caster', expiresAt: 'start' }] },
+          },
         },
         {
           name: 'Harmonic Mending Pulse',
