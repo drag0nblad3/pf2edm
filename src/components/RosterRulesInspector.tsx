@@ -5,7 +5,7 @@ import { formatMod } from '../lib/pf2eRules';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { contextFromCharacter, matchesActionQuery } from '../lib/rulesFilter';
 import { slotRanks } from '../lib/spellcasting';
-import { recordedPreparation, recordedRankResource, sheetRankText } from '../lib/characterSheetPresentation';
+import { recordedPreparation, recordedRankResource, recordedInnateResourceText, sheetRankText } from '../lib/characterSheetPresentation';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { FeatBrowser, FilterChip } from './RulesBrowser';
@@ -170,7 +170,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                             )}
                             <span className="text-[#9CA3AF]">
                               {sp.isCantrip ? 'Cantrip' : `Rank ${sp.rank}`} · {sp.actions}◆ · {sp.rangeFt} ft
-                              {sc.castingType === 'innate' && !sp.isCantrip && ' · ' + (sp.innateUsesPerDay === undefined ? 'Daily frequency not recorded' : sp.innateUsesPerDay + ' uses/day (recorded)')}
+                              {sc.castingType === 'innate' && !sp.isCantrip && !sp.isFocus && sp.rank > 0 && ' · ' + recordedInnateResourceText(selected, idx, sp.id)}
                             </span>
                             <span
                               className={
