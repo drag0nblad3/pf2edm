@@ -12,6 +12,7 @@ import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPla
 import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
+import {projectEnemyAttributes} from './actorAttributes';
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
@@ -103,6 +104,7 @@ export function spawnEncounterEnemies(
         (enemy.portraitUrl && !isLegacyCodeArtUrl(enemy.portraitUrl) ? enemy.portraitUrl : undefined) ??
         resolveGeneratedTokenUrl({ id: enemy.id, name: enemy.name, traits: enemy.traits }),
       tactics: enemy.tactics,
+      enemyAttributes: projectEnemyAttributes(enemy.attributes),
       intelligenceMod: enemy.intelligenceMod,
       sentience: enemy.sentience,
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,

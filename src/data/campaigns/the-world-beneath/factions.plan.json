@@ -23,7 +23,11 @@
       "goal": "Recover missing expeditions; safe routes and reliable refuge.",
       "interests": "Survey maps, rescued scouts, supplies",
       "conflicts": "Wants affordable access to restored lift; opposes Iron Compact exclusivity.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Nar-Voth",
+      "ancestries": "Human, Dwarf, Halfling, Catfolk",
+      "faithOrTradition": "Pathfinder Society Horizon Hunters, Torag & Desna",
+      "golarionFlavor": "Surface delvers carrying brass wayfinders and oil lanterns to chart safe roads and bring missing crews home."
     },
     {
       "id": "iron-compact",
@@ -33,7 +37,11 @@
       "goal": "Restore freight infrastructure and regain mining access.",
       "interests": "Repair materials, machinery, negotiated access",
       "conflicts": "Expansion threatens fungal growth and water quality.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Sekamina",
+      "ancestries": "Dwarf (Five Kings) & Reformed Hryngar",
+      "faithOrTradition": "Torag, Brigh & Abadar",
+      "golarionFlavor": "Pragmatic rail-wrights and miners trying to restore Veyr's iron freight network without slipping back into Droskar's cruelty."
     },
     {
       "id": "sepulchral-court",
@@ -43,7 +51,11 @@
       "goal": "Protect burial sovereignty and establish true royal succession.",
       "interests": "Historical records, restitution, passage rights",
       "conflicts": "Royal claim disputed; trades with Blackwater.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Nar-Voth",
+      "ancestries": "Intelligent Veyran Undead (Dwarf, Human, Elf)",
+      "faithOrTradition": "Pre-Sundering Veyran Law & Pharasmin Restitution Debates",
+      "golarionFlavor": "Ancient tomb-aristocrats bound by oath and heraldry—more interested in legal legitimacy than mindless slaughter."
     },
     {
       "id": "mycelial-concord",
@@ -53,7 +65,11 @@
       "goal": "Preserve colony connectivity, clean runoff and living paths.",
       "interests": "Nature expertise, clean water, controlled growth",
       "conflicts": "Opposes polluting industrial restoration and alien encroachment.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Sekamina",
+      "ancestries": "Fungus Leshy, Svirfneblin & Myceloid",
+      "faithOrTradition": "Green Faith & Gozreh",
+      "golarionFlavor": "Living coalition of bioluminescent grove-keepers defending clean aquifers and spore corridors from industrial runoff."
     },
     {
       "id": "free-houses",
@@ -63,7 +79,11 @@
       "goal": "Preserve independence and open trade.",
       "interests": "Diplomatic concessions, shared infrastructure",
       "conflicts": "Mediates access; distrusts monopoly.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Sekamina",
+      "ancestries": "Svirfneblin, Caligni, Ysoki, Dwarf & Fetchling",
+      "faithOrTradition": "Abadar, Desna & Sekamina Free Trade",
+      "golarionFlavor": "Under-Veyr's fractious merchant houses balancing open commerce, neutral embassies, and survival."
     },
     {
       "id": "blackwater-league",
@@ -73,7 +93,11 @@
       "goal": "Secure ferry routes and protect shipping.",
       "interests": "Charted waterways, cleared ports, trade terms",
       "conflicts": "Cooperates with Court; taxes competing trade.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Orv",
+      "ancestries": "Undine, Caligni, Dwarf & Human Mariners",
+      "faithOrTradition": "Besmara & Gozreh",
+      "golarionFlavor": "Sunless Sea ferry captains navigating subterranean squalls, Sightless Sea charts, and toll harbors."
     },
     {
       "id": "keepers",
@@ -83,7 +107,11 @@
       "goal": "Keep ancient containment operational.",
       "interests": "Source parts, verified archives, energy rerouting",
       "conflicts": "Need aid from surface and Free Houses; conflict with Unbound.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Orv",
+      "ancestries": "Automaton, Svirfneblin, Duskwalker & Ancient Custodians",
+      "faithOrTradition": "Vault Keeper Mandates, Nethys & Irori",
+      "golarionFlavor": "Ascetic engineers keeping the Orvian Vault Sun's containment rings from collapsing into the Dark Tapestry."
     },
     {
       "id": "unbound",
@@ -93,7 +121,11 @@
       "goal": "Break the seal and establish access to the source.",
       "interests": "Stolen components, compromised gateways",
       "conflicts": "Rejects Keepers; some followers can defect after discovering truth.",
-      "initialPartyStanding": 0
+      "initialPartyStanding": 0,
+      "darklandsStratum": "Orv",
+      "ancestries": "Corrupted Serpentfolk, Urdefhan & Void-Touched Cultists",
+      "faithOrTradition": "Dark Tapestry, Qlippoth & Rovagug Whispers",
+      "golarionFlavor": "Zealots convinced that shattering the Vault Seal will unmake the surface world—though not all acolytes know the true cost."
     }
   ],
   "npcs": [
@@ -104,7 +136,10 @@
       "role": "Expedition quartermaster",
       "faction": "neutral",
       "interaction": "Offer supplies; records missing expeditions; alternative source of survey clue if refuge hostile.",
-      "status": "narrative-only; mechanical stat block not assigned"
+      "status": "narrative-only; mechanical stat block not assigned",
+      "ancestry": "Dwarf (Five Kings)",
+      "faith": "Abadar",
+      "flavor": "Carries a Pathfinder-style supply ledger and a spare wayfinder for green delvers entering the Gateworks."
     },
     {
       "id": "mara-flint",
@@ -113,7 +148,10 @@
       "role": "Lantern Company expedition leader",
       "faction": "lantern-company",
       "interaction": "Shelter after rescued scout, authenticated log, or paid supply contract; never requires a specific surviving NPC.",
-      "status": "narrative-only; mechanical stat block not assigned"
+      "status": "narrative-only; mechanical stat block not assigned",
+      "ancestry": "Human (Varisian)",
+      "faith": "Desna",
+      "flavor": "Wears a soot-stained lantern charm and refuses to abandon any trapped scout in Nar-Voth."
     },
     {
       "id": "oren-bale",
@@ -122,7 +160,10 @@
       "role": "Lantern scout",
       "faction": "lantern-company",
       "interaction": "Captured in Silken Nest; rescue gives intelligence about grove and Root Shaft; can be replaced by independent map evidence.",
-      "status": "narrative-only; mechanical stat block not assigned"
+      "status": "narrative-only; mechanical stat block not assigned",
+      "ancestry": "Halfling",
+      "faith": "Desna / Cayden Cailean",
+      "flavor": "Quick-footed Lantern Company point-man who sketches cavern junctions in charcoal on oilcloth."
     },
     {
       "id": "jorek-slate",
@@ -131,7 +172,10 @@
       "role": "Iron Compact survey foreman",
       "faction": "iron-compact",
       "interaction": "Offer joint survey agreement; supplies and salvage; refuses destruction of machinery.",
-      "status": "narrative-only; mechanical stat block not assigned"
+      "status": "narrative-only; mechanical stat block not assigned",
+      "ancestry": "Dwarf (Iron Compact)",
+      "faith": "Torag / Brigh",
+      "flavor": "Gruff rail foreman tapping load-bearing granite arches with a bronze inspection hammer."
     },
     {
       "id": "moss-on-stone",
@@ -140,7 +184,10 @@
       "role": "Local leshy spokesperson",
       "faction": "independent",
       "interaction": "Offer passage if growth respected; if hostile, alternate route around grove exists. Later introduces Concord if alive and willing.",
-      "status": "narrative-only; mechanical stat block not assigned"
+      "status": "narrative-only; mechanical stat block not assigned",
+      "ancestry": "Leshy (Fungus / Moss)",
+      "faith": "Green Faith",
+      "flavor": "Soft-spoken cavern spirit crowned with pale blue glow-lichen that brightens when guests speak truthfully."
     },
     {
       "id": "veyla-rusk",
@@ -149,7 +196,10 @@
       "role": "Bandit negotiator",
       "faction": "independent",
       "interaction": "Accept toll or durable truce; defeated survivors can leave; no regenerated crew.",
-      "status": "narrative-only; mechanical stat block not assigned"
+      "status": "narrative-only; mechanical stat block not assigned",
+      "ancestry": "Human (Riverlander / Chelish exile)",
+      "faith": "Besmara",
+      "flavor": "Sharp-eyed toll-captain who prefers coin and safe-conduct treaties to getting killed by undead or adventurers."
     }
   ],
   "events": [

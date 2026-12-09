@@ -123,6 +123,8 @@ export interface Combatant {
   stratagemMode?: 'pending'|'attack'|'skill';
   stratagemUseInt?: boolean;
   playerAttributes?: Record<AttributeKey,number>;
+  /** Encounter projection of recorded NPC attribute modifiers; missing means unknown. */
+  enemyAttributes?: Partial<Record<AttributeKey,number>>;
   playerSpecials?: string[];
   playerSubclass?: string;
   kineticAuraActive?: boolean;

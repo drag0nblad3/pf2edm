@@ -11,10 +11,11 @@ const spawn=(enc:CombatEncounterData)=>{const out:Combatant[]=[];spawnEncounterE
 const vault=encounterOf('node-vault-combat');
 const reinforcement=spawn(vault).find(c=>c.sourceEnemyId==='aspis-reinforcement')!;
 assert.deepEqual(enemyTurnIssues(reinforcement,vault),{ai:[],persistence:[]});
-// A decision with only a legacy board path is a named blocker, never a pass.
+// Native reload routing now makes this complete enemy eligible. Unsupported
+// decisions must still be named blockers, never silently simulated.
 const road=encounterOf('node-cairnlands-road-combat');
 const arbalest=spawn(road).find(c=>c.sourceEnemyId==='causeway-arbalest')!;
-assert.ok(enemyTurnIssues(arbalest,road).ai.includes('AI decision reload has no native route'));
+assert.deepEqual(enemyTurnIssues(arbalest,road),{ai:[],persistence:[]});
 assert.equal(nativeEnemyDecisionRequest('x',arbalest,{type:'ability',abilityIndex:0}),undefined);
 
 // Statblock: spawned numbers must equal the authored ones, which must equal

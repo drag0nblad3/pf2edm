@@ -2,7 +2,7 @@ import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance'
 import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
 import {oracleCurseDefenses} from './oracleClass';
-import {mitigateDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
+import {mitigateSourceDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {damageSourceTraitTags,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 import {druidPoisonResistance} from './playerRules';
@@ -71,13 +71,13 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);
- let result=mitigateDamage({components,tags,resistanceIgnores},defenses);
+ let result=mitigateSourceDamage({components,tags,resistanceIgnores},defenses,context?.physicalDefenseAlternative);
  // Attach a forced weakness to the first surviving component. Do not fabricate
  // another damage type or count a naturally triggered mortal weakness twice.
  const primary=components.find((_,i)=>result.immunityTrace[i].prevented===0);
  if(primary&&exploit&&exploit.amount>0&&(exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===selector(canonicalDamageType(exploit.type))))){
   const id='exploit:forced';labels.set(id,exploit.type);
-  result=mitigateDamage({components:components.map(c=>c===primary?{...c,tags:[id]}:c),tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id,require:[id],value:exploit.amount}]});
+  result=mitigateSourceDamage({components:components.map(c=>c===primary?{...c,tags:[id]}:c),tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id,require:[id],value:exploit.amount}]},context?.physicalDefenseAlternative);
  }
  const total=result.total;
  const mitigatedPackets=result.byType.filter(x=>x.final>0).map(x=>({type:x.type,amount:x.final}));

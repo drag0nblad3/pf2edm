@@ -6,7 +6,8 @@ import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey,ownsStandalonePhysicalRoot,standaloneExtraPhysicalItem,standaloneExtraPhysicalId} from './physicalWeaponModes';
 import {publishedPhysicalThrowHistoryIssue} from './physicalGroundInventory';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
+import type {AbilityClock} from './abilityResources';
+import {enemyAmmoHistoryIssue,recordEnemyAmmoHistory} from './npcCombatInventory';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
 import {exactPublishedRangedPlacement,samePublishedRangedWeapon} from './strikeTraitAdmission';
 
@@ -130,10 +131,9 @@ export function publishedCarriedStrikeIssue(a:Combatant,w:WeaponAttack,mode:stri
  if(a.side==='enemy'&&isPublishedReloadWeaponId(w.id)&&(!publishedReloadBinding(a,w.id)||mode!=='ordinary'||actionId!=='basic:strike'||g.legacyDynamicStrike||
   publishedReloadStrikeIssue(a,w,{encounterId:g.encounter.id,round:g.round},g.encounter)))return 'Published ammunition or grip unavailable';
 }
-const policy=(b:Binding):AbilityFrequency=>({kind:'scope',scope:'encounter',limit:b.quantity});
 function stockIssue(a:Combatant,b:Binding,clock:AbilityClock){
  if(!exactOwnedWeapon(a,b))return 'Exact published carried weapon unavailable';
- return abilityResourceIssue(a.abilityResources,a.id,b.key,policy(b),clock);
+ return enemyAmmoHistoryIssue(a,b.key,b.quantity,clock);
 }
 export function publishedReloadStockIssue(a:Combatant,weaponId:string,clock:AbilityClock){
  const b=publishedReloadBinding(a,weaponId);return b?stockIssue(a,b,clock):'Unbound carried stock';
@@ -152,12 +152,12 @@ export function publishedReloadStrikeIssue(a:Combatant,w:WeaponAttack,clock:Abil
  if(!b||!owned||owned.loaded!==true||w.loaded!==true||encounter&&!exactPublishedRangedPlacement(a,w,encounter))return 'Exact loaded carried weapon required';
  return handIssue(a,b,false)??stockIssue(a,b,clock);
 }
-/** An attempted Strike spends one round including misses/flat-check failures.
- * Loading does not consume a second round. No new per-creature state. */
+/** A Strike empties the chamber even on misses/flat-check failures. Legacy
+ * stock history saturates at the old quantity but never limits enemy shots. */
 export function spendPublishedReloadRound(a:Combatant,weaponId:string,clock:AbilityClock):Combatant{
  const b=publishedReloadBinding(a,weaponId),w=b&&exactOwnedWeapon(a,b);
  if(!b||!w||publishedReloadStrikeIssue(a,w,clock))throw Error('Unbound carried ammunition expenditure');
- return {...a,abilityResources:spendAbilityResource(a.abilityResources,a.id,b.key,policy(b),clock),weapons:a.weapons.map(v=>v.id===weaponId?{...v,loaded:false}:v)};
+ return {...a,abilityResources:recordEnemyAmmoHistory(a,b.key,b.quantity,clock),weapons:a.weapons.map(v=>v.id===weaponId?{...v,loaded:false}:v)};
 }
 export const publishedReloadDefinitions:ActionDefinition[]=rows.map(b=>({id:b.actionId,source:{id:b.actionId,kind:'creature',name:'Reload'},automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:b.actionId+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[weaponReadyEffect(b.actionId+':ready')]}));
 export function publishedReloadRequest(id:string,a:Combatant,weaponId:string):ActionRequest|undefined{
@@ -173,7 +173,6 @@ export function publishedReloadCheckpointIssue(a:Combatant):string|undefined{
   if(!e)continue;
   const w=exactOwnedWeapon(a,b);
   if(!w||e.policy.kind!=='scope'||e.policy.scope!=='encounter'||e.policy.limit!==b.quantity)return 'Invalid published ammunition owner or stock policy';
-  if(e.uses.length===b.quantity&&w.loaded===true)return 'Exhausted published ammunition cannot be loaded';
  }
 }
 
@@ -211,15 +210,15 @@ export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,e
    if(d.round<value.lastBoundary)return 'Reversed ammunition transaction clock';
    if(strike){
     if(c.type!=='strike.carried-ammo'||c.source.id!=='basic:strike'||c.id!==r.id+':strike.carried-ammo'||Object.keys(d).length!==3||
-      d.weaponId!==b.weaponId||!value.loaded||value.used>=b.quantity||
+      d.weaponId!==b.weaponId||!value.loaded||
       t.changes.filter(x=>x.type==='strike.consume'&&x.entityId===actor.id&&x.data.weaponId===b.weaponId&&x.data.reload===true&&x.data.targetId===r.targetIds[0]).length!==1)
       return 'Invalid or unpaired ammunition expenditure';
-    value.used++;value.loaded=false;value.lastRound=d.round;
+    if(value.used<b.quantity){value.used++;value.lastRound=d.round;}value.loaded=false;
    }else{
     const effectId=b.actionId+':ready';
     if(c.type!==WEAPON_READY_EFFECT||c.source.id!==b.actionId||d.actionId!==b.actionId||d.effectId!==effectId||
       d.instanceId!==r.id||c.id!==JSON.stringify([r.id,effectId])||d.weaponId!==b.weaponId||Object.keys(d).length!==6||
-      value.loaded||value.used>=b.quantity)return 'Invalid ammunition readiness history';
+      value.loaded)return 'Invalid ammunition readiness history';
     value.loaded=true;
    }
    value.lastBoundary=d.round;ledger.set(actor.id,value);

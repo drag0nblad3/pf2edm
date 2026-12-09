@@ -111,13 +111,14 @@ console.log('strike descriptor traits ok');
 }
 
 // Vexen's authored physical firearm uses its recorded 60-ft increment,
-// not the finite magical-attack range. Other traits still require ownership.
+// not the finite magical-attack range. Concussive has its own damage authority.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-overseer-vexen','Runed Repeating Musket');
  assert.equal(fixedStrikeRange(weapon),undefined);
  assert.equal(weaponRangeLabel(weapon),'60 ft increment');
  assert.equal(rangedStrikeLimitFt(weapon,60),360);
- assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait','Concussive remains blocked');
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined,'owned single-type Concussive is supported');
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],'real campaign Concussive settles natively');
 }
 
 // Preserve the established first-Strike capability while full authored
