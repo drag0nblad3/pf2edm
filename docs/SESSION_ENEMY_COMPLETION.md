@@ -1,6 +1,17 @@
-# Sessions 1–6 enemy completion milestone
+# Campaign enemy completion milestone
 
 Independent workstream on integration/session-enemy-completion. No campaign balance edits, new ability activation or parallel rules engine.
+
+## Full-campaign scope correction (2026-12-09)
+
+The user requested every enemy used by the active Starstone campaign, in ascending actual creature level, not only the first six sessions. The production initializer currently registers Sessions 0–26. The standalone enemy inventory now uses that initializer's session array directly, includes every combat node and conditional placement, and reports session numbers and per-level placement/root counts. The root worklist sorts by minimum effective placement level (including weak/elite adjustments), then session/exposure. Repeated roots keep their full list of placed levels. The existing six-session **player** census remains a separately scoped regression metric; its previous counts must not be represented as full-campaign enemy coverage.
+
+```sh
+node scripts/run-session-enemy-audit.mjs session-enemy-audit.json
+node scripts/run-session-enemy-audit.mjs --enemy-level -1 session-enemy-level-minus-one.json
+```
+
+The second command retains the full inventory and attaches level-specific native Strike, ability and AI/restore execution evidence. Missing ability probes are not passes. The ordinary level -1 cohort is the first implementation target; defer rare interactions per AGENTS.md. CI generates the first level's evidence independently of the early player census. Do not infer readiness or current total counts before the real graph runs. Historical session 1–6 figures below are retained as historical milestones only.
 
 ## Inventory and evidence
 
