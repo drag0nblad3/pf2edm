@@ -1,3 +1,4 @@
+import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
@@ -9,21 +10,21 @@ import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormu
 import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
 import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
-import { pairedActivityRequest,equipmentRequest } from '../lib/rules/integration/basicCombatActions';
-import {ACTIVATE_DEFENSES,clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
-import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
-import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
-import {MIST_CONSTRICT,WOLF_WORRY,mistConstrictRequest,wolfWorryRequest} from '../lib/rules/integration/monsterConstrict';
-import {MORAY_PHARYNGEAL_JAWS,morayJawsRequest} from '../lib/rules/integration/morayJaws';
-import {MONSTER_GRAB,monsterGrabRequest,improvedGrabRequest,chooseImprovedGrab,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
-import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
-import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
-import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
-import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
-import {enemyReloadRequest} from '../lib/rules/integration/equipmentActions';
-import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
-import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
-import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
+
+import {ACTIVATE_DEFENSES} from '../lib/rules/integration/clockworkSoldier';
+
+import {PACK_SEEK} from '../lib/rules/integration/packAnimalSeek';
+import {MIST_CONSTRICT,WOLF_WORRY} from '../lib/rules/integration/monsterConstrict';
+import {MORAY_PHARYNGEAL_JAWS} from '../lib/rules/integration/morayJaws';
+import {MONSTER_GRAB,improvedGrabRequest,chooseImprovedGrab,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
+import {WOLF_KNOCKDOWN,reviewedWolfJaws} from '../lib/rules/integration/packAnimals';
+import {ASTRAL_POUNCE} from '../lib/rules/integration/astralPounce';
+import {ASTRAL_BLINK} from '../lib/rules/integration/astralBlink';
+
+
+import {isReviewedThrownWeaponId} from '../lib/rules/integration/dockhandBottle';
+
+import {combatLightsForState,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
 import { followupAbility } from '../lib/monsterRules';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
@@ -160,6 +161,10 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
     if(ports.tryNativeMonsterAbility())return;
     const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
+    const dispatchDecision=(label:string,geometry=boardStrikeGeometry())=>{
+      const request=nativeEnemyDecisionRequest('board:'+label+':'+(++pilotSequence.current),activeCombatant,decision);
+      return !!request&&dispatchBoardTransaction(request,geometry);
+    };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
     if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw'].includes(decision.type)){handleEndTurn();return;}
     if (decision.type === 'end') {
@@ -194,12 +199,11 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape (1◆)',detail:`Rolled ${total} vs Athletics DC ${escapeDc} → ${degreeLabel(deg)}.`,degree:deg});return;
     }
     if((decision.type==='stow'||decision.type==='draw')&&(decision.weapon||decision.shield)){
-      if(!dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),activeCombatant.id,decision.type==='stow'?'basic:stow':'basic:draw',decision.shield?{kind:'shield'}:{kind:'weapon',weaponId:decision.weapon!.id}),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('equipment'))handleEndTurn();return;
     }
     if (decision.type === 'reload' && decision.weapon) {
       if([1,2].includes(decision.weapon.reload)){
-        const request=enemyReloadRequest('board:reload:'+(++pilotSequence.current),activeCombatant,decision.weapon);
-        if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;
+        if(!dispatchDecision('reload'))handleEndTurn();return;
       }
       if(strict){handleEndTurn();return;}
       const reloadCost=Math.max(1,decision.weapon.reload);
@@ -254,19 +258,19 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return;
     }
     if(decision.type==='moray-jaws'&&decision.targetId){
-      if(!dispatchBoardTransaction(morayJawsRequest('board:moray-jaws:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('moray-jaws'))handleEndTurn();return;
     }
     if(decision.type==='wolf-worry'&&decision.targetId){
-      if(!dispatchBoardTransaction(wolfWorryRequest('board:wolf-worry:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('wolf-worry'))handleEndTurn();return;
     }
     if(decision.type==='mist-constrict'&&decision.targetId){
-      if(!dispatchBoardTransaction(mistConstrictRequest('board:mist-constrict:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('mist-constrict'))handleEndTurn();return;
     }
     if(decision.type==='improved-grab'&&decision.targetId){
-      if(!dispatchBoardTransaction(improvedGrabRequest('board:improved-grab:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('improved-grab'))handleEndTurn();return;
     }
     if(decision.type==='monster-grab'&&decision.targetId){
-      if(!dispatchBoardTransaction(monsterGrabRequest('board:monster-grab:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('monster-grab'))handleEndTurn();return;
     }
     if(decision.type==='followup'&&decision.targetId&&decision.followup){
       const target=combatants.find(c=>c.id===decision.targetId);
@@ -275,7 +279,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
         if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,weapon))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,weapon),true).blocked){handleEndTurn();return;}
         if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
-          if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
+          if(!dispatchDecision('wolf-knockdown'))handleEndTurn();return;
         }
         if(strict){handleEndTurn();return;}
         const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
@@ -293,42 +297,42 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       }
     }
     if(decision.type==='go-dark'){
-      if(!dispatchBoardTransaction(wispGoDarkRequest('board:go-dark:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('go-dark'))handleEndTurn();return;
     }
     if(decision.type==='feed'){
-      if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('feed'))handleEndTurn();return;
     }
     if(decision.type==='clockwork-defense'){
-       if(!dispatchBoardTransaction(clockworkDefenseRequest('board:clockwork-defense:'+(++pilotSequence.current),activeCombatant.id,decision.targetId),boardStrikeGeometry()))handleEndTurn();return;
+       if(!dispatchDecision('clockwork-defense'))handleEndTurn();return;
      }
      if(decision.type==='pack-seek'){
-      if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('pack-seek'))handleEndTurn();return;
     }
     if(decision.type==='astral-pounce'&&decision.pounce){
-      if(!dispatchBoardTransaction(astralPounceRequest('board:astral-pounce:'+(++pilotSequence.current),decision.pounce),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('astral-pounce'))handleEndTurn();return;
     }
     if(decision.type==='astral-blink'&&decision.destX!==undefined&&decision.destY!==undefined){
-      if(!dispatchBoardTransaction(astralBlinkRequest('board:astral-blink:'+(++pilotSequence.current),activeCombatant.id,decision.destX,decision.destY),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('astral-blink'))handleEndTurn();return;
     }
     if(decision.type==='heft-crate'&&decision.crateThrow){
-      if(!dispatchBoardTransaction(heftCrateRequest('board:heft-crate:'+(++pilotSequence.current),activeCombatant.id,decision.crateThrow),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('heft-crate'))handleEndTurn();return;
     }
     if(decision.type==='draw-bottle'){
-      if(!dispatchBoardTransaction(dockhandBottleDrawRequest('board:draw-bottle:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      if(!dispatchDecision('draw-bottle'))handleEndTurn();return;
     }
     if(decision.type==='swig'){
-      if(!dispatchBoardTransaction(dockhandSwigRequest('board:swig:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry())&&strict)handleEndTurn();return;
+      if(!dispatchDecision('swig')&&strict)handleEndTurn();return;
     }
     if(decision.type==='command'&&decision.targetId&&decision.commandMode){
       const geometry=boardStrikeGeometry();
-      if(!dispatchBoardTransaction(bosunCommandRequest('board:command:'+(++pilotSequence.current),activeCombatant.id,decision.targetId,decision.commandMode),geometry)&&strict)handleEndTurn();return;
+      if(!dispatchDecision('command',geometry)&&strict)handleEndTurn();return;
     }
     if(decision.type==='pike'&&decision.targetId&&decision.weapon){
       const geometry=boardStrikeGeometry();
       const target=combatants.find(c=>c.id===decision.targetId);
       const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
-        if(!dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry)&&strict)handleEndTurn();return;
+        if(!dispatchDecision('pike',geometry)&&strict)handleEndTurn();return;
       }
       if(strict){handleEndTurn();return;}
       if(target)executeStrike(activeCombatant,target,decision.weapon);

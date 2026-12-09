@@ -1,0 +1,55 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionRequest} from '../core/contracts';
+import {strikeRequest,standRequest} from './basicCombatActions';
+import type {EnemyDecision} from '../combat/enemyAI';
+import {equipmentRequest} from './basicCombatActions';
+import {enemyReloadRequest} from './equipmentActions';
+import {dockhandSwigRequest} from './dockhandSwig';
+import {dockhandBottleDrawRequest} from './dockhandBottle';
+import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
+import {mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
+import {morayJawsRequest} from './morayJaws';
+import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
+import {astralPounceRequest} from './astralPounce';
+import {astralBlinkRequest} from './astralBlink';
+import {clockworkDefenseRequest} from './clockworkSoldier';
+import {packSeekRequest} from './packAnimalSeek';
+import {heftCrateRequest} from './dockhandHeftCrate';
+import {bosunCommandRequest} from './bosunCommand';
+import {pairedActivityRequest} from './basicCombatActions';
+import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
+
+/** Shared request construction for live enemy turns and executable census.
+ * Unsupported decisions remain undefined; the caller owns geometry, native
+ * admission, board feedback, and any explicitly permitted legacy fallback. */
+export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDecision):ActionRequest|undefined{
+ const t=d.targetId;
+ switch(d.type){
+  case 'strike':return t&&d.weapon?strikeRequest(id,actor.id,t,d.weapon.id):undefined;
+  case 'stand':return standRequest(id,actor.id);
+  case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
+  case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
+  case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
+  case 'pack-seek':return packSeekRequest(id,actor.id);
+  case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
+  case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;
+  case 'pike':return t&&d.weapon?pairedActivityRequest(id,'pike-and-strike',actor.id,t,[d.weapon.id,...(d.followupWeaponId?[d.followupWeaponId]:[])]):undefined;
+  case 'followup':{
+   const w=actor.weapons.find(w=>w.id===actor.lastStrikeHit?.weaponId);
+   return t&&d.followup==='knockdown'&&w&&reviewedWolfJaws(actor,w)?wolfKnockdownRequest(id,actor.id,t):undefined;
+  }
+  case 'swig':return dockhandSwigRequest(id,actor.id);
+  case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
+  case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
+  case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
+  case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;
+  case 'wolf-worry':return t?wolfWorryRequest(id,actor.id,t):undefined;
+  case 'moray-jaws':return t?morayJawsRequest(id,actor.id,t):undefined;
+  case 'feed':return wispFeedRequest(id,actor.id);
+  case 'go-dark':return wispGoDarkRequest(id,actor.id);
+  case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
+  case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
+  default:return undefined;
+ }
+}
+
