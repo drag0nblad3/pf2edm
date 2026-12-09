@@ -2,6 +2,7 @@ import type {Combatant,CombatEncounterData,EnemyAbility} from '../../../types/pf
 import type {RandomSource,ActionRequest} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from './basicCombatActions';
 import {reviewedGrabWeapon,monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
+import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
 import {publishedManeuverWeapon} from './publishedManeuverSources';
 import {footprintWidth} from '../combat/gridGeometry';
 import {getEffectiveSkill} from '../combat/statistics';
@@ -13,24 +14,24 @@ const middle:RandomSource={next:()=>0.5};
 const noDice:RandomSource={next:()=>{throw Error('Renewing a hold rolled dice');}};
 const hold=(c:Combatant,id:string)=>c.conditions.find(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===id);
 
-/** Exercise the shared subordinate Grapple route, including its actual Strike
+/** Exercise the shared subordinate Grapple/Trip route, including its actual Strike
  * prerequisite. No last-hit or hold state is injected before the initial check.
- * Only the pinned standard reference and complete weapon cohort are claimed. */
-export function grabGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
- const improved=ability.name==='Improved Grab';
- if(ability.type!=='manual'||(!improved&&ability.name!=='Grab'))return;
- const expected=improved?'ImprovedGrab':'Grab',effect=improved?'improved-grab':'grab';
+ * Only the pinned standard references and complete weapon cohorts are claimed. */
+export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const improved=ability.name==='Improved Grab',knockdown=ability.name==='Knockdown';
+ if(ability.type!=='manual'||(!improved&&!knockdown&&ability.name!=='Grab'))return;
+ const expected=improved?'ImprovedGrab':knockdown?'Knockdown':'Grab',effect=improved?'improved-grab':knockdown?'knockdown':'grab';
  if(ability.description!=='Published rule (manual unless separately automated): [Reference: '+expected+']'||
-    ability.actions!==(improved?'free':1)||ability.traits?.length!==0)return ['Nonstandard Grab source'];
+    ability.actions!==(improved?'free':1)||ability.traits?.length!==0)return ['Nonstandard maneuver source'];
  const weapons=actor.weapons.filter(w=>w.attackEffects?.includes(effect));
- if(!weapons.length||weapons.some(w=>!reviewedGrabWeapon(actor,w)||improved&&!publishedManeuverWeapon(actor,w,'improved-grab')))return ['Grab weapon cohort not fully native'];
+ if(!weapons.length||weapons.some(w=>knockdown?!reviewedWolfJaws(actor,w):!reviewedGrabWeapon(actor,w)||improved&&!publishedManeuverWeapon(actor,w,'improved-grab')))return ['Maneuver weapon cohort not fully native'];
  const a={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,lastStrikeHit:undefined,conditions:[]} as Combatant;
  const skill=getEffectiveSkill(a,'athletics');
- if(!Number.isFinite(skill))return ['Grab Athletics unavailable'];
+ if(!Number.isFinite(skill))return ['Maneuver Athletics unavailable'];
  const arena={...encounter,gridWidth:Math.max(12,encounter.gridWidth),gridHeight:Math.max(12,encounter.gridHeight),ambientLight:'bright',terrainTiles:[],terrainModifications:[]} as CombatEncounterData;
  const tileMap=new Map();
  const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
- const request=(id:string,target:string)=>improved?improvedGrabRequest(id,a.id,target):monsterGrabRequest(id,a.id,target);
+ const request=(id:string,target:string)=>knockdown?wolfKnockdownRequest(id,a.id,target):improved?improvedGrabRequest(id,a.id,target):monsterGrabRequest(id,a.id,target);
  const run=(s:CombatantSnapshot,r:ActionRequest,rng:RandomSource)=>dispatchCombatAction(s,r,s.revision,geometry,rng);
  const completed=(v:ReturnType<typeof run>)=>v.route.route==='resolver'&&v.route.result.status==='completed';
  const issues=new Set<string>();
@@ -43,29 +44,36 @@ export function grabGreenlightIssues(actor:Combatant,ability:EnemyAbility,encoun
    const t={id:'grab-greenlight-target',name:'Grab probe',side:'pc',x:a.x+footprintWidth(a),y:a.y,zFt:0,size:'Small',level:a.level,
     actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
     reactionAvailable:false,defeated:false,heroPoints:0,ac:Math.max(1,w.attackBonus+10),speedFt:25,vision:'normal',initiative:1,
-    saves:{fortitude:skill+1+offset,reflex:0,will:0},skills:{},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
+    saves:{fortitude:skill+1+offset,reflex:skill+1+offset,will:0},skills:{},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
    const initial=initialCombatantSnapshot([a,t]);
-   if(completed(run(initial,request('grab-no-hit',t.id),middle))){issues.add('Grab accepted without Strike');continue;}
+   if(completed(run(initial,request('grab-no-hit',t.id),middle))){issues.add('Maneuver accepted without Strike');continue;}
    const hit=run(initial,strikeRequest('grab-hit',a.id,t.id,w.id),high);
    if(!completed(hit)){issues.add('Carrying Strike not native: '+w.name);continue;}
    const attacker=hit.snapshot.state.find(c=>c.id===a.id)!;
    if(attacker.lastStrikeHit?.targetId!==t.id||attacker.lastStrikeHit.weaponId!==w.id){issues.add('Carrying Strike did not establish exact hit');continue;}
    const result=run(hit.snapshot,request('grab-followup',t.id),middle);
-   if(!completed(result)){issues.add('Native Grab did not complete: '+w.name);continue;}
+   if(!completed(result)){issues.add('Native maneuver did not complete: '+w.name);continue;}
    const after=result.snapshot.state.find(c=>c.id===a.id)!,victim=result.snapshot.state.find(c=>c.id===t.id)!;
    const receipt=result.snapshot.receipts.at(-1);
    const rolled=receipt?.events.find(e=>e.type==='check.degree'&&e.targetIds[0]===t.id)?.data.degree;
    const actual=hold(victim,a.id);
-   if(rolled!==degree)issues.add('Grab check degree differs: '+degree);
-   if(after.actionsRemaining!==attacker.actionsRemaining-(improved?0:1)||after.attacksThisTurn!==attacker.attacksThisTurn||after.lastStrikeHit)issues.add('Grab action cost, MAP or trigger consumption differs');
-   if(name?actual?.name!==name||actual.durationRounds!==2||actual.expiresOnId!==a.id||actual.expiresAt!=='end':!!actual)issues.add('Grab hold outcome differs: '+degree);
-   if(name&&actual){
+   if(rolled!==degree)issues.add('Maneuver check degree differs: '+degree);
+   if(after.actionsRemaining!==attacker.actionsRemaining-(improved?0:1)||after.attacksThisTurn!==attacker.attacksThisTurn||after.lastStrikeHit)issues.add('Maneuver action cost, MAP or trigger consumption differs');
+   if(knockdown){
+    if(completed(run(result.snapshot,request('knockdown-repeat',t.id),middle)))issues.add('Knockdown reused consumed Strike');
+    if(victim.conditions.some(c=>c.name==='Prone')!==(name!==null))issues.add('Knockdown target condition differs: '+degree);
+    if(after.conditions.some(c=>c.name==='Prone')!==(degree==='criticalFailure'))issues.add('Knockdown self condition differs: '+degree);
+    const before=hit.snapshot.state.find(c=>c.id===t.id)!;
+    // Constant 0.5 rolls a 4 on the extra d6, independent of the Strike damage.
+    if(before.currentHp-victim.currentHp!==(degree==='criticalSuccess'?4:0))issues.add('Knockdown critical damage differs: '+degree);
+   }else if(name?actual?.name!==name||actual.durationRounds!==2||actual.expiresOnId!==a.id||actual.expiresAt!=='end':!!actual)issues.add('Grab hold outcome differs: '+degree);
+   if(!knockdown&&name&&actual){
     const renewed=run(result.snapshot,monsterGrabRequest('grab-renew',a.id,t.id),noDice);
     if(!completed(renewed)){issues.add('Native hold renewal failed');continue;}
     const renewedActor=renewed.snapshot.state.find(c=>c.id===a.id)!,renewedHold=hold(renewed.snapshot.state.find(c=>c.id===t.id)!,a.id);
     if(renewedActor.actionsRemaining!==after.actionsRemaining-1||renewedActor.attacksThisTurn!==after.attacksThisTurn||renewedHold?.name!==name||renewedHold.durationRounds!==2||renewedHold.expiresOnId!==a.id)issues.add('Grab renewal settlement differs');
    }
-  }catch(e){issues.add('Grab probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
+  }catch(e){issues.add('Maneuver probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  }
  return [...issues];
 }
