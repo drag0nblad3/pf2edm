@@ -19,7 +19,7 @@ export function itemLightBulk(i:InventoryItemEntry){
  return Number.isFinite(i.bulk)&&Number.isSafeInteger(i.quantity)&&i.quantity>0?Math.max(0,Math.round(i.bulk!*10))*i.quantity:0;
 }
 export function containerLoad(items:readonly InventoryItemEntry[],id:string){
- const entries=items.filter(i=>i.containerId===id&&i.carryState==='stowed');
+ const entries=items.filter(i=>i.containerId===id&&(i.carryState==='stowed'||i.carryState==='held'&&packedDrinkItem(i))).map(i=>i.carryState==='held'?{...i,quantity:i.quantity-1}:i).filter(i=>i.quantity>0);
  return {light:entries.reduce((n,i)=>n+itemLightBulk(i),0),unknown:entries.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk))};
 }
 export function containerBulkAdjustment(items:readonly InventoryItemEntry[]){
@@ -50,9 +50,9 @@ export function ordinaryItemDrawable(i:InventoryItemEntry){
  return i.quantity===1&&!i.invested&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category);
 }
 
-/** Structural eligibility for unpacking a single consumable. The caller must
+/** Structural eligibility for unpacking a drink dose. The caller must
  * independently establish potion/elixir identity, stock and accessible parent.
  * Used by the live Bulk projection only with an authoritative carried link. */
-export function singlePackedDrinkItem(i:InventoryItemEntry){
- return i.category==='consumable'&&!!i.linkedConsumableId&&!!i.containerId&&i.carryState==='stowed'&&i.quantity===1&&i.hands===1&&!i.invested;
+export function packedDrinkItem(i:InventoryItemEntry){
+ return i.category==='consumable'&&!!i.linkedConsumableId&&!!i.containerId&&(i.carryState==='stowed'||i.carryState==='held')&&Number.isSafeInteger(i.quantity)&&i.quantity>=1&&i.hands===1&&!i.invested;
 }
