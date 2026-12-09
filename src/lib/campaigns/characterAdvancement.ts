@@ -365,7 +365,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
-    ...(nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
+    ...(!draft && nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
