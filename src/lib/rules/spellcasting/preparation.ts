@@ -134,7 +134,7 @@ export function divineFontCount(level: number): number {
 
 /** Standard slots at the highest rank for a full caster (2 at odd levels, when that rank is new). */
 function standardTopSlots(level: number): number {
-  return level % 2 === 1 && level < 19 ? 2 : 3;
+  return level >=19 ? 1 : level % 2 === 1 ? 2 : 3;
 }
 
 /**
