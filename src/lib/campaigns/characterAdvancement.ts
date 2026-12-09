@@ -254,7 +254,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     if(mandatorySkill&&updatedSkills[mandatorySkill].profRank===2)updatedSkills[mandatorySkill]={...updatedSkills[mandatorySkill],profRank:4,modifier:updatedSkills[mandatorySkill].modifier+2};
   }
   const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
-  if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
+  if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft?.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
     return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
   // 6. Weapons (level, proficiency, ability and specialization only)
