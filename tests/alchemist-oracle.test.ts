@@ -116,7 +116,7 @@ assert.ok(unselective.ok && unselective.plan.damage.some(d => d.targetId === 'al
 const miss = planBombStrike(withFire, fum.id, fum.id, 'foe', 'af', rng(0.0), tiles);
 assert.ok(miss.ok && miss.plan.degree === 'criticalFailure' && miss.plan.damage.length === 0);
 
-checkSplashRecipients(withFire,fum,ally,fire,tiles,foe);
+checkSplashRecipients(withFire,fum,ally,fire,tiles,foe,fight());
 
 // Riders: Dread Ampoule frightened 1/2, Frost Vial speed penalty, Ghost Charge only vs undead.
 const dread = { ...alchemicalItemByName('Dread Ampoule (Lesser)')!, id: 'da', quantity: 2, usedThisSession: 0 };
