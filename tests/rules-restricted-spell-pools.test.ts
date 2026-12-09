@@ -1,3 +1,4 @@
+import './wizard-curriculum-advancement.cases';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {applyClassSpellRules,buildCastOptions,ensurePreparedSlots,refreshSlots,slotRanks} from '../src/lib/spellcasting';
@@ -247,17 +248,7 @@ for(const level of [1,2,3,4,5]){
  assert.equal(next.curriculum?.cantripName,'Shield');
  assert.equal(next.preparedSlots?.[1].filter(s=>s.expended).length,2);
  assert.equal(next.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
- if(level===5){
-  let advanced=leveled;
-  for(const target of [7,8]){
-   advanced=applyPf2eLevelUp(advanced);
-   assert.equal(advanced.level,target);
-   const pool=advanced.spellcasters[0];
-   assert.ok(curriculumProgressionValid(pool,target));
-   assert.equal(pool.preparedSlots?.[1].filter(s=>s.expended).length,2);
-   assert.equal(pool.slotsMax[4],target===7?3:4);
-  }
- }
+
  assert.ok(curriculumProgressionValid(next,level+1));
  for(const rank of slotRanks(next)){
   assert.equal(next.slotsMax[rank],(level+1>=2*rank?3:2)+1);
