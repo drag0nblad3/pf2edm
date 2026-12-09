@@ -7,7 +7,7 @@ const sort = (a,b) => a.localeCompare(b,'en');
 
 import {createCampaignSourceReview,nameKey} from './campaign-census-source-review.mjs';
 export {createCampaignSourceReview};
-import {noteCovered,foundryAction} from './campaign-census-enemy.mjs';
+import {noteCovered,foundryAction,isAbilityRequirement,abilityRequirementGreen} from './campaign-census-enemy.mjs';
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
@@ -166,12 +166,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const executed=turn?['statblock','ai','persistence']:[];
         const domains=new Set(root.requirements.map(q=>q.domain));
         const strikeGreen=q=>q.domain==='strike'&&(()=>{const i=Number(q.occurrence.split(':')[1]);return arr(enemy.weapons)[i]?.id===q.detail?.id&&strikeCapability?.get(key(sn,nodeId,enemy.id,i))?.length===0;})();
-        const unresolved=root.requirements.filter(q=>q.status!=='scoped-native-evidence'&&!executed.includes(q.domain)&&!strikeGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains)));
-        const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
-        const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
-        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
-          enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
-          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
+        const abilityStart=entries.length;
         for (const [i,a] of arr(enemy.abilities).entries()) {
           // Exact occurrence and save-source match, not merely a shared root or name.
           const q=root.requirements.find(q=>q.occurrence==='ability:'+i&&q.name===a.name&&q.status==='scoped-native-evidence'&&q.detail?.saveSourceId===a.publishedSaveSourceId&&a.publishedSaveSourceId);
@@ -188,6 +183,13 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             greenlit?'automated':q&&!variation?'partial':'manual',greenlit?[]:[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(route?[route]:[]),...(variation?['placement-variation']:[]),...arr(probe).map(x=>'ability:'+slug(x))],
             {abilityType:a.type,ruleSlug:a.ruleSlug??null,...(probe?{abilityProbe:probe}:{}),integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
+        const abilityRows=entries.slice(abilityStart);
+        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
+        const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
+        const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
+        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
+          enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
+          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
           // gate runs through the native resolver in an ordinary context.
