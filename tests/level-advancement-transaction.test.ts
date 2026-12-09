@@ -57,3 +57,16 @@ assert.equal(train.ok,true);
 if(train.ok)assert.deepEqual(train.character.skills.athletics,{profRank:2,modifier:7});
 assert.equal(settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:training.sourceId!,extra:'arcana'}]).ok,false);
 assert.equal(target.skills.athletics.profRank,0);
+
+import {advancementFeatCandidates} from '../src/lib/advancementFeatChoices';
+const options=advancementFeatCandidates(target,0).find(c=>c.feat.sourceId===assurance.sourceId);
+assert.equal(options?.status,'choice-required');
+assert.ok(options?.parameterChoices?.options.includes('arcana'));
+assert.ok(!options?.parameterChoices?.options.includes('athletics'));
+const fencer={...target,className:'Swashbuckler',subclass:'Fencer',skills:{...target.skills,deception:{profRank:2 as const,modifier:6},acrobatics:{profRank:2 as const,modifier:6}}};
+const restricted=advancementFeatCandidates(fencer,0).find(c=>c.feat.sourceId===assurance.sourceId);
+assert.ok(restricted?.parameterChoices?.options.includes('deception'));
+assert.ok(restricted?.parameterChoices?.options.includes('acrobatics'));
+assert.ok(!restricted?.parameterChoices?.options.includes('arcana'));
+const general=advancementFeatCandidates(fencer,1).find(c=>c.feat.sourceId===assurance.sourceId);
+assert.ok(general?.parameterChoices?.options.includes('arcana'));

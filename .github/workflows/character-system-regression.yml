@@ -9,6 +9,7 @@ on:
       - 'src/lib/campaigns/characterAdvancement.ts'
       - 'src/lib/campaigns/levelAdvancementDraft.ts'
       - 'src/lib/advancementFeatChoices.ts'
+      - 'src/lib/advancementFeatParameters.ts'
       - 'src/lib/skillAdvancement.ts'
       - 'tests/skill-advancement.test.ts'
       - 'tests/level-advancement-transaction.test.ts'
