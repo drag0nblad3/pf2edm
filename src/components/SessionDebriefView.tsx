@@ -1,4 +1,4 @@
-import { clearSessionProgress } from '../lib/campaigns/sessionProgress';
+import {usesMilestoneAdvancement} from '../lib/campaigns/milestoneAdvancement';
 import { ArrowRight, Award, Check, ChevronDown, ChevronRight, BookOpen, Feather, Compass, Copy, Shield, Sparkles } from 'lucide-react';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
@@ -46,7 +46,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                     <span>PF2e Remastered XP Earned This Session</span>
                   </h3>
                   <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-                    Encounter & accomplishment XP: {totalEarnedXp}; advancement: +{session.advancementXp ?? totalEarnedXp} XP per Agent
+                    Encounter & accomplishment XP: {totalEarnedXp}; {usesMilestoneAdvancement(campaign) ? 'milestone advancement' : `advancement: +${session.advancementXp ?? totalEarnedXp} XP per Agent`}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
@@ -89,7 +89,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-[#F3F4F6]">{d.characterName}</span>
                         <span className="font-mono text-[#62C38E] tabular-nums">
-                          +{d.xpGained} XP ({Math.min(1000, totalXpNow)}/1000) · +{d.goldGained} gp
+                          +{d.xpGained} XP {usesMilestoneAdvancement(campaign) ? '(informational)' : `(${Math.min(1000,totalXpNow)}/1000)`} · +{d.goldGained} gp
                         </span>
                       </div>
                       {d.leveledUp && (
@@ -207,7 +207,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
             {(() => {
               const nextSessionInfo = findNextRoadmapSessionInfo(campaign, session.sessionNumber);
               const finishPayload = () => {
-                clearSessionProgress(campaign.id, session.id);
+                // Parent commits the campaign and removes checkpoints in one transaction.
                 return {
                   remainingGoldGp: goldPurseGp,
                   debriefGoldAwardPerPc: currentNode.goldAwardPerPc,

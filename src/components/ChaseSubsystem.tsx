@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -51,7 +52,7 @@ interface SavedChaseState {
 function loadSavedChase(storageKey?: string): SavedChaseState | null {
   if (!storageKey) return null;
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = campaignStorage.getItem(storageKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedChaseState;
     if (parsed && typeof parsed.round === 'number' && typeof parsed.obstacleIndex === 'number') {
@@ -104,7 +105,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         outcome,
         logs,
       };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
+      campaignStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // ignore storage errors
     }
@@ -219,7 +220,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const handleCompleteChase = () => {
     if (storageKey) {
       try {
-        localStorage.removeItem(storageKey);
+        campaignStorage.removeItem(storageKey);
       } catch {
         // ignore storage errors
       }

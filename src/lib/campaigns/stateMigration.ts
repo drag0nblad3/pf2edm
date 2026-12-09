@@ -1,3 +1,4 @@
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -56,7 +57,8 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       portraitUrl: resolvedPortrait,
       companions: migratedCompanions,
       spellcasters: migratedSpellcasters ?? pc.spellcasters,
-      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
+      xp: usesMilestoneAdvancement(raw) ? 0 : pc.xp,
+      pendingLevelUp: usesMilestoneAdvancement(raw) ? pc.level < milestoneLevel(raw) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
     };
 
     if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && basePc.source === 'iconic' && basePc.level === 1) {
@@ -64,7 +66,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       return {
         ...upgraded,
         xp: basePc.xp,
-        pendingLevelUp: basePc.xp >= 1000,
+        pendingLevelUp: upgraded.level < milestoneLevel(raw),
       };
     }
 

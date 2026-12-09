@@ -1,3 +1,4 @@
+import {usesMilestoneAdvancement,campaignLevelReady,milestoneLevel} from '../lib/campaigns/milestoneAdvancement';
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
@@ -95,7 +96,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     setTimeout(() => setShopNotice(null), 3500);
   };
 
-  const levelReadyCount = campaign.roster.filter((p) => p.pendingLevelUp || p.xp >= 1000).length;
+  const milestone = usesMilestoneAdvancement(campaign);
+  const levelReadyCount = campaign.roster.filter(p=>campaignLevelReady(campaign,p)).length;
 
   return (
     <div className="space-y-4">
@@ -132,15 +134,15 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Squad Advancement &amp; Level-Up Bench</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              PF2e Remastered progression: 1,000 XP per level. Apply quick level-up scaling here or re-import an updated Pathbuilder 2e JSON in Roster.
+              {milestone ? 'Advance at authored campaign milestones, regardless of earned XP.' : 'PF2e Remastered progression: 1,000 XP per level.'} Apply level upgrades here or re-import an updated Pathbuilder 2e JSON in Roster.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {activeParty.map((pc) => {
-            const ready = Boolean(pc.pendingLevelUp || pc.xp >= 1000);
-            const pct = Math.min(100, Math.round((pc.xp / 1000) * 100));
+            const ready = campaignLevelReady(campaign,pc);
+            const pct = milestone ? 0 : Math.min(100, Math.round((pc.xp / 1000) * 100));
             const preview = previewPf2eLevelUp(pc);
             return (
               <div
@@ -177,9 +179,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
-                      <span className="text-[#9CA3AF]">XP Progress</span>
+                      <span className="text-[#9CA3AF]">{milestone ? 'Milestone' : 'XP Progress'}</span>
                       <span className={ready ? 'text-[#62C38E] font-semibold' : 'text-[#D1D5DB]'}>
-                        {ready ? 'Ready to Level!' : `${pc.xp} / 1,000 XP`}
+                        {ready ? 'Ready to Level!' : milestone ? `Current milestone: Level ${milestoneLevel(campaign)}` : `${pc.xp} / 1,000 XP`}
                       </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -214,7 +216,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                   </button>
                 ) : (
                   <div className="text-[11px] text-[#9CA3AF] tabular-nums">
-                    {1000 - pc.xp} XP needed for Level {pc.level + 1}
+                    {milestone ? 'Complete further chapters to unlock advancement.' : `${1000-pc.xp} XP needed for Level ${pc.level+1}`}
                   </div>
                 )}
               </div>
