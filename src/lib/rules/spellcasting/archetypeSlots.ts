@@ -1,0 +1,55 @@
+import type {ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../types/pf2e';
+import {findDedication} from '../../data/archetypes/dedications';
+import {lookupCompendiumFeat} from '../pf2eRulesCompendium';
+import {getArchetypeSlotsForRankAtLevel} from '../pf2eClassProgression';
+
+type Skills=Partial<Record<SkillKey,number>>;
+const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
+const breadth:Readonly<Record<string,string>>={Bard:'Occult Breadth',Cleric:'Divine Breadth',Druid:'Primal Breadth',Oracle:'Mysterious Breadth',Sorcerer:'Bloodline Breadth',Witch:"Patron's Breadth",Wizard:'Arcane Breadth'};
+const reviewed=new Set(['Animist','Bard','Cleric','Druid','Magus','Oracle','Psychic','Sorcerer','Witch','Wizard']);
+function acquired(feats:readonly ImportedFeat[],name:string,level:number){
+ const source=lookupCompendiumFeat(name);
+ if(!source?.sourceId)return;
+ const matches=feats.filter(f=>f.publishedFeatSourceId===source.sourceId&&f.name===source.n&&f.category==='Archetype'&&!!f.slot&&Number.isSafeInteger(f.level)&&f.level>=source.l&&f.level<=level);
+ return matches.length===1?matches[0]:undefined;
+}
+/** Standard rank entitlement only; no chosen repertoire, spellbook entries,
+ * patron/apparition spells, or additional restricted resource is invented. */
+export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly ImportedFeat[],level:number,skills:Skills){
+ const id=sc.archetypeDedicationSourceId;
+ if(sc.castingSource!=='archetype'||!id||sc.castingType==='innate')return;
+ const dedication=feats.find(f=>f.publishedFeatSourceId===id);
+ const def=dedication&&findDedication(dedication.name),name=def?.className;
+ if(!def||!name||!reviewed.has(name)||'feats:'+def.foundryId!==id||!def.spellcasting)return;
+ if(!acquired(feats,def.name,level)||sc.castingType!==def.spellcasting.castingType)return;
+ const spec=def.spellcasting,abilities=Array.isArray(spec.ability)?spec.ability:[spec.ability];
+ if(!abilities.includes(sc.ability)||spec.tradition!=='option'&&spec.tradition!=='choice'&&spec.tradition!==sc.tradition)return;
+ const skill=skillForTradition[sc.tradition];
+ if(!skill)return;
+ const base=acquired(feats,'Basic '+name+' Spellcasting',level);
+ const expert=base&&acquired(feats,'Expert '+name+' Spellcasting',level);
+ const master=expert&&acquired(feats,'Master '+name+' Spellcasting',level);
+ const basic=!!base&&base.level>dedication!.level;
+ const expertOwned=basic&&!!expert&&expert.level>base!.level&&(skills[skill]??0)>=6;
+ const masterOwned=expertOwned&&!!master&&master.level>expert!.level&&(skills[skill]??0)>=8;
+ const tiers={basic,expert:expertOwned,master:masterOwned};
+ const slotsMax:Record<number,number>={};
+ for(let r=1;r<=8;r++){const n=getArchetypeSlotsForRankAtLevel(level,r,tiers);if(n)slotsMax[r]=n;}
+ const extra=breadth[name]&&acquired(feats,breadth[name],level);
+ const highest=Math.max(0,...Object.keys(slotsMax).map(Number));
+ if(basic&&extra&&extra.level>base!.level)for(let r=1;r<=highest-2;r++)if(slotsMax[r])slotsMax[r]++;
+ return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank};
+}
+export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:ReturnType<typeof reviewedArchetypeSlots>,after:ReturnType<typeof reviewedArchetypeSlots>,highlights:string[]):SpellcasterProfile{
+ if(!before||!after||sc.fontSlots||sc.curriculum||sc.batterySlotRank)return sc;
+ // Aggregate or opaque imported capacities cannot be safely split.
+ const keys=new Set([...Object.keys(sc.slotsMax),...Object.keys(before.slotsMax)]);
+ if([...keys].some(k=>(sc.slotsMax[Number(k)]??0)!==(before.slotsMax[Number(k)]??0)))return sc;
+ const slotsMax={...after.slotsMax},slotsUsed={...sc.slotsUsed};
+ for(const [key,capacity] of Object.entries(slotsMax)){
+  const r=Number(key),previous=sc.slotsMax[r]??0;
+  if(capacity<previous)return sc;
+  if(capacity>previous){slotsUsed[r]??=0;highlights.push(sc.name+': +'+(capacity-previous)+' rank '+r+' slot(s); choose eligible spells');}
+ }
+ return {...sc,slotsMax,slotsUsed};
+}
