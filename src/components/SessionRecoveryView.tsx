@@ -1,3 +1,4 @@
+import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
 import {canParticipate,challengeModifier} from '../lib/campaigns/challengeChecks';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
@@ -14,7 +15,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
   const eligible=liveParty.filter(canParticipate);
   const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
   return (<>
@@ -158,7 +159,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     </div>
                   )}
                   <ArchetypeItemCounters daily={partyDaily[pc.id]} compact />
-                  {familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day) &&
+                  {familiarFocusAvailable(projectCompanionVitality(pc,partyCompanionHp[pc.id]), partyDaily[pc.id], restClock.day) &&
                     (partyFocus[pc.id] ?? pc.focusPointsMax) < pc.focusPointsMax && (
                       <button
                         type="button"

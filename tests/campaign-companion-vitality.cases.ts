@@ -4,6 +4,7 @@ import {createAnimalCompanion,createFamiliar,rescaleCompanionToLevel,recoverOwne
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
 import {companionVitality,companionVitalityIssue,collectCompanionVitality,projectCompanionVitality,resizeCompanionVitality} from '../src/lib/campaigns/companionVitality';
+import {familiarFocusAvailable} from '../src/lib/dailyResources';
 import {preserveCampaignCharacterState} from '../src/lib/characterSync';
 import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
 import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
@@ -40,6 +41,9 @@ export function checkCompanionVitality(campaign:CampaignState){
  assert.equal(recoverOwnedCompanion(next.companions![1],owner.level).currentHp,0);
  assert.equal(recoverOwnedCompanion({...familiar,currentHp:1},owner.level).currentHp,Math.min(familiar.maxHp,1+owner.level));
  assert.equal(recoverOwnedCompanion({...animal,subtype:'Unknown',currentHp:2},owner.level).currentHp,2);
+ const focusOwner={...owner,focusPointsMax:1,companions:[{...familiar,dailyAbilities:['Familiar Focus']}]};
+ assert.equal(familiarFocusAvailable(focusOwner,undefined,1),true);
+ assert.equal(familiarFocusAvailable(projectCompanionVitality(focusOwner,{'test-familiar':0}),undefined,1),false);
  const rested=recoverDuringDowntime(next,1);
  assert.equal(rested.companions?.[0].currentHp,Math.min(animal.maxHp,2+2*owner.level));
  assert.equal(rested.companions?.[1].currentHp,0);

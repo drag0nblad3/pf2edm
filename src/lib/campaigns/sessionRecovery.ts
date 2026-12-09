@@ -29,6 +29,7 @@ interface SessionRecoveryContext {
   restClock: RestClock;
   shortRestsAtNode: ByPc<number>;
   partyHp: ByPc<number>;
+  partyCompanionHp?:CompanionHpByOwner;
   setPartyCompanionHp?:Setter<CompanionHpByOwner>;
   partyFocus: ByPc<number>;
   partyDaily: ByPc<DailyResources>;
@@ -51,7 +52,7 @@ interface SessionRecoveryContext {
 }
 
 /** Session-scoped recovery actions; state remains owned by the session controller. */
-export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
   const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
@@ -286,7 +287,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
 
   /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
   const handleFamiliarFocus = (pc: CharacterSheet) => {
-    if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(pc,partyDaily[pc.id],restClock.day))return;
+    if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(projectCompanionVitality(pc,partyCompanionHp?.[pc.id]),partyDaily[pc.id],restClock.day)||(partyFocus[pc.id]??pc.focusPointsMax)>=pc.focusPointsMax)return;
     setPartyFocus((prev) => ({ ...prev, [pc.id]: Math.min(pc.focusPointsMax, (prev[pc.id] ?? pc.focusPointsMax) + 1) }));
     setPartyDaily((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], familiarFocusDay: restClock.day } }));
     const line = `${pc.name}'s familiar uses Familiar Focus: +1 Focus Point.`;
