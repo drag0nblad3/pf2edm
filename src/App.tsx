@@ -9,7 +9,7 @@ import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
-import {restoreRestCheckpoint} from './lib/campaigns/restCheckpoint';
+import {restoreExpeditionRest} from './lib/campaigns/restCheckpoint';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
 import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
@@ -548,21 +548,7 @@ export default function App() {
     setActiveView('session');
   };
 
-  const handleRestoreRest=async()=>{
-    if(settlementBusy.current||!activeSession)return;
-    settlementBusy.current=true;setSettling(true);
-    try{
-      let restored=store;
-      await replaceCampaignStorage(draft=>{
-        if(draft.getItem(SLOT_KEY)!==JSON.stringify(store))throw Error('Campaign changed during rest restore');
-        const next=restoreRestCheckpoint(campaign,activeSession,draft);
-        restored={...store,campaigns:store.campaigns.map(c=>c.id===next.id?next:c)};
-        persistCampaignStore(restored,draft);
-      });
-      setStore(restored);setExpeditionRevision(n=>n+1);
-    }catch(error){window.alert('Rest autosave was not restored. The current checkpoint is retained. '+String(error));}
-    finally{settlementBusy.current=false;setSettling(false);}
-  };
+  const handleRestoreRest=()=>restoreExpeditionRest({store,campaign,session:activeSession,busy:settlementBusy,setSettling,onRestored:next=>{setStore(next);setExpeditionRevision(n=>n+1);}});
 
   const handleCompleteSession = async (
     record: CompletedSessionRecord,

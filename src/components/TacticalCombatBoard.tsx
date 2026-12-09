@@ -114,7 +114,6 @@ export interface TacticalCombatBoardProps {
   subtierTemplate?: 'none' | 'weak' | 'elite';
   onComplete: (payload: CombatCompletionPayload) => void;
   onDefeat?:()=>void;
-  /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
   encounterStartSeconds?:number;
   reviewedInitiativeAuthority?: readonly ReviewedInitiativeAuthority[];

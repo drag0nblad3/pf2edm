@@ -1,7 +1,8 @@
 import type {CampaignState,CharacterSheet,SessionModule} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import {clearSessionProgress,loadSessionProgress,saveSessionProgress} from './sessionProgress';
-import {challengeProgressKey,sessionProgressKey} from './storageKeys';
+import {challengeProgressKey,sessionProgressKey,SLOT_KEY,persistCampaignStore,type CampaignSlotStore} from './storageKeys';
+import {replaceCampaignStorage} from './indexedSaveStorage';
 import {challengeCheckpointValid} from './challengeCheckpoint';
 import {sessionResumeIssue} from './sessionResume';
 import {validateRestrictedSpellCampaign} from '../rules/integration/restrictedSpellJournal';
@@ -50,4 +51,20 @@ export function restoreRestCheckpoint(campaign:CampaignState,session:SessionModu
  const child=challengeProgressKey(sessionProgressKey(campaign.id,session.id),session.nodes[checkpoint.progress.currentNodeId]);
  if(child&&checkpoint.challenge!==undefined)storage.setItem(child,JSON.stringify(checkpoint.challenge));
  return next;
+}
+
+export async function restoreExpeditionRest({store,campaign,session,busy,setSettling,onRestored}:{store:CampaignSlotStore;campaign:CampaignState;session:SessionModule|null;busy:{current:boolean};setSettling:(value:boolean)=>void;onRestored:(store:CampaignSlotStore)=>void}){
+ if(busy.current||!session)return;
+ busy.current=true;setSettling(true);
+ try{
+  let restored=store;
+  await replaceCampaignStorage(draft=>{
+   if(draft.getItem(SLOT_KEY)!==JSON.stringify(store))throw Error('Campaign changed during rest restore');
+   const next=restoreRestCheckpoint(campaign,session,draft);
+   restored={...store,campaigns:store.campaigns.map(c=>c.id===next.id?next:c)};
+   persistCampaignStore(restored,draft);
+  });
+  onRestored(restored);
+ }catch(error){window.alert('Rest autosave was not restored. The current checkpoint is retained. '+String(error));}
+ finally{busy.current=false;setSettling(false);}
 }
