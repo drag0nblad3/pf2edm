@@ -90,6 +90,7 @@ interface CampaignHubProps {
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number,useAssurance?:boolean) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft) => void;
+  onSaveLevelDraft: (pcId:string,draft?:LevelAdvancementDraft)=>void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
@@ -116,6 +117,7 @@ function useCampaignHubController({
   onEarnIncome,
   onRecordDowntimeProject,
   onLevelUpCharacter,
+  onSaveLevelDraft,
   onBuyLodgeSupply,
   onSellVaultItem,
   onAssignVaultItem,
@@ -324,7 +326,7 @@ function useCampaignHubController({
     (s) => s.status === 'seeded' || s.status === 'missed'
   );
 
-  return { campaign, allCampaigns, activeParty, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onDeleteCampaignSlot, onStartSession, onContinueToNextSession, onImportNextSession, onGoToRoster, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onRestoreCampaignBackup, onSyncBlueprintsToLevel, lodgeTab, setLodgeTab, setSelectedSessionId, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, quickRestoreError, quickRestoreNotice, iconicPregens, campaignLibrary, openNewPlaythrough, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, treasuryGp, pendingLevelCount, completedSessionNums, nextRoadmapSession, activeSession, gate, tokenStatus, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit, handleQuickRestoreBackup, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues };
+  return { campaign, allCampaigns, activeParty, onSelectCampaignSlot, onRenameCampaignSlot, onSetFreeArchetype, onDeleteCampaignSlot, onStartSession, onContinueToNextSession, onImportNextSession, onGoToRoster, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onSaveLevelDraft, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onRestoreCampaignBackup, onSyncBlueprintsToLevel, lodgeTab, setLodgeTab, setSelectedSessionId, showNewSlotCreator, setShowNewSlotCreator, newPartyName, setNewPartyName, newDefinitionId, setNewDefinitionId, newPartyMode, setNewPartyMode, selectedIconicIds, setSelectedIconicIds, includeReserveIconics, setIncludeReserveIconics, newFreeArchetype, setNewFreeArchetype, editingSlotId, setEditingSlotId, editingSlotName, setEditingSlotName, confirmDeleteSlotId, setConfirmDeleteSlotId, quickRestoreError, quickRestoreNotice, iconicPregens, campaignLibrary, openNewPlaythrough, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, treasuryGp, pendingLevelCount, completedSessionNums, nextRoadmapSession, activeSession, gate, tokenStatus, handleToggleIconicPick, handlePickRandomFour, handleCreateSlotSubmit, handleQuickRestoreBackup, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues };
 }
 
 export type CampaignHubViewContext = ReturnType<typeof useCampaignHubController>;
