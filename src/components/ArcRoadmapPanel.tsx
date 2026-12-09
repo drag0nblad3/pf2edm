@@ -11,9 +11,7 @@ import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRul
 import { CHAPTER_BATTLEMAP_PREVIEWS } from '../data/tokenAssets';
 import { useInspect } from './InspectOverlay';
 
-/* =========================================================================
-   1. ARC ROADMAP & SESSION MODULE IMPORTER / GRAPH VALIDATOR
-   ========================================================================= */
+
 
 interface ArcRoadmapPanelProps {
   campaign: CampaignState;
@@ -52,8 +50,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 
   const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
 
-  // Future content plans stay behind the DM screen: players only see chapters that have a
-  // playable session loaded (or were already completed). DM Mode reveals the full outline, dimmed.
+  // Hide future unplayable chapters outside DM Mode.
   const findLinkedSession = (ch: (typeof arc)[number]['chapters'][number]) =>
     campaign.sessions.find((s) => s.id === ch.linkedSessionId || s.sessionNumber === ch.sessionNumber);
   const isChapterUnlocked = (ch: (typeof arc)[number]['chapters'][number]) =>
