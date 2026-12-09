@@ -1,5 +1,6 @@
 import {challengeProgressKey} from './storageKeys';
 import {campaignStorage} from './indexedSaveStorage';
+import type {SavedSessionProgress} from './sessionProgress';
 
 /** Shared durable campaign challenge checkpoint. */
 export function readChallengeCheckpoint<T>(key:string|undefined,valid:(value:T)=>boolean):T|null {
@@ -22,11 +23,21 @@ const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v
 const list=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string');
 const numbers=(v:unknown)=>obj(v)&&Object.values(v).every(count);
 const heroes=(v:unknown)=>obj(v)&&Object.values(v).every(n=>count(n)&&n<=3);
+export function challengeHeroPointsValid(value:unknown,partyIds:readonly string[],parent?:Readonly<Record<string,number>>):boolean{
+ if(!obj(value)||new Set(partyIds).size!==partyIds.length||Object.keys(value).length!==partyIds.length)return false;
+ return partyIds.every(id=>Object.hasOwn(value,id)&&count(value[id])&&Number(value[id])<=Math.min(3,parent?.[id]??1));
+}
+type ParentResources=Pick<SavedSessionProgress,'partyIds'|'partyHp'|'partyHeroPoints'>;
 /** Check the persisted envelope; subsystem mechanics still own adjudication. */
-export function challengeCheckpointValid(node:import('../../types/pf2e').SessionNode,value:unknown):boolean{
+export function challengeCheckpointValid(node:import('../../types/pf2e').SessionNode,value:unknown,parent?:ParentResources):boolean{
  if(!obj(value)||!Array.isArray(value.logs)||!value.logs.every(l=>obj(l)&&typeof l.text==='string'))return false;
  const pending=value.pendingReroll;
  if(pending!=null&&(!obj(pending)||typeof pending.pcId!=='string'||typeof pending.skill!=='string'||!count(pending.dc)))return false;
+ if(parent){
+  const ids=parent.partyIds??Object.keys(parent.partyHp),acted=node.type==='influence'?value.actedThisRound:value.actedIds;
+  const points=node.type==='influence'?value.heroPointsByPc:value.heroPoints;
+  if(!challengeHeroPointsValid(points,ids,parent.partyHeroPoints)||!list(acted)||new Set(acted).size!==acted.length||acted.some(id=>!ids.includes(id))||(obj(pending)&&!ids.includes(String(pending.pcId))))return false;
+ }
  if(node.type==='influence')return count(value.round)&&value.round>=1&&list(value.actedThisRound)&&typeof value.selectedNpcId==='string'&&numbers(value.pointsByNpc)&&obj(value.discoveredNotes)&&Object.values(value.discoveredNotes).every(list)&&heroes(value.heroPointsByPc)&&typeof value.finished==='boolean';
  if(node.type==='chase')return count(value.round)&&value.round>=1&&count(value.obstacleIndex)&&value.obstacleIndex<=node.obstacles.length&&count(value.chasePoints)&&list(value.actedIds)&&heroes(value.heroPoints)&&['active','won','lost'].includes(String(value.outcome))&&(value.outcome!=='active'||value.obstacleIndex<node.obstacles.length);
  if(node.type==='infiltration'&&obj(pending)&&pending.originalDegree!==undefined){
@@ -39,12 +50,12 @@ export function challengeCheckpointValid(node:import('../../types/pf2e').Session
 
 /** Missing child means a challenge has not started. A corrupt child is not
  * equivalent to a new encounter: do not silently reset its spent resources. */
-export function challengeResumeIssue(parentKey:string,node:import('../../types/pf2e').SessionNode,storage:Pick<Storage,'getItem'>=campaignStorage):string|undefined{
+export function challengeResumeIssue(parentKey:string,node:import('../../types/pf2e').SessionNode,storage:Pick<Storage,'getItem'>=campaignStorage,parent?:ParentResources):string|undefined{
  const key=challengeProgressKey(parentKey,node);
  if(!key)return;
  try{
   const raw=storage.getItem(key);
   if(raw===null)return;
-  if(!challengeCheckpointValid(node,JSON.parse(raw)))return 'Invalid saved challenge: '+node.id;
+  if(!challengeCheckpointValid(node,JSON.parse(raw),parent))return 'Invalid saved challenge: '+node.id;
  }catch{return 'Unreadable saved challenge: '+node.id;}
 }

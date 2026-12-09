@@ -1,3 +1,4 @@
+import {challengeExitIssue} from './challengeSettlement';
 import {explorationLock} from '../campaignExploration';
 import {hubLeadAvailable,hubSegmentsSpent} from './hubProgress';
 import type {SqueezeProgress} from '../rules/exploration/squeeze';
@@ -57,6 +58,8 @@ export interface SceneExitState{
 export function sceneExitIssue(session:SessionModule,fromId:string,targetId:string,state:SceneExitState,authorizedLeadId?:string):string|undefined{
  const node=session.nodes[fromId];
  if(!node||!session.nodes[targetId]||fromId===targetId||!authoredSceneTargets(node).includes(targetId))return 'This is not an authored exit.';
+ const challengeIssue=challengeExitIssue(node,targetId,state.flags);
+ if(challengeIssue)return challengeIssue;
  if(node.type==='hub'){
   if(targetId===node.climaxNodeId&&hubSegmentsSpent(node,state.visitedLeadIds)<(node.minTimeSegmentsRequired??0))return 'Complete the required leads first.';
   const leads=node.leads.filter(l=>l.targetNodeId===targetId);
