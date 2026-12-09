@@ -4,10 +4,7 @@ import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {applyStrikeChange} from './strikeChanges';
 export {applyStrikeChange} from './strikeChanges';
-import {bindCombatRuntimeContext} from './combatRuntimeContext';
-import {projectBeforeRollContributions} from '../core/beforeRollContributions';
-import type {RuntimeContribution} from '../core/runtimeOwnership';
-import type {RuntimeToggle} from '../core/runtimeRollOptions';
+import {snapshotStrikeDamageContributions,projectStrikeBeforeRoll,type StrikeDamageContributions,type StrikeBeforeRollInput} from './strikeContributions';
 import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from './strikeWeaponCapability';
 import {strikeSplashContextIssue,strikeSplashProjection,settleStrikeSplash,type StrikeSplashFollowup} from './strikeSplashSettlement';
@@ -237,28 +234,8 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  return {changes:[change],events,state:preview.state,trace:[]};
 }
 /** Only already-authorized, serializable damage directives cross the check window. */
-export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'>;
-export function snapshotStrikeDamageContributions(input?:StrikeDamageContributions):StrikeDamageContributions|undefined{
- if(!input)return;
- return {diceOverrides:input.diceOverrides?.map(d=>({...d})),riderAlterations:input.riderAlterations?.map(d=>({...d}))};
-}
-/** Complete reviewed acquisition census, supplied by the trusted transaction owner. */
-export interface StrikeBeforeRollInput {
- rows:readonly RuntimeContribution[];
- completeOutputs:readonly string[];
- toggles:readonly RuntimeToggle[];
-}
-export function projectStrikeBeforeRoll(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:Pick<StrikeGeometry,'turnOwnerId'|'round'>,input:StrikeBeforeRollInput){
- const bound=bindCombatRuntimeContext(state,{
-  action:{actorId:instance.actorId,targetIds:[targetId],source:{...strikeSource,id:instance.actionId},actionId:instance.actionId,instance},
-  roll:{id:instance.id+':attack:'+targetId,kind:'attack',selector:'attack',subjectId:instance.actorId,opposingId:targetId},
-  weaponId,turn:{ownerId:geometry.turnOwnerId,round:geometry.round},
- });
- if(!bound.ok)throw Error('Cannot bind Strike before-roll context: '+bound.reason);
- const result=projectBeforeRollContributions(bound.scope,input.rows,input.completeOutputs,input.toggles);
- if(result.projection.issues.length)throw Error(result.projection.issues.map(i=>i.code+': '+i.message).join('; '));
- return result.projection.candidates;
-}
+export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strikeContributions';
+export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
