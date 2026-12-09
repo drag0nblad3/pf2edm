@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
 import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
+import { recordedCompendiumBulk } from '../lib/inventorySynthesis';
 import { addInventoryItem } from '../lib/inventoryState';
 import { searchEquipment } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
@@ -36,7 +37,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   const [newHands, setNewHands] = useState<1 | 2>(1);
   const [newCategory, setNewCategory] = useState<InventoryItemCategory | 'auto'>('auto');
   const [newWornSlot, setNewWornSlot] = useState('');
-  const [newBulk, setNewBulk] = useState('L');
+  const [newBulk, setNewBulk] = useState('');
   const [newInvestable, setNewInvestable] = useState(false);
 
   const suggestions = useMemo(() => {
@@ -47,7 +48,8 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const rawBulk = newBulk.trim().toUpperCase();
-    const parsedBulk = rawBulk === 'L' ? 0.1 : rawBulk === '-' || rawBulk === '' ? 0 : Math.max(0, Number(rawBulk) || 0);
+    const parsedBulk = rawBulk===''?undefined:recordedCompendiumBulk(rawBulk);
+    if(rawBulk!==''&&(parsedBulk===undefined||!Number.isSafeInteger(parsedBulk*10))){onNotice('Enter physical Bulk: L, -, or a nonnegative number in tenths. Leave blank if unknown.');return;}
     const result = (purchase?purchaseInventoryItem:addInventoryItem)(selected, {
       name: newName,
       equipmentSourceId:sourceId,
@@ -91,7 +93,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   onClick={() => {
                     setNewName(rec.n);
                     setSourceId(rec.id);
-                    setNewBulk(rec.bulk !== undefined ? String(rec.bulk) : 'L');
+                    setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
                     if (rec.usage?.startsWith('worn')) {
                       setNewCarryState('worn');
@@ -122,13 +124,13 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
           </select>
         </div>
         <div>
-          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Bulk / Qty</label>
+          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Physical Bulk / Qty</label>
           <div className="flex gap-1">
             <input
               type="text"
               value={newBulk}
               onChange={(e) => setNewBulk(e.target.value)}
-              placeholder="L"
+              placeholder="Unknown"
               className="w-1/2 px-2 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
             />
             <input

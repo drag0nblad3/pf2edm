@@ -266,6 +266,7 @@ export interface AddInventoryItemInput {
 export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
   const cleanName = input.name.trim();
   if (!cleanName) return { ok: false, reason: 'Item name is required.' };
+  if(input.bulk!==undefined&&(!Number.isFinite(input.bulk)||input.bulk<0||!Number.isSafeInteger(input.bulk*10)))return {ok:false,reason:'Physical Bulk must be nonnegative and recorded in tenths.'};
   const quantity = input.quantity ?? 1;
   if (!Number.isSafeInteger(quantity) || quantity < 1) return { ok: false, reason: 'Quantity must be a positive integer.' };
   const exact = resolveEquipmentReference(input.equipmentSourceId,[cleanName]);
