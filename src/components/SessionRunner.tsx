@@ -1,6 +1,7 @@
 import {resolveSceneRoute} from '../lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
-import {refundEligible} from '../lib/campaigns/sessionInventory';
+import {buyExpeditionSupply,refundExpeditionSupply} from '../lib/campaigns/sessionCommerce';
+import {useSessionCommerce} from './useSessionCommerce';
 import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
@@ -92,7 +93,7 @@ import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
-import { merchantStock, merchantEquipmentLoot, type MerchantOffer } from '../lib/merchantStock';
+import { merchantStock, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
@@ -242,9 +243,11 @@ function useSessionRunnerController({
   const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>(
     () => savedProgress?.consumablesUsedByPc ?? {}
   );
-  const [lootFound, setLootFound] = useState<
-    SavedSessionProgress['lootFound']
-  >(() => savedProgress?.lootFound ?? []);
+  const commerce=useSessionCommerce(()=>({gold:savedProgress?.goldPurseGp??campaign.treasuryGp??STARTING_STIPEND_GP,purchases:savedProgress?.purchasedConsumablesByPc??{},loot:savedProgress?.lootFound??[]}));
+  const {gold:goldPurseGp,purchases:purchasedConsumablesByPc,loot:lootFound}=commerce.state;
+  const setLootFound=(value:React.SetStateAction<SavedSessionProgress['lootFound']>)=>commerce.setField('loot',value);
+  const setGoldPurseGp=(value:React.SetStateAction<number>)=>commerce.setField('gold',value);
+  const setPurchasedConsumablesByPc=(value:React.SetStateAction<Record<string,ConsumableItem[]>>)=>commerce.setField('purchases',value);
   const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.currentHp]));
     return savedProgress?.partyHp ? { ...defaults, ...savedProgress.partyHp } : defaults;
@@ -308,12 +311,6 @@ function useSessionRunnerController({
   const [xpLedger, setXpLedger] = useState<XpLedgerEntry[]>(
     () => savedProgress?.xpLedger ?? []
   );
-  const [goldPurseGp, setGoldPurseGp] = useState<number>(
-    () => savedProgress?.goldPurseGp ?? campaign.treasuryGp ?? STARTING_STIPEND_GP
-  );
-  const [purchasedConsumablesByPc, setPurchasedConsumablesByPc] = useState<
-    Record<string, ConsumableItem[]>
-  >(() => savedProgress?.purchasedConsumablesByPc ?? {});
   const [showOutfitter, setShowOutfitter] = useState(false);
   const [outfitterPcId, setOutfitterPcId] = useState<string>(() => party[0]?.id ?? '');
   const [showXpDrawer, setShowXpDrawer] = useState(false);
@@ -337,44 +334,21 @@ function useSessionRunnerController({
     });
   };
 
-  const handleBuySupply = (offer: MerchantOffer, targetPcId: string) => {
-    const item=merchantStock(campaign.id,session.sessionNumber,Math.max(1,...party.map(p=>p.level))).find(i=>i.id===offer.id);
-    if (!item || goldPurseGp < item.priceGp || !party.some(p=>p.id===targetPcId)) return;
-    advanceExplorationTime(EXPLORATION_TIME.purchase,`Purchase ${item.kind==='equipment'?'equipment':'supplies'}`);
-    setGoldPurseGp((g) => Math.round((g - item.priceGp)*100)/100);
-    if(item.kind==='equipment'){
-      const id='bought-gear-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
-      setLootFound(prev=>[...prev,merchantEquipmentLoot(item,id,targetPcId)]);
-      playSfx('click');return;
-    }
-    const supply=item.supply;
-    setPurchasedConsumablesByPc((prev) => {
-      const existing = prev[targetPcId] ?? [];
-      const newConsumable: ConsumableItem = {
-        id: `bought-${supply.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        quantity: 1,
-        usedThisSession: 0,
-        ...supply.template,
-      };
-      return {
-        ...prev,
-        [targetPcId]: [...existing, newConsumable],
-      };
-    });
+  const handleBuySupply=(offer:MerchantOffer,targetPcId:string)=>{
+    if(!canAccessOutfitter)return;
+    const stock=merchantStock(campaign.id,session.sessionNumber,Math.max(1,...party.map(p=>p.level)));
+    const id='expedition-purchase-'+Date.now()+'-'+Math.random().toString(36).slice(2,9);
+    const next=buyExpeditionSupply(commerce.current.current,stock,offer.id,party,targetPcId,id);
+    if(!next)return;
+    commerce.publish(next);
+    advanceExplorationTime(EXPLORATION_TIME.purchase,'Purchase equipment or supplies');
     playSfx('click');
   };
-
-  const handleRefundSupply = (targetPcId: string, consumableId: string) => {
-    const existing = purchasedConsumablesByPc[targetPcId] ?? [];
-    const target = existing.find((c) => c.id === consumableId);
-    const pc=party.find(p=>p.id===targetPcId);
-    if(!pc||!target||!refundEligible(pc,existing,lootFound,consumablesUsedByPc[targetPcId]??[],consumableId))return;
-    const refund = target.priceGp ?? 0;
-    setGoldPurseGp((g) => g + refund);
-    setPurchasedConsumablesByPc((prev) => ({
-      ...prev,
-      [targetPcId]: (prev[targetPcId] ?? []).filter((c) => c.id !== consumableId),
-    }));
+  const handleRefundSupply=(targetPcId:string,consumableId:string)=>{
+    if(!canAccessOutfitter)return;
+    const next=refundExpeditionSupply(commerce.current.current,party,targetPcId,consumableId,consumablesUsedByPc[targetPcId]??[]);
+    if(!next)return;
+    commerce.publish(next);
     playSfx('click');
   };
 
