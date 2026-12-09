@@ -54,10 +54,10 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   // Spell greenlight results are per character and campaign level; undefined
   // when probes were not supplied (older inputs keep evidence-only status).
   const spellProbe=(probes,pcId,name)=>probes?arr(probes[pcId]).find(p=>p.name===name)??{issues:['bind:not-castable']}:undefined;
-  const reactionProbe=(defense,sourceId)=> {
+  const ownedActionProbe=(defense,sourceId)=> {
     if(!sourceId)return undefined;
-    const matches=arr(defense?.reactions).filter(p=>p.sourceId===sourceId);
-    return matches.length===1?matches[0]:matches.length?{issues:['bind:ambiguous-reaction-evidence']}:undefined;
+    const matches=[...arr(defense?.reactions),...arr(defense?.actions)].filter(p=>p.sourceId===sourceId);
+    return matches.length===1?matches[0]:matches.length?{issues:['bind:ambiguous-owned-action-evidence']}:undefined;
   };
   function player(where,kind,occurrence,entry,sourceId,admission,details={},probe,actionProbe) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
@@ -96,7 +96,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if(actionProbe){
       const source=ownedSources.get(sourceId);
       const issues=[...actionProbe.issues,
-        ...(!source||nameKey(source.name)!==nameKey(entry.name)?['bind:reaction-source-not-exact']:[]),
+        ...(!source||nameKey(source.name)!==nameKey(entry.name)?['bind:owned-action-source-not-exact']:[]),
         ...(arr(source?.system?.rules).length?['bind:additional-rule-elements-unverified']:[])];
       if(!issues.length){status='automated';blockers=[];}
       else if(status!=='automated')blockers.push(...issues);
@@ -119,7 +119,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const defense=defenseProbes?.[pc.id];
         for (const [i,f] of arr(pc.feats).entries()){
           const sourceId=f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&f.id.startsWith('feats:')?f.id:undefined);
-          player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,sourceId,admission?.[pc.id]?.[i],{},undefined,reactionProbe(defense,sourceId));
+          player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,sourceId,admission?.[pc.id]?.[i],{},undefined,ownedActionProbe(defense,sourceId));
         }
         // Mandatory class progression edges supply exact identity independently
         // of whether the sheet stores the feature as a derived special label.
@@ -133,12 +133,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           const exactLabels=matches.filter(name=>implied.filter(row=>labelOf(name,row.edge)).length===1);
           for(const name of exactLabels)names.add(name);
           player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
-            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,reactionProbe(defense,edge.id));
+            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,ownedActionProbe(defense,edge.id));
         }
         // Decorated specials need an exact authored identity.
         for (const [i,name] of labels.entries()) {
           const linked=identity.special(pc,name);
-          if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{},undefined,reactionProbe(defense,linked?.id));
+          if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{},undefined,ownedActionProbe(defense,linked?.id));
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
           for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
