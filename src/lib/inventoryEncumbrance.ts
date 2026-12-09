@@ -1,5 +1,6 @@
 import type { CharacterSheet, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
+import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -15,11 +16,14 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const owned=hefty?.sourceId&&heft.length===1&&heft[0].publishedFeatSourceId===hefty.sourceId&&heft[0].level>=hefty.l&&heft[0].level<=pc.level&&['Skill','General'].includes(heft[0].category)&&/bulk limits by 2/i.test(hefty.d);
  const carried=items.filter(i=>i.carryState!=='dropped');
  const present=carried.filter(i=>i.quantity>0);
- const bulk=computeBulkTotals(present,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0);
+ const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
+ const bulkItems=warpriest?present.map(i=>i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i):present;
+ const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0);
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
  else if(size!=='Small'&&size!=='Medium')issue='Size-specific item Bulk conversion not verified.';
  else if(heft.length&&!owned)issue='Hefty Hauler acquisition is not verified.';
+ else if(pc.feats.some(f=>f.name.toLowerCase()==="warpriest's armor")&&!warpriest)issue='Warpriest armor Bulk adjustment is not verified.';
  else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||present.some(i=>i.carryState==='worn'&&/lifting belt/i.test(i.name)))issue='Additional carrying-capacity effects are not verified.';
  else if(carried.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0||i.quantity===0&&!i.linkedConsumableId))issue='Invalid carried quantity.';
  else if(present.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk)||i.bulk<0))issue='Bulk is missing or invalid.';

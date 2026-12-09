@@ -1,4 +1,5 @@
 import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
+import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
@@ -70,8 +71,9 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
 function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number):ProficiencyRank|undefined {
  const trained=classArmorCategories(pc.className);
- // Doctrine, racket and extra acquired armor ranks need their own evidence.
- if(!trained||['cleric','rogue'].includes(pc.className.toLowerCase())||category!=='unarmored'&&!trained.includes(category))return;
+ const reviewed=reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats);
+ if(reviewed)return reviewed[category];
+ if(!trained||category!=='unarmored'&&!trained.includes(category))return;
  const profile=getClassProgressionProfile(pc.className);
  return Math.min(8,profile.startProf.armor+2*profile.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank;
 }
@@ -81,11 +83,11 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
  const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
  if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
  const ranks={...prior};
- if(rankBump!==0){
+ if(rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)){
   for(const category of categories){
    const oldRank=nativeArmorRank(pc,category,pc.level),newRank=nativeArmorRank(pc,category,level);
    if(oldRank!==undefined&&prior[category]===oldRank)ranks[category]=newRank;
-   else if(prior[category]!==0)delete ranks[category];
+   else if(rankBump!==0&&prior[category]!==0)delete ranks[category];
   }
  }
  const next={...pc,level,attributes,sheetDetails:{...pc.sheetDetails,proficiencies:{...pc.sheetDetails?.proficiencies,armor:ranks}}};

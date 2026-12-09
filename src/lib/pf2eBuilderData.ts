@@ -8,6 +8,7 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
+import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
@@ -306,22 +307,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
+  const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
-    // At levels 1–3 the Ruffian alone has native medium-armor training.
-    // A selected Armor Proficiency feat can grant the next category.
-    const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
-      (category==='unarmored'||category==='light'||
-       category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
-       category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
-    // Player Core Warpriest's Armor: trained in heavy armor at level 2.
-    // Bulk relief and later armor expertise need the inventory/advancement path.
-    const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
-      feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
-    const classArmorProf = category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
-    // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
-    const classTrainsArmor = category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
-      || !classArmorCats || classArmorCats.includes(category);
-    return rogueArmorProf!==undefined ? (Math.max(rogueArmorProf,dedications.armor[category as 'light' | 'medium' | 'heavy'] ?? 0) as ProficiencyRank) : classTrainsArmor ? classArmorProf : (dedications.armor[category as 'light' | 'medium' | 'heavy'] ?? 0);
+    const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
+    const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
+    return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
   };
   const armorRanks = { unarmored: armorRankFor('unarmored'), light: armorRankFor('light'), medium: armorRankFor('medium'), heavy: armorRankFor('heavy') };
   const armorProf = armorRanks[armor.category];
