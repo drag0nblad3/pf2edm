@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {readCommittedCampaign} from './browser-save-reader.mjs';
+import {readCommittedCampaign,completeFreeSkillChoices,waitForCommittedCharacter} from './browser-save-reader.mjs';
 
 // Native browser boundary: a selection alone cannot create a restricted
 // acquisition. Cancel does not create a fallback sheet. Explicit GM approval
@@ -34,6 +34,8 @@ try{
   if(!m||m[1]===m[2])break;
   await label.locator('..').locator('button').nth(i).click();
  }
+ await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
+ await completeFreeSkillChoices(page);
  await page.getByRole('button',{name:'4. Gear & Spells',exact:true}).click();
  await page.getByLabel('Confirm reviewed curriculum').selectOption({label:'School of Battle Magic'});
  await page.getByRole('button',{name:'5. Review',exact:true}).click();
@@ -46,8 +48,7 @@ try{
  assert.equal((await readCampaign()).roster.some(c=>c.name===name),false);
  page.once('dialog',async d=>{reviewText=d.message();await d.accept();});
  await create.click();
- await page.waitForFunction(readCommittedCampaign,{key,name},{timeout:20000});
- const saved=await readCampaign();
+ const saved=await waitForCommittedCharacter(page,key,name,errors);
  const sheet=saved.roster.find(c=>c.name===name);
  const approval=saved.restrictedSpellJournal.approvals.find(a=>a.ownerId===sheet.id);
  assert.equal(sheet.source,'builder');

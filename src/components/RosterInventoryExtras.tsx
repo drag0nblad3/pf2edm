@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
+import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
+import { recordedCompendiumBulk } from '../lib/inventorySynthesis';
 import { addInventoryItem } from '../lib/inventoryState';
 import { searchEquipment } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
@@ -27,12 +29,15 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   onClose,
 }) => {
   const [newName, setNewName] = useState('');
+  const [sourceId,setSourceId]=useState<string>();
+  const [purchase,setPurchase]=useState(false);
+  const wallet=readRecordedWallet(selected.sheetDetails?.currency);
   const [newQty, setNewQty] = useState(1);
   const [newCarryState, setNewCarryState] = useState<ItemCarryState>('stowed');
   const [newHands, setNewHands] = useState<1 | 2>(1);
   const [newCategory, setNewCategory] = useState<InventoryItemCategory | 'auto'>('auto');
   const [newWornSlot, setNewWornSlot] = useState('');
-  const [newBulk, setNewBulk] = useState('L');
+  const [newBulk, setNewBulk] = useState('');
   const [newInvestable, setNewInvestable] = useState(false);
 
   const suggestions = useMemo(() => {
@@ -43,9 +48,11 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const rawBulk = newBulk.trim().toUpperCase();
-    const parsedBulk = rawBulk === 'L' ? 0.1 : rawBulk === '-' || rawBulk === '' ? 0 : Math.max(0, Number(rawBulk) || 0);
-    const result = addInventoryItem(selected, {
+    const parsedBulk = rawBulk===''?undefined:recordedCompendiumBulk(rawBulk);
+    if(rawBulk!==''&&(parsedBulk===undefined||!Number.isSafeInteger(parsedBulk*10))){onNotice('Enter physical Bulk: L, -, or a nonnegative number in tenths. Leave blank if unknown.');return;}
+    const result = (purchase?purchaseInventoryItem:addInventoryItem)(selected, {
       name: newName,
+      equipmentSourceId:sourceId,
       quantity: newQty,
       category: newCategory === 'auto' ? undefined : newCategory,
       carryState: newCarryState,
@@ -73,7 +80,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
             type="text"
             required
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);setNewBulk('');}}
             placeholder="e.g. Coyote Cloak, Goggles of Night, Torch..."
             className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
           />
@@ -85,7 +92,8 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   type="button"
                   onClick={() => {
                     setNewName(rec.n);
-                    setNewBulk(rec.bulk !== undefined ? String(rec.bulk) : 'L');
+                    setSourceId(rec.id);
+                    setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
                     if (rec.usage?.startsWith('worn')) {
                       setNewCarryState('worn');
@@ -116,13 +124,13 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
           </select>
         </div>
         <div>
-          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Bulk / Qty</label>
+          <label className="block text-[10px] uppercase text-[#9CA3AF] mb-0.5">Physical Bulk / Qty</label>
           <div className="flex gap-1">
             <input
               type="text"
               value={newBulk}
               onChange={(e) => setNewBulk(e.target.value)}
-              placeholder="L"
+              placeholder="Unknown"
               className="w-1/2 px-2 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
             />
             <input
@@ -180,12 +188,16 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
           <input type="checkbox" checked={newInvestable} onChange={(e) => setNewInvestable(e.target.checked)} />
           <span>Investable / Attunable</span>
         </label>
+        <label className="inline-flex items-center gap-2 text-[#B4BAC6] pt-3">
+          <input type="checkbox" checked={purchase} onChange={e=>setPurchase(e.target.checked)}/>
+          <span>Record purchase using personal funds ({wallet?((walletCopper(wallet)??0)/100)+' gp equivalent':'not recorded'})</span>
+        </label>
         <div className="flex justify-end gap-2 pt-3">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded bg-white/5 text-[#B4BAC6] cursor-pointer">
             Cancel
           </button>
           <button type="submit" className="px-3 py-1.5 rounded bg-[#D4A24C] text-[#11141B] font-semibold cursor-pointer">
-            Add Item
+            {purchase?'Purchase Item':'Add Item'}
           </button>
         </div>
       </div>
@@ -298,3 +310,21 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
     </>
   );
 };
+
+/** Explicit campaign/GM currency correction; unknown balances start blank. */
+export function PersonalCurrencyEditor({selected,onUpdateCharacter,onNotice}:{selected:CharacterSheet;onUpdateCharacter:(pc:CharacterSheet)=>void;onNotice:(msg:string|null)=>void}){
+  const coins=Object.keys(COIN_VALUES) as (keyof typeof COIN_VALUES)[];
+  const [open,setOpen]=useState(false);
+  const [draft,setDraft]=useState<Record<string,string>>({});
+  const start=()=>{setDraft(Object.fromEntries(coins.map(c=>[c,selected.sheetDetails?.currency?.[c]?.toString()??''])));setOpen(true);};
+  const save=()=>{const value=readRecordedWallet(Object.fromEntries(coins.map(c=>[c,draft[c]?.trim()?Number(draft[c]):undefined])));if(!value){onNotice('Enter nonnegative whole coin amounts for every denomination.');return;}onUpdateCharacter({...selected,sheetDetails:{...selected.sheetDetails,currency:value}});onNotice(null);setOpen(false);};
+  return <div className="text-xs">
+    {!open?<button type="button" onClick={start} className="px-2 py-1 rounded border border-white/15 text-[#E5B85C]">Record / correct personal currency</button>:
+      <div className="space-y-2 rounded border border-white/15 p-2">
+        <p className="text-[#9CA3AF]">GM correction only; does not move funds from the party treasury.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{coins.map(c=><label key={c}>{c.toUpperCase()}<input type="number" min="0" step="1" value={draft[c]??''} onChange={ev=>setDraft(old=>({...old,[c]:ev.target.value}))} className="w-full rounded bg-[#11141B] border border-white/15 p-1"/></label>)}</div>
+        <button type="button" className="px-3 py-1 rounded bg-[#D4A24C] text-[#11141B] mr-2" onClick={save}>Save balance</button>
+        <button type="button" onClick={()=>setOpen(false)}>Cancel</button>
+      </div>}
+  </div>;
+}

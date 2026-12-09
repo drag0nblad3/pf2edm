@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { Eye, X } from 'lucide-react';
 import { CharacterSheet, Combatant, WeaponAttack } from '../types/pf2e';
 import { formatMod } from '../lib/pf2eRules';
+import { formatLiveCharacterStatistics } from '../lib/characterSheetPresentation';
 import {weaponRangeLabel as rangeLabel} from '../lib/rules/combat/weaponRange';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import {
@@ -321,7 +322,7 @@ function buildEnemyDmStatblock(c: Combatant): string {
   return lines.join('\n');
 }
 
-export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: number): InspectDetail {
+export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: number,allCombatants:readonly Combatant[]=[c]): InspectDetail {
   const summary = getCombatantConditionSummary(c, flanked);
 
   // Enemies NEVER reveal un-deduced raw stats! Only combat deductions & Recall Knowledge.
@@ -513,13 +514,13 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
   // PCs & Allies: full exact stats visible
   const stats: Array<{ label: string; value: string }> = [
     { label: 'HP', value: `${c.currentHp}/${c.maxHp}${c.tempHp > 0 ? ` (+${c.tempHp})` : ''}` },
-    { label: 'AC', value: `${c.ac}${flanked ? ' (Flanked)' : ''}` },
+    { label: 'Stored AC', value: String(c.ac) },
     { label: 'Speed', value: `${c.speedFt} ft` },
     {
-      label: 'Saves (F/R/W)',
+      label: 'Stored Saves (F/R/W)',
       value: `${formatMod(c.saves.fortitude)} / ${formatMod(c.saves.reflex)} / ${formatMod(c.saves.will)}`,
     },
-    { label: 'Perception', value: formatMod(c.perception) },
+    { label: 'Stored Perception', value: formatMod(c.perception) },
     { label: 'Elevation / Vision', value: `${c.zFt >= 0 ? `+${c.zFt}` : c.zFt} ft · ${c.vision}` },
   ];
   if (distFt !== undefined) {
@@ -532,7 +533,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
     });
   }
 
-  const sections: InspectDetail['sections'] = [];
+  const sections: InspectDetail['sections'] = [{heading:'Live defenses & checks (no attacker, geometry or effect context)',body:formatLiveCharacterStatistics(c,allCombatants)}];
 
   if (summary.persistentDamages.length > 0 || summary.statBadges.length > 0 || c.conditions.length > 0) {
     const condLines: string[] = [];

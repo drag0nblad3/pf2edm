@@ -1,53 +1,18 @@
-import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Sparkles,
-  UserCheck,
-  Wand2,
-  X,
-} from 'lucide-react';
-import {
-  AttributeKey,
-  CharacterSheet,
-  CompanionKind,
-  PfsFaction,
-  SkillKey,
-} from '../types/pf2e';
+import {allowedExemplars,draconicResistanceOptions,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
+import { Check, Plus, X } from 'lucide-react';
+import type { SkillKey } from '../types/pf2e';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
-import {
-  ARMOR_CATALOG,
-  BUILDER_ANCESTRIES,
-  BUILDER_BACKGROUNDS,
-  BUILDER_CLASSES,
-  CharacterBuilderDraft,
-  SHIELD_CATALOG,
-  SPELL_POOL_BY_TRADITION,
-  WEAPON_CATALOG,
-  buildCharacterSheetFromDraft,
-  computeDraftAttributes,
-  createRecommendedDraft,
-  resolveClassTradition,
-  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
-  INITIAL_WARDEN_SPELLS,
-  rangerWardenChoiceCount,
-  selectedRangerWardenSpells,
-  rangerAnimalCompanionGranted,
-  rangerFavoredTerrainGranted,
-  auditDraftArchetypes,
-} from '../lib/pf2eBuilderData';
+import { rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS } from '../lib/pf2eBuilderData';
 import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { elementalEvolutionOptions } from '../lib/playerRules';
-import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
-import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
-import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
-import { fixedHeritageSkills, fixedHeritageFeats, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
-import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
+import { canonicalFeatName } from '../lib/rulesFilter';
+import { DRUID_ORDERS } from '../lib/classFeatSlots';
+import { hasNativeAncestryFeat, ancestryFeatCantripOptions } from '../lib/ancestryFeatEffects';
+import { fixedHeritageFeats } from '../lib/ancestryHeritageRules';
+import { REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
-import { FeatBrowser, SpellBrowser } from './RulesBrowser';
+import {loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
+import { FeatBrowser } from './RulesBrowser';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderViewContext}) {
@@ -94,6 +59,8 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                         key={sk.key}
                         type="button"
                         disabled={isLocked}
+                        aria-pressed={isTrained}
+                        data-builder-skill={sk.key}
                         onClick={() => toggleSkill(sk.key)}
                         className={`px-2.5 py-2 min-h-[40px] rounded border text-xs flex items-center justify-between transition-colors ${
                           isLocked

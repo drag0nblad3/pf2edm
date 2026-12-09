@@ -1,18 +1,25 @@
+import {bulkForCarrier} from '../lib/inventoryBulkSize';
+import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
+import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
+import { containerLoad,containerRule } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Backpack, Hand, Plus, RotateCcw, Sparkles, Trash2, Weight } from 'lucide-react';
+import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
 import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
 import {
   adjustInventoryQuantity,
-  clearDailyInvestments,
   computeInventorySummary,
   formatBulkValue,
   removeInventoryItem,
   setInventoryItemCarryState,
   setInventoryItemInvested,
+  setInventoryContainer,
+  recordInventoryPhysicalBulk,
 } from '../lib/inventoryState';
 import { formatMod } from '../lib/pf2eRules';
+import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
 import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
-import { AddInventoryGearForm, InventoryRulesFooter } from './RosterInventoryExtras';
+import { AddInventoryGearForm, InventoryRulesFooter, PersonalCurrencyEditor } from './RosterInventoryExtras';
+import { RosterInventoryFacts } from './RosterCharacterFacts';
 
 interface RosterInventoryPanelProps {
   selected: CharacterSheet;
@@ -36,6 +43,8 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [bulkEdit,setBulkEdit]=useState<{owner:string;id:string;value:string}|null>(null);
+  const size=normalizeCreatureSize(selected.size)??defaultAncestrySize(selected.ancestry);
 
   const summary = useMemo(() => computeInventorySummary(selected), [selected]);
   const wornSourceById = useMemo(
@@ -81,6 +90,8 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
 
   return (
     <div className="space-y-3.5">
+      <RosterInventoryFacts character={selected}/>
+      <PersonalCurrencyEditor key={selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter} onNotice={setNotice}/>
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
         <div className="rounded-xl bg-[#11141B] border border-white/10 p-3 space-y-1">
@@ -109,29 +120,16 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             </span>
             <span
               className={`font-mono font-bold tabular-nums ${
-                summary.investedCount >= summary.investedLimit ? 'text-amber-300' : 'text-[#62C38E]'
+                summary.investmentsUsed >= summary.investedLimit ? 'text-amber-300' : 'text-[#62C38E]'
               }`}
             >
-              {summary.investedCount}/{summary.investedLimit} daily
+              {summary.investmentsUsed}/{summary.investedLimit} used today
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[#F3F4F6]">{summary.counts.worn} worn · {summary.investedCount} attuned</span>
-            {summary.investedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNotice(null);
-                  onUpdateCharacter(clearDailyInvestments(selected));
-                }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-[#B4BAC6] cursor-pointer"
-              >
-                <RotateCcw className="w-2.5 h-2.5" />
-                Reset Daily
-              </button>
-            )}
           </div>
-          <div className="text-[11px] text-[#9CA3AF]">Must be worn · Max 10 invested/day</div>
+          <div className="text-[11px] text-[#9CA3AF]">Removing an investment does not refund it today.</div>
         </div>
 
         <div
@@ -161,11 +159,11 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             </span>
           </div>
           <div className="text-[#F3F4F6] tabular-nums">
-            Encumbered &gt; {summary.bulk.encumberedLimit} · Max {summary.bulk.maxBulk}
+            {summary.bulkIssue?'Estimated: ':''}Encumbered &gt; {summary.bulk.encumberedLimit} · Max {summary.bulk.maxBulk}
           </div>
           <div className="text-[11px] text-[#9CA3AF]">
-            {summary.bulk.isOverloaded ? (
-              <span className="text-rose-300 font-semibold">Overloaded! Drop or stow heavy gear.</span>
+            {summary.bulkIssue ? <span className="text-amber-300">{summary.bulkIssue} Mechanical encumbrance not confirmed.</span> : summary.bulk.isOverloaded ? (
+              <span className="text-rose-300 font-semibold">Overloaded! Drop heavy gear.</span>
             ) : summary.bulk.isEncumbered ? (
               <span className="text-amber-300 font-semibold">Encumbered (-10 ft Speed, Clumsy 1)</span>
             ) : (
@@ -256,9 +254,11 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
             const canHold = item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring';
             const canWear = item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot);
-            const canInvest = Boolean(item.investable || item.invested || item.category === 'worn' || item.category === 'armor' || wornRule?.invested);
+            const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
             const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
-            const isWeaponTwoHandOption = item.category === 'weapon' && (item.hands === 1 || item.hands === 2);
+            const linkedWeapon = selected.weapons.find(w=>w.id===item.linkedWeaponId);
+            const grip = linkedWeapon && weaponGripTraits(linkedWeapon);
+            const isWeaponTwoHandOption = Boolean(linkedWeapon && weaponHands(linkedWeapon)===1 && (grip?.twoHand || grip?.fatalAim));
 
             return (
               <div
@@ -277,9 +277,11 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                         Invested
                       </span>
                     )}
-                    <span className="text-[10px] text-[#9CA3AF] font-mono">Bulk {formatBulkValue(item.bulk)}</span>
+                    <button type="button" title="Record actual physical Bulk per item" onClick={()=>setBulkEdit({owner:selected.id,id:item.id,value:item.bulk===undefined?'':String(item.bulk)})} className="text-[10px] text-[#9CA3AF] font-mono underline">Bulk {item.bulk===undefined?'Unknown':formatBulkValue(item.bulk)}</button>
+                    {item.bulk!==undefined&&bulkForCarrier(item.bulk,size)!==item.bulk&&<span className="text-[10px] text-[#9CA3AF]">{size} counts as {formatBulkValue(bulkForCarrier(item.bulk,size))}</span>}
                     {item.wornSlot && <span className="text-[10px] text-[#9CA3AF] capitalize">· {item.wornSlot}</span>}
                   </div>
+                  {bulkEdit?.owner===selected.id&&bulkEdit.id===item.id&&<div className="flex flex-wrap items-center gap-1 text-[11px]"><label>Actual Bulk per item <input aria-label="Actual physical Bulk" value={bulkEdit.value} onChange={e=>setBulkEdit({...bulkEdit,value:e.target.value})} className="w-16 bg-[#1A1F2B] border border-white/15 rounded p-1"/></label><button type="button" className="px-2 py-1 border border-white/15 rounded" onClick={()=>{const bulk=recordedCompendiumBulk(bulkEdit.value);if(bulk===undefined){setNotice('Enter actual Bulk (L, -, or a nonnegative number).');return;}const result=recordInventoryPhysicalBulk(selected,item.id,bulk);if(result.ok){onUpdateCharacter(result.sheet);setBulkEdit(null);setNotice(null);}else setNotice(result.reason);}}>Record</button><button type="button" onClick={()=>setBulkEdit(null)}>Cancel</button></div>}
                   {wornRule && (
                     <div className="text-[11px] text-[#62C38E]">
                       Verified rules:{' '}
@@ -289,6 +291,9 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                       ].join(', ')}
                     </div>
                   )}
+                  {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
+                  {item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
+                  {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item)!.capacity/10:' (capacity not verified)'}</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
                 </div>
 
