@@ -1,3 +1,4 @@
+import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
 import assert from 'node:assert/strict';
 import type {CampaignState} from '../src/types/pf2e';
 import {campaignElapsedSeconds,campaignElapsedEvent,completeSessionGameTime} from '../src/lib/campaigns/campaignElapsedTime';
@@ -22,6 +23,11 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
   assert.equal(campaignElapsedSeconds(settled),4200);
   assert.equal(settleCompletedSession(settled,record,[],[],{faction:'Grand Archive',amount:0},{}),settled);
   const first=settled.roster[0],second=settled.roster[1];
+  const injured={...first,currentHp:1,persistentConditions:[{name:'Fatigued' as const}]};
+  const rest=recoverDuringDowntime(injured,1);
+  assert.ok(rest.currentHp>1);
+  assert.equal(rest.persistentConditions?.some(c=>c.name==='Fatigued'),false);
+  assert.equal(recoverDuringDowntime({...injured,currentHp:0},1).currentHp,0);
   const activity=(characterId:string,id:string,days:number)=>({id,characterId,timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:session.sessionNumber,activityType:'downtime_project' as const,characterName:'Agent',summary:'Test',daysSpent:days,goldDeltaGp:0});
   const one=settleDowntimeActivity(settled,activity(first.id,'clock-a',2),0);
   assert.equal(campaignElapsedSeconds(one),4200+2*86400);

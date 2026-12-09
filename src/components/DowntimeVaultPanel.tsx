@@ -329,12 +329,12 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
         <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
           <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
-          <p className="text-xs text-[#9CA3AF]">Reserve time for research, crafting, retraining, learning spells, faction service or personal goals. This records the project in the chronicle; item creation, feat swaps and spell changes require separate rules adjudication.</p>
+          <p className="text-xs text-[#9CA3AF]">Reserve time for research, crafting, retraining, learning spells, faction service or personal goals. Recovery applies nightly healing and daily preparations. Other projects are recorded for GM adjudication.</p>
           <select value={projectKind} onChange={(e) => setProjectKind(e.target.value as DowntimeProject)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]">
             {DOWNTIME_PROJECTS.map(kind => <option key={kind}>{kind}</option>)}
           </select>
           <input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]" />
-          <button type="button" disabled={!selectedDtPc || !remainingDays || !projectDescription.trim()} onClick={() => {
+          <button type="button" disabled={!selectedDtPc || !remainingDays || (projectKind!=='Recovery'&&!projectDescription.trim())} onClick={() => {
             if (selectedDtPc && onRecordDowntimeProject(selectedDtPc.id, projectKind, Math.min(dtDays, remainingDays), projectDescription)) {
               setProjectDescription(''); setProjectNotice('Project recorded; remaining days updated.');
             } else setProjectNotice('Project could not be recorded.');
