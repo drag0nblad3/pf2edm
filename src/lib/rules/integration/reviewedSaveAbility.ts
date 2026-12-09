@@ -152,7 +152,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
     const fortuneEnabled=g.outcomeWindows===true;
-    const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions):undefined;
+    const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions,0,g.nowSeconds):undefined;
     const batch=composeSaveBatch(state,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
@@ -208,7 +208,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
-    const windows=damageWindowsForReceipt(r,change.data);
+    const windows=damageWindowsForReceipt(r,change.data,g.nowSeconds);
     const paid=applyNativeSaveResponses(state,change.entityId,{save:d.save,traits:d.traits,magical:d.magical},change.data,g.outcomeWindows===true);
     const result=settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
       const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;

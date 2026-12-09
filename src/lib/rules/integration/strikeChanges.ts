@@ -142,8 +142,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.phase-familiar')return applyPhaseFamiliarReactionChange(state,change);
  if(change.type==='strike.magic-shield'){
+   if(d.nowSeconds!==undefined&&typeof d.nowSeconds!=='number')throw Error('Invalid Shield cooldown receipt');
    const actor=state.find(c=>c.id===change.entityId);
-   const next=actor&&magicShieldHardnessFor(actor)===d.hardness&&consumeMagicShieldBlock(actor);
+   const next=actor&&magicShieldHardnessFor(actor)===d.hardness&&consumeMagicShieldBlock(actor,typeof d.nowSeconds==='number'?d.nowSeconds:undefined);
    if(!next)throw Error('Magic Shield block unavailable');
    return state.map(c=>c.id===next.id?next:c);
  }

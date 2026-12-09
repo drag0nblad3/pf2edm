@@ -70,7 +70,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  }
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
- if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!})],events:[],trace:[]};
+ if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!,...(geometry.nowSeconds===undefined?{}:{nowSeconds:geometry.nowSeconds})})],events:[],trace:[]};
  const changes=[change(choice.id+':spend','strike.reaction',t.id,{})];
  if(choice.actionId==='reaction:cringe'){
    changes.push(change(choice.id+':cringe','strike.cringe-choice',t.id,{penalty:cringeDamagePenalty(t)}));

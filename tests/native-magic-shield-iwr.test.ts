@@ -1,3 +1,5 @@
+import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
+import {consumeMagicShieldBlock} from '../src/lib/rules/integration/magicShieldBlock';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
@@ -50,3 +52,14 @@ assert.equal(physical.damage,8,'ordinary physical Shield Block must not reduce n
 const magical=applyCombatDamage([source,target],{...strikeInput,extra:{...strikeInput.extra,magicShieldHardness:5,damageSource:{magical:true,ghostTouch:false}}},source.id,noRoll);
 assert.equal(magical.damage,5,'verified magical Strike may block all damage types once');
 assert.throws(()=>applyCombatDamage([source,target],{...strikeInput,extra:{...strikeInput.extra,magicShieldHardness:5}},source.id,noRoll),/Invalid magical Shield Block/);
+
+const timed=consumeMagicShieldBlock(target,120)!;
+const cooldown=timed.conditions.find(c=>c.name==='Shield Spell Immunity')!;
+assert.equal(cooldown.expiresAtSeconds,720);
+assert.equal(cooldown.durationRounds,undefined);
+assert.equal(persistentElapsedCondition(cooldown),true);
+assert.equal(advanceElapsedConditions(timed.conditions,719).some(c=>c.name==='Shield Spell Immunity'),true);
+assert.equal(advanceElapsedConditions(timed.conditions,720).some(c=>c.name==='Shield Spell Immunity'),false);
+assert.equal(advanceElapsedConditions(timed.conditions,undefined).some(c=>c.name==='Shield Spell Immunity'),true);
+assert.equal(persistentElapsedCondition({name:'Magic Shield',expiresAtSeconds:720}),false);
+assert.equal(persistentElapsedCondition({name:'Shield Spell Immunity',durationRounds:100}),false);

@@ -15,7 +15,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 /** The root transaction owns all payment, damage and reaction effects.
  * A private draft is replayed with the recorded RNG prefix and decisions.
  * The event is scoped to one actual damage packet batch, not an action name. */
-export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0){
+export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0,nowSeconds?:number){
  let index=0;
  const receipts=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
  /** A save choice and a later damage reaction share one ordered cursor.
@@ -63,7 +63,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
       phaseFamiliarResistance=Number(change.data.resistance);
      }else{
       const reactor=working.find(c=>c.id===candidate.reactorId)!;
-      const hardness=magicShieldHardnessFor(reactor),paid=consumeMagicShieldBlock(reactor);
+      const hardness=magicShieldHardnessFor(reactor),paid=consumeMagicShieldBlock(reactor,nowSeconds);
       if(!paid||hardness===undefined)throw Error('Magic Shield reaction no longer available');
       working=working.map(c=>c.id===reactor.id?paid:c);
       // Opt-in owners settle Hardness after IWR; unmigrated callers retain
@@ -107,10 +107,10 @@ export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,dec
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }
 
-export function damageWindowsForReceipt(request:ActionRequest,data:Readonly<Record<string,Json>>){
+export function damageWindowsForReceipt(request:ActionRequest,data:Readonly<Record<string,Json>>,nowSeconds?:number){
  if(data.damageDecisions===undefined)return;
  if(typeof data.damageOffset!=='number'||!Number.isSafeInteger(data.damageOffset)||data.damageOffset<0||!Array.isArray(data.damageDecisions))throw Error('Invalid damage window receipt');
- return createDamageWindows(request,data.damageDecisions as unknown as readonly DamageDecision[],data.damageOffset);
+ return createDamageWindows(request,data.damageDecisions as unknown as readonly DamageDecision[],data.damageOffset,nowSeconds);
 }
 
 /** Shared receipt mutation for a selected Hero Point fortune result. */

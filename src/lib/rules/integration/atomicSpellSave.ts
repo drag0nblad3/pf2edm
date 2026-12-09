@@ -142,7 +142,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const save=spell.saveType;
      const fortuneEnabled=g.outcomeWindows===true&&!g.reviewedAuras;
      const defensiveEnabled=g.defensiveWindows===true&&!g.reviewedAuras;
-     const windows=defensiveEnabled||fortuneEnabled?createDamageWindows(request,decisions):undefined;
+     const windows=defensiveEnabled||fortuneEnabled?createDamageWindows(request,decisions,0,g.nowSeconds):undefined;
      const batch=composeSaveBatch<ReturnType<typeof resolveSpellSave>&SaveResponseReceipt,'immune'|'visibility',ReturnType<typeof settle>>(state,caster.id,planned.plan.targets,{
        check:(preEffect,origin,recipient,_plan,die)=>{
          const immune=spellEffectImmunity(recipient,spell);
@@ -206,7 +206,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      }
      if(change.type==='spell.save-outcome'){
        const tape=[...(change.data.recoveryDice as readonly number[])];
-       const windows=damageWindowsForReceipt(request,change.data);
+       const windows=damageWindowsForReceipt(request,change.data,g.nowSeconds);
        const paid=applyNativeSaveResponses(state,change.entityId,{save:spell.saveType!,traits:spell.traits??[],magical:true},change.data,g.outcomeWindows===true&&!g.reviewedAuras);
        const result=settle(paid,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
          const n=tape.shift();
