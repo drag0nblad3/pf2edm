@@ -23,6 +23,7 @@
         "occult"
       ],
       "target": "enemy",
+      "targetText": "1 creature",
       "profiles": {
         "1": [
           {
@@ -484,6 +485,7 @@
       ],
       "traditions": [],
       "target": "enemy",
+      "targetText": "1 creature",
       "profiles": {
         "1": [
           {
@@ -607,6 +609,7 @@
         "primal"
       ],
       "target": "enemy",
+      "targetText": "1 creature",
       "profiles": {
         "2": [
           {
@@ -1253,6 +1256,7 @@
         "divine"
       ],
       "target": "enemy",
+      "targetText": "1 creature",
       "profiles": {
         "1": [
           {
@@ -1681,6 +1685,261 @@
                   }
                 ]
               }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:szIyEsvihc5e1w8n",
+      "sourceFingerprint": "5ffd1553c29476c976441f3ef5e5bf4a78cecfad90c59566f57ad50717c4aace",
+      "name": "Soothe",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "emotion",
+        "healing",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "occult"
+      ],
+      "target": "ally",
+      "targetText": "1 willing creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "1d10+4"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "2d10+8"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "3d10+12"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d10+16"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "5d10+20"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "6d10+24"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "7d10+28"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "8d10+32"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "9d10+36"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "10d10+40"
+            }
+          },
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": "saving throws",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "effectTrait": "mental"
             }
           }
         ]

@@ -29,6 +29,12 @@ const leafContracts={
   if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&i.dcBinding!=='requires-review')return problem('unsupported-input','Unsupported DC binding');
   return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,...(i.optional===true?{optional:true}:{}),dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
  },
+ 'effect.check-modifier':i=>{
+  const selectors={'AC':['ac'],'Perception checks':['perception'],'Fortitude saves':['fortitude'],'Reflex saves':['reflex'],'Will saves':['will'],'saving throws':['fortitude','reflex','will'],'attack rolls':['attack']};
+  const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
+  if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
+  return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,rounds,effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
+ },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
   if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||

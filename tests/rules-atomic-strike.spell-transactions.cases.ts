@@ -232,3 +232,23 @@ for(const [name,rank,tradition,focus,cost] of [['Force Bolt',1,'focus',true,1],[
  assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
 }
 console.log('Published spell primitive programs use the existing compiled cast transaction, native check/damage/condition contracts and EffectRegistry branches.');
+
+import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const spell=resolvePrimitiveSpell('Soothe',1,'occult',1);
+ const caster={...spellHero,heroPoints:0,spellcasters:[{...directCaster,tradition:'occult' as const,spells:[spell]}]};
+ const target={...saveEnemy,id:'soothe-ally',side:'pc' as const,currentHp:5,maxHp:50};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Soothe')!;
+ const request=compiledEffectSpellRequest('primitive:soothe',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.95});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state[1];
+ assert.equal(after.currentHp,19);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.ok(readPrimitiveModifiers(after,'will',['mental']).some(m=>m.value===2));
+ assert.equal(readPrimitiveModifiers(after,'will',['fire']).length,0);
+ const expired=Array.from({length:10}).reduce<import('../src/types/pf2e').Combatant[]>((state)=>tickConditionDurations(state,[caster.id],'start').combatants,result.snapshot.state);
+ assert.equal(readPrimitiveModifiers(expired[1],'will',['mental']).length,0);
+}
