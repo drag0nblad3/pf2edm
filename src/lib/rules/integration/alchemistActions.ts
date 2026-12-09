@@ -173,7 +173,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
   } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });
   if (splash > 0)
-    for (const c of splashRecipients(state, t, degree, selective)) {
+    for (const c of splashRecipients(state, t, degree, selective, tiles)) {
       if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
     }
   next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
