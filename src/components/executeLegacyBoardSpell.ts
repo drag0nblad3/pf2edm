@@ -11,6 +11,7 @@ import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunt
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
 import { Heart, Shield } from 'lucide-react';
 import { Combatant, ConditionInstance, SpellEntry } from '../types/pf2e';
@@ -191,7 +192,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     };
     const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
     // Exclusive reviewed effect route; never fall through after dispatch.
-    if(!spell.manualOnly&&spell.compiledEffect!==undefined){
+    if(!spell.manualOnly&&(spell.compiledEffect!==undefined||hasSelfConditionSpellSource(spell))){
       const geometry=boardStrikeGeometry().strike,recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
       if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;

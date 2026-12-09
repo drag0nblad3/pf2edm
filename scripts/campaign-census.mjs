@@ -7,7 +7,7 @@ const sort = (a,b) => a.localeCompare(b,'en');
 
 import {createCampaignSourceReview,nameKey} from './campaign-census-source-review.mjs';
 export {createCampaignSourceReview};
-import {noteCovered,foundryAction} from './campaign-census-enemy.mjs';
+import {noteCovered,foundryAction,isAbilityRequirement,abilityRequirementGreen} from './campaign-census-enemy.mjs';
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
@@ -53,7 +53,16 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   };
   // Spell greenlight results are per character and campaign level; undefined
   // when probes were not supplied (older inputs keep evidence-only status).
-  const spellProbe=(probes,pcId,name)=>probes?arr(probes[pcId]).find(p=>p.name===name)??{issues:['bind:not-castable']}:undefined;
+  const spellProbe=(probes,pcId,entry,casterIndex)=>{
+    if(!probes)return undefined;
+    const matches=arr(probes[pcId]).filter(p=>p.name===entry.name&&
+      (p.casterIndex===undefined||p.casterIndex===casterIndex)&&
+      (!p.sourceId||!entry.publishedSpellSourceId||p.sourceId===entry.publishedSpellSourceId));
+    if(!matches.length)return {issues:['bind:not-castable']};
+    const routes=unique(matches.map(p=>p.route).filter(Boolean));
+    return {issues:unique(matches.flatMap(p=>p.issues)),route:routes.length===1?routes[0]:undefined,
+      testedModes:matches.flatMap(p=>arr(p.testedModes))};
+  };
   const ownedActionProbe=(defense,sourceId)=> {
     if(!sourceId)return undefined;
     const matches=[...arr(defense?.reactions),...arr(defense?.actions)].filter(p=>p.sourceId===sourceId);
@@ -91,7 +100,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       // Proof by execution replaces evidence review for spells.
       if (!probe.issues.length) { status='automated'; blockers=[]; }
       else { status=status==='partial'?'partial':'manual'; blockers=[...blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence'),...probe.issues]; }
-      details={...details,spellRoute:probe.route??null};
+      details={...details,spellRoute:probe.route??null,...(probe.testedModes?.length?{spellModes:probe.testedModes}:{})};
     }
     if(actionProbe){
       const source=ownedSources.get(sourceId);
@@ -141,9 +150,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{},undefined,ownedActionProbe(defense,linked?.id));
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
-          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
+          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,i));
         }
-        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
+        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,-1));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
         // Prefer structured inventory records. The equipment array is a display
         // inventory; retain unmatched labels without pretending they have IDs.
@@ -207,12 +216,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const executed=turn?['statblock','ai','persistence']:[];
         const domains=new Set(root.requirements.map(q=>q.domain));
         const strikeGreen=q=>q.domain==='strike'&&(()=>{const i=Number(q.occurrence.split(':')[1]);return arr(enemy.weapons)[i]?.id===q.detail?.id&&strikeCapability?.get(key(sn,nodeId,enemy.id,i))?.length===0;})();
-        const unresolved=root.requirements.filter(q=>q.status!=='scoped-native-evidence'&&!executed.includes(q.domain)&&!strikeGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains)));
-        const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
-        const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
-        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
-          enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
-          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
+        const abilityStart=entries.length;
         for (const [i,a] of arr(enemy.abilities).entries()) {
           // Exact occurrence and save-source match, not merely a shared root or name.
           const q=root.requirements.find(q=>q.occurrence==='ability:'+i&&q.name===a.name&&q.status==='scoped-native-evidence'&&q.detail?.saveSourceId===a.publishedSaveSourceId&&a.publishedSaveSourceId);
@@ -229,6 +233,13 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             greenlit?'automated':q&&!variation?'partial':'manual',greenlit?[]:[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(route?[route]:[]),...(variation?['placement-variation']:[]),...arr(probe).map(x=>'ability:'+slug(x))],
             {abilityType:a.type,ruleSlug:a.ruleSlug??null,...(probe?{abilityProbe:probe}:{}),integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
+        const abilityRows=entries.slice(abilityStart);
+        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
+        const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
+        const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
+        add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
+          enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
+          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
           // gate runs through the native resolver in an ordinary context.

@@ -17,15 +17,18 @@ import {validateSpellPoint} from './spellTargeting';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
+import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 const costs=[1,2,3] as const;
 const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
-const registry=new RuleRegistry();
+const compiledRegistry=new RuleRegistry();
+const conditionRegistry=new RuleRegistry();
 const applyEffectId='apply';
-for(const cost of costs)registry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
+for(const cost of costs)compiledRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
  effects:buildRecipientEffectPlan({applyId:applyEffectId})});
+for(const cost of costs)conditionRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string):ActionRequest{
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
 }
@@ -39,24 +42,29 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell):undefined;
  const spell=plan?.ok?plan.spell:undefined;
  const definition=spell?.compiledEffect;
+ const owner=snapshot.state.find(c=>c.id===request.actorId);
+ const marker=spell&&owner?selfConditionSpellBinding(spell,owner):undefined;
+ const registry=marker?conditionRegistry:compiledRegistry;
  const actualSource:RuleSource=spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
  const getActors=(state:readonly Combatant[])=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===application.recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
-  if(!selection||!plan?.ok||!spell||!definition)return 'Invalid or unavailable reviewed effect cast';
+  if(!selection||!plan?.ok||!spell||(!definition&&!marker))return 'Invalid or unavailable reviewed effect cast';
   if(request.targetIds.length!==1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   if(!caster||!target||caster.side!=='pc'||target.side!=='pc'||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||target.masterCombatantId||caster.companionKind||target.companionKind)return 'Unsupported recipient or caster';
-  if(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype)return 'Only explicit rank-profile effect-only casts supported';
+  if(!marker&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(spell.targetType==='self'){
    if(caster.id!==target.id||spell.rangeFt!==0)return 'Self target required';
   }else if(spell.targetType==='singleAlly'){
    if(!Number.isSafeInteger(spell.rangeFt)||spell.rangeFt<=0||!validateSpellPoint(caster,target,spell.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid allied target or range';
   }else return 'Unsupported effect target';
-  if(spell.traits.some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
+  if((spell.traits??[]).some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
   if(caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
   if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
+  if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':undefined;
+  if(!definition)return 'Missing compiled effect';
   const issue=liveCompiledEffectIssue(definition);
   if(issue)return issue;
   try{applyLiveCompiledEffect(state,definition,application);}catch(e){return e instanceof Error?e.message:'Invalid effect application';}
@@ -74,6 +82,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   return {action:{definition:d,context:{source:d.source,actionId:d.id,actorId:request.actorId,targetIds:request.targetIds,traits:{},options:[],facts:{},instance:{id:request.id,rootId:request.id,actionId:d.id,actorId:request.actorId,mode:'ordinary'}},costs:d.costs,modifiers:[],exceptions:[]},effect:d.effects[1],index:1,occurrenceId:JSON.stringify([request.id,applyEffectId])};
  };
  const effects=new EffectRegistry<Combatant[]>();
+ if(marker)registerSelfConditionSpellGrant(effects,marker);
  registerCompiledRecipientPrimitives(effects,{bind,eligibility:(state,_v,random)=>{
    if(!spell)throw Error('Effect spell unavailable');
    const {caster,target}=getActors(state),events:RuleEvent[]=[];
@@ -99,13 +108,14 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
   mutate:(state,change)=>{
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
-   if(!selection||!spell||!definition)throw Error('Effect definition unavailable');
+   if(!selection||!spell||(!definition&&!marker))throw Error('Effect definition unavailable');
    if(change.type==='spell.debit'){
     const result=planSpellCastDebit(state,selection,spell);
     if(!result.ok)throw Error(result.reason);
     return result.state;
    }
-   if(change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(),bind());
+   if(marker&&change.type===SELF_CONDITION_CHANGE)return applySelfConditionSpellGrant(state,change,effectInvocation(),marker);
+   if(!marker&&change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(),bind());
    throw Error('Unknown effect state change');
   },
   onStart:(state,_action,_event,random)=>{
