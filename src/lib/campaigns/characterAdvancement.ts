@@ -127,7 +127,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if(classChoice&&!classChoice.ok)return blocked(classChoice.reason);
   const selectedGroup=classChoice?.ok?classChoice.fighterGroup:pc.fighterWeaponGroup;
   const hasFighterChoice=!!classChoice?.ok&&classChoice.resolved.size>0;
-  if(hasFighterChoice&&(!selectedGroup||pc.weapons.some(w=>!fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup))))
+  const fighterRankTransition=!!draft&&pc.className.trim().toLowerCase()==='fighter'&&[5,13,19].includes(toLevel);
+  if(fighterRankTransition&&pc.weapons.some(w=>!fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup)))
     return blocked('Resolve weapon source identities before settling the selected weapon group');
   const profile = getClassProgressionProfile(pc.className);
   const highlights: string[] = [];
@@ -260,7 +261,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,selectedGroup,pc.subclass):undefined;
-    const choiceDelta=hasFighterChoice&&selectedGroup?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
+    const choiceDelta=fighterRankTransition?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
     const nativeProfDelta=choiceDelta?.attack??(oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump);
     const nativeSpecDelta=choiceDelta?.damage??(oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump);
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));

@@ -100,3 +100,24 @@ const legend={sourceId:legendSource,flag:'weaponLegend',value:'axe'};
 assert.equal(resolveClassAdvancementChoices(twelfth,13,[legend]).ok,true);
 assert.deepEqual(fighterWeaponChoiceDelta(twelfth,twelfth.weapons[0],13,'axe'),{attack:1,damage:0});
 assert.deepEqual(fighterWeaponChoiceDelta(twelfth,twelfth.weapons[1],13,'axe'),{attack:5,damage:2});
+
+import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
+assert.equal(getClassWeaponRank('Fighter',19,'martial','axe','sword'),8);
+assert.equal(getClassWeaponRank('Fighter',19,'advanced','axe','sword'),6);
+assert.equal(getClassWeaponRank('Fighter',18,'martial','axe','sword'),6);
+assert.deepEqual(fighterWeaponChoiceDelta({...levelFour,level:18,fighterWeaponGroup:'sword'},levelFour.weapons[1],19,'sword'),{attack:3,damage:2});
+const completeMasteryDraft={...masteryDraft,boosts:['str','dex','con','wis'] as const,skillChoices:[{kind:'skill' as const,skill:'arcana' as const}]};
+const masteryCandidate=advancementFeatCandidates({...levelFour,level:5},0).find(c=>c.status==='eligible'&&c.feat.sourceId);
+assert.ok(masteryCandidate?.feat.sourceId,'At least one eligible Human ancestry feat must exist');
+const complete={...completeMasteryDraft,boosts:[...completeMasteryDraft.boosts],featChoices:[{slotIndex:0,sourceId:masteryCandidate!.feat.sourceId!}]};
+const upgraded=applyPf2eLevelUpDraft(levelFour,complete);
+assert.equal(upgraded.ok,true);
+if(upgraded.ok){
+ assert.equal(upgraded.character.fighterWeaponGroup,'sword');
+ assert.equal(upgraded.character.feats.find(f=>f.publishedFeatSourceId===masterySource)?.extra,'sword');
+ assert.equal(upgraded.character.weapons[0].attackBonus-levelFour.weapons[0].attackBonus,3+upgraded.character.attributes.str-levelFour.attributes.str);
+ assert.equal(upgraded.character.weapons[1].attackBonus-levelFour.weapons[1].attackBonus,1+upgraded.character.attributes.str-levelFour.attributes.str);
+ assert.deepEqual(upgraded.character.weapons.map(w=>[w.potency,w.striking]),levelFour.weapons.map(w=>[w.potency,w.striking]));
+}
+assert.equal(applyPf2eLevelUpDraft(levelFour,{...complete,classChoices:[]}).ok,false);
+assert.equal(applyPf2eLevelUpDraft({...levelFour,weapons:[{...levelFour.weapons[0],id:'opaque',equipmentSourceId:undefined}]},complete).ok,false);
