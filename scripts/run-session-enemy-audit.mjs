@@ -10,23 +10,26 @@ import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const censusMode=process.argv[2]==='--campaign-census';
+const levelMode=process.argv[2]==='--enemy-level';
+const enemyLevel=levelMode?Number(process.argv[3]):undefined;
+if(levelMode&&(!/^-?\d+$/.test(process.argv[3]??'')||!Number.isSafeInteger(enemyLevel)))throw Error('Usage: --enemy-level <integer> [report.json]');
+const probeMode=censusMode||levelMode;
 const temp=mkdtempSync(join(tmpdir(),'session-enemy-audit-'));
 try{
  const {outputFiles}=await build({
   absWorkingDir:root,bundle:true,platform:'node',format:'esm',write:false,
   stdin:{resolveDir:root,sourcefile:'session-audit-entry.ts',loader:'ts',contents:`
-    import {INITIAL_SESSION_ONE} from './src/data/initialCampaign';
-    import {INITIAL_SESSION_TWO} from './src/data/sessionTwo';
-    import {INITIAL_SESSION_THREE} from './src/data/sessionThree';
-    import {INITIAL_SESSION_FOUR} from './src/data/sessionFour';
-    import {INITIAL_SESSION_FIVE} from './src/data/sessionFive';
-    import {INITIAL_SESSION_SIX} from './src/data/sessionSix';
+    import {createInitialCampaignState} from './src/data/campaigns/starstone/initialState';
     import creatures from './src/data/compendium/creatures.json';
     import saves from './src/data/compendium/runtime-monster-save-rules.json';
-    export const sessions=[INITIAL_SESSION_ONE,INITIAL_SESSION_TWO,INITIAL_SESSION_THREE,INITIAL_SESSION_FOUR,INITIAL_SESSION_FIVE,INITIAL_SESSION_SIX];
+    const campaign=createInitialCampaignState();
+    export const allSessionNumbers=campaign.sessions.map(s=>s.sessionNumber);
+    // Preserve the existing early-game player census/delta contract; the
+    // enemy inventory and level-specific execution modes use the full roster.
+    export const sessions=${censusMode}?campaign.sessions.filter(s=>s.sessionNumber>=1&&s.sessionNumber<=6):campaign.sessions;
+    const enemyLevel=${JSON.stringify(enemyLevel)??'undefined'};
     export {creatures,saves};
-    ${censusMode?`
-    import {createInitialCampaignState} from './src/data/campaigns/starstone/initialState';
+    ${probeMode?`
     import {inspectCombatOwnedFeats} from './src/lib/rules/imports/runtimeModifiers';
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
@@ -60,6 +63,7 @@ try{
     export const enemyStrikes=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
       const enc=n.encounter,spawned=spawnedEnemies(enc);
       return enc.enemies.flatMap((e,idx)=>{
+        if(enemyLevel!==undefined&&e.level!==enemyLevel)return [];
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         return (e.weapons??[]).map((w,index)=>{
           const owned=actor?.weapons.find(x=>x.id===w.id);
@@ -72,6 +76,7 @@ try{
     export const enemyAbilities=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
       const enc=n.encounter,spawned=spawnedEnemies(enc);
       return enc.enemies.flatMap((e,idx)=>{
+        if(enemyLevel!==undefined&&e.level!==enemyLevel)return [];
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         return (e.abilities??[]).flatMap((a,index)=>{
           const owned=actor?.abilities?.filter(x=>x.name===a.name&&x.ruleSlug===a.ruleSlug&&x.description===a.description);
@@ -90,13 +95,15 @@ try{
       // The board spawns onto the real terrain (elevation), not an empty map.
       const tiles=buildTileMap(enc.terrainTiles??[]);
       for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),tiles,'none',undefined,undefined,()=>10);
-      return enc.enemies.map((e,idx)=>{
+      return enc.enemies.flatMap((e,idx)=>{
+        if(enemyLevel!==undefined&&e.level!==enemyLevel)return [];
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         const turn=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
-        return {session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,...turn};
+        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,...turn}];
       });
     }));
-    const campaign=createInitialCampaignState();
+    `:''}
+    ${censusMode?`
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
@@ -114,7 +121,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
-const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
+const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -127,6 +134,15 @@ const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:r
   }
  }
  const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
+ report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+ if(!censusMode&&(!allSessionNumbers.includes(0)||report.sessionNumbers.length!==allSessionNumbers.length||!allSessionNumbers.every(n=>report.sessionNumbers.includes(n))))throw Error('Incomplete active campaign enemy scope');
+ if(levelMode){
+  const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
+  const turns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
+  const expected=report.placements.filter(p=>p.level===enemyLevel);
+  if(!expected.length||turns.length!==expected.length)throw Error('Incomplete enemy level execution scope: '+enemyLevel);
+  report.execution={level:enemyLevel,turns,strikes:enemyStrikes,abilities:enemyAbilities};
+ }
  if(censusMode){
   if(!parties?.length||sessions.length!==6)throw Error('Incomplete campaign scope');
   execFileSync('bun',['scripts/player-automation-report.ts',temp],{cwd:root,stdio:['ignore','ignore','inherit']});
@@ -145,9 +161,9 @@ const {sessions,creatures,saves,parties,enemyStrikes,enemyAbilities,enemyTurns:r
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
- const dest=process.argv[2];
+ const dest=levelMode?(process.argv[4]??'session-enemy-level-'+enemyLevel+'.json'):process.argv[2];
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
- console.log(JSON.stringify({counts:report.counts,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings},null,2));
- if(report.findings.length||report.counts.sessions!==6||!report.counts.encounters)process.exitCode=1;
+ console.log(JSON.stringify({revision:report.revision,counts:report.counts,sessionNumbers:report.sessionNumbers,byLevel:report.byLevel,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings,...(levelMode?{execution:report.execution}:{})},null,2));
+ if(report.findings.length||!report.counts.encounters)process.exitCode=1;
  }
 }finally{rmSync(temp,{recursive:true,force:true});}
