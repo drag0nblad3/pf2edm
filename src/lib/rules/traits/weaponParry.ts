@@ -1,0 +1,54 @@
+import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {normalizeTraits} from './traitRegistry';
+import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {bindDurationTemplate} from '../effects/durationBinding';
+import type {NumericModifier} from '../resolution/modifiers';
+
+export const WEAPON_PARRY='basic:weapon-parry';
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>;
+/** The Strike trait grants a separate one-action defense, not a passive AC
+ * bonus. The selected weapon must be explicitly wielded; no inference from
+ * the weapon list, shield state, name, or availability of a spare hand. */
+export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
+ if(a.defeated||!a.heldWeaponHands||a.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
+ const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands[id];
+ if(rows.length!==1||(hands!==1&&hands!==2))return;
+ const w=rows[0],traits=normalizeTraits(w.traits,'weapon');
+ if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized')||
+    traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1))return;
+ return w;
+}
+function parryRows(a:Owner):SourceScopedEffect[]{
+ return (a.sourceScopedEffects??[]).filter(e=>e.sourceId===WEAPON_PARRY);
+}
+/** A saved row supplies lifetime only. Reestablish wielded weapon authority
+ * on every projection and reject duplicate or forged scope/duration facts. */
+export function weaponParryIssue(a:Owner):string|undefined{
+ const rows=parryRows(a);
+ if(!rows.length)return;
+ if(rows.length!==1||scopedInventoryIssue(a.sourceScopedEffects,a.id))return 'Invalid weapon Parry inventory';
+ const row=rows[0],d=row.duration;
+ if(row.targetId!==a.id||d.kind!=='turns'||d.actorId!==a.id||d.boundary!=='start'||d.remaining!==1)
+  return 'Invalid weapon Parry duration or owner';
+ if(!wieldedParryWeapon(a,row.option))return 'Parry weapon no longer wielded';
+}
+export function weaponParryAC(a:Owner):NumericModifier[]{
+ return parryRows(a).length===1&&!weaponParryIssue(a)?[{source:'weapon:parry',type:'circumstance',value:1}]:[];
+}
+/** Effect settlement only. The enclosing native action owns eligibility,
+ * action debit, turn identity, and transaction/replay; this function never
+ * grants a free action or mutates the supplied actor. */
+export function settleWeaponParry<T extends Owner>(a:T,weaponId:string,clock:{encounterId:string;turnOwnerId:string}):T{
+ if(clock.turnOwnerId!==a.id||!wieldedParryWeapon(a,weaponId)||
+    a.conditions.some(c=>['Confused','Fleeing','Controlled','Unconscious','Paralyzed','Stunned'].includes(c.name))||
+    weaponParryIssue(a))throw Error('Weapon Parry unavailable');
+ const duration=bindDurationTemplate({kind:'next-turn-boundary',subject:'origin',boundary:'start'},
+  {originId:a.id,recipientId:a.id,clock:{kind:'combat',encounterId:clock.encounterId,turnOwnerId:clock.turnOwnerId,phase:'during-turn'}});
+ return {...a,sourceScopedEffects:replaceExclusiveScopedEffect(a.sourceScopedEffects??[],a.id,WEAPON_PARRY,{targetId:a.id,option:weaponId,duration})};
+}
+/** Removing/stowing the selected weapon ends its benefit immediately. The
+ * general equipment/condition lifecycle must call this on committed changes
+ * so later re-draw cannot reactivate an old effect. */
+export function reconcileWeaponParry<T extends Owner>(a:T):T{
+ return parryRows(a).length&&weaponParryIssue(a)?{...a,sourceScopedEffects:a.sourceScopedEffects!.filter(e=>e.sourceId!==WEAPON_PARRY)}:a;
+}
