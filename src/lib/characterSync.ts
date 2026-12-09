@@ -92,7 +92,7 @@ function preserveKnownFont(old: SpellcasterProfile, next: SpellcasterProfile, ol
 
 /** Pathbuilder supplies planned mechanics; the campaign remains authoritative for live resources and inventory. */
 export function preserveCampaignCharacterState(old: CharacterSheet, next: CharacterSheet): CharacterSheet {
-  if(old.id!==next.id)return old;
+  if(old.id!==next.id)return {...next,feats:carryFeatSourceHints([],next.feats),intrinsicGrantChoices:undefined};
   // Legacy exports do not expose stable caster IDs. Only a unique, complete
   // entry signature may inherit spent resources; do not pick by array order.
   const casterKey=(s:SpellcasterProfile)=>JSON.stringify([norm(s.name),s.tradition,s.castingType,s.ability]);
