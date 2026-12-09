@@ -1,6 +1,6 @@
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
-import {containerRule,containerCapacityIssue,ordinaryItemDrawable} from './inventoryContainers';
+import {containerRule,containerCapacityIssue,ordinaryItemDrawable,singlePackedDrinkItem} from './inventoryContainers';
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -74,7 +74,7 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
   remaining.set(c.id,c.quantity-c.usedThisSession);
  }
  const unpacked=actor.unpackedItemIds??[];
- if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&(ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield))))return;
+ if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&(ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield||singlePackedDrinkItem(i)&&actor.carriedItems?.some(c=>c.id===i.id&&c.consumableId===i.linkedConsumableId&&c.initialContainerId===i.containerId&&c.drawAllowed)))))return;
  const items=basis.items.map(i=>({...i,...(i.linkedConsumableId?{quantity:remaining.get(i.linkedConsumableId)??i.quantity}:{}),...(unpacked.includes(i.id)?{containerId:undefined,carryState:(i.linkedWeaponId?actor.heldWeaponHands?.[i.linkedWeaponId]:i.linkedShield?actor.shieldHeld:actor.heldItemHands?.[i.id])?'held' as const:'stowed' as const}:{})})).filter(i=>i.quantity>0);
  return computeBulkTotals(items,basis.strength,basis.capacityBonus,basis.size);
 }
