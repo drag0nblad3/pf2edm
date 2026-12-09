@@ -273,6 +273,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (items) d.archetypeItems = items;
   d.ancestryUses=[];
   if(d.arcaneBond)d.arcaneBond={...d.arcaneBond,usedRanks:[]};
+  delete d.classFeatureDailyUses;
   delete d.monsterHunterDailyGrants;
   delete d.monsterHunterPending;
   if(pc.className.toLowerCase()==='psychic')d.psychicNonClassFocusSpent=false;

@@ -145,7 +145,7 @@ const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className))
 assert.equal(supported.length,22);
 for(const row of supported.filter(r=>r.className!=='Guardian'))assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
 for(const row of supported.filter(r=>r.className!=='Guardian'))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
-assert.ok(supported.find(r=>r.className==='Guardian')!.reached>=2,'Guardian initial advancement must work');
+assert.ok(supported.find(r=>r.className==='Guardian')!.reached>=3,'Guardian Tough to Kill acquisition must work');
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;

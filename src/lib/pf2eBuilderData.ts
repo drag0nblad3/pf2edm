@@ -192,6 +192,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(cls.name==='Guardian'&&lvl>=3){addFeat('Tough To Kill','Feature',3);addFeat('Diehard','Feature',3);}
   if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
     addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
