@@ -1,3 +1,4 @@
+import {companionVitalityIssue,projectCompanionVitality} from './companionVitality';
 import {restrictedSpellSessionAuthority} from '../rules/integration/restrictedSpellSession';
 import {settleNarrativeFlags} from './campaignNarrative';
 import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
@@ -57,6 +58,7 @@ export function settleCompletedSession(
 ): CampaignState {
   // A repeated completion cannot award time, XP, treasure or reputation twice.
   if(prev.completedSessions.some(c=>c.sessionId===record.sessionId))return prev;
+  if(extras?.partyCompanionHp){const issue=companionVitalityIssue(prev.roster.filter(pc=>record.partyIds.includes(pc.id)),extras.partyCompanionHp);if(issue)throw Error(issue);}
   const mergedFlags = Array.from(new Set([...prev.worldFlags, ...newFlags]));
   if(extras?.partyCasters){
     const party=prev.roster.filter(pc=>record.partyIds.includes(pc.id)).map(pc=>({...pc,spellcasters:extras.partyCasters![pc.id]??pc.spellcasters}));
@@ -83,7 +85,7 @@ export function settleCompletedSession(
     const combinedConsumables=inventory.filter(row=>row.kind!=='loot').map(row=>remainingConsumable(row.item)).filter(item=>item.quantity>0);
 
     return {
-      ...reconcileConsumableInventory(pc,combinedConsumables),
+      ...projectCompanionVitality(reconcileConsumableInventory(pc,combinedConsumables),extras?.partyCompanionHp?.[pc.id]),
       xp: milestone ? 0 : finalXp,
       pendingLevelUp: milestone ? pc.level < milestoneLevel(prev,record.sessionNumber) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
       currentHp: Math.max(0,Math.min(pc.maxHp,survivingHp[pc.id] ?? pc.currentHp)),

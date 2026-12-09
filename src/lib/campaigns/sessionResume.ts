@@ -1,4 +1,5 @@
 import type {CharacterSheet,SessionModule} from '../../types/pf2e';
+import {companionVitalityIssue} from './companionVitality';
 import type {SavedSessionProgress} from './sessionProgress';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -22,6 +23,7 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
   const value=saved[key];
   if(value!==undefined&&(!record(value)||Object.keys(value).some(id=>!owners.has(id))))return 'Unexpected resource owner: '+key;
  }
+ if(saved.partyCompanionHp!==undefined){const issue=companionVitalityIssue(party,saved.partyCompanionHp);if(issue)return issue;}
  if(Object.values(saved.consumablesUsedByPc).some(v=>!strings(v)))return 'Malformed consumable expenditures';
  if(saved.goldPurseGp!==undefined&&(!Number.isFinite(saved.goldPurseGp)||saved.goldPurseGp<0))return 'Invalid saved purse';
  if(!nonnegative(saved.timeSegmentsUsed)||typeof saved.convCompleted!=='boolean')return 'Invalid scene progression';

@@ -1,3 +1,4 @@
+import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
@@ -430,7 +431,7 @@ export function initializeEncounterWithExploration(
           y: pos.y,
           zFt: getTileElevationFt(pos.x, pos.y, tileMap),
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
-          currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
+          currentHp: isEidolon ? Math.max(1, pc.currentHp) : companionHp(comp),
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
@@ -470,7 +471,7 @@ export function initializeEncounterWithExploration(
               : comp.kind === 'familiar'
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
-          defeated: false,
+          defeated: !isEidolon&&companionHp(comp)===0,
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,

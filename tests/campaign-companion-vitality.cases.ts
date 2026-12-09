@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import type {CampaignState,CombatEncounterData,CompanionProfile,SessionCompletionExtras,CompletedSessionRecord} from '../src/types/pf2e';
+import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
+import {companionVitality,companionVitalityIssue,collectCompanionVitality,projectCompanionVitality} from '../src/lib/campaigns/companionVitality';
+import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
+
+export function checkCompanionVitality(campaign:CampaignState){
+ const base=campaign.roster[0];
+ const animal={...createAnimalCompanion('Wolf',base.level),id:'test-wolf'};
+ const familiar={...createFamiliar(base.level,base.ac,'Pip'),id:'test-familiar'};
+ const eidolon={...animal,id:'test-eidolon',kind:'eidolon'} as CompanionProfile;
+ const owner={...base,companions:[animal,familiar,eidolon],spellcasters:[]};
+ const party=[owner];
+ const encounter:CombatEncounterData={id:'companion-test',title:'Companion continuity',subtitle:'Test',description:'Test',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
+ const initial=initializeCombatants(party,encounter,[]);
+ assert.equal(initial.find(c=>c.id==='comb-comp-test-wolf')?.currentHp,animal.maxHp);
+ const final=initial.map(c=>c.id==='comb-comp-test-wolf'?{...c,currentHp:2}:c.id==='comb-comp-test-familiar'?{...c,currentHp:0,defeated:true}:c);
+ const settled=settleEncounter({party,combatants:final,initialRestrictedAuthority:new Map(),encounter,completedObjectiveIds:[],battleOutcome:'victory',round:2,consumablesUsedByPc:{},adjudicationNotes:[]});
+ assert.ok(settled.ok);
+ const hp=JSON.parse(JSON.stringify(settled.payload.companionHpByPc));
+ assert.deepEqual(hp,{[owner.id]:{'test-wolf':2,'test-familiar':0}});
+ assert.equal(companionVitalityIssue(party,hp),undefined);
+ assert.ok(companionVitalityIssue(party,{[owner.id]:{...hp[owner.id],foreign:1}}));
+ assert.ok(companionVitalityIssue(party,{[owner.id]:{'test-wolf':animal.maxHp+1,'test-familiar':0}}));
+ assert.equal(collectCompanionVitality(party,final.filter(c=>c.id!=='comb-comp-test-wolf')).ok,false);
+ assert.equal(collectCompanionVitality(party,final.map(c=>c.id==='comb-comp-test-wolf'?{...c,masterCombatantId:'foreign'}:c)).ok,false);
+ const next=projectCompanionVitality(owner,hp[owner.id]);
+ const reentered=initializeCombatants([next],encounter,[]);
+ assert.equal(reentered.find(c=>c.id==='comb-comp-test-wolf')?.currentHp,2);
+ assert.equal(reentered.find(c=>c.id==='comb-comp-test-familiar')?.currentHp,0);
+ assert.equal(reentered.find(c=>c.id==='comb-comp-test-familiar')?.defeated,true);
+ assert.equal(reentered.find(c=>c.id==='comb-comp-test-eidolon')?.currentHp,Math.max(1,owner.currentHp));
+ const session=campaign.sessions[0];
+ const record={sessionId:session.id,sessionNumber:session.sessionNumber,title:session.title,partyIds:[owner.id],perCharacterDeltas:[{characterId:owner.id,xpGained:0,goldGained:0}],visitedNodes:[]} as unknown as CompletedSessionRecord;
+ const extras:SessionCompletionExtras={partyCompanionHp:hp,remainingGoldGp:0,debriefGoldAwardPerPc:0,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{}};
+ const committed=settleCompletedSession({...campaign,roster:[owner],completedSessions:[]},record,[],[],{faction:'Grand Archive',amount:0},{[owner.id]:owner.currentHp},extras);
+ assert.deepEqual(companionVitality(JSON.parse(JSON.stringify(committed.roster))),hp);
+}

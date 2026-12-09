@@ -1,3 +1,4 @@
+import {checkCompanionVitality} from './campaign-companion-vitality.cases';
 import {sceneDowntimeProgress,saveSceneDowntimeProgress} from '../src/lib/campaigns/downtimeVignettes';
 import {prepareDowntimeProject} from '../src/lib/campaignDowntime';
 import {settleNarrativeFlags} from '../src/lib/campaigns/campaignNarrative';
@@ -8,6 +9,7 @@ import {campaignElapsedSeconds,campaignElapsedEvent,completeSessionGameTime} fro
 import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
 import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
 export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignState){
+ checkCompanionVitality(original);
  // Campaign game-time history is independent of playtest wall time and save slot.
  {
   const session=original.sessions.find(s=>s.sessionNumber===1)!;

@@ -215,6 +215,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                   partyDaily:context.partyDaily,
                   partyFocus:context.partyFocus,
                   partyCasters:context.partyCasters,
+                  partyCompanionHp:context.partyCompanionHp,
                   remainingGoldGp: goldPurseGp,
                   debriefGoldAwardPerPc: currentNode.goldAwardPerPc,
                   lootFound,

@@ -146,6 +146,7 @@ export interface SessionCompletionExtras {
   partyDaily?: Record<string,NonNullable<CharacterSheet['daily']>>;
   partyFocus?: Record<string,number>;
   partyCasters?: Record<string,SpellcasterProfile[]>;
+  partyCompanionHp?: import('../../lib/campaigns/companionVitality').CompanionHpByOwner;
   remainingGoldGp: number;
   debriefGoldAwardPerPc: number;
   lootFound: Array<{

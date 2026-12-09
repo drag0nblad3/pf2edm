@@ -1,3 +1,4 @@
+import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
 import {combatCompletionFlag,combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
 import { applyCombatCarrySettlement } from '../lib/combatCarriedItems';
@@ -17,7 +18,7 @@ import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemy
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionCombatView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, xpLedger, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, xpLedger, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
   if(currentNode.type==='combat'&&!showRecoveryBar&&combatVictoryRecorded(session.id,currentNode.id,sessionFlags,xpLedger))return <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2"><h2 className="font-semibold">{currentNode.title}</h2><p className="text-sm text-[#9CA3AF]">This encounter has already been cleared.</p><button type="button" onClick={()=>navigateToNode(currentNode.nextNodeId)} className="px-4 py-2 rounded bg-[#D4A24C] text-[#11141B]">Continue</button></section>;
   let published=false;
   return (<>
@@ -84,7 +85,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             party={party.map((p) => {
               const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
-                ...p,
+                ...projectCompanionVitality(p,partyCompanionHp[p.id]),
                 currentHp: partyHp[p.id] ?? p.maxHp,
                 focusPointsCurrent: partyFocus[p.id] ?? p.focusPointsMax,
                 spellcasters: partyCasters[p.id] ?? p.spellcasters,
@@ -104,6 +105,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               published=true;
               if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
+              if(payload.companionHpByPc)setPartyCompanionHp(payload.companionHpByPc);
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
               if (payload.dailyByPc) setPartyDaily((prev) => ({ ...prev, ...payload.dailyByPc }));
