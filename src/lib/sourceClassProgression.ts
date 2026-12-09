@@ -1,0 +1,47 @@
+import {classProficiencyFloor,classSourceFacts,characterSourceRevision} from './characterSourceFacts';
+import staticRanks from '../data/compendium/class-static-ranks.json';
+import type {ProficiencyRank} from '../types/pf2e';
+import type {ClassProgressionProfile} from './pf2eClassProgression';
+
+export function sourceClassRankFloor(className:string,level:number,subclass?:string){
+ const source=classSourceFacts(className),floor=classProficiencyFloor(className,level,subclass);
+ if(!source||!floor||staticRanks.revision!==characterSourceRevision)return;
+ for(const r of staticRanks.records)if(r.classId===source.id&&r.level<=level)
+  floor[r.selector]=Math.max(floor[r.selector]??0,r.rank);
+ // Class DC is separate from spellcasting; direct class DC subfeatures use the class slug.
+ floor.classDC=Math.max(2,floor[source.name.toLowerCase().replace(/\s+/g,'-')]??0);
+ return floor;
+}
+
+export function sourceClassRankDeltas(className:string,from:number,to:number,subclass?:string){
+ const before=sourceClassRankFloor(className,from,subclass),after=sourceClassRankFloor(className,to,subclass);
+ if(!before||!after||to!==from+1)return;
+ return Object.fromEntries(Object.keys(after).map(k=>[k,Math.max(0,after[k]-(before[k]??0))]));
+}
+
+/** Only the ordinary weapon-specialization grants; eidolon, spirit and rune
+ * effects have different mechanics and must not be synthesized here. */
+export function sourceWeaponSpecializationLevels(className:string):number[]|undefined{
+ const source=classSourceFacts(className);
+ if(!source)return;
+ return source.grants.filter(g=>g.acquisition&&/^(?:Greater |Psychic )?Weapon Specialization(?: \(.+\))?$/i.test(g.name))
+  .map(g=>g.level).sort((a,b)=>a-b);
+}
+
+/** Direct baseline profile for classes without a legacy profile. Aggregate
+ * weapon and armor schedules describe simple weapons and unarmored defense;
+ * individual categories must use sourceClassRankFloor instead. */
+export function sourceNoncasterProfile(className:string):ClassProgressionProfile|undefined{
+ const source=classSourceFacts(className);
+ if(!source||source.spellcasting!==0)return;
+ const floors=Array.from({length:20},(_,i)=>sourceClassRankFloor(className,i+1));
+ if(floors.some(f=>!f))return;
+ const first=floors[0]!;
+ const start=(key:string)=>first[key] as ProficiencyRank;
+ const bumps=(key:string)=>floors.flatMap((f,i)=>i>0&&f![key]>floors[i-1]![key]?[i+1]:[]);
+ return {weaponBumpLevels:bumps('simple'),armorBumpLevels:bumps('unarmored'),spellBumpLevels:bumps('spellcasting'),
+  fortBumpLevels:bumps('fortitude'),refBumpLevels:bumps('reflex'),willBumpLevels:bumps('will'),perceptionBumpLevels:bumps('perception'),
+  classDcBumpLevels:bumps('classDC'),weaponSpecLevels:sourceWeaponSpecializationLevels(className)??[],
+  startProf:{weapon:start('simple'),armor:start('unarmored'),spell:start('spellcasting'),fort:start('fortitude'),ref:start('reflex'),will:start('will'),perception:start('perception'),classDc:start('classDC')},
+  isFullCaster:false,isBoundedCaster:false,extraSlotsPerRank:0,skillIncreaseEveryLevel:source.advancement.skillIncreaseLevels.includes(2)};
+}

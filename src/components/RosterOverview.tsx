@@ -1,13 +1,15 @@
 import React from 'react';
+import {setInventoryWornSource} from '../lib/inventoryState';
 import {ChevronDown,ChevronRight,Eye,Shield,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import {ALL_SKILLS,formatMod,profRankLabel} from '../lib/pf2eRules';
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
-import {ownedWornItemSources,setWornItemRule,resolveWornItemModifier,reviewedInvestmentUsage,setEidolonInvestment} from '../lib/rules/imports/wornItemModifiers';
+import {ownedWornItemSources,resolveWornItemModifier,reviewedInvestmentUsage,setEidolonInvestment} from '../lib/rules/imports/wornItemModifiers';
 import {buildWeaponInspect,useInspect} from './InspectOverlay';
 import { RosterCharacterFacts, RosterLores } from './RosterCharacterFacts';
 interface OverviewProps { selected:CharacterSheet;onUpdateCharacter:(char:CharacterSheet)=>void;showStrikesSection:boolean;setShowStrikesSection:React.Dispatch<React.SetStateAction<boolean>>;showSkillsSection:boolean;setShowSkillsSection:React.Dispatch<React.SetStateAction<boolean>>;longPressProps:ReturnType<typeof useInspect>['longPressProps']; }
 export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,setShowStrikesSection,showSkillsSection,setShowSkillsSection,longPressProps}:OverviewProps){
+ const [wornNotice,setWornNotice]=React.useState<string|null>(null);
  return (
               <div className="space-y-4">
                 <RosterCharacterFacts character={selected} />
@@ -94,9 +96,10 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                   {selected.passiveItemBase!=='pathbuilder-skill-perception-v1'?<p className="mt-2 text-[#9CA3AF]">Existing statistic provenance is unknown. Reimport a verified Pathbuilder build before enabling item bonuses.</p>:<>
                     <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, and verified saving throws in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
                     {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">
-                      <input type="checkbox" checked={selected.wornItemRules?.some(x=>x.sourceId===item.id)??false} onChange={event=>onUpdateCharacter(setWornItemRule(selected,item.id,event.target.checked))}/>
+                      <input type="checkbox" checked={selected.wornItemRules?.some(x=>x.sourceId===item.id)??false} onChange={event=>{const result=setInventoryWornSource(selected,item.id,event.target.checked);if(result.ok){onUpdateCharacter(result.sheet);setWornNotice(null);}else setWornNotice(result.reason);}}/>
                       <span>{item.name} · {item.publication}{item.invested?' · Invested':''}<span className="block text-[#9CA3AF]">{[...item.modifiers.map(m=>formatMod(m.value)+' '+m.selector),...(item.saveModifiers??[]).map(m=>formatMod(m.value)+' '+m.type+' '+m.selectors.join('/')+(m.predicate.length?' (conditional)':''))].join(', ')}{item.unhandled?' · Other rules manual':''}</span></span>
                     </label>)}
+                    {wornNotice&&<p role="alert" className="mt-2 text-amber-300">{wornNotice}</p>}
                     {!ownedWornItemSources(selected).length&&<p className="mt-2 text-[#9CA3AF]">No supported owned worn items found.</p>}
                     <p className="mt-2">Encounter Perception: {formatMod(resolveWornItemModifier(selected,'perception',selected.perception).total)}</p>
                     {selected.passiveSaveBase!=='pathbuilder-resilient-v1'&&<p className="mt-2 text-[#9CA3AF]">Save bonus provenance unknown; reimport a verified build with explicit armor rune data to enable worn save bonuses.</p>}

@@ -3,7 +3,7 @@ import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
 import { COIN_VALUES, purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
 import { recordedCompendiumBulk } from '../lib/inventorySynthesis';
-import { addInventoryItem } from '../lib/inventoryState';
+import { addInventoryItem, setInventoryWornSource } from '../lib/inventoryState';
 import { searchEquipment } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
 import { eligibleEidolonWeapon, ownedEidolonHandwraps } from '../lib/rules/imports/eidolonWeaponLink';
@@ -12,7 +12,6 @@ import {
   resolveWornItemModifier,
   reviewedInvestmentUsage,
   setEidolonInvestment,
-  setWornItemRule,
 } from '../lib/rules/imports/wornItemModifiers';
 
 interface AddGearFormProps {
@@ -214,6 +213,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
   selected,
   onUpdateCharacter,
 }) => {
+  const [wornNotice,setWornNotice]=useState<string|null>(null);
   const wornSources = useMemo(() => ownedWornItemSources(selected), [selected]);
   const reviewedUsage = useMemo(() => reviewedInvestmentUsage(selected), [selected]);
 
@@ -279,9 +279,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
                   <input
                     type="checkbox"
                     checked={selected.wornItemRules?.some((x) => x.sourceId === item.id) ?? false}
-                    onChange={(event) =>
-                      onUpdateCharacter(setWornItemRule(selected, item.id, event.target.checked))
-                    }
+                    onChange={(event) => {const result=setInventoryWornSource(selected,item.id,event.target.checked);if(result.ok){onUpdateCharacter(result.sheet);setWornNotice(null);}else setWornNotice(result.reason);}}
                   />
                   <span>
                     <strong className="text-[#F3F4F6]">{item.name}</strong> · {item.publication}
@@ -297,6 +295,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
                   </span>
                 </label>
               ))}
+              {wornNotice&&<p role="alert" className="text-amber-300">{wornNotice}</p>}
               <div className="text-[#B4BAC6] pt-1">
                 Projected Encounter Perception:{' '}
                 <strong className="font-mono text-[#E5B85C]">

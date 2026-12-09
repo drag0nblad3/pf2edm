@@ -1,3 +1,5 @@
+import {createWeaponParryHandler} from './weaponParryAction';
+import {WEAPON_PARRY} from '../traits/weaponParry';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import { projectCombatReadState } from './combatReadProjection';
 import {createBoardMovementHandler} from './boardMovementHandler';
@@ -33,6 +35,7 @@ import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbiliti
 import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
+import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, snaggingStrikeAvailable, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikePilotIssues } from './atomicStrike';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
@@ -53,13 +56,15 @@ import { actorFor, payment, actionIssues, mutate as mutateCombatState, resourceS
 export function createResolver(geometry?:GroundGeometry){
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike);
 const localEffects=new EffectRegistry<Combatant[]>();
+localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
-const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
+const rangedStart=createRangedStrikeStart(geometry,mutate);
+const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
   if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
@@ -101,7 +106,8 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+   if(a.actionId===STRIKE&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
      const actor=actorFor(state,a.actorId);
@@ -152,6 +158,7 @@ const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(d.id===WEAPON_PARRY&&typeof r.choices?.weaponId==='string')facts['parry.weaponId']=r.choices.weaponId;
     if(combatStanceActionIds.includes(d.id)){
       const a=actorFor(state,r.actorId);
       facts['trait.inEncounter']=!!geometry?.strike;
@@ -288,7 +295,8 @@ const ports: ResolverPorts<Combatant[]> = {
   effectOutcomeSupport:effectPorts.effectOutcomeSupport,
   resolvePhased:effectPorts.resolvePhased,
   resumeResolution:effectPorts.resumeResolution,
-  onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
+  onStart:rangedStart.onStart,
+  resumeStart:rangedStart.resumeStart,
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);

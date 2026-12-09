@@ -1,9 +1,11 @@
+import { familiarOwnerStatistics } from '../lib/characterCompanionStats';
 import React from 'react';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
 import { characterAncestryResistances } from '../lib/ancestryHeritageRules';
+import { getReviewedClassWeaponTraining } from '../lib/pf2eClassProgression';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
-import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../lib/characterSheetPresentation';
+import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText, publishedHeritageSheetFacts } from '../lib/characterSheetPresentation';
 
 function Fact({label, value}: {label: string; value: React.ReactNode}) {
   return <div className="rounded bg-[#11141B] border border-white/5 p-2 min-w-0">
@@ -26,8 +28,8 @@ export function RosterCharacterFacts({character: pc}: {character: CharacterSheet
       <Fact label="Hero points" value={pc.heroPoints}/>
       <Fact label="Sanctification" value={pc.sanctification}/>
       <Fact label="Exploration activity" value={pc.explorationActivity}/>
-      <Fact label="Languages" value={pc.languages?.join(', ') || 'None recorded'}/>
-      <Fact label="Ancestry traits" value={pc.ancestryTraits?.join(', ') || 'None recorded'}/>
+      <Fact label="Languages" value={sheetListText(pc.languages, s => s)}/>
+      <Fact label="Ancestry traits" value={sheetListText(pc.ancestryTraits, s => s)}/>
     </div>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {pc.fighterWeaponGroup && <Fact label="Weapon mastery group" value={pc.fighterWeaponGroup}/>}
@@ -42,7 +44,7 @@ export function RosterCharacterFacts({character: pc}: {character: CharacterSheet
       {pc.daily?.folio && <Fact label="Tactics folio" value={pc.daily.folio.join(", ") || "None recorded"}/>}
       {pc.daily?.preparedTactics && <Fact label="Prepared tactics" value={pc.daily.preparedTactics.join(", ") || "None prepared"}/>}
     </div>
-    <Fact label="Persistent conditions" value={pc.persistentConditions?.map(c => c.name + (c.value === undefined ? '' : ' ' + c.value)).join(', ') || 'None recorded'}/>
+    <Fact label="Persistent conditions" value={sheetListText(pc.persistentConditions, c => c.name + (c.value === undefined ? '' : ' ' + c.value))}/>
     <ActorSheetFields details={pc.sheetDetails} landSpeed={pc.speedFt} vision={pc.vision} character={pc}/>
     <p className="text-[11px] text-[#9CA3AF]">These are stored character facts. Temporary encounter conditions, contextual defenses and situational bonuses are shown in combat.</p>
   </section>;
@@ -55,7 +57,7 @@ export function RosterLores({character: pc}: {character: CharacterSheet}) {
       {pc.lores.map((lore, index) => <div key={index} className="flex items-center justify-between gap-2 rounded bg-[#11141B] border border-white/5 px-2.5 py-1.5">
         <span>{lore.name}</span><span className="font-mono text-[#E5B85C]">{formatMod(lore.modifier)} <span className="text-[#9CA3AF]">{profRankLabel(lore.profRank)}</span></span>
       </div>)}
-    </div> : <p className="text-[#9CA3AF]">No Lore skills recorded.</p>}
+    </div> : <p className="text-[#9CA3AF]">{pc.lores === undefined ? 'Not recorded' : 'None'}</p>}
   </div>;
 }
 
@@ -76,6 +78,8 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
   details?: ActorSheetDetails; landSpeed: number; vision: string; character?: CharacterSheet;
 }) {
   const prof = details?.proficiencies;
+  const publishedHeritage = character ? publishedHeritageSheetFacts(character) : undefined;
+  const classTraining = character?.source === 'builder' ? getReviewedClassWeaponTraining(character.className, character.level, character.fighterWeaponGroup, character.subclass) : undefined;
   const defense = (row: {type:string;value:number;exceptions?:string}) => row.type + ' ' + row.value + (row.exceptions ? ' (' + row.exceptions + ')' : '');
   const statSelectors = ['ac','perception','fortitude','reflex','will', ...(character ? ['class-dc', ...Object.keys(character.skills ?? {})] : [])];
   const otherStats = (details?.statistics ?? []).map(s => s.selector).filter(s => !statSelectors.includes(s));
@@ -97,6 +101,14 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
         {(['unarmed','simple','martial','advanced'] as const).map(weapon => <Fact key={weapon} label={weapon} value={sheetRankText(prof?.weapons?.[weapon])}/>)}
       </div>
       <Fact label="Specialized weapon proficiencies" value={sheetListText(prof?.specializedWeapons, w => w.name + ': ' + sheetRankText(w.rank))}/>
+      {classTraining && <>
+        <h4 className="text-[#9CA3AF]">Class weapon training (baseline)</h4>
+        <p className="text-[#9CA3AF]">Reviewed class progression only; does not include weapon familiarity, deity, archetype or item grants.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          {classTraining.baseline.map(row => <Fact key={row.category} label={row.category} value={sheetRankText(row.rank)}/>)}
+        </div>
+        {classTraining.group && <Fact label={classTraining.group + ' group mastery'} value={sheetListText(classTraining.mastery, row => row.category + ': ' + sheetRankText(row.rank))}/>}
+      </>}
     </details>
     <details open className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Defenses & senses</summary>
@@ -110,6 +122,13 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
         <Fact label="Senses with unspecified acuity" value={details?.senses === undefined ? 'Not recorded' : sheetListText(details.senses.filter(s => s.acuity === undefined), s => s.type + (s.rangeFt === undefined ? '' : ' (' + s.rangeFt + ' ft)'))}/>
       </div>
     </details>
+    {publishedHeritage && <details open className="rounded border border-white/10 p-2 space-y-2">
+      <summary className="font-semibold text-[#E5B85C] cursor-pointer">Published heritage grants (reference only)</summary>
+      <p className="text-[#9CA3AF]">Unconditional source facts, not proof of active rules. Conditional grants and other sources may add or change these values.</p>
+      {publishedHeritage.senses.length > 0 && <Fact label="Additional senses" value={sheetListText(publishedHeritage.senses, s => s.acuity + ' ' + s.type + ' (' + s.rangeFt + ' ft)')}/>}
+      {publishedHeritage.speeds.length > 0 && <Fact label="Base alternate speeds" value={sheetListText(publishedHeritage.speeds, s => s.mode + ' ' + s.feet + ' ft')}/>}
+      {publishedHeritage.weaknesses.length > 0 && <Fact label="Base weaknesses" value={sheetListText(publishedHeritage.weaknesses, defense)}/>}
+    </details>}
     <details open className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Movement speeds</summary>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -118,12 +137,12 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
       </div>
     </details>
     <details className="rounded border border-white/10 p-2 space-y-2">
-      <summary className="font-semibold text-[#E5B85C] cursor-pointer">Live statistics & modifier breakdown</summary>
-      <p className="text-[#9CA3AF]">Awaiting authoritative rule-engine projection; stored totals are shown elsewhere on the sheet.</p>
+      <summary className="font-semibold text-[#E5B85C] cursor-pointer">Recorded statistics & modifier breakdown</summary>
+      <p className="text-[#9CA3AF]">Recorded snapshots are informational and may be stale. Current encounter defenses and checks are available in the combat inspector.</p>
       {[...statSelectors,...new Set(otherStats)].map(selector => {
         const row = details?.statistics?.find(s => s.selector === selector);
         return <div key={selector} className="grid grid-cols-2 gap-1.5 border-b border-white/5 pb-1">
-          <Fact label={selector + ' live total'} value={row?.total === undefined ? undefined : selector === 'ac' || selector === 'class-dc' ? row.total : formatMod(row.total)}/>
+          <Fact label={selector + ' recorded total'} value={row?.total === undefined ? undefined : ['ac', 'class-dc', 'perception-dc', 'spell-dc'].includes(selector.toLowerCase()) ? row.total : formatMod(row.total)}/>
           <Fact label="Modifier sources" value={sheetListText(row?.modifiers, m => m.label + ' ' + formatMod(m.value) + (m.type ? ' ' + m.type : '') + (m.applied === false ? ' (not applied)' : m.applied === undefined ? ' (application not recorded)' : ''))}/>
         </div>;
       })}
@@ -131,15 +150,23 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
   </div>;
 }
 
-export function CompanionSheetFields({companion: comp}: {companion: CompanionProfile}) {
+export function CompanionSheetFields({companion: comp, owner}: {companion: CompanionProfile; owner?: CharacterSheet}) {
+  const familiar=comp.kind==='familiar'&&owner?familiarOwnerStatistics(comp,owner):undefined;
+  const stats=familiar??comp;
   return <details className="rounded border border-white/10 p-2 space-y-2">
     <summary className="cursor-pointer font-semibold text-[#E5B85C]">Companion statistics</summary>
+    {familiar && <p className="text-[#9CA3AF]">Owner-linked base checks and defenses, as used at encounter initialization.</p>}
+    {comp.kind==='eidolon'&&owner && <p className="text-[#9CA3AF]">Shared HP: {owner.currentHp}/{owner.maxHp} (owner roster). Other statistics are stored values.</p>}
+    {comp.kind!=='eidolon' && <p className="text-[#9CA3AF]">Independent current HP is not persisted on the roster.</p>}
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-      <Fact label="Perception" value={formatMod(comp.perception)}/>
-      {(['fortitude','reflex','will'] as const).map(save => <Fact key={save} label={save} value={formatMod(comp.saves[save])}/>)}
+      <Fact label="Maximum HP" value={sheetQuantityText(comp.kind==='eidolon'&&owner?owner.maxHp:comp.maxHp)}/>
+      <Fact label={familiar?"AC (owner-linked)":"AC (stored)"} value={sheetQuantityText(stats.ac)}/>
+      <Fact label="Size" value={comp.size}/>
+      <Fact label="Perception" value={formatMod(stats.perception)}/>
+      {(['fortitude','reflex','will'] as const).map(save => <Fact key={save} label={save} value={formatMod(stats.saves[save])}/>)}
     </div>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-      {Object.entries(comp.skills ?? {}).map(([skill, modifier]) => <Fact key={skill} label={skill} value={modifier === undefined ? undefined : formatMod(modifier)}/>)}
+      {Object.entries(stats.skills ?? {}).map(([skill, modifier]) => <Fact key={skill} label={skill} value={modifier === undefined ? undefined : formatMod(modifier)}/>)}
     </div>
     <ActorSheetFields details={comp.sheetDetails} landSpeed={comp.speedFt} vision={comp.vision}/>
   </details>;

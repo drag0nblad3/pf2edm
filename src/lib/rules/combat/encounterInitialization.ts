@@ -1,3 +1,4 @@
+import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
@@ -414,6 +415,7 @@ export function initializeEncounterWithExploration(
       for (const comp of pc.companions) {
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
+        const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
         const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
@@ -431,23 +433,16 @@ export function initializeEncounterWithExploration(
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
-          ac: comp.kind === 'familiar' ? pc.ac : (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
+          ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
           speedFt: comp.speedFt,
-          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception+(sharedSkills?.included.perception??0),
+          perception: familiarStats?.perception ?? comp.perception+(sharedSkills?.included.perception??0),
           wornSkillState:sharedSkills,
           eidolonWeaponLink:eidolonWeaponLinks.get(`comb-comp-${comp.id}`),
           initiative: combatants[combatants.length - 1].initiative,
-          saves: comp.kind === 'familiar' ? { ...pc.saves } : {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
+          saves: familiarStats?.saves ?? {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
-          skills:
-            comp.kind === 'familiar'
-              ? {
-                  ...comp.skills,
-                  acrobatics: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
-                  stealth: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
-                }
-              : Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
+          skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
           hasReactiveStrike: false,
           hasShieldBlock: false,

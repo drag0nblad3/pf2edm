@@ -1,3 +1,4 @@
+import './character-lifecycle-advancement.cases';
 import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools,archetypeSpellChoices,acquireArchetypeSpell,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';
 import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
@@ -52,7 +53,7 @@ import type {CharacterSheet,CombatEncounterData,CompletedSessionRecord} from '..
  assert.equal(carriedItemCheckpointIssue([actor],expectedCarriedItems([pc])),undefined);
  const drawn=changeOrdinaryHeldItem(actor,torch.id,true);assert.ok(drawn);
  const carried=applyCombatCarrySettlement(pc,combatCarrySettlement({...actor,...drawn})!);
- const campaign={...createCampaignState(),roster:[carried],activePartyIds:[carried.id],completedSessions:[]};
+ const campaign={...createCampaignState('custom'),roster:[carried],activePartyIds:[carried.id],completedSessions:[]};
  const record:CompletedSessionRecord={sessionId:'lifecycle-session',sessionNumber:1,title:'Lifecycle',completedAt:'2026-01-01T00:00:00Z',partyIds:[pc.id],partyNames:[pc.name],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],adjudicationNotes:[],chronicleSummary:'Test',perCharacterDeltas:[{characterId:pc.id,characterName:pc.name,previousLevel:1,newLevel:1,leveledUp:false,xpGained:100,goldGained:0,lootClaimed:[],consumablesUsed:[potion.name],reputationChange:'',newNpcTies:[]}]};
  const settled=settleCompletedSession(campaign,record,[],[],{faction:'Grand Archive',amount:0},{[pc.id]:pc.maxHp-5});
  const persisted=settled.roster[0];
@@ -254,4 +255,5 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.ok(!without.weapons.some(x=>x.id===w.id));
  assert.equal(carriedItemCheckpointIssue([without],expectedCarriedItems([dropped])),undefined);
 }
+
 
