@@ -81,7 +81,7 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
  // infer reaction success from a passive capability flag.
  try{
   const weapon:WeaponAttack={id:'probe-ranged-weapon',name:'Probe bow',group:'bow',weaponCategory:'simple',attackBonus:0,
-   attackAttribute:'dex',damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',propertyRunes:[],traits:[],isRanged:true,rangeIncrementFt:30,reload:1,loaded:true,handsRequired:2,attackHands:2};
+   attackAttribute:'dex',damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',propertyRunes:[],traits:[],isRanged:true,reachFt:5,rangeIncrementFt:30,reload:1,loaded:true,handsRequired:2,attackHands:2};
   const ranged=(accept:boolean,available:boolean)=>{
    const shooter={...mover,weapons:[weapon]};
    const owner={...reactor,currentHp:999,maxHp:999,reactionAvailable:available};
