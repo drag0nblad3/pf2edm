@@ -9,6 +9,7 @@ export const npcCombatStock={
  whiskey:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'z1TGYF24OzHmgdjp',name:'Whiskey',quantity:1},
  dagger:{parentId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',itemId:'tdpHGnPlmLYZnUN4',name:'Daggers',quantity:2,weaponId:'txTtbFycogYKRvZ5'},
  javelin:{parentId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',itemId:'4efOifXa4TffTvDf',name:'Javelins',quantity:3,weaponId:'TS7iVUZNmP0Szdfh'},
+ dart:{parentId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',itemId:'6NikyAbgOET6bEOx',name:'Darts',quantity:10,weaponId:'Fa3Nn9PdJzbO1Fwg'},
  bolt:{parentId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',itemId:'IHyqTYfxD95yGZQe',name:'Crossbow bolts',quantity:10,weaponId:'G5iBcxxzOecJApLi'},
 } as const;
 type StockId=keyof typeof npcCombatStock;
