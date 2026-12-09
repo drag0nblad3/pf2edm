@@ -4,6 +4,7 @@ import {SeededRandom} from '../core/transactionSupport';
 import {initialCombatantSnapshot} from './basicCombatActions';
 import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
+import {planCastResources,planCastExecution} from './spellCastResources';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
@@ -15,7 +16,7 @@ import type {StrikeGeometry} from './atomicStrike';
  * resolution); this adds proof by execution and an exact reason when a spell
  * has no native route. No per-spell review. */
 export const SPELL_GREENLIGHT_SEEDS=[3,11,42,2024] as const;
-export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
+export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
 
 const probe=(id:string,side:'pc'|'enemy',x:number,level:number):Combatant=>({
  id,name:id,side,x,y:0,zFt:0,level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],
@@ -49,45 +50,58 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
  const tileMap=new Map();
  const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
  const results:SpellProbe[]=[];
- const seen=new Set<string>();
  for(const option of buildCastOptions(caster) as CastOption[]){
-  if(!option.usable||seen.has(option.spell.name+'|'+option.kind))continue;
-  seen.add(option.spell.name+'|'+option.kind);
+  if(!option.usable)continue;
   const spell=option.spell as SpellEntry;
   const rank=option.defaultRank??spell.rank;
-  const base={key:option.key,name:spell.name,sourceId:(spell as {publishedSpellSourceId?:string}).publishedSpellSourceId,rank};
+  const base={key:option.key,name:spell.name,sourceId:spell.publishedSpellSourceId,rank,casterIndex:option.casterIndex,kind:option.kind};
   if(spell.manualOnly){results.push({...base,issues:['bind:manual-only-spell']});continue;}
-  const cost=(availableCastCosts(spell,caster.level) as readonly number[]).find(c=>c>=1&&c<=3) as 1|2|3|undefined;
-  if(!cost){results.push({...base,issues:['bind:no-supported-action-cost']});continue;}
-  const selection={actorId:caster.id,optionKey:option.key,rank,actionCost:cost};
-  const issues=new Set<string>();let route:SpellProbe['route'];
-  for(const seed of SPELL_GREENLIGHT_SEEDS){
-   const snapshot=initialCombatantSnapshot([caster,ally,foe]);
-   const random=new SeededRandom(seed);
-   try{
-    if(spell.compiledEffect!==undefined){
-     route='compiled-effect';
-     const recipient=spell.targetType==='self'?caster:spell.targetType==='singleAlly'?ally:foe;
-     const r=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,spell);
-     if(!ok(r.status)){
-      // A compiled effect may target allies; retry once on the ally probe.
-      const again=recipient.id===foe.id?executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:a:'+seed,selection,ally.id),snapshot.revision,geometry,random,spell):r;
-      if(!ok(again.status))issues.add('probe:compiled-effect-'+again.status+(('issues' in again&&again.issues?.[0])?': '+again.issues[0].message:''));
+  const ranks=option.kind==='prepared'||option.kind==='spontaneous'?option.ranks.filter(r=>r.free>0).map(r=>r.rank):[rank];
+  const issues=new Set<string>(),testedModes:NonNullable<SpellProbe['testedModes']>[]=[],routes=new Set<NonNullable<SpellProbe['route']>>();
+  for(const actualRank of [...new Set(ranks)]){
+   const resources=planCastResources(caster,{actorId:caster.id,optionKey:option.key,rank:actualRank});
+   if(!resources.ok){issues.add('bind:'+resources.reason);continue;}
+   const costs=availableCastCosts(resources.spell,caster.level);
+   if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
+   for(const cost of costs){
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost};
+    const plan=planCastExecution(caster,selection);
+    const modeIssues=new Set<string>();let route:SpellProbe['route'];
+    if(!plan.ok)modeIssues.add('bind:'+plan.reason);
+    else {
+     const resolved=plan.spell;
+     for(const seed of SPELL_GREENLIGHT_SEEDS){
+      const snapshot=initialCombatantSnapshot([caster,ally,foe]);
+      const random=new SeededRandom(seed);
+      try{
+       if(resolved.compiledEffect!==undefined){
+        route='compiled-effect';
+        const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe;
+        const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,resolved);
+        if(!ok(result.status))modeIssues.add('probe:compiled-effect-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
+        else if(result.status==='completed'&&result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        continue;
+       }
+       const requests:[NonNullable<SpellProbe['route']>,ActionRequest|undefined][]=[
+        ['direct-save',directSaveSpellRequest('greenlight:d:'+seed,selection,foe.id)],
+        ['area-save',areaSaveSpellRequest('greenlight:a:'+seed,selection,{x:foe.x,y:foe.y},snapshot.state,resolved,geometry)],
+       ];
+       const routed=requests.find(([,request])=>request&&canRouteDirectSaveSpell(snapshot,request,geometry,resolved));
+       if(!routed){modeIssues.add('bind:no-native-route:'+missingRoute(resolved));break;}
+       route=routed[0];
+       const result=executeDirectSaveSpell(snapshot,routed[1]!,snapshot.revision,geometry,random);
+       if(!ok(result.status))modeIssues.add('probe:'+route+'-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
+       else if(result.status==='completed'&&result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+      }catch(e){modeIssues.add('probe:threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
      }
-     continue;
     }
-    const requests:[NonNullable<SpellProbe['route']>,ActionRequest|undefined][]=[
-     ['direct-save',directSaveSpellRequest('greenlight:d:'+seed,selection,foe.id)],
-     ['area-save',areaSaveSpellRequest('greenlight:a:'+seed,selection,{x:foe.x,y:foe.y},snapshot.state,spell,geometry)],
-    ];
-    const routed=requests.find(([,r])=>r&&canRouteDirectSaveSpell(snapshot,r,geometry,spell));
-    if(!routed){issues.add('bind:no-native-route:'+missingRoute(spell));break;}
-    route=routed[0];
-    const r=executeDirectSaveSpell(snapshot,routed[1]!,snapshot.revision,geometry,random);
-    if(!ok(r.status))issues.add('probe:'+route+'-'+r.status+(('issues' in r&&r.issues?.[0])?': '+r.issues[0].message:''));
-   }catch(e){issues.add('probe:threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
+    if(route)routes.add(route);
+    for(const issue of modeIssues)issues.add(issue);
+    testedModes.push({rank:actualRank,cost,...(route?{route}:{}),issues:[...modeIssues]});
+   }
   }
-  results.push({...base,...(route?{route}:{}),issues:[...issues]});
+  if(!testedModes.length&&!issues.size)issues.add('bind:no-castable-mode');
+  results.push({...base,...(routes.size===1?{route:[...routes][0]}:{}),testedModes,issues:[...issues]});
  }
  return results;
 }

@@ -246,3 +246,21 @@ test('foundry shape follows linked effect items and inline roll macros',async()=
  assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
  assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
 });
+
+test('spell evidence combines all owned cast options and excludes foreign caster/source matches',()=>{
+ const spell={name:'Mode Spell',rank:1,publishedSpellSourceId:'spells:mode'};
+ const pc={id:'p',name:'Hero',level:2,feats:[],spellcasters:[{spells:[spell]}]};
+ const modes=[{rank:1,cost:1,issues:[]},{rank:1,cost:2,issues:['probe:unsupported-mode']}];
+ const rows=[{name:spell.name,sourceId:spell.publishedSpellSourceId,casterIndex:0,issues:[],route:'direct-save',testedModes:[modes[0]]},
+  {name:spell.name,sourceId:spell.publishedSpellSourceId,casterIndex:0,issues:['probe:unsupported-mode'],testedModes:[modes[1]]},
+  {name:spell.name,sourceId:'spells:other',casterIndex:0,issues:['foreign-source']},
+  {name:spell.name,sourceId:spell.publishedSpellSourceId,casterIndex:1,issues:['foreign-caster']}];
+ const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc],spellProbes:{p:rows}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const entry=buildCampaignCensus(inputs).entries.find(e=>e.kind==='spell');
+ assert.notEqual(entry.status,'automated');
+ assert.ok(entry.blockers.includes('probe:unsupported-mode'));
+ assert.ok(!entry.blockers.includes('foreign-source')&&!entry.blockers.includes('foreign-caster'));
+ assert.deepEqual(entry.spellModes,modes);
+ const pass=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],spellProbes:{p:[rows[0],...rows.slice(2)]}}]}).entries.find(e=>e.kind==='spell');
+ assert.equal(pass.status,'automated');
+});
