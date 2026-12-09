@@ -112,6 +112,21 @@ export function settleAdvancementFeatChoices(
   const acquired:ImportedFeat[]=[];
   const highlights:string[]=[];
   for(const pick of picks){
+    const result=acquireAdvancementFeat(character,pick);
+    if(!result.ok)return result;
+    character=result.character;
+    acquired.push(result.record);
+    highlights.push(result.highlight);
+  }
+  return {ok:true,character,acquired,highlights};
+}
+
+/** One validated acquisition on the inert projection. Used by both explicit
+ * settlement and automatic intent search; never publishes partial choices. */
+function acquireAdvancementFeat(character:CharacterSheet,pick:AdvancementFeatPick):
+ {ok:true;character:CharacterSheet;record:ImportedFeat;highlight:string}|{ok:false;reason:string}{
+    const slots=classAdvancementEntitlements(character.className,character.level)?.featSlots;
+    if(!slots)return {ok:false,reason:'Unknown advancement level or class'};
     if(!Number.isSafeInteger(pick.slotIndex)||!slots[pick.slotIndex]||!pick.sourceId)
       return {ok:false,reason:'Invalid advancement feat slot or source'};
     const slot=slots[pick.slotIndex];
@@ -133,18 +148,48 @@ export function settleAdvancementFeatChoices(
     }
     const kind=featKind(feat);
     const category:ImportedFeat['category']=kind==='archetype'?'Archetype':kind==='ancestry'?'Ancestry':kind==='skill'?'Skill':kind==='general'?'General':'Class';
-    const classified=classifyImportedFeat(feat.n,category,staged.level,extra);
+    const classified=classifyImportedFeat(feat.n,category,character.level,extra);
     if(classified.publishedFeatSourceId!==pick.sourceId)
       return {ok:false,reason:'Feat source identity changed during acquisition'};
-    const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(staged.level,pick.slotIndex,slot)};
+    const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(character.level,pick.slotIndex,slot)};
     if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
     const acquiredCharacter={...character,feats:[...character.feats,record]};
     const next=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):acquiredCharacter;
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
-    character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
-    acquired.push(record);
-    highlights.push(slot.kind+' feat: '+record.name);
-  }
-  return {ok:true,character,acquired,highlights};
+    const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    return {ok:true,character:projected,record,highlight:slot.kind+' feat: '+record.name};
+}
+
+/** Deterministic bounded search. Each later choice sees earlier validated
+ * acquisitions; candidate names never substitute for source IDs. Prefer
+ * native class feats over archetypes and avoid unsupported choice shapes. */
+export function suggestAdvancementFeatChoices(staged:CharacterSheet):
+ {ok:true;picks:AdvancementFeatPick[]}|{ok:false;reason:string}{
+ const slots=classAdvancementEntitlements(staged.className,staged.level)?.featSlots;
+ if(!slots||staged.level<2)return {ok:false,reason:'Unknown advancement level or class'};
+ let budget=128;
+ function visit(character:CharacterSheet,picks:AdvancementFeatPick[]):AdvancementFeatPick[]|undefined{
+   const index=picks.length;
+   if(index===slots!.length)return picks;
+   if(budget<=0)return;
+   const candidates=advancementFeatCandidates(character,index).filter(c=>c.feat.sourceId&&(c.status==='eligible'||c.status==='choice-required'&&c.parameterChoices?.options.length))
+    .sort((a,b)=>Number(featKind(a.feat)==='archetype')-Number(featKind(b.feat)==='archetype')||
+     Number(a.status!=='eligible')-Number(b.status!=='eligible'));
+   for(const c of candidates){
+     for(const extra of c.status==='eligible'?[undefined]:c.parameterChoices!.options){
+       if(--budget<0)return;
+       const pick={slotIndex:index,sourceId:c.feat.sourceId!,...(extra===undefined?{}:{extra})};
+       const next=acquireAdvancementFeat(character,pick);
+       if(next.ok){
+         const result=visit(next.character,[...picks,pick]);
+         if(result)return result;
+       }
+     }
+   }
+ }
+ const picks=visit(staged,[]);
+ if(!picks)return {ok:false,reason:'No complete validated automatic feat selection within search budget'};
+ const check=settleAdvancementFeatChoices(staged,picks);
+ return check.ok?{ok:true,picks}:check;
 }
