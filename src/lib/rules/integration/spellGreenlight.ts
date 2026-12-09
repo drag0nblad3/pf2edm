@@ -5,6 +5,9 @@ import {initialCombatantSnapshot} from './basicCombatActions';
 import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
+import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
+import {magicShieldHardnessFor,consumeMagicShieldBlock} from './magicShieldBlock';
+import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -65,6 +68,26 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
    const snapshot=initialCombatantSnapshot([caster,ally,foe]);
    const random=new SeededRandom(seed);
    try{
+    if(hasSelfConditionSpellSource(spell)){
+     route='compiled-effect';
+     const request=compiledEffectSpellRequest('greenlight:condition:'+seed,selection,caster.id);
+     const result=executeCompiledEffectSpell(snapshot,request,snapshot.revision,geometry,random,spell);
+     if(result.status!=='completed'){issues.add('probe:self-condition-'+result.status);continue;}
+     const binding=selfConditionSpellBinding(spell,caster),after=result.snapshot.state.find(c=>c.id===caster.id)!;
+     if(!binding||magicShieldHardnessFor(after)!==binding.condition.value||after.actionsRemaining!==caster.actionsRemaining-cost)issues.add('probe:self-condition-settlement');
+     const end=tickConditionDurations([after],[caster.id],'end').combatants[0];
+     const start=tickConditionDurations([end],[caster.id],'start').combatants[0];
+     if(magicShieldHardnessFor(end)===undefined||magicShieldHardnessFor(start)!==undefined)issues.add('probe:self-condition-expiration');
+     const blocked=consumeMagicShieldBlock({...after,reactionAvailable:true});
+     if(!blocked||blocked.reactionAvailable||magicShieldHardnessFor(blocked)!==undefined||!blocked.conditions.some(c=>c.name==='Shield Spell Immunity'&&c.durationRounds===100))issues.add('probe:magic-shield-block-cooldown');
+     else{
+      const retry=initialCombatantSnapshot([blocked,ally,foe]);
+      const recast=executeCompiledEffectSpell(retry,compiledEffectSpellRequest('greenlight:cooldown:'+seed,selection,caster.id),retry.revision,geometry,random,spell);
+      if(recast.status!=='rejected')issues.add('probe:magic-shield-cooldown-recast');
+     }
+     issues.add('bind:magic-shield-all-magical-damage-and-elapsed-cooldown-unverified');
+     continue;
+    }
     if(spell.compiledEffect!==undefined){
      route='compiled-effect';
      const recipient=spell.targetType==='self'?caster:spell.targetType==='singleAlly'?ally:foe;
