@@ -2,29 +2,35 @@ import type {CharacterSheet,ExplorationScene,ConditionInstance} from '../../type
 import archive from '../../data/compendium/source-databases/hazards-001.json';
 import {STARSTONE_SIMPLE_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 import {bindSimpleStrikeHazard,detectSimpleHazard,disableSimpleHazard,initialSimpleHazardState,restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
-import {hazardPerceptionRank} from '../rules/exploration/hazardChecks';
+import {hazardPerceptionRank,readHazardCheckEvidence} from '../rules/exploration/hazardChecks';
 import type {DieRoller} from '../rules/resolution/checks';
 import {EXPLORATION_TIME} from './explorationTime';
 
-/** Explicit optional search areas. The visible label describes the location,
- * not the hazard. A search does not step onto the pressure tile. */
-const areas:Readonly<Record<string,{placementId:string;label:string}>>={
- 'node-s2-townhouse-entry':{placementId:'hazard-s2-vaelen-spear',label:'Search the side office threshold'},
-};
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
 type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>;
 export function hazardSearchArea(scene:ExplorationScene){
- const area=areas[scene.id];
- if(!area)return;
- const placement=scene.hazardPlacements?.find(h=>h.id===area.placementId);
- const binding=STARSTONE_SIMPLE_HAZARD_BINDINGS[area.placementId];
- if(!placement||!binding)return;
+ const placement=scene.hazardPlacements?.find(h=>h.searchArea?.sceneId===scene.id&&STARSTONE_SIMPLE_HAZARD_BINDINGS[h.id]);
+ if(!placement)return;
+ const binding=STARSTONE_SIMPLE_HAZARD_BINDINGS[placement.id];
  const source=(archive.records as Record<string,unknown>)[placement.sourceId];
  const hazard=bindSimpleStrikeHazard(placement,source,binding);
- return hazard?{...area,hazard,placement}:undefined;
+ return hazard?{placementId:placement.id,label:placement.searchArea!.label,hazard,placement}:undefined;
+}
+/** Detection requires an authored search location and source-backed check,
+ * not a supported trigger/routine. Never infer disable or trigger capability
+ * from the presence of detection evidence. Current authored scenes have one
+ * search area each. Ambiguous future scenes fail closed. */
+export function hazardDetectionArea(scene:ExplorationScene){
+ const placements=scene.hazardPlacements?.filter(h=>h.searchArea?.sceneId===scene.id)??[];
+ if(placements.length!==1)return;
+ const placement=placements[0];
+ const source=(archive.records as Record<string,unknown>)[placement.sourceId];
+ const detection=readHazardCheckEvidence(source,placement.sourceId)?.initialDetection;
+ if(!detection)return;
+ return {placementId:placement.id,label:placement.searchArea!.label,placement,hazard:{placementId:placement.id,sourceId:placement.sourceId,detection}};
 }
 const attemptFlag=(placementId:string,actorId:string)=>'hazard-search:'+encodeURIComponent(placementId)+':'+encodeURIComponent(actorId);
-function stateFor(area:NonNullable<ReturnType<typeof hazardSearchArea>>,state:SearchState){
+function stateFor(area:NonNullable<ReturnType<typeof hazardDetectionArea>>,state:SearchState){
  const saved=state.states[area.placementId];
  return saved===undefined?initialSimpleHazardState(area.hazard):restoreSimpleHazardState(area.hazard,saved);
 }
@@ -33,7 +39,7 @@ function stateFor(area:NonNullable<ReturnType<typeof hazardSearchArea>>,state:Se
  * are not silently treated as a legal unmodified check. One authored search
  * opportunity per actor is a campaign pacing choice, not a universal Seek rule. */
 export function hazardSearchChoices(scene:ExplorationScene,state:SearchState,party:readonly SearchActor[],conditions:Readonly<Record<string,readonly ConditionInstance[]>>){
- const area=hazardSearchArea(scene);
+ const area=hazardDetectionArea(scene);
  if(!area)return;
  const current=stateFor(area,state);
  if(!current)return {label:area.label,unavailable:true as const,actors:[]};
@@ -44,7 +50,7 @@ export function hazardSearchChoices(scene:ExplorationScene,state:SearchState,par
  return {label:area.label,phase:current.phase,actors};
 }
 export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,party:readonly SearchActor[],conditions:Readonly<Record<string,readonly ConditionInstance[]>>,actorId:string,roll:DieRoller){
- const area=hazardSearchArea(scene),choices=hazardSearchChoices(scene,state,party,conditions);
+ const area=hazardDetectionArea(scene),choices=hazardSearchChoices(scene,state,party,conditions);
  const pc=choices?.actors.find(a=>a.id===actorId);
  if(!area||!pc)return;
  const current=stateFor(area,state),rank=hazardPerceptionRank(pc);
@@ -78,7 +84,7 @@ export function createHazardSearchActions(i:SearchActionsInput){
   if(attempt.discovered)hazardSearchRef.current.add(currentNode.id+':found');
   setSimpleHazardStates(prev=>prev[attempt.placementId]&&prev[attempt.placementId].phase!=='hidden'?prev:{...prev,[attempt.placementId]:attempt.state});
   addFlagsAndSeeds([attempt.flag],[]);
-  advanceExplorationTime(attempt.minutes,'Search side area');
+  advanceExplorationTime(attempt.minutes,'Search optional area');
  };
  return {hazardSearch,handleHazardSearch};
 }

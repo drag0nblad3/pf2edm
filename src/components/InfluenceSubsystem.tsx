@@ -132,17 +132,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   const { longPressProps } = useInspect();
 
   useEffect(() => {
-    saveChallengeCheckpoint<SavedInfluenceState>(storageKey,{
-        round,
-        actedThisRound,
-        selectedNpcId,
-        pointsByNpc,
-        discoveredNotes,
-        heroPointsByPc,
-        logs,
-        finished,
-        pendingReroll,
-    });
+    saveChallengeCheckpoint<SavedInfluenceState>(storageKey,{round,actedThisRound,selectedNpcId,pointsByNpc,discoveredNotes,heroPointsByPc,logs,finished,pendingReroll,});
   }, [storageKey, round, actedThisRound, selectedNpcId, pointsByNpc, discoveredNotes, heroPointsByPc, logs, finished, pendingReroll]);
 
   useEffect(()=>{if(!finished&&!party.some(canParticipate)){setPendingReroll(null);setFinished(true);}},[finished,party]);
@@ -336,7 +326,6 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       parts.push(`${npc.name}: ${pts} pts${unlocked.length ? ` (${unlocked.map((u) => u.rewardTitle).join(', ')})` : ''}`);
     }
 
-    // Parent checkpoint transition owns child checkpoint cleanup.
     onComplete({
       flagsEarned,
       noticedSeeds,
@@ -351,7 +340,6 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {/* Header Banner */}
       <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
         {scene.backdropUrl && (
           <div className="h-16 sm:h-28 w-full relative">

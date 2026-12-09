@@ -270,3 +270,15 @@ if(ownedProjection){assert.equal(ownedProjection.progress.partyHp[victim.id],31)
 saveSessionProgress('hazard-pool-save',hazardSession,poolSave,storage);
 assert.deepEqual(loadSessionProgress('hazard-pool-save',hazardSession,storage)?.partyTemporaryHp?.[victim.id],pool);
 console.log('Source-owned session temporary HP: elapsed expiry, replacement, exact native debit and persistence');
+
+ // A complex placement can expose source-backed detection without gaining an
+ // unsafe disable/trigger path. A copied foreign scene cannot claim it.
+ const pitScene=sessions.flatMap(s=>Object.values(s.nodes)).find((n):n is ExplorationScene=>n.type==='exploration'&&!!n.hazardPlacements?.some(h=>h.id===pitPlacement.id))!;
+ const pitChoice=hazardSearchChoices(pitScene,emptySearch,[searcher],{})!;
+ assert.equal(pitChoice.label,'Search the disused salvage sluice');
+ const pitFound=attemptHazardSearch(pitScene,emptySearch,[searcher],{},searcher.id,()=>12)!;
+ assert.equal(pitFound.discovered,true);
+ assert.equal(pitFound.placementId,pitPlacement.id);
+ assert.equal(prepareHazardDisable(pitScene,{states:{[pitPlacement.id]:pitFound.state},flags:[pitFound.flag]},disabler,{},ready),undefined);
+ assert.equal(hazardSearchChoices({...pitScene,id:'foreign'},emptySearch,[searcher],{}),undefined);
+ 

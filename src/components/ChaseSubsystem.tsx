@@ -75,16 +75,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const { longPressProps } = useInspect();
 
   useEffect(() => {
-    saveChallengeCheckpoint<SavedChaseState>(storageKey,{
-        round,
-        obstacleIndex,
-        chasePoints,
-        actedIds,
-        heroPoints,
-        outcome,
-        logs,
-        pendingReroll,
-    });
+    saveChallengeCheckpoint<SavedChaseState>(storageKey,{round,obstacleIndex,chasePoints,actedIds,heroPoints,outcome,logs,pendingReroll,});
   }, [storageKey, round, obstacleIndex, chasePoints, actedIds, heroPoints, outcome, logs, pendingReroll]);
 
   useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('lost');}},[outcome,party]);
@@ -152,8 +143,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
     if(!check)return;
     const {total,degree:deg}=check;
-    // GM Core chases: critical success +2, success +1, failure 0, critical failure -1 Chase Point.
-    const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
+      const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
 
     playSfx(pts > 0 ? (deg === 'criticalSuccess' ? 'crit' : 'hit') : 'miss');
 
@@ -194,7 +184,6 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   };
 
   const handleCompleteChase = () => {
-    // Parent checkpoint transition owns child checkpoint cleanup.
     onComplete({
       won: outcome === 'won',
       flagEarned: outcome === 'won' ? scene.winFlag : scene.loseFlag,

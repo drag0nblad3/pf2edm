@@ -391,6 +391,8 @@ export interface SceneHazardPlacement {
   resolution: 'manual';
   location: string;
   gmGuidance: string;
+  /** Spoiler-free location and explicit scene ownership for an optional Search. */
+  searchArea?: {sceneId:string;label:string};
 }
 
 export interface ExplorationScene extends NodeRestRules {
