@@ -259,3 +259,19 @@ import {buildCastOptions,expendSlot} from '../src/lib/rules/spellcasting/castOpt
  assert.equal(expendSlot([pool],lower,10)[0],pool);
  assert.equal(expendSlot([pool],capstone,10)[0].slotsUsed[10],1);
 }
+
+import {pinnedBoundedSlotCapacity,getStandardSlotsForRankAtLevel,getClassProgressionProfile} from '../src/lib/pf2eClassProgression';
+for(const cls of ['Magus','Summoner']){
+ const profile=getClassProgressionProfile(cls);
+ const expected=[{1:1},{1:2},{1:2,2:1},{1:2,2:2}];
+ for(let level=1;level<=20;level++){
+  const top=Math.min(9,Math.ceil(level/2));
+  const slots=level<=4?expected[level-1]:{[top-1]:2,[top]:2};
+  assert.deepEqual(pinnedBoundedSlotCapacity(level),slots);
+  for(let rank=1;rank<=10;rank++)assert.equal(getStandardSlotsForRankAtLevel(level,rank,profile),pinnedBoundedSlotCapacity(level)[rank]??0);
+  const actor=buildCharacterSheetFromDraft(createRecommendedDraft(cls,level));
+  const pool=actor.spellcasters.find(s=>s.castingSource==='class');
+  assert.ok(pool);
+  assert.deepEqual(pool.slotsMax,slots);
+ }
+}
