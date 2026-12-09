@@ -1,10 +1,12 @@
+import { ordinaryCombatItems,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
+import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
-import {resolveVersatileChoices,draconicResistance} from '../../versatileHeritageChoices';
+import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
-import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
+import { characterAncestryResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
@@ -18,9 +20,9 @@ import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type Initia
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
-import { lookupEquipmentByName, resolveEquipmentReference } from '../../equipmentCompendium';
+import { resolveEquipmentReference } from '../../equipmentCompendium';
 import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
-import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
+import { wornArmorCategories } from '../../inventoryArmor';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -120,7 +122,8 @@ export function initializeEncounterWithExploration(
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
-    let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
+    let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).filter(c=>c.sourceId!==INVENTORY_BULK_SOURCE).map(c=>({...c}));
+    const burden=inventoryEncumbrance(pc);if(burden)conditions=addOrUpdateCondition(conditions,burden);
     if(downed)conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
     const chronicleBoon = buildChronicleBoonCondition(pc, worldFlags);
     if (chronicleBoon) {
@@ -201,7 +204,7 @@ export function initializeEncounterWithExploration(
 
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
     if (activity === 'Defend') {
-      if (pc.shield) {
+      if (pc.shield&&availableEncounterShield(pc)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
@@ -259,20 +262,18 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
-    const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
-    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||ARMOR_CATALOG.some(a=>a.category==='heavy'&&armorNames.includes(a.name));
+    const armorCategories=wornArmorCategories(pc);
+    const heavyArmor=armorCategories.includes('heavy');
+    const armored=armorCategories.some(a=>a!=='unarmored');
     // The native builder's ancestry + Fleet Speed has no baked class bonus.
     // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
-    const armored=armorRecords.some(a=>a?.category!=='unarmored')||
-      ARMOR_CATALOG.some(a=>a.category!=='unarmored'&&armorNames.includes(a.name));
     const nativeClassLandSpeed=pc.source==='builder'
       ? pc.className==='Monk'&&!armored?'unarmored-monk' as const
         : pc.className==='Barbarian'?'barbarian' as const
         : pc.className==='Swashbuckler'?'swashbuckler' as const:undefined
       :undefined;
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
-    const playerWeapons=pc.weapons.map(w=>{
+    const playerWeapons=availableEncounterWeapons(pc).map(w=>{
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=resolveEquipmentReference(w.equipmentSourceId,[name],'weapon'),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
@@ -283,16 +284,16 @@ export function initializeEncounterWithExploration(
     const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
-    // Nonweapon implements are readied at encounter start, with one hand
-    // reserved. A weapon implement requires an explicit equipment selection.
+    const occupied=Object.values(held.heldItemHands??{}).reduce((n,h)=>n+h,0);
+    // Reserve implement hands without overwriting explicit nonweapon occupancy.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
       held.shieldHeld=false;
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
-      held.heldWeaponHands=first?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
-      held.freeHands=first?0:1;
+      held.heldWeaponHands=occupied>=2?{}:first&&occupied===0?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
+      held.freeHands=Math.max(0,2-occupied-Object.values(held.heldWeaponHands).reduce((n,h)=>n+h,0));
     }
     if(thaumaturgeImplementWeaponId){
-      held.heldWeaponHands={[thaumaturgeImplementWeaponId]:1};held.shieldHeld=false;held.freeHands=1;
+      held.heldWeaponHands=occupied<2?{[thaumaturgeImplementWeaponId]:1}:{};held.shieldHeld=false;held.freeHands=Math.max(0,1-occupied);
     }
     combatants.push({
       id: `comb-pc-${pc.id}`,
@@ -319,7 +320,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
-      resistances: [...ancestryHeritageResistances(pc),...([draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level)].filter((r):r is {type:string;value:number}=>!!r))],
+      resistances: characterAncestryResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
@@ -333,10 +334,13 @@ export function initializeEncounterWithExploration(
       lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
       weapons: playerWeapons,
       ...held,
+      carriedItems:ordinaryCombatItems(pc),
+      packedEquipmentLinks:packedEquipmentLinks(pc),
+      combatBulkBasis:combatBulkBasis(pc),
       thaumaturgeImplement,
       thaumaturgeImplementWeaponId,
       thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
-      shield: pc.shield ? { ...pc.shield } : undefined,
+      shield: availableEncounterShield(pc)?{...pc.shield!}:undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
         slotsUsed: { ...sc.slotsUsed },
