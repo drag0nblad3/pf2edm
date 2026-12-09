@@ -6,6 +6,8 @@ import {
   resolveEffectAreaSpritePlacement,
   resolveHazardSpriteId,
   resolveObjectiveSpriteId,
+  resolveTerrainPatchSpriteId,
+  resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
 import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
 
@@ -97,7 +99,7 @@ test('collectBattleMapSpritePlacements keeps flip-mats clean while rendering int
     showEffectAreas: true,
     completedObjectiveIds: ['obj-done'],
     hazardsDisabled: false,
-    mapLayerMode: 'standard',
+    mapLayerMode: 'art_rules',
     physicalGroundCopies: [
       { id: 'copy-1', dropId: 'drop-1', ownerId: 'en-1', sourceItemId: 's', weaponId: 'w', ordinal: 1, landing: { x: 7, y: 7, zFt: 0 } },
     ],
@@ -134,4 +136,13 @@ test('effect area resolver splits overlay clouds/flames from underlay sigils', (
   });
   assert.equal(mist?.spriteId, 'cloud_obscuring_mist');
   assert.equal(mist?.renderBand, 'overlay');
+});
+
+
+test('terrain sprites honor authored water decals and common plural or inflected labels', () => {
+  assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'water', spriteId: 'patch_flood_whirlpool' }, true), 'patch_flood_whirlpool');
+  assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'difficult', label: 'Entangling Flora' }, true), 'patch_entangling_vines');
+  assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'greater_difficult', label: 'Cobwebs' }, true), 'patch_webbing');
+  assert.equal(resolveBarrierPropSpriteId({ x: 0, y: 0, terrain: 'cover', label: 'Stacked barrels' }, false), 'prop_barrels_cover');
+  assert.equal(resolveHazardSpriteId({ x: 0, y: 0, terrain: 'hazard', hazardDamage: '2d6 electricity', label: 'Starstone Conduit' }, false), 'trap_electric_conduit');
 });
