@@ -63,6 +63,14 @@ jobs:
         with:
           name: session-enemy-audit
           path: session-enemy-audit.json
+      - name: Execute lowest creature level across the full campaign
+        run: node scripts/run-session-enemy-audit.mjs --enemy-level -1 session-enemy-level-minus-one.json > /tmp/session-enemy-level-minus-one-summary.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-enemy-level-minus-one
+          path: session-enemy-level-minus-one.json
+          if-no-files-found: error
       - run: node --test tests/campaign-census.test.mjs tests/campaign-census-identity.test.mjs
       - name: Owned whole-root runtime and vitality regressions
         run: bun tests/owned-rule-admission.test.ts
