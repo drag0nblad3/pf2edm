@@ -12,6 +12,8 @@ import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
 import { requiresLevelBoostChoices } from '../lib/campaigns/characterAdvancement';
+import {hasSavedLevelPlan,reviewCampaignLevelUp,type CampaignLevelReview} from '../lib/campaigns/campaignLevelUp';
+import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
 import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, vaultResaleGp, type IncomeSkill } from '../lib/campaignEngine';
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
@@ -23,7 +25,7 @@ interface DowntimeVaultPanelProps {
   activeParty: CharacterSheet[];
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number,useAssurance?:boolean) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
-  onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[]) => void;
+  onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
@@ -45,6 +47,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 }) => {
   const { longPressProps } = useInspect();
   const [boostChoices,setBoostChoices]=useState<Record<string,AttributeKey[]>>({});
+  const [levelReviews,setLevelReviews]=useState<Record<string,CampaignLevelReview>>({});
   const treasuryGp = campaign.treasuryGp ?? 24;
   const vaultItems = (campaign.vaultItems ?? []).filter((v) => !v.sold);
   const downtimeLog = campaign.downtimeLog ?? [];
@@ -153,7 +156,11 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             const ready = campaignLevelReady(campaign,pc);
             const pct = milestone ? 0 : Math.min(100, Math.round((pc.xp / 1000) * 100));
             const needsBoosts=requiresLevelBoostChoices(pc),choiceKey=pc.id+':'+(pc.level+1),boosts=boostChoices[choiceKey]??[];
-            const preview = previewPf2eLevelUp(pc,needsBoosts?boosts:undefined);
+            const savedPlan=hasSavedLevelPlan(pc)&&!pc.levelAdvancementDraft;
+            const reviewKey=campaign.id+':'+choiceKey+':'+boosts.join(',');
+            const review=levelReviews[reviewKey];
+            const preview=savedPlan?previewPf2eLevelUp(pc):review?.ok?review.preview:undefined;
+            const block=review&&!review.ok?review.reason:undefined;
             return (
               <div
                 key={pc.id}
@@ -208,8 +215,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                       {(['str','dex','con','int','wis','cha'] as const).map(key=><label key={key} className="flex items-center gap-1"><input type="checkbox" checked={boosts.includes(key)} disabled={!boosts.includes(key)&&boosts.length>=4} onChange={()=>setBoostChoices(prev=>({...prev,[choiceKey]:boosts.includes(key)?boosts.filter(k=>k!==key):[...boosts,key]}))}/>{key.toUpperCase()} {pc.attributes[key]>=4&&!pc.iconicPartialBoosts?.includes(key)?'(partial)':pc.iconicPartialBoosts?.includes(key)?'(complete)':''}</label>)}
                     </div>
                   </fieldset>}
-                  {ready && (
+                  {ready && block && <p role="status" className="text-xs text-[#E5B85C]">{block} Review your character or import a complete Pathbuilder plan.</p>}
+                  {ready && preview && (
                     <div className="text-[11px] text-[#B4BAC6] bg-[#1A1F2B] rounded p-2 border border-white/5 space-y-1 tabular-nums">
+                      <div>{savedPlan?'Saved character plan':review?.ok&&review.mode==='manual'?'Saved advancement choices':'Validated automatic choices'}</div>
                       <div>
                         Lvl {preview.fromLevel} → {preview.toLevel} · +{preview.hpGain} HP (Max {preview.newMaxHp}) · AC {preview.newAc}
                       </div>
@@ -225,11 +234,19 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                 {ready ? (
                   <button
                     type="button"
-                    disabled={preview.toLevel<=pc.level||needsBoosts&&boosts.length!==4}
-                    onClick={() => onLevelUpCharacter(pc.id,needsBoosts?boosts:undefined)}
+                    disabled={needsBoosts&&boosts.length!==4||!!preview&&preview.toLevel<=pc.level}
+                    onClick={() => {
+                      if(savedPlan||review?.ok){
+                        onLevelUpCharacter(pc.id,needsBoosts?boosts:undefined,review?.ok?review.draft:undefined);
+                        setLevelReviews(prev=>{const next={...prev};delete next[reviewKey];return next;});
+                      }else{
+                        const result=reviewCampaignLevelUp(campaign,pc,needsBoosts?boosts:undefined);
+                        setLevelReviews(prev=>({...prev,[reviewKey]:result}));
+                      }
+                    }}
                     className="w-full py-2 min-h-[36px] rounded-md bg-[#62C38E] hover:bg-[#75d19e] text-[#11141B] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    Apply Level {preview.toLevel} Upgrade
+                    {savedPlan||review?.ok?`Apply Level ${pc.level+1} Upgrade`:pc.levelAdvancementDraft?'Review saved choices':'Review auto-level choices'}
                   </button>
                 ) : (
                   <div className="text-[11px] text-[#9CA3AF] tabular-nums">
