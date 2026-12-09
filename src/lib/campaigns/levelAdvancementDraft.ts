@@ -9,6 +9,8 @@ import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
 
+import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
+
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
 
 /** Serializable player intent. No derived totals, authoritative source objects,
@@ -27,6 +29,7 @@ export interface LevelAdvancementDraft {
   intelligenceTraining?:SkillAdvancementChoice;
   intelligenceLanguage?:string;
   classChoices?:ClassAdvancementChoice[];
+  repertoireChoices?:RepertoireAdvanceChoices;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
