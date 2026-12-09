@@ -24,21 +24,21 @@ export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageCompon
  const types=parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[];
  return types.length?[...new Set(types.map(t=>t.trim().toLowerCase()))]:undefined;
 }
-export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false,damageTypes?:readonly string[]):boolean{
+export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageContext=false,allowPublishedRanged=false,damageTypes?:readonly string[],verifiedReload=0):boolean{
  const set=normalizeTraits(raw,'weapon');
  if(set.conflicts.length)return false;
  return set.inputs.every(t=>t.id==='range'?t.status==='recognized'&&t.parameter?.kind==='feet':
   t.status==='recognized'&&strikeDescriptorTraits.has(t.id)||
   t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&damageTypes?.length===1&&damageTypes[0]===t.id||
-  allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===0):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
+  allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===verifiedReload):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }
 
 /** NPC attack/damage totals from the pinned published Strike already include
  * the relevant attribute contributions. Do not add Strength a second time.
- * This cohort deliberately excludes reload > 0 and carried-ammo/throw
- * policies: free reload is not permission to fabricate finite ammunition.
- * Zero-reload attacks retain the existing ordinary NPC ranged ammo abstraction. */
+ * Reload 0 and Reload 1 use the same unlimited NPC ammunition policy.
+ * Actual thrown weapons and special loading modes still require their own
+ * mechanical ownership and effects. */
 export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
  if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
  const placements=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
@@ -60,9 +60,10 @@ export function samePublishedRangedWeapon(source:PublishedStrike,other:Published
   JSON.stringify(other.attackEffects??[])===JSON.stringify(source.attackEffects);
 }
 export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
- if(w.reload!==0||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
+ if(![0,1].includes(w.reload)||w.loaded!==true||!exactPublishedRangedPlacement(a,w,encounter))return false;
  const traits=normalizeTraits(w.traits,'weapon');
  return traits.conflicts.length===0&&traits.inputs.every(t=>t.status==='recognized')&&
   !traits.active.some(t=>t.id==='thrown'||t.id==='capacity'||t.id==='double-barrel'||t.id==='repeating')&&
+  traits.active.every(t=>t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===w.reload)&&
   traits.active.some(t=>['reload','brutal','propulsive'].includes(t.id));
 }

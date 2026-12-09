@@ -1,8 +1,8 @@
 import {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
 export {manipulateThreats,createManipulateReactionDriver} from './manipulateReactionDriver';
-import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
+import {publishedReloadRequest,isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
 import {setCombatWeaponLoaded} from './weaponReadiness';
-import {GUARD_CROSSBOW_ID} from './guardWeapons';
+import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
 import {PICKUP_PHYSICAL,planPhysicalPickup,applyPhysicalPickup,type PickupEvidence} from './physicalGroundInventory';
 import { equipImplement } from './thaumaturge';
 import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
@@ -12,7 +12,7 @@ import { STRIKE, strikePilotIssues } from './atomicStrike';
 import type { EffectInvocation } from '../core/effectRegistry';
 import type { EventResolution, Json, RandomSource, ReactionDecision, RuleEvent } from '../core/contracts';
 import type { Combatant } from '../../../types/pf2e';
-import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts';
+import type { ActionDefinition, ActionRequest, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
@@ -28,6 +28,14 @@ export const CROSSBOW_ACE_DIVERSION='activity:crossbow-ace-diversion' as const;
 const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVERSION;
 export const equipmentActionIds=[CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
+/** Preserve exact source routes; ordinary NPC reloads use the same native
+ * equipment action as PCs, with no invented ammunition inventory. */
+export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['weapons'][number]):ActionRequest|undefined{
+ if(actor.side!=='enemy'||weapon.reload!==1)return;
+ if(isPublishedReloadWeaponId(weapon.id))return publishedReloadRequest(id,actor,weapon.id);
+ if(weapon.id===GUARD_CROSSBOW_ID)return guardReloadRequest(id,actor.id);
+ return {id,actorId:actor.id,actionId:'basic:reload',targetIds:[],choices:{kind:'weapon',weaponId:weapon.id}};
+}
 export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'weapon';weaponId:string;diversionTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
 const label=(id:EquipmentActionId)=>id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
