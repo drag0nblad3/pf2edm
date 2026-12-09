@@ -5,6 +5,8 @@ import {acquireSavedPlanFreeArchetype} from '../advancementFeatChoices';
 import {listCompendiumFeats,normalizeRulesName} from '../pf2eRulesCompendium';
 import {featKind} from '../rulesFilter';
 import {withLevelUpRecord} from '../characterBuildRecord';
+import {hasRestrictedSpellCandidate} from '../rules/integration/restrictedSpellAuthority';
+import {validateRestrictedSpellCampaign} from '../rules/integration/restrictedSpellJournal';
 import {applyPf2eLevelUp,previewPf2eLevelUp,planAutomaticPf2eLevelUp,applyPf2eLevelUpDraft,previewPf2eLevelUpDraft,type LevelUpPreview} from './characterAdvancement';
 import {levelDraftMatchesActor,saveLevelAdvancementDraft,discardLevelAdvancementDraft,type LevelAdvancementDraft} from './levelAdvancementDraft';
 
@@ -52,10 +54,22 @@ export function settleSavedPlanLevel(pc:CharacterSheet,freeArchetype:boolean,boo
  const issue=savedPlanVariantIssue(pc,character,freeArchetype);
  return issue?{ok:false,reason:issue}:{ok:true,character,preview};
 }
+/** A restricted caster may advance only against the separately retained
+ * campaign approval. Validate the proposed roster without minting approval,
+ * changing its owner, or discarding a journal entry. */
+export function restrictedAdvancementIssue(campaign:CampaignState,pc:CharacterSheet):string|undefined{
+ const prior=campaign.roster.find(c=>c.id===pc.id);
+ if(!pc.spellcasters.some(hasRestrictedSpellCandidate)&&
+    !prior?.spellcasters.some(hasRestrictedSpellCandidate)&&
+    !campaign.restrictedSpellJournal?.approvals.some(a=>a.ownerId===pc.id))return;
+ if(campaign.roster.filter(c=>c.id===pc.id).length!==1)return 'Restricted spell advancement requires an existing campaign owner';
+ const result=validateRestrictedSpellCampaign({...campaign,roster:campaign.roster.map(c=>c.id===pc.id?pc:c)});
+ if(!result.ok)return 'Restricted spell advancement: '+result.reason;
+}
 function campaignIssue(campaign:CampaignState,pc:CharacterSheet):string|undefined{
  if(campaign.activeSessionId)return 'Finish the active expedition before advancing.';
  if(!campaignLevelReady(campaign,pc))return 'This character has not earned another level.';
-
+ return restrictedAdvancementIssue(campaign,pc);
 }
 function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'manual'|'automatic',freeArchetype:boolean):CampaignLevelReview{
  if(!levelDraftMatchesActor(pc,draft))return {ok:false,reason:'Stale advancement draft; review this level again.'};
@@ -97,7 +111,9 @@ export function settleCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
   return settled.character;
  };
  const next=usesMilestoneAdvancement(campaign)?advanceToCampaignMilestone(campaign,pc,pc.level+1,advance):advance(pc);
- return next.level===pc.level+1?{ok:true,character:next}:{ok:false,reason:failure??'Advancement was not settled.'};
+ if(next.level!==pc.level+1)return {ok:false,reason:failure??'Advancement was not settled.'};
+ const restrictedIssue=restrictedAdvancementIssue(campaign,next);
+ return restrictedIssue?{ok:false,reason:restrictedIssue}:{ok:true,character:next};
 }
 
 /** Pure campaign reducers keep UI callbacks thin and use current roster state. */
