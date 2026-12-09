@@ -217,6 +217,7 @@ export function importSpellcasters(context: { build: Record<string, unknown>; le
           castingType,
           ...(castingType==='prepared'?{preparationAccess:legacyPreparationAccess({name:String(rsc.name??''),tradition,castingType},className)}:{}),
           ability,
+          proficiencyRank: typeof rsc.proficiency === 'number' && [0,2,4,6,8].includes(rsc.proficiency) ? profRank : undefined,
           attackBonus,
           spellDC,
           slotsMax,

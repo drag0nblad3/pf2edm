@@ -91,7 +91,7 @@ assert.ok(!claw.traits.includes('Nonlethal'), 'Powerful Fist: lethal without pen
 assert.ok(monk.feats.some(f => f.name === 'Tiger Stance' && f.combatActionKey === 'class_stance'));
 const mountainMonk = build('Monk', 5, { subclassName: 'Mountain Stance' });
 const stone = mountainMonk.weapons.find(w => w.requiresStance === 'Mountain Stance')!;
-assert.equal(stone.damageDice, 2); assert.equal(stone.attackAttribute, 'str');
+assert.equal(stone.damageDice, 1, 'Level alone does not grant striking handwraps'); assert.equal(stone.attackAttribute, 'str');
 assert.ok(mountainMonk.feats.some(f => f.name === 'Expert Strikes'));
 assert.equal(build('Monk', 1, { subclassName: 'Monastic Weaponry' }).weapons.filter(w => w.requiresStance).length, 0);
 

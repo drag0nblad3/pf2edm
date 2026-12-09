@@ -58,10 +58,30 @@ export function reviewedInvestmentUsage(pc:CharacterSheet){
  const eidolonActive=!!source&&!issues.length;
  return {count:count+Number(eidolonActive),limit:10,eidolonActive,issues};
 }
+/** Shared count for structured inventory and older reviewed source selections. */
+export function activeInvestmentCount(pc:CharacterSheet, inventory=pc.inventory??[]):number {
+ const items=inventory.filter(i=>i.invested&&i.carryState==='worn');
+ const represented=new Set(items.flatMap(i=>i.wornRuleSourceId?[i.wornRuleSourceId]:[]));
+ const extra=activeWornItems(pc).active.filter(r=>r.invested&&!represented.has(r.id)).length;
+ const linked=reviewedInvestmentUsage(pc).eidolonActive&&!items.some(i=>(pc.eidolonInvestedWeaponId&&i.linkedWeaponId===pc.eidolonInvestedWeaponId)||(pc.eidolonInvestedHandwraps&&norm(i.name)===norm(pc.eidolonInvestedHandwraps)));
+ return items.length+extra+Number(linked);
+}
+export function investmentBudgetUsed(pc:CharacterSheet, active=activeInvestmentCount(pc)):number {
+ const recorded=pc.daily?.investmentsUsed;
+ return Math.max(active,Number.isSafeInteger(recorded)&&recorded!>=0?recorded!:0);
+}
+export function recordInvestmentSpend(previous:CharacterSheet,next:CharacterSheet,spend:number,active=activeInvestmentCount(previous)):CharacterSheet {
+ const used=investmentBudgetUsed(previous,active)+spend;
+ if(spend>0&&used>10)return previous;
+ if(used===0&&previous.daily?.investmentsUsed===undefined)return next;
+ return {...next,daily:{...next.daily,investmentsUsed:used}};
+}
 export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps',id:string|undefined):CharacterSheet{
  const next={...pc,eidolonInvestedWeaponId:kind==='weapon'?id:undefined,eidolonInvestedHandwraps:kind==='handwraps'?id:undefined};
- if(!id)return next;
- return reviewedInvestmentUsage(next).eidolonActive?next:pc;
+ if(!id)return recordInvestmentSpend(pc,next,0);
+ if(!reviewedInvestmentUsage(next).eidolonActive)return pc;
+ const changed=pc.eidolonInvestedWeaponId!==next.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps!==next.eidolonInvestedHandwraps;
+ return recordInvestmentSpend(pc,next,Number(changed));
 }
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector):NumericModifier[]{
  return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector).map(m=>({source:item.id+'/rule:'+m.index,type:'item' as const,value:m.value})));
@@ -80,17 +100,18 @@ export function projectWornItemStatistics(pc:CharacterSheet):CharacterSheet{
  const skills=Object.fromEntries(Object.entries(pc.skills).map(([key,entry])=>[key,{...entry,modifier:resolveWornItemModifier(pc,key as SkillKey,entry.modifier).total}])) as CharacterSheet['skills'];
  return {...pc,skills,perception:resolveWornItemModifier(pc,'perception',pc.perception).total,passiveItemBase:undefined};
 }
-export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean):CharacterSheet{
+export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean,recordBudget=true):CharacterSheet{
  const item=ownedWornItemSources(pc).find(x=>x.id===sourceId);
  if(!item||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return pc;
  const previous=(pc.wornItemRules??[]).filter(x=>x.sourceId!==sourceId);
- if(!active)return {...pc,wornItemRules:previous};
+ if(!active){const next={...pc,wornItemRules:previous};return recordBudget?recordInvestmentSpend(pc,next,0):next;}
  const catalogById=new Map(catalog.map(x=>[x.id,x]));
  const retained=previous.filter(x=>{const other=catalogById.get(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
  if(item.invested&&retained.filter(x=>x.invested).length>=10)return pc;
  const next={...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
  if(reviewedInvestmentUsage(pc).eidolonActive&&!reviewedInvestmentUsage(next).eidolonActive)return pc;
- return next;
+ const newInvestment=item.invested&&!pc.wornItemRules?.some(r=>r.sourceId===sourceId&&r.invested);
+ return recordBudget?recordInvestmentSpend(pc,next,Number(newInvestment)):next;
 }
 
 /** Store only verified active source IDs and the explicitly included rune

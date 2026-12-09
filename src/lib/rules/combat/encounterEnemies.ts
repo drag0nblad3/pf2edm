@@ -3,7 +3,7 @@ import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
 import {projectPublishedReloadGrip} from '../integration/publishedReloadStock';
 import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterSaveModifiers';
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
-import { publishedMonsterFeatures } from '../../monsterRules';
+import { publishedMonsterFeatures, publishedBravery } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
 import { enemyCreatureSize, lookupCreature } from '../../bestiary';
 import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
@@ -12,6 +12,7 @@ import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPla
 import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
+import {projectEnemyAttributes} from './actorAttributes';
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
@@ -89,7 +90,7 @@ export function spawnEncounterEnemies(
       hasBattleMedicine: false,
       hasGangUp: false,
       hasCatFall: false,
-      hasBravery: false,
+      hasBravery: publishedBravery(enemy.abilities??[],rawEnemy.compendiumId?lookupCreature(rawEnemy.compendiumId):undefined),
       battleMedicineUsedOn: [],
       demoralizedTargetIds: [],
       sneakAttackDice: 0,
@@ -103,6 +104,7 @@ export function spawnEncounterEnemies(
         (enemy.portraitUrl && !isLegacyCodeArtUrl(enemy.portraitUrl) ? enemy.portraitUrl : undefined) ??
         resolveGeneratedTokenUrl({ id: enemy.id, name: enemy.name, traits: enemy.traits }),
       tactics: enemy.tactics,
+      enemyAttributes: projectEnemyAttributes(enemy.attributes),
       intelligenceMod: enemy.intelligenceMod,
       sentience: enemy.sentience,
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,

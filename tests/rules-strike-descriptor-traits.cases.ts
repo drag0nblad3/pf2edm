@@ -8,6 +8,7 @@ import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponC
 import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
+import {INITIAL_SESSION_TWO} from '../src/data/sessionTwo';
 import {INITIAL_SESSION_FOUR} from '../src/data/sessionFour';
 import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
 import {fixedStrikeRange,rangedStrikeLimitFt,weaponRangeLabel} from '../src/lib/rules/combat/weaponRange';
@@ -110,13 +111,14 @@ console.log('strike descriptor traits ok');
 }
 
 // Vexen's authored physical firearm uses its recorded 60-ft increment,
-// not the finite magical-attack range. Other traits still require ownership.
+// not the finite magical-attack range. Concussive has its own damage authority.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_THREE as unknown as Session,'s3-overseer-vexen','Runed Repeating Musket');
  assert.equal(fixedStrikeRange(weapon),undefined);
  assert.equal(weaponRangeLabel(weapon),'60 ft increment');
  assert.equal(rangedStrikeLimitFt(weapon,60),360);
- assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Unsupported weapon trait','Concussive remains blocked');
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined,'owned single-type Concussive is supported');
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],'real campaign Concussive settles natively');
 }
 
 // Preserve the established first-Strike capability while full authored

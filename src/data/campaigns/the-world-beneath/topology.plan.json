@@ -17,7 +17,9 @@
       "targetCombatEncounters": 10,
       "targetHazardSites": 4,
       "theme": "Abandoned expedition camps, defensive works and scavengers.",
-      "ecology": "humanoids, animals, undead"
+      "ecology": "humanoids, animals, undead",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "Fallen Quest-for-Sky dwarven watch-gates where surface Lantern Company delvers hang Torag-blessed lamps beside kobold and bandit ambushes."
     },
     {
       "id": "waterways",
@@ -29,7 +31,9 @@
       "targetCombatEncounters": 15,
       "targetHazardSites": 9,
       "theme": "Cisterns, aqueducts, currents and controllable flood levels.",
-      "ecology": "oozes, aquatic animals, elementals"
+      "ecology": "oozes, aquatic animals, elementals",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "Moss-slick dwarven cisterns and Gozreh-carved aqueducts fed by cold snowmelt seeping down from the surface."
     },
     {
       "id": "rootworks",
@@ -41,7 +45,9 @@
       "targetCombatEncounters": 16,
       "targetHazardSites": 7,
       "theme": "Natural root caverns and resources sought by settlements.",
-      "ecology": "plants, animals, fey"
+      "ecology": "plants, animals, fey",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "Bioluminescent root-cathedrals tended by cavern leshies, svirfneblin foragers, and First World border fey."
     },
     {
       "id": "ossuary",
@@ -53,7 +59,9 @@
       "targetCombatEncounters": 15,
       "targetHazardSites": 6,
       "theme": "Burial halls and a living political society of undead.",
-      "ecology": "undead"
+      "ecology": "undead",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "Pillared necropolis where legalistic Veyran undead debate royal succession under the quiet dread of Pharasma's Spiral."
     },
     {
       "id": "drowned-halls",
@@ -65,7 +73,9 @@
       "targetCombatEncounters": 14,
       "targetHazardSites": 9,
       "theme": "Submerged residential districts and underwater ruins.",
-      "ecology": "aquatic creatures, undead"
+      "ecology": "aquatic creatures, undead",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "Flooded Abadaran counting-houses, sunken residences, and amber-sealed crypts echoing with dark tides."
     },
     {
       "id": "iron-roads",
@@ -77,7 +87,9 @@
       "targetCombatEncounters": 16,
       "targetHazardSites": 9,
       "theme": "Mines, ancient railways and industrial restoration.",
-      "ecology": "humanoids, constructs, subterranean beasts"
+      "ecology": "humanoids, constructs, subterranean beasts",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "Vast rail galleries worked by Five Kings dwarves and reformed hryngar engineers invoking Torag and Brigh."
     },
     {
       "id": "sporewild",
@@ -89,7 +101,9 @@
       "targetCombatEncounters": 18,
       "targetHazardSites": 8,
       "theme": "Living fungal labyrinth and disputed ecology.",
-      "ecology": "fungi, plants, animals"
+      "ecology": "fungi, plants, animals",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "Luminous towering toadstool forests stewarded by fungus leshies, myceloids, and Green Faith subterranean druids."
     },
     {
       "id": "under-veyr",
@@ -101,7 +115,9 @@
       "targetCombatEncounters": 12,
       "targetHazardSites": 4,
       "theme": "Inhabited lower city, trade and faction politics.",
-      "ecology": "humanoids, urban creatures"
+      "ecology": "humanoids, urban creatures",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "Cosmopolitan Sekamina bazaar-city where svirfneblin, caligni, dwarves, ysoki, and fetchlings barter glow-moss, cold iron, and secrets."
     },
     {
       "id": "glass-wastes",
@@ -113,7 +129,9 @@
       "targetCombatEncounters": 17,
       "targetHazardSites": 10,
       "theme": "Vitrified ruins and unstable magical energy.",
-      "ecology": "elementals, constructs"
+      "ecology": "elementals, constructs",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "Earthfall-vitrified caverns and cracked aeon-prism foundries crackling with raw elemental resonance."
     },
     {
       "id": "inverted-keep",
@@ -125,7 +143,9 @@
       "targetCombatEncounters": 13,
       "targetHazardSites": 9,
       "theme": "Gravity-shifted fortress and vertical battlefields.",
-      "ecology": "constructs, undead, flying creatures"
+      "ecology": "constructs, undead, flying creatures",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "An upside-down bastion anchored to the cavern roof by ancient Vault Keeper lodestones."
     },
     {
       "id": "blackwater",
@@ -137,7 +157,9 @@
       "targetCombatEncounters": 18,
       "targetHazardSites": 6,
       "theme": "Subterranean sea, ports, wrecks and islands.",
-      "ecology": "aquatic creatures, aberrations"
+      "ecology": "aquatic creatures, aberrations",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "A sunless subterranean ocean echoing Orv's Sightless Sea, crossed by lantern-rigged skiffs past alghollthu wrecks."
     },
     {
       "id": "engineworks",
@@ -149,7 +171,9 @@
       "targetCombatEncounters": 16,
       "targetHazardSites": 12,
       "theme": "Ancient energy distribution and mechanical infrastructure.",
-      "ecology": "constructs, elementals"
+      "ecology": "constructs, elementals",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "Cyclopean Vault Keeper and axiomite-patterned ley turbines humming beneath brass catwalks."
     },
     {
       "id": "memory-vault",
@@ -161,7 +185,9 @@
       "targetCombatEncounters": 12,
       "targetHazardSites": 8,
       "theme": "Historical records, preserved memories and sealed experiments.",
-      "ecology": "spirits, undead, magical guardians"
+      "ecology": "spirits, undead, magical guardians",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "Azlanti-and-Veyran crystalline archives preserving psychic echoes sealed beneath Pharasma and Nethys wards."
     },
     {
       "id": "hollow-sun",
@@ -173,7 +199,9 @@
       "targetCombatEncounters": 13,
       "targetHazardSites": 10,
       "theme": "Artificial stellar chamber and failing containment.",
-      "ecology": "elementals, constructs, extraplanar beings"
+      "ecology": "elementals, constructs, extraplanar beings",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "A colossal Orvian Vault Sun suspended within scorched containment rings that keep the deep dark at bay."
     },
     {
       "id": "roots-of-night",
@@ -185,7 +213,9 @@
       "targetCombatEncounters": 18,
       "targetHazardSites": 8,
       "theme": "Alien ecosystem consuming the deepest ruins.",
-      "ecology": "aberrations, fiends"
+      "ecology": "aberrations, fiends",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "A nightmare trench steeped in Dark Tapestry and Dead Vault corruption, stalked by gugs, qlippoth, and void-touched horrors."
     },
     {
       "id": "heart",
@@ -197,7 +227,9 @@
       "targetCombatEncounters": 8,
       "targetHazardSites": 5,
       "theme": "Central containment complex and divergent finales.",
-      "ecology": "ancient guardians, aberrations"
+      "ecology": "ancient guardians, aberrations",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "The Vault Keepers' innermost containment sanctum where Golarion's subterranean fate is decided."
     }
   ],
   "ordinaryConnections": [
@@ -532,5 +564,12 @@
       "region": "blackwater",
       "unlock": "discover navigable sinkhole"
     }
-  ]
+  ],
+  "golarionSetting": {
+    "world": "Golarion (Lost Omens)",
+    "realm": "The Darklands beneath eastern Avistan (Nar-Voth, Sekamina, and an uncharted Vault of Orv)",
+    "surfaceLink": "Beneath the western foothills between the Five Kings Mountains and Varisia, accessed by Pathfinder Society-adjacent delve crews carrying brass wayfinders",
+    "ancientArchitects": "Quest-for-Sky dwarves, pre-Earthfall Veyran artificers, and enigmatic Orvian Vault Keepers",
+    "cosmicThreat": "Failing Vault Keeper containment around the Hollow Sun holding back Dark Tapestry and Dead Vault-adjacent seepage in the Roots of Night"
+  }
 }

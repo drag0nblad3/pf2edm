@@ -1,0 +1,88 @@
+import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
+import type {ActionRequest,RandomSource} from '../core/contracts';
+import {initialCombatantSnapshot,dispatchCombatAction} from './basicCombatActions';
+import type {CombatantSnapshot} from './basicCombatState';
+import type {GroundGeometry} from './groundMovement';
+import {ASTRAL_BLINK,astralBlinkRequest,ownsAstralBlink,chooseAstralBlink,TELEPORT_EFFECT} from './astralBlink';
+import {ownsFeed,hasReviewedWispGlow,wispFeedRequest,wispGoDarkRequest,reviewedWispLights} from './wispAbilities';
+import {wispDarkState} from './wispVisibility';
+import {footprintWidth} from '../combat/gridGeometry';
+
+const noDice:RandomSource={next:()=>{throw Error('Unexpected roll in deterministic action');}};
+const mid:RandomSource={next:()=>0.5};
+/** Exercise the common resource clock across actual action transactions.
+ * Unsupported source clauses remain explicit issues rather than claiming
+ * complete automation from a successful subset. */
+export function limitedActionGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const blink=ability.name==='Astral Blink';
+ if(ability.type!=='manual'||ability.actions!==1||(!blink&&ability.name!=='Feed on Fear')||
+    actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description&&a.actions===ability.actions&&a.type===ability.type).length!==1||
+    (blink?!ownsAstralBlink(actor):!ownsFeed(actor)||!hasReviewedWispGlow(actor)))return ['Exact resource-limited action source unavailable'];
+ const a={...actor,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],currentHp:Math.max(1,actor.maxHp-12),abilityResources:undefined} as Combatant;
+ const t={id:'limited-action-probe',name:'Resource action probe',side:'pc',x:a.x+footprintWidth(a),y:a.y,zFt:0,size:'Small',level:a.level,
+  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
+  reactionAvailable:false,defeated:false,heroPoints:0,ac:20,speedFt:25,vision:'normal',initiative:1,
+  saves:{fortitude:0,reflex:0,will:0},skills:{},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
+ const arena={...encounter,gridWidth:14,gridHeight:10,ambientLight:'bright',terrainTiles:[],terrainModifications:[]} as CombatEncounterData;
+ const tileMap=new Map<string,GridTile>();
+ const geom=(round=1,tiles=tileMap):GroundGeometry=>({encounter:arena,tileMap:tiles,strike:{encounter:arena,tileMap:tiles,lightSources:[],darknessZones:[],round,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}});
+ const issues:string[]=[];
+ const current=(snap:CombatantSnapshot)=>snap.state.find(c=>c.id===a.id)!;
+ const dispatch=(snap:CombatantSnapshot,r:ActionRequest,rng:RandomSource,g=geom())=>dispatchCombatAction(snap,r,snap.revision,g,rng);
+ const success=(v:ReturnType<typeof dispatch>)=>v.route.route==='resolver'&&v.route.result.status==='completed';
+ const run=(snap:CombatantSnapshot,r:ActionRequest,rng:RandomSource,g=geom())=>{
+  const v=dispatch(snap,r,rng,g);
+  if(!success(v)){issues.push(r.id+': native action did not complete');return;}
+  if(current(v.snapshot).actionsRemaining!==current(snap).actionsRemaining-1||current(v.snapshot).attacksThisTurn!==current(snap).attacksThisTurn)issues.push(r.id+': incorrect action/MAP debit');
+  return v.snapshot;
+ };
+ const reject=(snap:CombatantSnapshot,r:ActionRequest,g=geom())=>{
+  const v=dispatch(snap,r,noDice,g);
+  if(success(v)||current(v.snapshot).actionsRemaining!==current(snap).actionsRemaining||v.snapshot.pending)issues.push(r.id+': invalid request was not rejected without cost');
+ };
+ try{
+  if(blink){
+   const start=initialCombatantSnapshot([a,t]);
+   const req=(id:string,x:number,y:number)=>astralBlinkRequest(id,a.id,x,y);
+   reject(start,req('blink-occupied',t.x,t.y));
+   reject(start,req('blink-out-of-range',a.x+4,a.y));
+   reject(start,req('blink-same-square',a.x,a.y));
+   const blocked=new Map(tileMap);blocked.set('2,3',{x:2,y:3,terrain:'wall',blocksLight:true,elevationFt:0} as GridTile);
+   reject(start,req('blink-blocked',2,4),geom(1,blocked));
+   reject(initialCombatantSnapshot([{...a,abilities:a.abilities?.filter(v=>v.name!=='Astral Blink')},t]),req('blink-unowned',2,5));
+   const aiTarget={...t,x:7,y:2};
+   if(!chooseAstralBlink(a,[a,aiTarget],geom().strike!,aiTarget,new Map()))issues.push('Tactical chooser did not select legal teleport');
+   const moved=run(start,req('blink-valid',2,5),noDice);
+   if(moved){
+    const after=current(moved),receipt=moved.receipts.at(-1);
+    if(after.x!==2||after.y!==5||after.zFt!==0||after.currentHp!==a.currentHp||!receipt?.changes.some(c=>c.type===TELEPORT_EFFECT)||receipt.events.some(e=>e.type==='movement.leave'))issues.push('Teleport placement or traversal semantics differ');
+    if(after.abilityResources?.entries.find(e=>e.key===ASTRAL_BLINK)?.lastRound!==1)issues.push('Blink use not recorded in round ledger');
+    reject(moved,req('blink-repeat',2,4));
+    const again=run(moved,req('blink-next-round',2,4),noDice,geom(2));
+    if(again&&(current(again).y!==4||current(again).abilityResources?.entries.find(e=>e.key===ASTRAL_BLINK)?.lastRound!==2))issues.push('Blink did not refresh in next round');
+   }
+  }else{
+   const req=(id:string)=>wispFeedRequest(id,a.id);
+   reject(initialCombatantSnapshot([a,t]),req('feed-no-fear'));
+   reject(initialCombatantSnapshot([a,{...t,x:a.x+5,conditions:[{name:'Frightened',value:1}]}]),req('feed-out-of-range'));
+   reject(initialCombatantSnapshot([a,{...t,side:'enemy',conditions:[{name:'Frightened',value:1}]}]),req('feed-ally'));
+   for(const dying of [false,true]){
+    const victim={...t,currentHp:dying?0:t.currentHp,conditions:dying?[{name:'Dying' as const,value:1}]:[{name:'Frightened' as const,value:1}]};
+    const start=initialCombatantSnapshot([a,victim]);
+    const dark=run(start,wispGoDarkRequest('feed-dark-'+dying,a.id),noDice);
+    if(!dark)continue;
+    if(!wispDarkState(current(dark)))issues.push('Feed prerequisite Go Dark not applied');
+    const healed=run(dark,req('feed-valid-'+dying),mid);
+    if(!healed)continue;
+    if(current(healed).currentHp!==Math.min(a.maxHp,a.currentHp+6)||wispDarkState(current(healed))||reviewedWispLights(healed.state).length!==1)issues.push('Feed healing or glow restoration differs');
+    reject(healed,req('feed-repeat-'+dying));
+    const again=run(healed,req('feed-next-round-'+dying),mid,geom(2));
+    if(again&&current(again).currentHp!==Math.min(a.maxHp,a.currentHp+12))issues.push('Feed next-round recovery differs');
+   }
+   // The actual owner explicitly does not handle arbitrary ongoing fear
+   // effect provenance. Passing Frightened/Dying cases cannot clear that gap.
+   issues.push('Other ongoing fear effect provenance not supported');
+  }
+ }catch(e){issues.push('Limited action probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
+ return issues;
+}

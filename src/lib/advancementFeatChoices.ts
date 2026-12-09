@@ -1,0 +1,128 @@
+import type { CharacterSheet, ImportedFeat } from '../types/pf2e';
+import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
+import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
+import { listCompendiumFeats, normalizeRulesName, lookupArchivedFeatMechanics, type CompendiumFeat } from './pf2eRulesCompendium';
+import { classifyImportedFeat } from './pf2eCompendium';
+import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
+import { checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
+
+export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots'][number];
+export interface AdvancementFeatCandidate {
+  feat:CompendiumFeat;
+  status:'eligible'|'choice-required'|'access-required'|'prerequisite-unresolved'|'identity-unresolved';
+}
+
+/** This conservative detector only gates known extra-choice shapes; it is not
+ * proof that all prose-only feat requirements have been translated. */
+export function featNeedsSelection(feat:CompendiumFeat):boolean {
+  const rules=feat.sourceId?lookupArchivedFeatMechanics(feat.sourceId)?.system.rules:undefined;
+  if(Array.isArray(rules)&&rules.some(rule=>rule&&typeof rule==='object'&&rule.key==='ChoiceSet'))return true;
+  return /^(assurance|additional lore|skill training|adopted ancestry)$/i.test(feat.n)||
+    /\b(?:choose|select|pick) (?:one|a|an|two|three|four|five|up to) (?:skill|spell|cantrip|feat|language|ancestry|weapon group|archetype|heritage|familiar ability|alchemical item|formula|lesson|deity|domain)\b/i.test(feat.d);
+}
+
+function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat):boolean {
+  const kind=featKind(feat);
+  if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill';
+  if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
+  if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
+    !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
+  if(!isSkillSlotFeat(feat))return false;
+  if(!slot.restriction)return true;
+  const restricted=skillFeatSlots({
+    level:pc.level,className:pc.className,subclassName:pc.subclass,ancestryName:pc.ancestry,
+    heritageName:pc.heritage,selectedFeats:[],
+  }).find(s=>s.level===pc.level&&s.allowedSkills);
+  return !!restricted&&fitsRestrictedSkill(feat,restricted,feat.n);
+}
+
+/** Candidate projection takes the staged target-level sheet, after mandatory
+ * grants, boosts and skill increases. It never spends a slot or grants a feat. */
+export function advancementFeatCandidates(
+  pc:CharacterSheet,slotIndex:number,pool:readonly CompendiumFeat[]=listCompendiumFeats(),
+):AdvancementFeatCandidate[] {
+  if(pc.level<2)return [];
+  const slot=classAdvancementEntitlements(pc.className,pc.level)?.featSlots[slotIndex];
+  if(!slot)return [];
+  const ctx=contextFromCharacter(pc);
+  const ownedNames=new Set(pc.feats.map(f=>canonicalFeatName(f.name)));
+  const identities=new Map<string,number>();
+  for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
+  return pool.flatMap(feat=>{
+    if(!fitsSlot(pc,slot,feat)||feat.l>pc.level||ownedNames.has(canonicalFeatName(feat.n)))return [];
+    const result=checkFeatEligibility(feat,ctx,{slotLevel:pc.level});
+    if(result.status==='blocked')return [];
+    const status:AdvancementFeatCandidate['status']=!feat.sourceId||
+      identities.get(feat.sourceId)!==1?'identity-unresolved':
+      feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
+      featNeedsSelection(feat)?'choice-required':'eligible';
+    return [{feat,status}];
+  }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
+}
+
+/** Recheck the selected published identity against the current staged actor.
+ * Exact name projections must be unambiguous because the existing classifier
+ * consumes a name. Parameterized acquisitions are intentionally not admitted. */
+export function validateAdvancementFeat(
+  pc:CharacterSheet,slotIndex:number,sourceId:string,
+  pool:readonly CompendiumFeat[]=listCompendiumFeats(),
+):{ok:true;feat:CompendiumFeat;slot:AdvancementFeatEntitlement}|{ok:false;reason:string} {
+  const slot=classAdvancementEntitlements(pc.className,pc.level)?.featSlots[slotIndex];
+  if(!slot||pc.level<2)return {ok:false,reason:'No such advancement feat slot'};
+  const matches=advancementFeatCandidates(pc,slotIndex,pool).filter(c=>c.feat.sourceId===sourceId);
+  if(matches.length!==1)return {ok:false,reason:'Feat is not uniquely eligible for this slot'};
+  const {feat,status}=matches[0];
+  if(status!=='eligible')return {ok:false,reason:status};
+  if(pool.filter(f=>normalizeRulesName(f.n)===normalizeRulesName(feat.n)).length!==1)return {ok:false,reason:'Ambiguous feat name projection'};
+  return {ok:true,feat,slot};
+}
+
+
+export interface AdvancementFeatPick {slotIndex:number;sourceId:string}
+export type AdvancementFeatSettlement=
+ | {ok:true;character:CharacterSheet;acquired:ImportedFeat[];highlights:string[]}
+ | {ok:false;reason:string};
+
+export function advancementSlotLabel(level:number,slotIndex:number,slot:AdvancementFeatEntitlement):string {
+  return 'Advancement '+level+' '+(slotIndex+1)+' '+(slot.restriction??slot.kind);
+}
+
+/** Staged target-level acquisition. The caller supplies the mandatory projection
+ * before elective feats, not an already committed sheet. Every slot is filled
+ * exactly once, in the submitted order (later picks see earlier ownership).
+ * No partial success, no external candidate pool, no fabricated ChoiceSet
+ * values. The caller owns the final resource/statistic projection and commit. */
+export function settleAdvancementFeatChoices(
+  staged:CharacterSheet,picks:readonly AdvancementFeatPick[],
+):AdvancementFeatSettlement {
+  const slots=classAdvancementEntitlements(staged.className,staged.level)?.featSlots;
+  if(!slots||staged.level<2)return {ok:false,reason:'Unknown advancement level or class'};
+  if(picks.length!==slots.length)return {ok:false,reason:'Choose exactly '+slots.length+' advancement feats'};
+  if(new Set(picks.map(p=>p.slotIndex)).size!==slots.length)return {ok:false,reason:'Each feat slot must be filled exactly once'};
+  if(staged.feats.some(f=>slots.some((slot,i)=>f.slot===advancementSlotLabel(staged.level,i,slot))))
+    return {ok:false,reason:'Advancement feats already acquired at this level'};
+  let character=staged;
+  const acquired:ImportedFeat[]=[];
+  const highlights:string[]=[];
+  for(const pick of picks){
+    if(!Number.isSafeInteger(pick.slotIndex)||!slots[pick.slotIndex]||!pick.sourceId)
+      return {ok:false,reason:'Invalid advancement feat slot or source'};
+    const validation=validateAdvancementFeat(character,pick.slotIndex,pick.sourceId);
+    if(!validation.ok)return validation;
+    const {feat,slot}=validation;
+    const kind=featKind(feat);
+    const category:ImportedFeat['category']=kind==='archetype'?'Archetype':kind==='ancestry'?'Ancestry':kind==='skill'?'Skill':kind==='general'?'General':'Class';
+    const classified=classifyImportedFeat(feat.n,category,staged.level);
+    if(classified.publishedFeatSourceId!==pick.sourceId)
+      return {ok:false,reason:'Feat source identity changed during acquisition'};
+    const record={...classified,slot:advancementSlotLabel(staged.level,pick.slotIndex,slot)};
+    if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
+    const next={...character,feats:[...character.feats,record]};
+    const hp=ownedMaximumHpDelta(character,next,true);
+    character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    acquired.push(record);
+    highlights.push(slot.kind+' feat: '+record.name);
+  }
+  return {ok:true,character,acquired,highlights};
+}

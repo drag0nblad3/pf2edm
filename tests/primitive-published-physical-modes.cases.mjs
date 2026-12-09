@@ -8,8 +8,10 @@ import {publishedReloadBinding,publishedReloadHistoryIssue} from '../src/lib/rul
 import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady,physicalModeStockIssue,spendPhysicalThrow,publishedPhysicalThrowBinding} from '../src/lib/rules/integration/physicalWeaponModes.ts';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies,physicalPickupGeometryIssue} from '../src/lib/rules/integration/physicalGroundInventory.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
-import {initializeCombatants} from '../src/lib/combatEngine.ts';
-import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {initializeCombatants,decideEnemyAction} from '../src/lib/combatEngine.ts';
+import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPickupGeometry,enemyPhysicalLanding} from '../src/lib/rules/integration/enemyPhysicalPickup.ts';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
+import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest,moveRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 
 export function verifyPhysicalModes(roots,strikeCounts,sheet){
  const verified=[];
@@ -94,7 +96,13 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
    snapshot=result.snapshot;assert.deepEqual(dispatchCombatAction(snapshot,request,before,geometry,{next:()=>{throw Error('Replay rolled');}}).snapshot,snapshot);
   };
   const meleeRequest=strikeRequest('melee:'+parentId,actor.id,target.id,meleeId),thrownBase=strikeRequest('throw:'+parentId,actor.id,target.id,thrownId);
-  const thrownRequest=pair.quantity>1?{...thrownBase,choices:{...thrownBase.choices,groundLanding:{x:2,y:1,zFt:0}}}:thrownBase;
+  const landing=enemyPhysicalLanding(actor,thrown,target,geometry);
+  if(standalone){
+   assert.deepEqual(landing,{x:2,y:1,zFt:0});
+   assert.equal(enemyPhysicalLanding(actor,thrown,{...target,zFt:15},geometry),undefined);
+   assert.deepEqual(nativeEnemyDecisionRequest('throw:'+parentId,actor,{type:'strike',weapon:thrown,targetId:target.id,groundLanding:landing}),{...thrownBase,choices:{...thrownBase.choices,groundLanding:landing}});
+  }
+  const thrownRequest=pair.quantity>1?nativeEnemyDecisionRequest('throw:'+parentId,actor,{type:'strike',weapon:thrown,targetId:target.id,groundLanding:landing}):thrownBase;
   const draw=equipmentRequest('draw-mode:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:meleeId});
   assert.equal(allowed(meleeRequest),!!initialHands);assert.equal(allowed(thrownRequest),!!initialHands);
   assert.equal(allowed(equipmentRequest('alias-draw:'+parentId,actor.id,'basic:draw',{kind:'weapon',weaponId:thrownId})),false);
@@ -178,7 +186,58 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
    }
    assert.equal(allowed({...draw,id:'exhausted:'+parentId}),false);
    const beforeGround=projectExpendedPhysicalCopies(snapshot,encounter,1),selected=beforeGround[0];
-   const pickup=equipmentRequest('pickup:'+parentId,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:meleeId,groundItemId:selected.id});
+   const exhausted=snapshot.state.find(a=>a.id===actor.id);
+   const projected=enemyPickupGeometry(snapshot,exhausted,geometry);
+   const candidate=chooseEnemyPickup(exhausted,snapshot.state,projected);
+   assert.equal(candidate?.type,'pickup',parentId);assert.equal(candidate.groundItemId,selected.id);
+   assert.equal(chooseEnemyPickup(exhausted,snapshot.state,geometry),undefined);
+   const distant={...exhausted,x:12,y:12};
+   assert.equal(chooseEnemyPickup(distant,snapshot.state.map(a=>a.id===distant.id?distant:a),projected),undefined);
+   // Isolated recovery approach from a square outside reach.
+   const approaching={...exhausted,x:4,y:1};
+   const approachSnapshot={...snapshot,state:snapshot.state.map(a=>a.id===approaching.id?approaching:a)};
+   const approachGeometry=enemyPickupGeometry(approachSnapshot,approaching,geometry);
+   assert.equal(chooseEnemyPickup(approaching,approachSnapshot.state,approachGeometry),undefined);
+   const approach=chooseEnemyPickupApproach(approaching,approachSnapshot.state,approachGeometry);
+   assert.equal(approach?.type,'move',parentId);
+   assert.equal(chooseEnemyPickupApproach(approaching,approachSnapshot.state,geometry),undefined);
+   const immobilized={...approaching,conditions:[{name:'Immobilized',spellDC:15}]};
+   assert.equal(chooseEnemyPickupApproach(immobilized,approachSnapshot.state.map(a=>a.id===immobilized.id?immobilized:a),approachGeometry),undefined);
+   const move=decideEnemyAction(approaching,approachSnapshot.state,encounter,tileMap,1,[],[],approachGeometry);
+   assert.deepEqual(move,approach);
+   const stepped=dispatchCombatAction(approachSnapshot,moveRequest('recover-approach:'+parentId,actor.id,'stride',move.destX,move.destY),approachSnapshot.revision,geometry,{next:()=>0.5});
+   assert.equal(stepped.route.route,'resolver');assert.equal(stepped.route.result.status,'completed',JSON.stringify(stepped.route));
+   const moved=stepped.snapshot.state.find(a=>a.id===actor.id);
+   assert.equal(moved.actionsRemaining,2);
+   const movedGeometry=enemyPickupGeometry(stepped.snapshot,moved,geometry);
+   assert.equal(movedGeometry.physicalGroundCopies.length,beforeGround.length);
+   const collect=decideEnemyAction(moved,stepped.snapshot.state,encounter,tileMap,1,[],[],movedGeometry);
+   assert.equal(collect.type,'pickup');
+   const collected=dispatchCombatAction(stepped.snapshot,nativeEnemyDecisionRequest('recover-after-approach:'+parentId,moved,collect),stepped.snapshot.revision,geometry,{next:()=>0.5});
+   assert.equal(collected.route.route,'resolver');assert.equal(collected.route.result.status,'completed',JSON.stringify(collected.route));
+   assert.equal(collected.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,1);
+   assert.equal(projectExpendedPhysicalCopies(collected.snapshot,encounter,1).length,beforeGround.length-1);
+   assert.equal(publishedReloadHistoryIssue(collected.snapshot,encounter,1),undefined);
+   // Two Strides followed by a distinct paid pickup; a 5-ft speed forces
+   // the lookahead even though the ground copy itself is unchanged.
+   const slow={...exhausted,x:5,y:1,speedFt:5};
+   let journey={...snapshot,state:snapshot.state.map(a=>a.id===slow.id?slow:a)};
+   for(let step=0;step<3;step++){
+    const active=journey.state.find(a=>a.id===slow.id),g=enemyPickupGeometry(journey,active,geometry);
+    const choice=decideEnemyAction(active,journey.state,encounter,tileMap,1,[],[],g);
+    assert.equal(choice.type,step<2?'move':'pickup',parentId);
+    const req=step<2?moveRequest('slow-recovery:'+parentId+':'+step,active.id,'stride',choice.destX,choice.destY):nativeEnemyDecisionRequest('slow-recovery:'+parentId+':'+step,active,choice);
+    const result=dispatchCombatAction(journey,req,journey.revision,geometry,{next:()=>0.5});
+    assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+    journey=result.snapshot;
+    assert.equal(journey.state.find(a=>a.id===slow.id).actionsRemaining,2-step);
+    assert.equal(projectExpendedPhysicalCopies(journey,encounter,1).length,beforeGround.length-(step===2?1:0));
+   }
+   assert.equal(publishedReloadHistoryIssue(journey,encounter,1),undefined);
+   const decision=decideEnemyAction(exhausted,snapshot.state,encounter,tileMap,1,[],[],projected);
+   assert.equal(decision.type,'pickup',parentId);
+   const pickup=nativeEnemyDecisionRequest('pickup:'+parentId,exhausted,decision);
+   assert.deepEqual(pickup,equipmentRequest('pickup:'+parentId,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:meleeId,groundItemId:selected.id}));
    assert.equal(allowed({...pickup,id:'unknown-pickup:'+parentId,choices:{...pickup.choices,groundItemId:'foreign'}}),false);
    take(pickup);const recoveredOwner=snapshot.state.find(a=>a.id===actor.id);
    assert.equal(recoveredOwner.actionsRemaining,2);assert.equal(recoveredOwner.abilityResources.entries.find(e=>e.key===item.id).uses.length,pair.quantity);

@@ -6,56 +6,72 @@
       "name": "Warden Orr",
       "locationId": "inverted-keep.anchor-court",
       "faction": "independent",
-      "goal": "Maintain refuge and safe anchored routes; disclose defense orders via written copy."
+      "goal": "Maintain refuge and safe anchored routes; disclose defense orders via written copy.",
+      "ancestry": "Dwarf (Oread heritage)",
+      "flavor": "Magnetic-booted veteran anchoring supply ropes across the Inverted Keep's shifting stonework."
     },
     {
       "id": "archivist-mir",
       "name": "Archivist Mir",
       "locationId": "inverted-keep.command",
       "faction": "sepulchral-court",
-      "goal": "Recover evidence of military betrayal; nonexclusive archive access."
+      "goal": "Recover evidence of military betrayal; nonexclusive archive access.",
+      "ancestry": "Veyran Undead (Scribe)",
+      "flavor": "Ghostly military clerk clinging to unredacted Sundering dispatches."
     },
     {
       "id": "tel-anris",
       "name": "Harbor-Master Tel Anris",
       "locationId": "blackwater.gloamport",
       "faction": "blackwater-league",
-      "goal": "Charter fair transport, port defense and safe return; independent boat access remains."
+      "goal": "Charter fair transport, port defense and safe return; independent boat access remains.",
+      "ancestry": "Undine (Caligni-kin)",
+      "flavor": "Gloamport harbor-master charting Orv's sunless Blackwater currents by glowing buoy-bells."
     },
     {
       "id": "ferry-captain-nera",
       "name": "Captain Nera",
       "locationId": "blackwater.ferry-quay",
       "faction": "independent",
-      "goal": "Negotiate ferry schedule and safe harbor; alternative captain or independent vessel."
+      "goal": "Negotiate ferry schedule and safe harbor; alternative captain or independent vessel.",
+      "ancestry": "Dwarf (Sunless Sea mariner)",
+      "flavor": "Iron-hulled ferry captain honoring Gozreh before every crossing past alghollthu reefs."
     },
     {
       "id": "lantern-keeper-ves",
       "name": "Keeper Ves",
       "locationId": "blackwater.lantern-isle",
       "faction": "independent",
-      "goal": "Maintain storm refuge and marker records; documents persist if absent."
+      "goal": "Maintain storm refuge and marker records; documents persist if absent.",
+      "ancestry": "Fetchling",
+      "flavor": "Solitary lighthouse warden tending everburning flames on Lantern Isle."
     },
     {
       "id": "privateer-lyss",
       "name": "Privateer Lyss",
       "locationId": "blackwater.pirate-cove",
       "faction": "independent",
-      "goal": "Negotiate passage and restitution; hostility conditional and avoidable."
+      "goal": "Negotiate passage and restitution; hostility conditional and avoidable.",
+      "ancestry": "Tengu (Darklands smuggler)",
+      "flavor": "Audacious Besmaran raider open to honest salvage treaties and safe-conduct coin."
     },
     {
       "id": "custodian-serat",
       "name": "Custodian Serat",
       "locationId": "engineworks.keeper-hall",
       "faction": "keepers",
-      "goal": "Restore diagnostics and preserve choice of ending; maintenance records accessible independently."
+      "goal": "Restore diagnostics and preserve choice of ending; maintenance records accessible independently.",
+      "ancestry": "Automaton (Vault Keeper Steward)",
+      "flavor": "Ancient crystalline-core guardian speaking in calm axiomite cadences about the Hollow Sun."
     },
     {
       "id": "mechanic-daro",
       "name": "Mechanic Daro",
       "locationId": "engineworks.custodian-rest",
       "faction": "independent",
-      "goal": "Provide repairs and alternate spare module contract without exclusive faction allegiance."
+      "goal": "Provide repairs and alternate spare module contract without exclusive faction allegiance.",
+      "ancestry": "Svirfneblin (Brighite)",
+      "flavor": "Resourceful tinkerer fabricating replacement ley-coils at Custodian's Rest."
     }
   ],
   "events": [

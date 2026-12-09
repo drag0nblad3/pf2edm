@@ -2,49 +2,14 @@ import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRo
 import {SeededRandom} from '../core/transactionSupport';
 import {buildTileMap} from '../combat/gridGeometry';
 import {decideEnemyAction} from '../combat/enemyAI';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,standRequest,moveRequest} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from './basicCombatActions';
 import {planGroundMovement} from './groundMovement';
 import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint} from './encounterCheckpoint';
 import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
-import type {EnemyDecision} from '../combat/enemyAI';
-import {equipmentRequest} from './basicCombatActions';
-import {isPublishedReloadWeaponId,publishedReloadRequest} from './publishedReloadStock';
-import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
-import {dockhandSwigRequest} from './dockhandSwig';
-import {dockhandBottleDrawRequest} from './dockhandBottle';
-import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
-import {mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
-import {morayJawsRequest} from './morayJaws';
-import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
-import {astralPounceRequest} from './astralPounce';
-import {astralBlinkRequest} from './astralBlink';
-
-/** The native request the board dispatches for a tactical AI decision that
- * needs no further board-side planning, or undefined when the decision still
- * has only a legacy board path. Mirrors executeLegacyEnemyTurn; the board
- * should adopt this mapping when it moves to the engine (plan step 5). */
-export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDecision):ActionRequest|undefined{
- const t=d.targetId;
- switch(d.type){
-  case 'strike':return t&&d.weapon?strikeRequest(id,actor.id,t,d.weapon.id):undefined;
-  case 'stand':return standRequest(id,actor.id);
-  case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
-  case 'reload':return !d.weapon?undefined:isPublishedReloadWeaponId(d.weapon.id)?publishedReloadRequest(id,actor,d.weapon.id):d.weapon.id===GUARD_CROSSBOW_ID?guardReloadRequest(id,actor.id):undefined;
-  case 'swig':return dockhandSwigRequest(id,actor.id);
-  case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
-  case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
-  case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
-  case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;
-  case 'wolf-worry':return t?wolfWorryRequest(id,actor.id,t):undefined;
-  case 'moray-jaws':return t?morayJawsRequest(id,actor.id,t):undefined;
-  case 'feed':return wispFeedRequest(id,actor.id);
-  case 'go-dark':return wispGoDarkRequest(id,actor.id);
-  case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
-  case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
-  default:return undefined;
- }
-}
+import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
+import {enemyPickupGeometry} from './enemyPhysicalPickup';
+export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
 
 /** Whole-enemy greenlight by execution (AGENTS.md, most direct path step 1).
  * Replaces the unconditional statblock / tactical-AI / checkpoint review flags
@@ -140,7 +105,7 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
     const actor=snapshot.state.find(c=>c.id===actorIn.id)!;
     if(actor.defeated)break;
     const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
-    const geometry={encounter,tileMap,strike};
+    const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
     let decision;
     try{decision=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,strike.lightSources,strike.darknessZones,geometry as never,()=>rng.next());}
     catch(e){ai.add('AI threw: '+(e instanceof Error?e.message:String(e)).slice(0,100));break;}

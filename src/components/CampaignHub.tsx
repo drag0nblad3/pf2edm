@@ -27,7 +27,7 @@ import {
   Users,
   Wand2,
 } from 'lucide-react';
-import { CampaignState, CharacterSheet, SessionModule, SkillKey } from '../types/pf2e';
+import { AttributeKey, CampaignState, CharacterSheet, SessionModule, SkillKey } from '../types/pf2e';
 import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
 import {
   buildChatHandoffPacket,
@@ -87,8 +87,8 @@ interface CampaignHubProps {
   onGoToRoster: () => void;
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
-  onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
+  onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[]) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;

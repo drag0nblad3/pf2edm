@@ -38,7 +38,7 @@ import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
 }
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
@@ -55,27 +55,11 @@ export interface DamageTransition {
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
 }
-/** Pure post-reaction damage transition. The caller supplies the current turn
- * owner and explicit dice. Preserve existing packet mitigation and linked HP
- * semantics; this is not yet the new IWR or reaction executor. */
-export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority):DamageTransition{
- const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
- const origin=extra?.persistentOrigin;
- if(origin&&(!origin.sourceId||!origin.applicationId||origin.sourceId!==extra?.attackerId||!prev.some(a=>a.id===origin.sourceId)))throw Error('Invalid persistent damage origin');
- const target=prev.find(c=>c.id===targetId);
- if(!target)return {state:prev,damage:0,hpDamage:0};
-  // Identify Summoner <-> Eidolon Shared HP Pool partner
-  const peer=sharedHpPartner(prev,target);
-  const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
-
-  if((target.regenerationState||peer?.regenerationState)&&!regeneration)throw Error('Missing regeneration transaction authority');
-  const grants=regeneration?.grants.filter(g=>g.recipientId===targetId)??[];
-  const hasRegeneration=grants.some(g=>g.activation!=='inactive');
-  if(regeneration&&peer&&!peer.defeated&&(hasRegeneration||regeneration.grants.some(g=>g.recipientId===peer.id&&g.activation!=='inactive')))throw Error('Linked regeneration damage requires reviewed shared-pool authority');
-  const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
- // Explicit single-source nonlethal damage; never infer it from damage type.
- const nonlethal=extra?.nonlethal===true;
- if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
+/** Pure shared IWR projection, also used to authorize a damage response.
+ * No HP, reaction, resource, or condition mutation occurs here. */
+export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
+ const {rawDamage,damageType,extra}=input;
+ const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
   const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
@@ -101,10 +85,38 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   // Arcane Cascade: resistance to damage from spells, applied per damage type.
   const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
+ return result;
+}
+/** Pure post-reaction damage transition. The caller supplies the current turn
+ * owner and explicit dice. Preserve existing packet mitigation and linked HP
+ * semantics; this is not yet the new IWR or reaction executor. */
+export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority):DamageTransition{
+ const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
+ const origin=extra?.persistentOrigin;
+ if(origin&&(!origin.sourceId||!origin.applicationId||origin.sourceId!==extra?.attackerId||!prev.some(a=>a.id===origin.sourceId)))throw Error('Invalid persistent damage origin');
+ const target=prev.find(c=>c.id===targetId);
+ if(!target)return {state:prev,damage:0,hpDamage:0};
+  // Identify Summoner <-> Eidolon Shared HP Pool partner
+  const peer=sharedHpPartner(prev,target);
+  const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
+
+  if((target.regenerationState||peer?.regenerationState)&&!regeneration)throw Error('Missing regeneration transaction authority');
+  const grants=regeneration?.grants.filter(g=>g.recipientId===targetId)??[];
+  const hasRegeneration=grants.some(g=>g.activation!=='inactive');
+  if(regeneration&&peer&&!peer.defeated&&(hasRegeneration||regeneration.grants.some(g=>g.recipientId===peer.id&&g.activation!=='inactive')))throw Error('Linked regeneration damage requires reviewed shared-pool authority');
+  const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
+ // Explicit single-source nonlethal damage; never infer it from damage type.
+ const nonlethal=extra?.nonlethal===true;
+ if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
+  const result=resolveCombatDamageMitigation(prev,target,input);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
-  const blocked=extra?.blockHardness!==undefined&&physical>0?resolveShieldBlock({blockableDamage:physical,otherDamage:result.total-physical,hardness:extra.blockHardness}):undefined;
+  const magicHardness=extra?.magicShieldHardness;
+  if(magicHardness!==undefined&&(!Number.isSafeInteger(magicHardness)||magicHardness<=0||extra?.blockHardness!==undefined||!(extra?.spell||extra?.magical||extra?.damageSource?.magical)))throw Error('Invalid magical Shield Block settlement');
+  const blockable=magicHardness!==undefined?result.total:physical;
+  const hardness=magicHardness??extra?.blockHardness;
+  const blocked=hardness!==undefined&&blockable>0?resolveShieldBlock({blockableDamage:blockable,otherDamage:result.total-blockable,hardness}):undefined;
   const settledDamage=blocked?.creatureDamage??result.total;
   // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
   const increase=extra?.reactionDamageIncrease;
@@ -119,9 +131,10 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     regenerationState=regenerationActorState(target,grants,regeneration.encounterId,turn);
     if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
     const packets=result.mitigatedPackets;
-    const physicalPackets=packets.filter(p=>physicalDamage(p.type));
-    if(blocked&&blocked.prevented>0&&blocked.prevented<physical&&physicalPackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
-    const actual=blocked?packets.map(p=>physicalDamage(p.type)?{...p,amount:blocked.prevented===physical?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;
+    const eligible=(p:DamagePacket)=>magicHardness!==undefined||physicalDamage(p.type);
+    const eligiblePackets=packets.filter(p=>eligible(p)&&p.amount>0);
+    if(blocked&&blocked.prevented>0&&blocked.prevented<blockable&&eligiblePackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
+    const actual=blocked?packets.map(p=>eligible(p)?{...p,amount:blocked.prevented===blockable?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;
     regenerationSuppressions=suppressRegenerationFromDamage(grants,regenerationState.suppressions,targetId,actual,turn,regeneration.clock);
     regenerationState={...regenerationState,suppressions:regenerationSuppressions};
     protectedByRegeneration=regenerationPreventsDeath(grants,regenerationSuppressions,targetId,regeneration.clock);

@@ -139,6 +139,8 @@ export interface ConditionInstance {
    * default 'end'), and is removed at 0. Leave unset for conditions that last until removed.
    */
   durationRounds?: number;
+  /** Absolute game-time expiry, mutually exclusive with a turn countdown. */
+  expiresAtSeconds?: number;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */

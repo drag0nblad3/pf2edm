@@ -1,9 +1,12 @@
+import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem } from '../src/lib/dailyResources';
+import { auditStartingGear, startingGearFundingIssue, withStartingGearWallet } from '../src/lib/startingGearBudget';
 import assert from 'node:assert/strict';
 import {
   buildCharacterSheetFromDraft,
   createRecommendedDraft,
 } from '../src/lib/pf2eBuilderData';
-import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+import { validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../src/lib/characterBuilderChoices';
+import { applyPf2eLevelUp, requiresLevelBoostChoices } from '../src/lib/campaigns/characterAdvancement';
 import { parsePathbuilderJson, sliceCharacterFromBlueprint } from '../src/lib/pathbuilderParser';
 import { preserveCampaignCharacterState } from '../src/lib/characterSync';
 import { addLevelChoiceNote, resolveDisplayBuildRecord } from '../src/lib/characterBuildRecord';
@@ -192,3 +195,121 @@ import { createStarterRoster } from '../src/data/characterBuilder/iconics/roster
 }
 
 console.log('Character build & leveling choice record tests passed');
+
+// Creating a higher-level character is not a grant of fundamental runes.
+{
+  const sheet = buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:5,primaryWeaponId:'longsword'});
+  const weapon = sheet.weapons.find(w=>w.id==='wpn-b-longsword');
+  assert.ok(weapon);
+  assert.equal(weapon.potency,0);
+  assert.equal(weapon.striking,0);
+  assert.equal(weapon.damageDice,1);
+  assert.equal(sheet.armorPotency,0);
+  assert.equal(sheet.armorResilient,0);
+  assert.notEqual(sheet.sheetDetails?.proficiencies?.perception,undefined);
+}
+
+{
+  const draft=createRecommendedDraft('Fighter',1);
+  assert.ok(validateBuilderIdentityAndBoosts({...draft, ancestryName:'Unknown ancestry'}));
+  assert.ok(validateBuilderIdentityAndBoosts({...draft, freeBoostsLvl1:['str','str','dex','con']}));
+  assert.ok(validateBuilderIdentityAndBoosts({...draft, backgroundFreeBoost:draft.backgroundFixedBoost}));
+  assert.equal(validateBuilderSkillChoices({...draft,trainedSkills:['arcana']},new Set(),2),'Choose 2 free trained skills (1 selected).');
+  assert.equal(validateBuilderSkillChoices({...draft,trainedSkills:['arcana','athletics']},new Set(),2),undefined);
+}
+
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',armorId:'unarmored',shieldId:'none'});
+ const audit=auditStartingGear(base);
+ assert.ok(audit.spentCopper>0);
+ assert.equal(audit.remainingCopper,1500-audit.spentCopper);
+ const funded=withStartingGearWallet(base);
+ if(audit.complete&&audit.remainingCopper>=0)assert.ok(funded.sheetDetails?.currency);
+ else assert.equal(funded.sheetDetails?.currency,undefined);
+ assert.ok(startingGearFundingIssue({...base,level:2}));
+}
+
+// Location edits must not restore today's spent Herbalist or Poisoner uses.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const pc={...base,feats:['Herbalist Dedication','Poisoner Dedication'].map(name=>({name} as typeof base.feats[number]))};
+ let daily=ensureDailyResources(pc);
+ daily=spendArchetypeItem(daily,'herbal-items')!;
+ daily=spendArchetypeItem(daily,'poisons')!;
+ const inside=setPreparedInWilderness(pc,daily,false);
+ const outside=setPreparedInWilderness(pc,inside,true);
+ const pool=(d:typeof daily,key:string)=>d.archetypeItems?.find(i=>i.key===key);
+ assert.equal(pool(inside,'herbal-items')?.current,2);
+ assert.equal(pool(outside,'herbal-items')?.current,2);
+ assert.equal(pool(outside,'poisons')?.current,3);
+ const reloaded=ensureDailyResources({...pc,daily:JSON.parse(JSON.stringify(outside))});
+ assert.equal(pool(reloaded,'poisons')?.current,3);
+ const fresh=refreshDailyResources(pc,reloaded);
+ assert.equal(pool(fresh,'herbal-items')?.current,4);
+ assert.equal(pool(fresh,'poisons')?.current,4);
+}
+
+// Advancement is not recovery; zero HP and spent focus remain spent.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const wounded={...base,currentHp:base.maxHp-5,focusPointsMax:2,focusPointsCurrent:1};
+ const next=applyPf2eLevelUp(wounded);
+ assert.equal(next.maxHp-next.currentHp,5);
+ assert.equal(next.focusPointsCurrent,1);
+ assert.equal(applyPf2eLevelUp({...wounded,currentHp:0}).currentHp,0);
+}
+// Four explicit choices, including a partial boost, survive serialization.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
+ const pc={...base,attributes:{...base.attributes,str:4}};
+ const next=applyPf2eLevelUp(pc,['str','dex','con','wis']);
+ assert.equal(next.level,5);
+ assert.equal(next.attributes.str,4);
+ assert.ok(next.iconicPartialBoosts?.includes('str'));
+ assert.ok(next.levelHistory?.at(-1)?.partialBoosts?.includes('str'));
+ assert.strictEqual(applyPf2eLevelUp(pc,['str','str','con','wis']),pc);
+ const saved=JSON.parse(JSON.stringify(next));
+ const ten=applyPf2eLevelUp({...saved,level:9},['str','dex','con','wis']);
+ assert.equal(ten.attributes.str,5);
+ assert.ok(!ten.iconicPartialBoosts?.includes('str'));
+}
+
+ // A duplicate legacy casting signature cannot inherit a first-match pool.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
+ const caster=pc.spellcasters[0];assert.ok(caster);
+ const ambiguous={...pc,spellcasters:[caster,{...caster}]};
+ assert.strictEqual(preserveCampaignCharacterState(ambiguous,pc),ambiguous);
+ const otherOwner=preserveCampaignCharacterState({...pc,xp:999},{...pc,id:'other-owner',xp:0});
+  assert.equal(otherOwner.id,'other-owner');assert.equal(otherOwner.xp,0);
+ const spent={...caster,slotsUsed:{1:1}};
+ const other={...caster,ability:'cha' as const,slotsUsed:{1:0}};
+ const old={...pc,spellcasters:[spent,other]};
+ const rebuilt={...pc,spellcasters:[other,caster]};
+ const merged=preserveCampaignCharacterState(old,rebuilt);
+ assert.equal(merged.spellcasters[0].slotsUsed[1],0);
+ assert.equal(merged.spellcasters[1].slotsUsed[1],1);
+}
+// Missing companion data preserves ownership; explicit empty removes it.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const companion={id:'companion-a',kind:'familiar',name:'Audit Familiar',dailyAbilities:['Tough']} as NonNullable<typeof pc.companions>[number];
+ const old={...pc,companions:[companion]};
+ assert.equal(preserveCampaignCharacterState(old,{...pc,companions:undefined}).companions?.[0].id,companion.id);
+ assert.deepEqual(preserveCampaignCharacterState(old,{...pc,companions:[]}).companions,[]);
+}
+
+ // Main-class slots cannot leak into an archetype entry; proficiency is shared.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const main=pc.spellcasters[0];assert.ok(main);
+ const secondary={...main,name:'Cleric Dedication (Divine)',castingSource:'archetype' as const,tradition:'divine' as const,ability:'wis' as const,attackBonus:pc.attributes.wis+pc.level+2,spellDC:10+pc.attributes.wis+pc.level+2,proficiencyRank:2 as const,slotsMax:{},slotsUsed:{},spells:[],preparedSlots:undefined,curriculum:undefined};
+ const next=applyPf2eLevelUp({...pc,spellcasters:[main,secondary]});
+ assert.equal(next.level,3);
+ assert.ok(next.spellcasters[0].slotsMax[2]>0);
+ assert.deepEqual(next.spellcasters[1].slotsMax,{});
+ assert.equal(next.spellcasters[1].attackBonus,secondary.attackBonus+1);
+}
+
+assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4))),true);
+assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3))),false);
