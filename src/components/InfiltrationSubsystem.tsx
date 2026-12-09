@@ -1,5 +1,5 @@
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
-import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
+import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -16,7 +16,6 @@ import { CharacterSheet, InfiltrationScene, SkillKey } from '../types/pf2e';
 import {
   degreeColorClass,
   degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
   rollD20,
 } from '../lib/pf2eRules';
@@ -79,16 +78,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   storageKey,
   onComplete,
 }) => {
-  const restored = useMemo<PersistedInfilState | null>(() => {
-    if (!storageKey) return null;
-    try {
-      const raw = campaignStorage.getItem(storageKey);
-      if (!raw) return null;
-      return JSON.parse(raw) as PersistedInfilState;
-    } catch {
-      return null;
-    }
-  }, [storageKey]);
+  const [restored]=useState(()=>readChallengeCheckpoint<PersistedInfilState>(storageKey,v=>Number.isFinite(v.beat)&&Array.isArray(v.actedIds)));
 
   const [vectorId, setVectorId] = useState<string | null>(restored?.vectorId ?? null);
   const [beat, setBeat] = useState<number>(restored?.beat ?? 1);
@@ -111,9 +101,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(restored?.pendingReroll??null);
 
   useEffect(() => {
-    if (!storageKey) return;
-    try {
-      const payload: PersistedInfilState = {
+    saveChallengeCheckpoint<PersistedInfilState>(storageKey,{
         vectorId,
         beat,
         awareness,
@@ -127,11 +115,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
         outcome,
         logs,
         pendingReroll,
-      };
-      campaignStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors
-    }
+    });
   }, [
     storageKey,
     vectorId,
@@ -149,6 +133,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     pendingReroll,
   ]);
 
+  useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('blown');}},[outcome,party]);
   const unactedParty = useMemo(() => party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id)), [party, actedIds]);
   const isAutoBest = selectedPcId === 'AUTO_BEST';
   const activeObstacle = scene.obstacles.find((o) => o.id === activeObstacleId) ?? scene.obstacles[0];

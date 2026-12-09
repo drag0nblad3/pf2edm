@@ -1,4 +1,4 @@
-import { checkCampaignStorageKeys } from './campaign-storage.cases';
+import { checkCampaignStorageKeys, checkCampaignMilestones } from './campaign-storage.cases';
 import './starstone-scene-splits.cases';
 import './starstone-finale-scenes.cases';
 import './starstone-hazard-placements.cases';
@@ -347,19 +347,4 @@ checkCampaignElapsedTime(original,custom);
 
 checkCampaignStorageKeys();
 
- // Starstone progression follows authored chapter milestones, not the ledger.
- import { milestoneLevel, campaignLevelReady, usesMilestoneAdvancement } from '../src/lib/campaigns/milestoneAdvancement';
- assert.equal(usesMilestoneAdvancement(original),true);
- assert.equal(usesMilestoneAdvancement(custom),false);
- const milestonePc={...original.roster[0],level:2,xp:99999,pendingLevelUp:true};
- const startMilestone={...original,completedSessions:[]};
- assert.equal(milestoneLevel(startMilestone),2);
- assert.equal(campaignLevelReady(startMilestone,milestonePc),false);
- const firstMilestone={...startMilestone,completedSessions:[{sessionNumber:1} as import('../src/types/pf2e').CompletedSessionRecord]};
- assert.equal(milestoneLevel(firstMilestone),2);
- assert.equal(milestoneLevel(firstMilestone,2),3);
- assert.equal(milestoneLevel(startMilestone,2),2);
- const secondMilestone={...firstMilestone,completedSessions:[...firstMilestone.completedSessions,{sessionNumber:2} as import('../src/types/pf2e').CompletedSessionRecord]};
- assert.equal(campaignLevelReady(secondMilestone,{...milestonePc,xp:0,pendingLevelUp:false}),true);
- assert.equal(campaignLevelReady(secondMilestone,{...milestonePc,level:3}),false);
- 
+checkCampaignMilestones(original,custom);

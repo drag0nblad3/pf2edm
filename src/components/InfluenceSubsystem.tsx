@@ -1,5 +1,5 @@
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
-import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
+import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -16,7 +16,6 @@ import { CharacterSheet, DegreeOfSuccess, InfluenceScene, SkillKey } from '../ty
 import {
   degreeColorClass,
   degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
   rollD20,
   rollSecretCheck,
@@ -73,21 +72,6 @@ interface SavedInfluenceState {
   pendingReroll?: PendingInfluenceReroll | null;
 }
 
-function loadSavedInfluence(storageKey?: string): SavedInfluenceState | null {
-  if (!storageKey) return null;
-  try {
-    const raw = campaignStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedInfluenceState;
-    if (parsed && typeof parsed.round === 'number' && parsed.pointsByNpc) {
-      return parsed;
-    }
-  } catch {
-    // ignore corrupted storage
-  }
-  return null;
-}
-
 
 /** Skill words used to match an NPC's influence weaknesses and resistances to a check. */
 const SKILL_WORDS: Record<string, string[]> = {
@@ -118,7 +102,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   storageKey,
   onComplete,
 }) => {
-  const saved = loadSavedInfluence(storageKey);
+  const [saved]=useState(()=>readChallengeCheckpoint<SavedInfluenceState>(storageKey,v=>Number.isFinite(v.round)&&!!v.pointsByNpc));
 
   const { dmMode } = useDmMode();
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
@@ -148,9 +132,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   const { longPressProps } = useInspect();
 
   useEffect(() => {
-    if (!storageKey) return;
-    try {
-      const payload: SavedInfluenceState = {
+    saveChallengeCheckpoint<SavedInfluenceState>(storageKey,{
         round,
         actedThisRound,
         selectedNpcId,
@@ -160,13 +142,10 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         logs,
         finished,
         pendingReroll,
-      };
-      campaignStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // ignore storage quota errors
-    }
+    });
   }, [storageKey, round, actedThisRound, selectedNpcId, pointsByNpc, discoveredNotes, heroPointsByPc, logs, finished, pendingReroll]);
 
+  useEffect(()=>{if(!finished&&!party.some(canParticipate)){setPendingReroll(null);setFinished(true);}},[finished,party]);
   const isAutoBest = selectedPcId === 'auto';
   const unactedParty = party.filter((p) => canParticipate(p)&&!actedThisRound.includes(p.id));
   const selectedPc = isAutoBest
