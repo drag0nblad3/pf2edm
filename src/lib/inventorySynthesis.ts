@@ -31,14 +31,20 @@ export const stripItemRunes = (name: string) =>
     .replace(/\bresilient\s+/gi, '')
     .trim();
 
-export function parseCompendiumBulk(rawBulk: number | string | undefined): number {
-  if (rawBulk === undefined || rawBulk === null) return 0;
-  if (typeof rawBulk === 'number' && Number.isFinite(rawBulk)) return Math.max(0, rawBulk);
+/** Strict provenance parser: unknown and malformed source values are not negligible. */
+export function recordedCompendiumBulk(rawBulk: number | string | undefined): number|undefined {
+  if (rawBulk === undefined || rawBulk === null) return;
+  if (typeof rawBulk === 'number') return Number.isFinite(rawBulk)&&rawBulk>=0?rawBulk:undefined;
   const s = String(rawBulk).trim().toUpperCase();
-  if (!s || s === '-' || s === '0' || s === 'NEGLIGIBLE') return 0;
+  if (s === '-' || s === '0' || s === 'NEGLIGIBLE') return 0;
   if (s === 'L' || s === 'LIGHT') return 0.1;
+  if(!/^\d+(?:\.\d+)?$/.test(s))return;
   const parsed = Number(s);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  return Number.isFinite(parsed)&&parsed>=0?parsed:undefined;
+}
+/** Compatibility estimate only; use recordedCompendiumBulk for authority. */
+export function parseCompendiumBulk(rawBulk: number | string | undefined): number {
+  return recordedCompendiumBulk(rawBulk)??0;
 }
 
 export function formatBulkValue(bulk: number | undefined): string {
@@ -299,7 +305,7 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
     if (item.carryState === 'dropped') continue;
     const qty = Math.max(0, item.quantity);
     const unit = item.bulk ?? 0;
-    if (qty === 0 || unit <= 0) continue;
+    if (!Number.isSafeInteger(qty)||qty===0||!Number.isFinite(unit)||unit<=0) continue;
     const unitWhole = Math.floor(unit + 1e-6);
     whole += unitWhole * qty;
     light += Math.round((unit - unitWhole) * 10) * qty;

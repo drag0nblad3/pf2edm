@@ -1,5 +1,5 @@
 import type { CharacterSheet, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
-import { computeBulkTotals,ensureCharacterInventory,normItemName,parseCompendiumBulk } from './inventorySynthesis';
+import { computeBulkTotals,ensureCharacterInventory,normItemName,recordedCompendiumBulk } from './inventorySynthesis';
 import { lookupEquipment } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -13,9 +13,9 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const hefty=lookupCompendiumFeat('Hefty Hauler');
  const heft=pc.feats.filter(f=>f.name.trim().toLowerCase()==='hefty hauler');
  const owned=hefty?.sourceId&&heft.length===1&&heft[0].publishedFeatSourceId===hefty.sourceId&&heft[0].level>=hefty.l&&heft[0].level<=pc.level&&['Skill','General'].includes(heft[0].category)&&/bulk limits by 2/i.test(hefty.d);
- const bulk=computeBulkTotals(items,pc.attributes.str,owned?2:0);
  const carried=items.filter(i=>i.carryState!=='dropped');
  const present=carried.filter(i=>i.quantity>0);
+ const bulk=computeBulkTotals(present,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0);
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
  else if(size!=='Small'&&size!=='Medium')issue='Size-specific item Bulk conversion not verified.';
@@ -26,7 +26,7 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  else if(!present.every(i=>{
   if(i.bulkVerified===true)return true;
   const rec=i.equipmentSourceId?lookupEquipment(i.equipmentSourceId):undefined;
-  return !!rec&&normItemName(rec.n)===normItemName(i.name)&&rec.bulk!==undefined&&i.bulk===parseCompendiumBulk(rec.bulk);
+  return !!rec&&normItemName(rec.n)===normItemName(i.name)&&i.bulk===recordedCompendiumBulk(rec.bulk);
  }))issue='One or more carried items lack verified Bulk.';
  return {bulk,issue};
 }

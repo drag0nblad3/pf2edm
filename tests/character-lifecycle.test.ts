@@ -1,3 +1,4 @@
+import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -78,3 +79,10 @@ console.log('Character lifecycle regression passed');
  assert.ok(characterBulkProjection({...hauling,feats:[{...feat,publishedFeatSourceId:undefined}]}).issue);
  assert.ok(characterBulkProjection({...hauling,size:'Large'}).issue);
 }
+
+assert.equal(recordedCompendiumBulk(undefined),undefined);
+assert.equal(recordedCompendiumBulk('unknown'),undefined);
+assert.equal(recordedCompendiumBulk(-1),undefined);
+assert.equal(recordedCompendiumBulk(''),undefined);
+assert.equal(recordedCompendiumBulk('-'),0);
+assert.equal(recordedCompendiumBulk('L'),0.1);
