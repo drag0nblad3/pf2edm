@@ -1,3 +1,4 @@
+import {emergencyOptions,planEmergencyRound} from '../src/lib/campaigns/emergencyRecovery';
 import assert from 'node:assert/strict';
 import type {CampaignState,CombatEncounterData,CompanionProfile,SessionCompletionExtras,CompletedSessionRecord} from '../src/types/pf2e';
 import {createAnimalCompanion,createFamiliar,rescaleCompanionToLevel,recoverOwnedCompanion} from '../src/lib/pf2eCompanions';
@@ -41,6 +42,11 @@ export function checkCompanionVitality(campaign:CampaignState){
  const heroic=planSessionRecoveryRound(party,{[owner.id]:0},{[owner.id]:[{name:'Dying',value:2}]},{[owner.id]:2},[owner.id],()=>{throw Error('heroic recovery must not roll')})!;
  assert.equal(heroic.heroPoints[owner.id],0);assert.equal(heroic.conditions[owner.id].some(c=>c.name==='Wounded'),false);
  assert.ok(settleTreatmentVitality(owner,1,[],-2,0,false).conditions.some(c=>c.name==='Dying'));
+ const helper={...owner,id:'emergency-medic',name:'Medic',equipment:["Healer's Toolkit"],inventory:undefined,consumables:[],weapons:[],shield:undefined,companions:[],skills:{...owner.skills,medicine:{...owner.skills.medicine,modifier:20}}};
+ const emergency={party:[owner,helper],hp:{[owner.id]:0,[helper.id]:helper.maxHp},conditions:{[owner.id]:[{name:'Dying' as const,value:2}],[helper.id]:[]},heroPoints:{[owner.id]:1,[helper.id]:1},used:{}};
+ const absent={...emergency,party:[owner,{...helper,equipment:[]}]};
+ assert.equal(emergencyOptions(absent).length,0);
+ assert.equal(planEmergencyRound(absent,[{actorId:helper.id,targetId:owner.id,kind:'first-aid'}],[],()=>{throw Error('invalid action must not roll')}),undefined);
  const hp=JSON.parse(JSON.stringify(settled.payload.companionHpByPc));
  assert.deepEqual(hp,{[owner.id]:{'test-wolf':2,'test-familiar':0}});
  assert.equal(companionVitalityIssue(party,hp),undefined);
