@@ -104,8 +104,10 @@ assert.equal(resolveExplorationCheck(hiddenB,[a,b],'auto')?.actor.id,'a');
 assert.equal(resolveExplorationAssurance(animalHotspot,[assured,empathic],'auto'),undefined);
 
 import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
-const budgetCampaign={...campaign,roster:[a],treasuryGp:0,downtimeLog:[]};
+const budgetCampaign={...campaign,roster:[{...a,currentHp:1}],treasuryGp:0,downtimeLog:[]};
 const firedJob={id:'job-1',timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:4,characterId:a.id,characterName:'A',activityType:'earn_income' as const,daysSpent:1,summary:'Fired',goldDeltaGp:0};
+const unconsciousBudget={...budgetCampaign,roster:[{...a,currentHp:0}]};
+assert.equal(settleDowntimeActivity(unconsciousBudget,firedJob,0),unconsciousBudget);
 const afterJob=settleDowntimeActivity(budgetCampaign,firedJob,0);
 assert.equal(getDowntimeBudget(afterJob,afterJob.roster[0]).remaining,11);
 assert.equal(afterJob.roster[0].downtimeCompletedSession,undefined);
@@ -204,3 +206,14 @@ assert.equal(squeezeEligibility({...improvisingGymnast,feats:[]},narrow).ok,fals
 assert.equal(resolveSqueeze(improvisingGymnast,narrow,undefined,undefined,true).ok,false);
 assert.deepEqual(resolveSqueeze({...improvisingGymnast,size:'Small'},narrow,undefined),{ok:true,crossed:true,stuck:false,minutes:0});
 console.log('Source-owned trained-only Squeeze permission, actual-rank limits, and projected check modifier passed');
+
+import {canParticipate,bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
+assert.equal(canParticipate({...a,currentHp:0}),false);
+assert.equal(canParticipate({...a,persistentConditions:[{name:'Paralyzed'}]}),false);
+assert.equal(bestChallengeActor([{...b,currentHp:0},{...a,currentHp:10}],'arcana')?.id,a.id);
+assert.equal(resolveChallengeCheck({...a,currentHp:0},'athletics',15,()=>{throw Error('ineligible actor rolled')}),undefined);
+
+const afflicted={...a,currentHp:10,persistentConditions:[{name:'Frightened' as const,value:1},{name:'Sickened' as const,value:2}]};
+assert.equal(resolveExplorationCheck(h,[afflicted],'auto')?.modifier,6);
+assert.equal(resolveChallengeCheck(afflicted,'arcana',18,()=>12)?.degree,'success');
+assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{name:'Paralyzed'}]}],'auto'),undefined);

@@ -1,3 +1,4 @@
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -27,6 +28,7 @@ export const DEFAULT_STARTING_TREASURY_GP = 24;
  */
 export function migrateCampaignState(raw: CampaignState): CampaignState {
   const syncedArc = synchronizeCampaignRoadmap(raw);
+  const milestoneCampaign={...raw,campaignArc:syncedArc};
 
   const migratedRoster = raw.roster.map((pc) => {
     const resolvedPortrait =
@@ -56,15 +58,16 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       portraitUrl: resolvedPortrait,
       companions: migratedCompanions,
       spellcasters: migratedSpellcasters ?? pc.spellcasters,
-      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
+      xp: usesMilestoneAdvancement(raw) ? 0 : pc.xp,
+      pendingLevelUp: usesMilestoneAdvancement(raw) ? pc.level < milestoneLevel(milestoneCampaign) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
     };
 
-    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && basePc.source === 'iconic' && basePc.level === 1) {
+    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && !raw.sessions.some(s=>s.sessionNumber===0) && basePc.source === 'iconic' && basePc.level === 1) {
       const upgraded = applyPf2eLevelUp(applyClassSpellRules(basePc));
       return {
         ...upgraded,
         xp: basePc.xp,
-        pendingLevelUp: basePc.xp >= 1000,
+        pendingLevelUp: upgraded.level < milestoneLevel(milestoneCampaign),
       };
     }
 

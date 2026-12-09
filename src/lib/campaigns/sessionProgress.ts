@@ -51,6 +51,8 @@ import { sessionProgressKey, legacySessionProgressKey, readSessionProgressRaw, c
 
 export interface SavedSessionProgress {
   schemaVersion?: number;
+  /** Party membership at checkpoint creation; older saves infer it from HP. */
+  partyIds?:string[];
   trialActiveMs?: number;
   trialTimingPartial?: boolean;
   currentNodeId: string;
@@ -62,7 +64,7 @@ export interface SavedSessionProgress {
   noticedSeeds: string[];
   adjudicationNotes: string[];
   consumablesUsedByPc: Record<string, string[]>;
-  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>;
+  lootFound: import('../../types/pf2e').SessionCompletionExtras['lootFound'];
   partyHp: Record<string, number>;
   /** Explicit elapsed, source-owned pools only; absent on older saves. */
   partyTemporaryHp?:SessionTemporaryHpPools;
@@ -84,12 +86,14 @@ export interface SavedSessionProgress {
   restClock?: RestClock;
   shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;
+  hotspotGmDetails?:Record<string,string>;
   squeezeProgress?:Record<string,SqueezeProgress>;
   /** Per-placement state, including the reserved native effect transaction ID.
    * Validate with restoreSimpleHazardState against the exact source before use. */
   simpleHazardStates?:Record<string,SimpleHazardState>;
   /** Native settlement receipt per spent hazard; checkpoint owner publishes atomically with vitality. */
   simpleHazardReceipts?:Record<string,TransactionReceipt>;
+  inlineDialogueResults?: import('./inlineDialogue').InlineDialogueResults;
   convTurnId: string | null;
   convTranscript: ConvLogEntry[];
   convCompleted: boolean;
@@ -124,7 +128,7 @@ export function loadSessionProgress(campaignId: string, session: SessionModule, 
   return null;
 }
 
-export function clearSessionProgress(campaignId: string, sessionId: string, storage:SessionStorage=campaignStorage) {
+export function clearSessionProgress(campaignId: string, sessionId: string, storage:SessionStorage=campaignStorage, strict=false) {
   try {
     const scopedKey = sessionProgressKey(campaignId, sessionId);
     storage.removeItem(scopedKey);
@@ -134,8 +138,8 @@ export function clearSessionProgress(campaignId: string, sessionId: string, stor
     const legacyPrefix = legacyKey === null ? null : `${legacyKey}:`;
     const keysToRemove = matchingStorageKeys(storage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
     keysToRemove.forEach((k) => storage.removeItem(k));
-  } catch {
-    // ignore storage errors
+  } catch(error) {
+    if(strict)throw error;
   }
 }
 
@@ -147,4 +151,9 @@ export function saveSessionProgress(campaignId: string, session: SessionModule, 
   const currentKey = combatProgressKey(parentKey, payload.currentNodeId, session.schemaVersion);
   const obsolete = matchingStorageKeys(storage, key => key.startsWith(combatPrefix) && key !== currentKey);
   for (const key of obsolete) storage.removeItem(key);
+  // Challenge completion and its parent scene transition share the same
+  // queued IndexedDB batch. A crash before transition retains the child.
+  const currentChallengeKeys = new Set(['influence','chase','infil'].map(kind=>`${parentKey}:${kind}:${payload.currentNodeId}`));
+  const oldChallenges=matchingStorageKeys(storage,key=>key.startsWith(parentKey+':')&&/:(influence|chase|infil):[^:]+$/.test(key)&&!currentChallengeKeys.has(key));
+  for(const key of oldChallenges)storage.removeItem(key);
 }

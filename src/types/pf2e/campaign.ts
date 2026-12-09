@@ -1,5 +1,6 @@
 import type { PfsFaction } from './core';
 import type { ConsumableItem, CharacterSheet } from './characters';
+import type { SpellcasterProfile } from './spells';
 import type { StoryChoiceRecord, CharacterNote, ForeshadowingSeed, SessionModule } from './narrative';
 
 export interface PerCharacterSessionDelta {
@@ -92,6 +93,8 @@ export interface CampaignVaultItem {
   claimedByPcId?: string;
   quantity?: number;
   isConsumable?: boolean;
+  /** Remaining units in a recovered consumable lot after expedition use. */
+  remainingQuantity?: number;
 }
 
 export interface DowntimeActivityRecord {
@@ -102,6 +105,7 @@ export interface DowntimeActivityRecord {
   characterName: string;
   activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
   daysSpent?: number;
+  projectKind?: 'Research'|'Crafting'|'Retraining'|'Learn a Spell'|'Faction service'|'Personal goal'|'Recovery';
   summary: string;
   goldDeltaGp?: number;
   personalGoldDeltaGp?:number;
@@ -136,9 +140,17 @@ export interface SessionValidationReport {
 }
 
 export interface SessionCompletionExtras {
+  /** Session-owned physical state, before any subsequent recovery. */
+  partyConditions?: Record<string,NonNullable<CharacterSheet['persistentConditions']>>;
+  partyShieldHp?: Record<string,number>;
+  partyDaily?: Record<string,NonNullable<CharacterSheet['daily']>>;
+  partyFocus?: Record<string,number>;
+  partyCasters?: Record<string,SpellcasterProfile[]>;
   remainingGoldGp: number;
   debriefGoldAwardPerPc: number;
   lootFound: Array<{
+    /** Gold from this reward already credited to the expedition purse. */
+    creditedGoldGp?: number;
     equipmentSourceId?: string;
     quantity?:number;
     id: string;

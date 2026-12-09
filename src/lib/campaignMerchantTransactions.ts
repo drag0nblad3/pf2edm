@@ -10,6 +10,7 @@ type Result={ok:true;campaign:CampaignState;summary:string}|{ok:false;reason:str
 function recipient(c:CampaignState,id:string){return c.activePartyIds.includes(id)?c.roster.find(p=>p.id===id):undefined;}
 /** Check live session stock and current funds in one campaign transaction. */
 export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:string,funding:MerchantFunding,purchaseId:string,timestamp:string):Result{
+ if(c.activeSessionId)return {ok:false,reason:'Finish the active expedition before using the Lodge merchant.'};
  const pc=recipient(c,pcId);
  if(!pc)return {ok:false,reason:'Choose a current party member.'};
  const level=Math.max(1,...c.roster.filter(p=>c.activePartyIds.includes(p.id)).map(p=>p.level));
@@ -43,6 +44,7 @@ export function buyCampaignMerchantItem(c:CampaignState,offerId:string,pcId:stri
 }
 /** Claim a source-pinned vault lot once; do not turn rune carriers into mundane duplicates. */
 export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Result{
+ if(c.activeSessionId)return {ok:false,reason:'Finish the active expedition before claiming vault items.'};
  const pc=recipient(c,pcId),item=c.vaultItems?.find(v=>v.id===id&&!v.sold);
  if(!pc||!item)return {ok:false,reason:'Item or active recipient unavailable.'};
  if(item.assignedToPcId&&item.assignedToPcId!==pcId)return {ok:false,reason:'Assign the vault item to the intended recipient first.'};
@@ -57,7 +59,9 @@ export function claimCampaignVaultItem(c:CampaignState,id:string,pcId:string):Re
  }else{
    const consumable=item.isConsumable?matchLootToConsumable(item.name,'vault-'+item.id):null;
    if(!consumable)return {ok:false,reason:'Vault item has no verified equipment identity.'};
-   updated={...pc,consumables:[...pc.consumables,consumable]};
+   const quantity=item.remainingQuantity??item.quantity??consumable.quantity;
+   if(!Number.isSafeInteger(quantity)||quantity<1||quantity>consumable.quantity)return {ok:false,reason:'Invalid remaining consumable quantity.'};
+   updated={...pc,consumables:[...pc.consumables,{...consumable,quantity}]};
  }
  return {ok:true,summary:'Claimed '+item.name+' for '+pc.name+'.',campaign:{...c,roster:c.roster.map(p=>p.id===pcId?updated:p),vaultItems:c.vaultItems!.map(v=>v.id===id?{...v,sold:true,claimedByPcId:pcId}:v)}};
 }

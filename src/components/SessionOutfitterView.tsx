@@ -1,4 +1,4 @@
-import {consumableWasUsed} from '../lib/campaigns/sessionConsumables';
+import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {
   AlertTriangle,
   ArrowRight,
@@ -100,7 +100,7 @@ export function SessionOutfitterView({context}: {context:SessionRunnerViewContex
                       </span>
                       <button
                         type="button"
-                        disabled={consumableWasUsed(bought,consumablesUsedByPc[pc.id]??[])}
+                        disabled={!refundEligible(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[],bought.id)}
                         onClick={() => handleRefundSupply(pc.id, bought.id)}
                         className="text-[#E5B85C] hover:underline font-medium cursor-pointer"
                       >

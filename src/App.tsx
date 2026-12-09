@@ -1,8 +1,16 @@
+import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
+import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
+import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
+import {canParticipate} from './lib/campaigns/challengeChecks';
+import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
-import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
-import React, { useState } from 'react';
+import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
+import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
-import {campaignStorage} from './lib/campaigns/indexedSaveStorage';
+import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
+import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
+import {clearSessionProgress} from './lib/campaigns/sessionProgress';
+import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
@@ -37,7 +45,6 @@ import {
   formatGpAmount,
   migrateCampaignState,
   runEarnIncomeCheck,
-  vaultResaleGp,
   incomeSkillData,
   type IncomeSkill,
   settleCompletedSession,
@@ -65,13 +72,17 @@ import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 export default function App() {
   const {dmMode}=useDmMode();
   const [activeView, setActiveView] = useState<AppView>('lodge');
+  const settlementBusy=useRef(false);
+  const [settling,setSettling]=useState(false);
   const [openImportModal, setOpenImportModal] = useState(false);
   const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
   const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
 
   const updateActiveCampaign = (updater: (prev: CampaignState) => CampaignState) => {
+    if(settlementBusy.current)return;
+    const targetId=campaign.id;
     setStore((prevStore) => {
-      const targetId = prevStore.activeCampaignId;
+      if(prevStore.activeCampaignId!==targetId)return prevStore;
       return {
         ...prevStore,
         campaigns: prevStore.campaigns.map((slot) => {
@@ -90,12 +101,11 @@ export default function App() {
 
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   const activeSession = campaign.sessions.find((s) => s.id === campaign.activeSessionId) ?? null;
-  const latestSession = activeSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
+  const latestSession = activeSession ?? findNextRoadmapSessionInfo(campaign)?.existingSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
   const targetCampaignLevel =
     latestSession?.levelRange.min ??
     (activeParty.length > 0 ? Math.max(...activeParty.map((p) => p.level)) : 2);
 
-  // ---------- Multi-Slot Campaign Management ----------
 
   const handleSelectCampaignSlot = (campaignId: string) => {
     setStore((prev) => {
@@ -133,7 +143,10 @@ export default function App() {
       nextRoster = options.includeReserveIconics ? allIconics : [];
       nextActiveIds = [];
     } else {
-      // clone_roster: copy current slot's heroes reset for a fresh Session 1 chronicle
+      if(fresh.sessions.some(s=>s.sessionNumber===0)&&campaign.roster.some(pc=>pc.level!==1)){
+        window.alert('A fresh Starstone playthrough requires level-one characters. Choose new iconics or import level-one builds instead.');return;
+      }
+      // Clone only eligible builds; reset their campaign history.
       nextRoster = campaign.roster.map((pc) => ({
         ...pc,
         currentHp: pc.maxHp,
@@ -214,8 +227,6 @@ export default function App() {
   };
 
   const handleRestoreCampaignBackup = (restored: CampaignState) => {
-    // Legacy single-slot backups have no expedition progress: import as a copy,
-    // never overwrite a current slot or inherit its unrelated progress.
     const copy = store.campaigns.some(c=>c.id===restored.id) ? {...restored,id:crypto.randomUUID(),partyName:(restored.partyName || restored.campaignTitle)+' (restored)'} : restored;
     const migrated = sanitizeAndMigrateSlot(copy,store.campaigns.length,false,campaignStorage);
     setStore((prev) => {
@@ -235,12 +246,13 @@ export default function App() {
     });
   };
 
-  // ---------- Roster & Party Handlers ----------
 
   // Stage outside the React state updater: a human approval prompt must not
   // replay if React retries an updater. Commit both journals and roster together.
   const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
     {ok:true;id:string}|{ok:false;reason:string} => {
+    if(campaign.activeSessionId)return {ok:false,reason:'Finish the active expedition before creating characters.'};
+    if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&draft.level!==1)return {ok:false,reason:'New Starstone recruits must begin at level 1.'};
     if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
     const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
       const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
@@ -255,13 +267,15 @@ export default function App() {
     setStore(prev=>{
       if(prev.activeCampaignId!==campaign.id||prev.campaigns.find(c=>c.id===campaign.id)!==campaign)return prev;
       const next={...staged.state,lastPlayedAt:new Date().toISOString(),
-        activePartyIds:campaign.activePartyIds.length<4?[...campaign.activePartyIds,id]:campaign.activePartyIds};
+        activePartyIds:!campaign.activeSessionId&&campaign.activePartyIds.length<4?[...campaign.activePartyIds,id]:campaign.activePartyIds};
       return {...prev,campaigns:prev.campaigns.map(c=>c.id===campaign.id?next:c)};
     });
     return {ok:true,id};
   };
 
   const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
+    if(campaign.activeSessionId)return;
+    if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&char.level!==1){window.alert('New Starstone recruits must begin at level 1. For Pathbuilder imports, select the campaign level.');return;}
     if(char.spellcasters.some(hasRestrictedSpellCandidate)){
       window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
     }
@@ -303,7 +317,7 @@ export default function App() {
         reviewedGeneralAcquisitions,
         roster: nextRoster,
         activePartyIds:
-          prev.activePartyIds.length < 4
+          !prev.activeSessionId&&prev.activePartyIds.length < 4
             ? [...prev.activePartyIds, persistedChar.id]
             : prev.activePartyIds,
       };
@@ -311,9 +325,11 @@ export default function App() {
   };
 
   const handleSyncPartyBlueprintsToLevel = (targetLevel: number) => {
+    if(campaign.activeSessionId)return;
     updateActiveCampaign((prev) => ({
       ...prev,
       roster: prev.roster.map((c) => {
+        if(usesMilestoneAdvancement(prev))return prev.activePartyIds.includes(c.id)&&c.pathbuilderBlueprint?advanceToCampaignMilestone(prev,c,targetLevel):c;
         if (
           prev.activePartyIds.includes(c.id) &&
           c.pathbuilderBlueprint &&
@@ -329,6 +345,7 @@ export default function App() {
   };
 
   const handleUpdateCharacter = (updated: CharacterSheet) => {
+    if(campaign.activeSessionId&&activeView!=='session'&&campaign.activePartyIds.includes(updated.id)){window.alert('Finish the active expedition before editing its characters.');return;}
     const normalized=applyClassSpellRules(updated);
     const checked=replaceRestrictedSpellRosterMember(campaign,normalized);
     if(!checked.ok){window.alert('Character update rejected: '+checked.reason);return;}
@@ -339,6 +356,7 @@ export default function App() {
   };
 
   const handleDeleteCharacter = (id: string) => {
+    if(campaign.activeSessionId&&campaign.activePartyIds.includes(id))return;
     const checked=removeRestrictedSpellRosterMember(campaign,id);
     if(!checked.ok){window.alert('Character deletion rejected: '+checked.reason);return;}
     updateActiveCampaign(prev=>{
@@ -351,6 +369,7 @@ export default function App() {
   };
 
   const handleTogglePartyMember = (id: string) => {
+    if(campaign.activeSessionId)return;
     updateActiveCampaign((prev) => {
       const isIn = prev.activePartyIds.includes(id);
       if (isIn) {
@@ -361,7 +380,6 @@ export default function App() {
     });
   };
 
-  // ---------- Session Launch, Import & Settlement ----------
 
   const handlePrepareSessionTokens = (sessionId: string): { totalTokens: number; newlyGenerated: number } => {
     const targetSession = campaign.sessions.find((s) => s.id === sessionId);
@@ -383,10 +401,14 @@ export default function App() {
   };
 
   const handleStartSession = (sessionId: string) => {
+    if(settlementBusy.current)return;
     const targetSession = campaign.sessions.find((s) => s.id === sessionId);
+    if(!targetSession)return;
+    if(campaign.activeSessionId===sessionId){setActiveView('session');return;}
+    if(campaign.activeSessionId){window.alert('Resume the active expedition first.');return;}
     if (targetSession) {
       const targetLevel = targetSession.levelRange.min;
-      const syncedParty = activeParty.map((pc) => {
+      const syncedParty = partyForSessionLaunch(campaign,activeParty,(pc) => {
         if (
           pc.pathbuilderBlueprint?.autoSyncLevel &&
           pc.level !== targetLevel &&
@@ -397,6 +419,8 @@ export default function App() {
         }
         return pc;
       });
+      const issue=sessionLaunchIssue(campaign,targetSession,syncedParty);
+      if(issue){window.alert(issue);return;}
       const result = prepareSessionAndPartyTokens(syncedParty, targetSession);
       const updatedById = new Map(result.updatedParty.map((pc) => [pc.id, pc]));
       updateActiveCampaign((prev) => ({
@@ -405,13 +429,12 @@ export default function App() {
         sessions: prev.sessions.map((s) => (s.id === sessionId ? result.preparedSession : s)),
         activeSessionId: sessionId,
       }));
-    } else {
-      updateActiveCampaign((prev) => ({ ...prev, activeSessionId: sessionId }));
     }
     setActiveView('session');
   };
 
   const handleImportNextSession = (newSession: SessionModule) => {
+    if(campaign.activeSessionId||settlementBusy.current)return;
     newSession = rebaseSavedAssets(newSession);
     const prepped = prepareSessionAndPartyTokens(activeParty, newSession);
     const updatedById = new Map(prepped.updatedParty.map((pc) => [pc.id, pc]));
@@ -446,6 +469,7 @@ export default function App() {
     targetSessionNumber: number,
     autoAdvanceLevel: boolean
   ): CampaignState => {
+    if(prev.activeSessionId)return prev;
     let targetSession = prev.sessions.find((s) => s.sessionNumber === targetSessionNumber);
     let addedNewSession = false;
 
@@ -460,7 +484,7 @@ export default function App() {
     const targetLevel = targetSession.levelRange.min;
     const prevActiveParty = prev.roster.filter((c) => prev.activePartyIds.includes(c.id));
 
-    const leveledParty = prevActiveParty.map((pc) => {
+    const leveledParty = partyForSessionLaunch(prev,prevActiveParty,(pc) => {
       if (
         pc.pathbuilderBlueprint &&
         targetLevel >= 1 &&
@@ -473,7 +497,7 @@ export default function App() {
         let cur = pc;
         while (cur.level < targetLevel) {
           const next=applyPf2eLevelUp(cur);
-          if(next.level<=cur.level)break;
+          if(next.level!==cur.level+1)break;
           cur=next;
         }
         return cur;
@@ -481,6 +505,7 @@ export default function App() {
       return pc;
     });
 
+    if(sessionLaunchIssue(prev,targetSession,leveledParty))return prev;
     const prepped = prepareSessionAndPartyTokens(leveledParty, targetSession);
     const updatedById = new Map(prepped.updatedParty.map((pc) => [pc.id, pc]));
 
@@ -513,14 +538,15 @@ export default function App() {
       typeof targetSessionNumber === 'number'
         ? { sessionNumber: targetSessionNumber }
         : findNextRoadmapSessionInfo(campaign);
-    if (!nextInfo) return;
-    updateActiveCampaign((prev) =>
-      prepareAndLaunchSessionOnState(prev, nextInfo.sessionNumber, true)
-    );
+    if(!nextInfo||settlementBusy.current)return;
+    if(campaign.activeSessionId){window.alert('Resume the active expedition first.');return;}
+    const prepared=prepareAndLaunchSessionOnState(campaign,nextInfo.sessionNumber,true);
+    if(!prepared.activeSessionId){window.alert('This chapter is not available yet. Complete preceding chapters and any required level-up choices.');return;}
+    updateActiveCampaign(prev=>prev===campaign?prepared:prepareAndLaunchSessionOnState(prev,nextInfo.sessionNumber,true));
     setActiveView('session');
   };
 
-  const handleCompleteSession = (
+  const handleCompleteSession = async (
     record: CompletedSessionRecord,
     newFlags: string[],
     noticedSeedIds: string[],
@@ -529,11 +555,12 @@ export default function App() {
     extras?: SessionCompletionExtras,
     options?: { continueToNextSession?: boolean }
   ) => {
-    const plannedNext = options?.continueToNextSession
-      ? findNextRoadmapSessionInfo(campaign, record.sessionNumber)
-      : null;
-
-    updateActiveCampaign((prev) => {
+    if(settlementBusy.current)return;
+    const completionIssue=sessionCompletionIssue(campaign,record);
+    if(completionIssue){window.alert(completionIssue);return;}
+    settlementBusy.current=true;setSettling(true);
+    try {
+      const prev=campaign;
       const settled = settleCompletedSession(
         prev,
         record,
@@ -556,59 +583,53 @@ export default function App() {
         }),
       };
 
-      if (options?.continueToNextSession) {
-        const nextInfo = findNextRoadmapSessionInfo(withSeeds, record.sessionNumber);
-        if (nextInfo) {
-          return prepareAndLaunchSessionOnState(withSeeds, nextInfo.sessionNumber, true);
-        }
-      }
-      return withSeeds;
-    });
-
-    setActiveView(plannedNext ? 'session' : 'lodge');
+      const nextInfo=options?.continueToNextSession ? findNextRoadmapSessionInfo(withSeeds,record.sessionNumber) : null;
+      const next=nextInfo ? prepareAndLaunchSessionOnState(withSeeds,nextInfo.sessionNumber,true) : withSeeds;
+      if(!validateRestrictedSpellCampaign(next).ok)throw Error('Campaign resource validation rejected session settlement');
+      const finalized={...next,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),lastPlayedAt:new Date().toISOString()};
+      const nextStore={...store,campaigns:store.campaigns.map(slot=>slot.id===campaign.id?finalized:slot)};
+      await replaceCampaignStorage(draft=>{
+        if(draft.getItem(SLOT_KEY)!==JSON.stringify(store))throw Error('Campaign changed during settlement; retry from the checkpoint');
+        persistCampaignStore(nextStore,draft);
+        clearSessionProgress(campaign.id,record.sessionId,draft,true);
+      });
+      setStore(nextStore);
+      setActiveView(nextInfo && finalized.activeSessionId ? 'session' : 'lodge');
+    } catch(error){
+      window.alert('Session settlement was not completed. Your checkpoint is retained. '+String(error));
+    } finally {settlementBusy.current=false;setSettling(false);}
   };
 
-  // ---------- Downtime, Advancement & Vault Handlers ----------
 
   const handleEarnIncome = (
     pcId: string,
     skill: IncomeSkill,
     taskLevel: number,
-    days: number
+    days: number,useAssurance=false
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
-    if (!pc) return null;
+    if (!pc||campaign.activeSessionId||!canParticipate(pc)||!Number.isSafeInteger(taskLevel)||taskLevel<0||taskLevel>Math.min(20,pc.level)||(useAssurance&&incomeAssuranceTotal(pc,skill)===undefined))return null;
     const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
-    if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !incomeSkillData(pc, skill)?.eligible) return null;
+    if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !incomeSkillData(pc,skill)?.eligible) return null;
 
-    const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
+    const result = runEarnIncomeCheck(pc,skill,taskLevel,days,afterSessionNumber,useAssurance);
     updateActiveCampaign(prev=>settleDowntimeActivity(prev,result.record,used));
     return result;
   };
 
-  const handleRecordDowntimeProject = (pcId: string, kind: DowntimeProject, days: number, description: string): boolean => {
-    const pc = campaign.roster.find(c => c.id === pcId);
-    if (!pc || !DOWNTIME_PROJECTS.includes(kind) || !description.trim() || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
-    updateActiveCampaign(prev => {
-      const current = prev.roster.find(c => c.id === pcId);
-      if (!current) return prev;
-      const budget = getDowntimeBudget(prev, current);
-      if (days > budget.remaining) return prev;
-      const entry: DowntimeActivityRecord = {
-        id: `project-${Date.now()}-${pcId}`, timestamp: new Date().toISOString(), afterSessionNumber: budget.sessionNumber,
-        characterId: pcId, characterName: current.name, activityType: 'downtime_project', daysSpent: days,
-        summary: `${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0, 240)} (GM adjudication required).`
-      };
-      return settleDowntimeActivity(prev,entry,budget.used);
-    });
+  const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
+    const plan=prepareDowntimeProject(campaign,pcId,kind,days,description);
+    if(!plan)return false;
+    updateActiveCampaign(prev=>settleDowntimeActivity(prev,plan.entry,plan.expectedUsed));
     return true;
   };
 
   const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[]) => {
+    if(campaign.activeSessionId)return;
     updateActiveCampaign((prev) => {
       const target = prev.roster.find((c) => c.id === pcId);
-      if (!target || !(target.pendingLevelUp||target.xp>=1000) || requiresLevelBoostChoices(target)&&boosts?.length!==4) return prev;
-      const upgraded = applyPf2eLevelUp(target,boosts);
+      if(!target||!campaignLevelReady(prev,target)||requiresLevelBoostChoices(target)&&boosts?.length!==4)return prev;
+      const upgraded=usesMilestoneAdvancement(prev)?advanceToCampaignMilestone(prev,target,target.level+1,c=>applyPf2eLevelUp(c,boosts)):applyPf2eLevelUp(target,boosts);
       if(upgraded.level<=target.level)return prev;
       const entry: DowntimeActivityRecord = {
         id: `dt-lvl-${Date.now()}`,
@@ -628,37 +649,18 @@ export default function App() {
   };
 
   const handleBuyLodgeSupply = (offer:MerchantOffer,targetPcId:string,funding:MerchantFunding='treasury') => {
+    if(campaign.activeSessionId)return;
     const id='lodge-'+offer.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8), timestamp=new Date().toISOString();
     updateActiveCampaign(prev=>{const result=buyCampaignMerchantItem(prev,offer.id,targetPcId,funding,id,timestamp);return result.ok?result.campaign:prev;});
   };
 
   const handleSellVaultItem = (itemId: string) => {
-    updateActiveCampaign((prev) => {
-      const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
-      if (!item) return prev;
-      const saleGp = vaultResaleGp(item);
-      const entry: DowntimeActivityRecord = {
-        id: `dt-sell-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        afterSessionNumber: prev.completedSessions.length,
-        characterId: 'party',
-        characterName: 'Party Vault',
-        activityType: 'vault_sale',
-        summary: `Sold ${item.name} from the Party Vault for ${formatGpAmount(saleGp)}.`,
-        goldDeltaGp: saleGp,
-      };
-      return {
-        ...prev,
-        treasuryGp: Math.round(((prev.treasuryGp ?? 24) + saleGp) * 100) / 100,
-        vaultItems: (prev.vaultItems ?? []).map((v) =>
-          v.id === itemId ? { ...v, sold: true } : v
-        ),
-        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
-      };
-    });
+    if(campaign.activeSessionId)return;
+    updateActiveCampaign(prev=>sellCampaignVaultItem(prev,itemId));
   };
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
+    if(campaign.activeSessionId)return;
     updateActiveCampaign((prev) => ({
       ...prev,
       vaultItems: (prev.vaultItems ?? []).map((v) =>
@@ -668,10 +670,12 @@ export default function App() {
   };
 
   const handlePackVaultConsumable = (itemId:string,pcId:string) => {
+    if(campaign.activeSessionId)return;
     updateActiveCampaign(prev=>{const result=claimCampaignVaultItem(prev,itemId,pcId);return result.ok?result.campaign:prev;});
   };
 
   const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
+    if(campaign.activeSessionId)return {ok:false,error:'Finish the active expedition before transferring runes.'};
     const result = executeFundamentalRuneTransfer(campaign, req);
     if (result.ok && result.updatedCampaign) {
       updateActiveCampaign(() => result.updatedCampaign!);
@@ -684,17 +688,18 @@ export default function App() {
       <div className="min-h-screen bg-[#11141B] text-[#F3F4F6] font-sans">
         <TopBar
           activeView={activeView}
-          onNavigate={setActiveView}
+          onNavigate={view=>{if(!settlementBusy.current)setActiveView(view);}}
           hasActiveSession={Boolean(activeSession)}
           activeSlotName={campaign.partyName}
           hideMobileBottomNav={activeView === 'session' || activeView === 'arena'}
           onOpenImport={() => {
+            if(settlementBusy.current)return;
             setOpenImportModal(true);
             setActiveView('roster');
           }}
         />
 
-        <main>
+        <main inert={settling}>
           {storageWarning && <p role="alert" className="px-4 py-2 text-sm text-[#E26A66]">{storageWarning}</p>}
           {activeView === 'lodge' && (
             <section className="max-w-7xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2">
@@ -760,7 +765,7 @@ export default function App() {
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
                 onUpdateCharacter={handleUpdateCharacter}
-                onCompleteSession={handleCompleteSession}
+                settling={settling} onCompleteSession={handleCompleteSession}
                 onExitToLodge={() => setActiveView('lodge')}
               />
             ) : (
@@ -781,6 +786,7 @@ export default function App() {
 
           {activeView === 'arena' && <StandaloneArena party={activeParty} />}
         </main>
+        {settling&&<div role="status" className="fixed inset-0 z-50 grid place-items-center bg-black/60"><p className="rounded-lg bg-[#1F2636] p-4">Committing expedition results…</p></div>}
         <OfflineIndicator />
       </div>
     </InspectProvider>

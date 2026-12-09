@@ -1,6 +1,7 @@
+import {consumableUseLabels} from './sessionInventory';
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import type { CampaignState, CharacterSheet, CharacterNote, CompletedSessionRecord, ConsumableItem, DebriefScene, HubScene, PerCharacterSessionDelta, SessionModule, StoryChoiceRecord } from '../../types/pf2e';
-import {consumableUseLabel} from './sessionConsumables';
-import { starstoneSessionNpcTies } from '../../data/campaigns/starstone/sessionNpcTies';
+import {settleNarrativeFlags} from './campaignNarrative';
 import type { ResolvedReflection } from '../storyChoices';
 import type { XpLedgerEntry, SavedSessionProgress } from './sessionProgress';
 
@@ -49,16 +50,17 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
     const allSeedIds = session.foreshadowingSeeds.map((s) => s.id);
     const missedSeeds = allSeedIds.filter((id) => !noticedSeeds.includes(id));
 
-    const earnedXpFinal = session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
+    const milestone = usesMilestoneAdvancement(campaign);
+    const earnedXpFinal = milestone ? totalEarnedXp : session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
 
+    const ties=settleNarrativeFlags(campaign,sessionFlags,party.map(p=>p.id)).ties;
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
-      const leveledUp = nextXp >= 1000;
-      const newLevel = leveledUp ? pc.level + 1 : pc.level;
+      const newLevel = milestone ? Math.max(pc.level,milestoneLevel(campaign,session.sessionNumber)) : Math.min(20,pc.level + (nextXp >= 1000 ? 1 : 0));
+      const leveledUp = newLevel > pc.level;
       const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
-      const used = consumablesUsedByPc[pc.id] ?? [];
-      const ties = starstoneSessionNpcTies(campaign, session.sessionNumber, sessionFlags);
+      const used=consumableUseLabels(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]);
 
       return {
         characterId: pc.id,
@@ -69,8 +71,8 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
         xpGained: earnedXpFinal,
         goldGained: debrief.goldAwardPerPc,
         lootClaimed: [...claimed, ...bought],
-        consumablesUsed: used.map(consumableUseLabel),
-        consumableExpenditures:[...used],
+        consumablesUsed: used,
+        consumableExpenditures:[...(consumablesUsedByPc[pc.id]??[])],
         reputationChange: `+${debrief.reputationAward} ${debrief.factionAffected}`,
         newNpcTies: ties,
       };

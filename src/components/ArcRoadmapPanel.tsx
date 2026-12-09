@@ -11,9 +11,7 @@ import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRul
 import { CHAPTER_BATTLEMAP_PREVIEWS } from '../data/tokenAssets';
 import { useInspect } from './InspectOverlay';
 
-/* =========================================================================
-   1. ARC ROADMAP & SESSION MODULE IMPORTER / GRAPH VALIDATOR
-   ========================================================================= */
+
 
 interface ArcRoadmapPanelProps {
   campaign: CampaignState;
@@ -52,8 +50,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 
   const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
 
-  // Future content plans stay behind the DM screen: players only see chapters that have a
-  // playable session loaded (or were already completed). DM Mode reveals the full outline, dimmed.
+  // Hide future unplayable chapters outside DM Mode.
   const findLinkedSession = (ch: (typeof arc)[number]['chapters'][number]) =>
     campaign.sessions.find((s) => s.id === ch.linkedSessionId || s.sessionNumber === ch.sessionNumber);
   const isChapterUnlocked = (ch: (typeof arc)[number]['chapters'][number]) =>
@@ -128,7 +125,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Compact Campaign Arc Summary Strip */}
+      
       <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
@@ -198,7 +195,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
       {dmMode && <BestiaryPanel partyLevel={Math.round(Number(avgLevel))} />}
       {dmMode && <EquipmentCompendiumPanel />}
 
-      {/* Deep Session Module Importer & Graph Validator */}
+      
       {showImporter && (
         <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -339,7 +336,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
         </section>
       )}
 
-      {/* Multi-Act Roadmap Grid */}
+      
       <div className="space-y-3.5">
         {arc.map((act) => {
           const isCurrentAct = campaign.currentAct === act.actNumber;
@@ -531,13 +528,13 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                               </span>
                               <button
                                 type="button"
-                                disabled={!gate?.valid}
+                                disabled={!isActive&&(!gate?.valid||isCompleted||!!campaign.activeSessionId)}
                                 onClick={() => onStartSession(linkedSession.id)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                               >
                                 <Play className="w-3.5 h-3.5" />
                                 <span>
-                                  {isActive ? 'Resume' : isCompleted ? 'Replay' : 'Launch'}
+                                  {isActive ? 'Resume' : isCompleted ? 'Completed' : 'Launch'}
                                 </span>
                               </button>
                             </>
@@ -545,7 +542,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                             <>
                               <button
                                 type="button"
-                                disabled={activeParty.length !== 4}
+                                disabled={activeParty.length !== 4||!!campaign.activeSessionId}
                                 onClick={() => onContinueToNextSession(chapter.sessionNumber)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                               >
@@ -576,7 +573,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
           );
         })}
 
-        {/* Custom Extra Sessions Beyond Planned 26-Chapter Roadmap */}
+        
         {customExtraSessions.length > 0 && (
           <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
             <h3 className="font-display text-base font-bold text-[#F3F4F6]">
@@ -600,7 +597,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                     <div className="flex justify-end">
                       <button
                         type="button"
-                        disabled={!gate.valid}
+                        disabled={campaign.activeSessionId===s.id?false:!gate.valid||!!campaign.activeSessionId||campaign.completedSessions.some(r=>r.sessionNumber===s.sessionNumber)}
                         onClick={() => onStartSession(s.id)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer"
                       >

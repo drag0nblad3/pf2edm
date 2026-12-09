@@ -1,3 +1,5 @@
+import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
+import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -13,9 +15,7 @@ import { CharacterSheet, ChaseScene, DegreeOfSuccess, SkillKey } from '../types/
 import {
   degreeColorClass,
   degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
-  getBestPcForSkill,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -38,7 +38,9 @@ interface ChaseLogEntry {
   earnedPts?: number;
 }
 
+interface PendingChaseReroll {pcId:string;label:string;skill:SkillKey;dc:number;points?:number}
 interface SavedChaseState {
+  pendingReroll?:PendingChaseReroll|null;
   round: number;
   obstacleIndex: number;
   chasePoints: number;
@@ -48,28 +50,13 @@ interface SavedChaseState {
   logs: ChaseLogEntry[];
 }
 
-function loadSavedChase(storageKey?: string): SavedChaseState | null {
-  if (!storageKey) return null;
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedChaseState;
-    if (parsed && typeof parsed.round === 'number' && typeof parsed.obstacleIndex === 'number') {
-      return parsed;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
-
 export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   scene,
   party,
   storageKey,
   onComplete,
 }) => {
-  const saved = loadSavedChase(storageKey);
+  const [saved]=useState(()=>readChallengeCheckpoint<SavedChaseState>(storageKey,v=>Number.isFinite(v.round)&&Number.isFinite(v.obstacleIndex)));
 
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
   const [obstacleIndex, setObstacleIndex] = useState<number>(() => saved?.obstacleIndex ?? 0);
@@ -80,12 +67,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPoints ? { ...defaults, ...saved.heroPoints } : defaults;
   });
-  const [pendingReroll, setPendingReroll] = useState<{
-    pcId: string;
-    label: string;
-    skill: SkillKey;
-    dc: number;
-  } | null>(null);
+  const [pendingReroll, setPendingReroll] = useState<PendingChaseReroll | null>(()=>saved?.pendingReroll??null);
   const [outcome, setOutcome] = useState<'active' | 'won' | 'lost'>(() => saved?.outcome ?? 'active');
   const [logs, setLogs] = useState<ChaseLogEntry[]>(() => saved?.logs ?? []);
   const [showLogHistory, setShowLogHistory] = useState(false);
@@ -93,35 +75,22 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const { longPressProps } = useInspect();
 
   useEffect(() => {
-    if (!storageKey) return;
-    try {
-      const payload: SavedChaseState = {
-        round,
-        obstacleIndex,
-        chasePoints,
-        actedIds,
-        heroPoints,
-        outcome,
-        logs,
-      };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // ignore storage errors
-    }
-  }, [storageKey, round, obstacleIndex, chasePoints, actedIds, heroPoints, outcome, logs]);
+    saveChallengeCheckpoint<SavedChaseState>(storageKey,{round,obstacleIndex,chasePoints,actedIds,heroPoints,outcome,logs,pendingReroll,});
+  }, [storageKey, round, obstacleIndex, chasePoints, actedIds, heroPoints, outcome, logs, pendingReroll]);
 
+  useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('lost');}},[outcome,party]);
   const currentObstacle = scene.obstacles[obstacleIndex];
   const isAutoBest = selectedPcId === 'auto';
-  const unactedParty = party.filter((p) => !actedIds.includes(p.id));
+  const unactedParty = party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id));
   const selectedPc = isAutoBest
     ? unactedParty[0] ?? party[0]
     : party.find((p) => p.id === selectedPcId) ?? unactedParty[0] ?? party[0];
-  const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && !actedIds.includes(selectedPc.id));
+  const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && canParticipate(selectedPc) && !actedIds.includes(selectedPc.id));
   const latestLog = logs[0] ?? null;
 
   const resolveActorForSkill = (skill: SkillKey): CharacterSheet | undefined => {
-    if (isAutoBest) return getBestPcForSkill(unactedParty, skill);
-    if (selectedPc && !actedIds.includes(selectedPc.id)) return selectedPc;
+    if (isAutoBest) return bestChallengeActor(unactedParty, skill);
+    if (selectedPc && canParticipate(selectedPc) && !actedIds.includes(selectedPc.id)) return selectedPc;
     return undefined;
   };
 
@@ -147,7 +116,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     setChasePoints(carryPts);
 
     const nextActed = actedIds.includes(actorId) ? actedIds : [...actedIds, actorId];
-    if (nextActed.length >= Math.max(1, party.length)) {
+    if (party.filter(canParticipate).every(p=>nextActed.includes(p.id))) {
       if (round >= scene.maxRounds) {
         setOutcome('lost');
       } else {
@@ -168,15 +137,13 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     approach: { label: string; skill: SkillKey; dc: number },
     isReroll = false
   ) => {
-    if (outcome !== 'active') return;
+    if (outcome !== 'active' || !canParticipate(pc)) return;
     if (!isReroll && (actedIds.includes(pc.id) || pendingReroll)) return;
 
-    const mod = pc.skills?.[approach.skill]?.modifier ?? 0;
-    const nat = rollD20();
-    const total = nat + mod;
-    const deg = evaluateDegreeOfSuccess(nat, total, approach.dc);
-    // GM Core chases: critical success +2, success +1, failure 0, critical failure -1 Chase Point.
-    const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
+    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    if(!check)return;
+    const {total,degree:deg}=check;
+      const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
 
     playSfx(pts > 0 ? (deg === 'criticalSuccess' ? 'crit' : 'hit') : 'miss');
 
@@ -193,7 +160,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     ]);
 
     if (!isReroll && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
-      setPendingReroll({ pcId: pc.id, label: approach.label, skill: approach.skill, dc: approach.dc });
+      setPendingReroll({ pcId: pc.id, label: approach.label, skill: approach.skill, dc: approach.dc, points:pts });
     } else {
       setPendingReroll(null);
       advanceChaseState(pc.id, pts);
@@ -213,17 +180,10 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     if (!pendingReroll) return;
     const id = pendingReroll.pcId;
     setPendingReroll(null);
-    advanceChaseState(id, 0);
+    advanceChaseState(id, pendingReroll.points??0);
   };
 
   const handleCompleteChase = () => {
-    if (storageKey) {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // ignore storage errors
-      }
-    }
     onComplete({
       won: outcome === 'won',
       flagEarned: outcome === 'won' ? scene.winFlag : scene.loseFlag,
@@ -533,11 +493,11 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                     {...longPressProps(() => ({
                       title: ap.label,
                       subtitle: `Chase Approach · ${currentObstacle.title}`,
-                      badge: `${formatMod(actor.skills?.[ap.skill]?.modifier ?? 0)} vs DC ${ap.dc}`,
+                      badge: `${formatMod(challengeModifier(actor,ap.skill))} vs DC ${ap.dc}`,
                       accent: 'gold',
                       stats: [
                         { label: 'Agent', value: actor.name },
-                        { label: 'Skill', value: `${ap.skill} ${formatMod(actor.skills?.[ap.skill]?.modifier ?? 0)}` },
+                        { label: 'Skill', value: `${ap.skill} ${formatMod(challengeModifier(actor,ap.skill))}` },
                         { label: 'Target DC', value: `${ap.dc}` },
                       ],
                       sections: [
@@ -561,7 +521,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                       </span>
                       <span className="text-[#E5B85C] font-semibold">
                         {isAutoBest ? `${actor.name} · ` : ''}
-                        {formatMod(actor.skills?.[ap.skill]?.modifier ?? 0)}
+                        {formatMod(challengeModifier(actor,ap.skill))}
                       </span>
                     </div>
                   </button>

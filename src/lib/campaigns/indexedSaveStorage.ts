@@ -67,6 +67,31 @@ async function initialize(){
    for(const [key,value] of imported)if(value!==null)rows.set(key,value);
    try{for(const key of imported.keys())if(managed(key))localStorage.removeItem(key);}catch{/* copy is already durable */}
   }
+  // Challenge views used localStorage even after the first migration. Recover
+  // only a checkpoint for the parent's currently active node; stale replays
+  // must not overwrite a newer IndexedDB checkpoint.
+  const challengeMigration='@challenge-storage-v1';
+  if(!rows.has(challengeMigration)){
+   const imported:Changes=new Map([[challengeMigration,'1']]);
+   const obsolete:string[]=[];
+   try{
+    for(const key of matchingStorageKeys(localStorage,k=>k.startsWith(SESSION_PROGRESS_PREFIX)&&/:(influence|chase|infil):[^:]+$/.test(k))){
+     const match=key.match(/^(.*):(influence|chase|infil):([^:]+)$/);
+     if(!match)continue;
+     obsolete.push(key);
+     const raw=rows.get(match[1]);
+     try{
+      if(raw&&JSON.parse(raw).currentNodeId===match[3]&&!rows.has(key)){
+       const value=localStorage.getItem(key);
+       if(value!==null){JSON.parse(value);imported.set(key,value);}
+      }
+     }catch{/* malformed or orphaned checkpoint */}
+    }
+   }catch{/* unavailable legacy storage */}
+   await commit(database,imported);
+   for(const [key,value] of imported)if(value!==null)rows.set(key,value);
+   try{for(const key of obsolete)localStorage.removeItem(key);}catch{/* durable copy already exists */}
+  }
   values=new Map([...rows].filter(([key])=>managed(key)));
   db=database;ready=true;
   database.onversionchange=()=>{database.close();warn(Error('Save database changed in another tab; reload before continuing'));};

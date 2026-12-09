@@ -1,4 +1,7 @@
-import {projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from './sessionConsumables';
+import {restrictedSpellSessionAuthority} from '../rules/integration/restrictedSpellSession';
+import {settleNarrativeFlags} from './campaignNarrative';
+import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { reconcileConsumableInventory } from '../inventorySynthesis';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
@@ -21,6 +24,19 @@ import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeC
 import { matchLootToConsumable } from '../../data/outfitterCatalog';
 import { DEFAULT_STARTING_TREASURY_GP } from './stateMigration';
 
+/** Validate the live expedition boundary before the durable settlement transaction.
+ * The pure settlement reducer also serves migration and test fixtures. */
+export function sessionCompletionIssue(campaign:CampaignState,record:CompletedSessionRecord):string|undefined{
+  const session=campaign.sessions.find(s=>s.id===campaign.activeSessionId);
+  if(!session||session.id!==record.sessionId||session.sessionNumber!==record.sessionNumber)return 'This chronicle does not belong to the active expedition.';
+  if(campaign.completedSessions.some(c=>c.sessionId===record.sessionId||c.sessionNumber===record.sessionNumber))return 'This chronicle has already been recorded.';
+  const ids=campaign.activePartyIds;
+  const sameParty=(other:readonly string[])=>other.length===ids.length&&new Set(other).size===ids.length&&ids.every(id=>other.includes(id));
+  if(!ids.length||!sameParty(ids)||!ids.every(id=>campaign.roster.some(pc=>pc.id===id))||!sameParty(record.partyIds)||!sameParty(record.perCharacterDeltas.map(d=>d.characterId)))return 'The chronicle party does not match the deployed characters.';
+  if(!record.visitedNodes.some(id=>session.nodes[id]?.type==='debrief'))return 'Reach the expedition debrief before recording its chronicle.';
+  return undefined;
+}
+
 /**
  * Merges session completion results into persistent CampaignState:
  * - Updates XP & sets pendingLevelUp when crossing 1000 XP
@@ -42,53 +58,40 @@ export function settleCompletedSession(
   // A repeated completion cannot award time, XP, treasure or reputation twice.
   if(prev.completedSessions.some(c=>c.sessionId===record.sessionId))return prev;
   const mergedFlags = Array.from(new Set([...prev.worldFlags, ...newFlags]));
-
-  // 1. Update NPCs based on earned world flags
-  const updatedNpcs = prev.knownNpcs.map((n) => ({ ...n }));
-  for (const flag of newFlags) {
-    const meta = campaignFlagMetadata(prev, flag);
-    if (!meta?.npcUpdates) continue;
-    for (const upd of meta.npcUpdates) {
-      const existing = updatedNpcs.find((n) => n.id === upd.npcId);
-      if (existing) {
-        if (upd.newAttitude) existing.attitude = upd.newAttitude;
-        if (upd.note && !existing.summary.includes(upd.note)) {
-          existing.summary = `${existing.summary} ${upd.note}`;
-        }
-      } else if (upd.addNpcIfMissing) {
-        updatedNpcs.push({
-          ...upd.addNpcIfMissing,
-          recognizedCharacters: {},
-        });
-      }
-    }
+  if(extras?.partyCasters){
+    const party=prev.roster.filter(pc=>record.partyIds.includes(pc.id)).map(pc=>({...pc,spellcasters:extras.partyCasters![pc.id]??pc.spellcasters}));
+    const check=restrictedSpellSessionAuthority(prev,party);
+    if(!check.ok)throw Error('Session caster settlement rejected: '+check.reason);
   }
 
+  const updatedNpcs=settleNarrativeFlags(prev,newFlags,record.partyIds).npcs;
+
   // 2. Update roster XP, pendingLevelUp, HP recovery at Lodge, and persistent consumables
-  const remainingLoot=new Map<string,number>();
+  const remainingLoot=new Map<string,{quantity:number;original:number}>();
   const updatedRoster = prev.roster.map((pc) => {
     const delta = record.perCharacterDeltas.find((d) => d.characterId === pc.id);
     if (!delta) return pc;
 
+    const milestone = usesMilestoneAdvancement(prev);
     const totalXp = pc.xp + delta.xpGained;
     const reachedLevelUp = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
-    const finalXp = reachedLevelUp ? totalXp - 1000 : totalXp;
+    const finalXp = totalXp;
 
-    // Carry forward unused purchased consumables and deduct expended ones
-    const used=extras?.consumablesUsedByPc[pc.id]??delta.consumableExpenditures??delta.consumablesUsed??[];
-    const purchased=extras?.purchasedConsumablesByPc[pc.id]??[];
-    const loot=sessionLootConsumables(pc.id,extras?.lootFound??[]);
-    const lootIds=new Set(loot.map(i=>i.id));
-    const projected=projectSessionConsumables([...(pc.consumables??[]),...purchased,...loot],used);
-    for(const item of projected)if(lootIds.has(item.id))remainingLoot.set(item.id,Math.max(0,item.quantity-item.usedThisSession));
-    const combinedConsumables=remainingSessionConsumables(projected.filter(i=>!lootIds.has(i.id)));
+    const inventory=sessionInventory(pc,extras?.purchasedConsumablesByPc[pc.id]??[],extras?.lootFound??[],extras?.consumablesUsedByPc[pc.id]??delta.consumableExpenditures??delta.consumablesUsed??[]);
+    for(const row of inventory)if(row.kind==='loot'&&'dropId' in row)
+      remainingLoot.set(row.dropId,{quantity:remainingConsumable(row.item).quantity,original:row.item.quantity});
+    const combinedConsumables=inventory.filter(row=>row.kind!=='loot').map(row=>remainingConsumable(row.item)).filter(item=>item.quantity>0);
 
     return {
       ...reconcileConsumableInventory(pc,combinedConsumables),
-      xp: finalXp,
-      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
-      currentHp: survivingHp[pc.id] ?? pc.maxHp,
-      focusPointsCurrent: pc.focusPointsMax,
+      xp: milestone ? 0 : finalXp,
+      pendingLevelUp: milestone ? pc.level < milestoneLevel(prev,record.sessionNumber) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
+      currentHp: Math.max(0,Math.min(pc.maxHp,survivingHp[pc.id] ?? pc.currentHp)),
+      persistentConditions: extras?.partyConditions?.[pc.id] ?? pc.persistentConditions,
+      shield: pc.shield && {...pc.shield,currentHp:Math.max(0,Math.min(pc.shield.maxHp,extras?.partyShieldHp?.[pc.id]??pc.shield.currentHp))},
+      daily: extras?.partyDaily?.[pc.id] ?? pc.daily,
+      focusPointsCurrent: Math.max(0,Math.min(pc.focusPointsMax,extras?.partyFocus?.[pc.id]??pc.focusPointsCurrent)),
+      spellcasters:extras?.partyCasters?.[pc.id]??pc.spellcasters,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
   });
@@ -107,23 +110,23 @@ export function settleCompletedSession(
   const newVaultItems: CampaignVaultItem[] = [];
   if (extras?.lootFound) {
     for (const drop of extras.lootFound) {
-      // Skip pure coin pouches already converted into goldPurseGp during combat
-      const isPureCoin = /^\d+\s*gp\b/i.test(drop.name.trim()) || /\bcoin(s| pouch)?\b/i.test(drop.name);
-      if (isPureCoin && !drop.equipmentSourceId) continue;
-      if (existingVault.some((v) => v.id === drop.id)) continue;
+      const value=vaultRewardValue(drop);
+      if(value===null)continue;
+      if ([...existingVault,...newVaultItems].some((v) => v.id === drop.id)) continue;
       const matchedConsumable = drop.equipmentSourceId ? null : matchLootToConsumable(drop.name, drop.id);
-      const remaining=matchedConsumable?remainingLoot.get(matchedConsumable.id):undefined;
-      if(remaining===0)continue;
+      const remainder=remainingLoot.get(drop.id);
+      if(remainder?.quantity===0)continue;
       newVaultItems.push({
         id: drop.id,
         name: drop.name,
-        gpValue: drop.gpValue,
+        gpValue: remainder?Math.round(value*remainder.quantity/remainder.original*100)/100:value,
+        ...(remainder?{remainingQuantity:remainder.quantity}:{}),
         description: drop.description,
         originSession: record.sessionNumber,
         assignedToPcId: drop.assignedToPcId || undefined,
         isConsumable: Boolean(matchedConsumable),
         equipmentSourceId: drop.equipmentSourceId,
-        quantity:remaining??drop.quantity,
+        quantity:remainder?.quantity??drop.quantity,
       });
     }
   }

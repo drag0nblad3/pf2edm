@@ -10,10 +10,10 @@ export function repairMinutes(crafter:Crafter):1|10{
 export function repairAssurance(crafter:Crafter){
  return assuranceResult(crafter,'crafting',crafter.level,crafter.skills?.crafting?.profRank??0);
 }
-export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:number){
+export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:number,liveModifier?:number){
  const stat=crafter.skills?.crafting,rank=stat?.profRank;
  if(!stat||rank===undefined||!canAttemptSkillAction(crafter,rank,0)||!Number.isSafeInteger(dc))return;
- const modifier=stat.modifier+untrainedCheckBonus(crafter,'crafting',rank,stat.modifier,crafter.attributes);
+ const modifier=liveModifier??(stat.modifier+untrainedCheckBonus(crafter,'crafting',rank,stat.modifier,crafter.attributes));
  const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+modifier:undefined;
  if(total===undefined)return;
  return {total,degree:evaluateCheckDegree(fixed?10:natural!,total,dc),rank};

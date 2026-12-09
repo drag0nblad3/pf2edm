@@ -66,3 +66,5 @@ export function projectSessionConsumables(items:readonly ConsumableItem[],ledger
 export function remainingSessionConsumables(items:readonly ConsumableItem[]):ConsumableItem[]{
  return items.map(i=>({...i,quantity:Math.max(0,i.quantity-i.usedThisSession),usedThisSession:0})).filter(i=>i.quantity>0);
 }
+
+export const decodeConsumableUse=exactUse;

@@ -391,6 +391,8 @@ export interface SceneHazardPlacement {
   resolution: 'manual';
   location: string;
   gmGuidance: string;
+  /** Spoiler-free location and explicit scene ownership for an optional Search. */
+  searchArea?: {sceneId:string;label:string};
 }
 
 export interface ExplorationScene extends NodeRestRules {
@@ -452,6 +454,7 @@ export interface InfluenceScene extends NodeRestRules {
   backdropUrl?: string;
   narration: string;
   totalRounds: number;
+  xpReward?:number;
   /** In-game minutes elapsed for this influence encounter (defaults to 30 min). */
   durationMinutes?: number;
   npcs: InfluenceNpc[];
@@ -484,6 +487,7 @@ export interface ChaseScene extends NodeRestRules {
   narration: string;
   quarryName: string;
   maxRounds: number;
+  xpReward?:number;
   quarryLeadStart: number;
   /** In-game minutes elapsed for this chase (defaults to 10 min). */
   durationMinutes?: number;
@@ -570,6 +574,8 @@ export interface InfiltrationScene extends NodeRestRules {
   targetInfiltrationPoints: number;
   obstacles: InfiltrationObstacle[];
   beatMinutes?: number;
+  cleanXpReward?:number;
+  blownXpReward?:number;
   cleanInfiltrationFlag: string;
   cleanBonusFlags?: string[];
   cleanLoot?: { name: string; gpValue: number; description: string };
@@ -592,6 +598,8 @@ export type SessionNode =
   | DebriefScene;
 
 export interface SessionAlternateRoute {
+  /** Optional accomplishment XP override (zero for tutorial skips). */
+  xpReward?: number;
   fromNodeId: string;
   defaultTargetId: string;
   targetNodeId: string;

@@ -8,7 +8,7 @@ import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -111,7 +111,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
             {(() => {
               const activeTurn = !convCompleted && convTurnId ? currentNode.turns[convTurnId] : null;
               const unaskedOptions = activeTurn
-                ? activeTurn.options.filter((opt) => !askedOptionIds.includes(opt.id))
+                ? activeTurn.options.filter(opt=>dialogueSpeakers(opt).length>0)
                 : [];
               const remainingOptions = unaskedOptions.filter(
                 (opt) => optionAvailability(opt, dialogueActor(opt)) === 'open'
@@ -122,7 +122,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                   )
                 : [];
 
-              if (activeTurn && remainingOptions.length > 0) {
+              if (activeTurn && (remainingOptions.length>0||unaskedOptions.some(opt=>opt.choice?.scope==='character'&&dialogueSpeakers(opt).some(p=>optionAvailability(opt,p)==='open')))) {
                 return (
                   <>
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -155,6 +155,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                     </div>
 
                     <div className="space-y-1.5">
+                      {remainingOptions.length===0&&<p className="text-xs text-[#B4BAC6]">Choose another speaker or Auto to answer the remaining choices.</p>}
                       {remainingOptions.map((opt) => {
                         const actor = dialogueActor(opt);
                         const bgMatch =

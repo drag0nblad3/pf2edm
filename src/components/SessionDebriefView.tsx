@@ -1,4 +1,4 @@
-import { clearSessionProgress } from '../lib/campaigns/sessionProgress';
+import {usesMilestoneAdvancement} from '../lib/campaigns/milestoneAdvancement';
 import { ArrowRight, Award, Check, ChevronDown, ChevronRight, BookOpen, Feather, Compass, Copy, Shield, Sparkles } from 'lucide-react';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
@@ -46,7 +46,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                     <span>PF2e Remastered XP Earned This Session</span>
                   </h3>
                   <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-                    Encounter & accomplishment XP: {totalEarnedXp}; advancement: +{session.advancementXp ?? totalEarnedXp} XP per Agent
+                    Encounter & accomplishment XP: {totalEarnedXp}; {usesMilestoneAdvancement(campaign) ? 'milestone advancement' : `advancement: +${session.advancementXp ?? totalEarnedXp} XP per Agent`}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
@@ -89,12 +89,12 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-[#F3F4F6]">{d.characterName}</span>
                         <span className="font-mono text-[#62C38E] tabular-nums">
-                          +{d.xpGained} XP ({Math.min(1000, totalXpNow)}/1000) · +{d.goldGained} gp
+                          +{d.xpGained} XP {usesMilestoneAdvancement(campaign) ? '(informational)' : `(${Math.min(1000,totalXpNow)}/1000)`} · +{d.goldGained} gp
                         </span>
                       </div>
                       {d.leveledUp && (
                         <div className="text-[#E5B85C] font-semibold">
-                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Apply automatically in-app or sync via Pathbuilder)
+                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Choose advancement in the Lodge or sync via Pathbuilder)
                         </div>
                       )}
                       <div className="text-[#B4BAC6]">
@@ -206,9 +206,15 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
             {/* Continue Directly to Next Session or Return to Lodge */}
             {(() => {
               const nextSessionInfo = findNextRoadmapSessionInfo(campaign, session.sessionNumber);
+              const needsLevelChoices = usesMilestoneAdvancement(campaign) && !!nextSessionInfo && party.some(pc=>pc.level<nextSessionInfo.levelRange.min);
               const finishPayload = () => {
-                clearSessionProgress(campaign.id, session.id);
+                // Parent commits the campaign and removes checkpoints in one transaction.
                 return {
+                  partyConditions:context.partyConditions,
+                  partyShieldHp:context.partyShieldHp,
+                  partyDaily:context.partyDaily,
+                  partyFocus:context.partyFocus,
+                  partyCasters:context.partyCasters,
                   remainingGoldGp: goldPurseGp,
                   debriefGoldAwardPerPc: currentNode.goldAwardPerPc,
                   lootFound,
@@ -223,7 +229,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
                   <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
                   <div className="flex flex-wrap gap-2.5">
-                    {nextSessionInfo && !session.downtimeDays && (
+                    {nextSessionInfo && !session.downtimeDays && session.sessionNumber!==0 && !needsLevelChoices && (
                       <button
                         type="button"
                         onClick={() => {
@@ -283,7 +289,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                   </div>
                   {nextSessionInfo && (
                     <p className="text-[11px] text-[#9CA3AF]">
-                      {session.downtimeDays ? `The next expedition leaves after ${session.downtimeDays} days of leave. Return to the Lodge to spend them on training, work, preparations or personal projects; you may depart without spending every day.` : `Continuing saves this chronicle and launches Session ${nextSessionInfo.sessionNumber} directly in-app. Return to the Lodge for downtime or the Rune Forge first.`}
+                      {needsLevelChoices ? 'Return to the Lodge to complete the earned level-up choices before departing.' : session.downtimeDays ? `The next expedition leaves after ${session.downtimeDays} days of leave. Return to the Lodge to spend them on training, work, preparations or personal projects; you may depart without spending every day.` : `Continuing saves this chronicle and launches Session ${nextSessionInfo.sessionNumber} directly in-app. Return to the Lodge for downtime or the Rune Forge first.`}
                     </p>
                   )}
                 </div>

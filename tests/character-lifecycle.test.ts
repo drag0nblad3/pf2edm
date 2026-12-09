@@ -53,7 +53,7 @@ import type {CharacterSheet,CombatEncounterData,CompletedSessionRecord} from '..
  assert.equal(carriedItemCheckpointIssue([actor],expectedCarriedItems([pc])),undefined);
  const drawn=changeOrdinaryHeldItem(actor,torch.id,true);assert.ok(drawn);
  const carried=applyCombatCarrySettlement(pc,combatCarrySettlement({...actor,...drawn})!);
- const campaign={...createCampaignState(),roster:[carried],activePartyIds:[carried.id],completedSessions:[]};
+ const campaign={...createCampaignState('custom'),roster:[carried],activePartyIds:[carried.id],completedSessions:[]};
  const record:CompletedSessionRecord={sessionId:'lifecycle-session',sessionNumber:1,title:'Lifecycle',completedAt:'2026-01-01T00:00:00Z',partyIds:[pc.id],partyNames:[pc.name],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],adjudicationNotes:[],chronicleSummary:'Test',perCharacterDeltas:[{characterId:pc.id,characterName:pc.name,previousLevel:1,newLevel:1,leveledUp:false,xpGained:100,goldGained:0,lootClaimed:[],consumablesUsed:[potion.name],reputationChange:'',newNpcTies:[]}]};
  const settled=settleCompletedSession(campaign,record,[],[],{faction:'Grand Archive',amount:0},{[pc.id]:pc.maxHp-5});
  const persisted=settled.roster[0];

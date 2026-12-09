@@ -1,3 +1,4 @@
+import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
 import {formatDuration} from '../lib/restTracking';
 import { EXPLORATION_TIME, hotspotMinutes } from '../lib/campaigns/explorationTime';
@@ -14,7 +15,7 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
+  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -33,7 +34,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 sceneTitle={currentNode.title}
                 location={currentNode.location}
                 mapConfig={currentNode.mapConfig}
-                party={party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp}))}
+                party={liveParty}
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
@@ -43,6 +44,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 hotspotGmDetails={hotspotGmDetails}
                 onInspectHotspot={(hsId,useAssurance) => handleInspectHotspot(currentNode, hsId,useAssurance)}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
+                inlineOptionResults={inlineDialogueResults} setInlineOptionResults={setInlineDialogueResults}
                 storyChoices={allKnownChoices}
                 onRecordChoice={(spec, actor, sourceName) =>
                   recordStoryChoice(spec, actor, currentNode.title, sourceName)
@@ -213,8 +215,8 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               <div className="space-y-2">
                 {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
-                  const check = resolveExplorationCheck(hs, party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})), selectedPcId);
-                  const assurance=resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId);
+                  const check = resolveExplorationCheck(hs, liveParty, selectedPcId);
+                  const assurance=resolveExplorationAssurance(hs,liveParty,selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
                   return (
@@ -325,7 +327,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
             <OptionalPuzzlePanel
               key={currentNode.optionalPuzzle.id}
               puzzle={currentNode.optionalPuzzle}
-              party={party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp}))}
+              party={liveParty}
               sessionFlags={sessionFlags}
               solved={sessionFlags.includes(currentNode.optionalPuzzle.setsFlagOnSolve)}
               onAttempt={(attemptFlag)=>{
@@ -338,6 +340,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 addFlagsAndSeeds(['puzzle-bypass-attempt:' + id, ...(hint ? ['puzzle-bypass-hint:' + id] : [])], []);
               }}
               onSolve={(res) => {
+                if(sessionFlags.includes(currentNode.optionalPuzzle!.setsFlagOnSolve))return;
                 addFlagsAndSeeds([res.flag], res.noticesSeedId ? [res.noticesSeedId] : []);
                 awardXp({
                   id: `xp-puzzle-${currentNode.optionalPuzzle!.id}`,
@@ -346,13 +349,13 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   category: 'discovery',
                 });
                 if (res.lootReward) {
-                  const gpMatch = res.lootReward.name.match(/(\d+)\s*gp/i);
-                  if (gpMatch) setGoldPurseGp((g) => g + parseInt(gpMatch[1], 10));
+                  const creditedGoldGp=rewardCashGp(res.lootReward);
+                  if(creditedGoldGp>0)setGoldPurseGp(g=>g+creditedGoldGp);
                   setLootFound((prev) => [
                     ...prev,
                     {
-                      id: `puzzle-loot-${Date.now()}`,
-                      ...res.lootReward!,
+                      id: `puzzle-loot-${session.id}-${currentNode.optionalPuzzle!.id}`,
+                      ...res.lootReward!,creditedGoldGp,
                       assignedToPcId: party[0]?.id ?? '',
                     },
                   ]);

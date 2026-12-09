@@ -1,3 +1,4 @@
+import {campaignLevelReady} from '../lib/campaigns/milestoneAdvancement';
 import { AUTHORED_CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import { groupCampaignSaves } from '../data/campaigns/library';
 import type { DowntimeProject } from '../lib/campaignDowntime';
@@ -85,7 +86,7 @@ interface CampaignHubProps {
   onPrepareSessionTokens: (sessionId: string) => { totalTokens: number; newlyGenerated: number };
   onImportNextSession: (session: SessionModule) => void;
   onGoToRoster: () => void;
-  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number,useAssurance?:boolean) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[]) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
@@ -148,7 +149,7 @@ function useCampaignHubController({
   const [quickRestoreError, setQuickRestoreError] = useState<string | null>(null);
   const [quickRestoreNotice, setQuickRestoreNotice] = useState<string | null>(null);
 
-  const iconicPregens = useMemo(() => createStarterRoster(), []);
+  const iconicPregens = useMemo(() => createStarterRoster(newDefinitionId===STARSTONE_CAMPAIGN_ID?1:2), [newDefinitionId]);
   const campaignLibrary = useMemo(() => groupCampaignSaves(allCampaigns), [allCampaigns]);
   const openNewPlaythrough = (definitionId: string) => {
     setNewDefinitionId(definitionId);
@@ -177,7 +178,7 @@ function useCampaignHubController({
   }, [campaign.id, campaign.activeSessionId, campaign.sessions, campaign.completedSessions.length]);
 
   const treasuryGp = campaign.treasuryGp ?? 24;
-  const pendingLevelCount = activeParty.filter((pc) => pc.pendingLevelUp || pc.xp >= 1000).length;
+  const pendingLevelCount = activeParty.filter(pc=>campaignLevelReady(campaign,pc)).length;
   const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
   const nextRoadmapSession = findNextRoadmapSessionInfo(campaign);
 
