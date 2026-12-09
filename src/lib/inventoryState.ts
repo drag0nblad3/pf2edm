@@ -386,3 +386,16 @@ export function setInventoryContainer(sheet:CharacterSheet,itemId:string,contain
  if(issue)return {ok:false,reason:issue};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }
+
+/** Record actual physical Bulk without changing identity, runes, price or size.
+ * An observation does not automatically authorize oversized equipment use. */
+export function recordInventoryPhysicalBulk(sheet:CharacterSheet,itemId:string,bulk:number):InventoryMutationResult{
+ if(!Number.isFinite(bulk)||bulk<0||!Number.isSafeInteger(bulk*10))return {ok:false,reason:'Physical Bulk must be nonnegative and recorded in tenths.'};
+ const items=ensureCharacterInventory(sheet),matches=items.filter(i=>i.id===itemId);
+ if(matches.length!==1)return {ok:false,reason:'Item identity is not unique.'};
+ const item=matches[0];
+ const next=items.map(i=>i.id===itemId?{...i,bulk,bulkVerified:true}:i);
+ const issue=item.containerId?containerCapacityIssue(next,item.containerId):undefined;
+ if(issue)return {ok:false,reason:issue+' Unpack the item before correcting its Bulk.'};
+ return {ok:true,sheet:{...sheet,inventory:next}};
+}

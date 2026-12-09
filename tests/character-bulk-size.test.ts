@@ -4,7 +4,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 import {bulkForCarrier,bulkForSizedEquipment,sizeBulkLimit} from '../src/lib/inventoryBulkSize';
 import {computeBulkTotals} from '../src/lib/inventorySynthesis';
 import {characterBulkProjection,inventoryEncumbrance,liveCombatBulk} from '../src/lib/inventoryEncumbrance';
-import {addInventoryItem} from '../src/lib/inventoryState';
+import {addInventoryItem,recordInventoryPhysicalBulk} from '../src/lib/inventoryState';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {initialCombatantSnapshot,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatState';
 import {carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
@@ -34,6 +34,11 @@ import {carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combat
  assert.equal(characterBulkProjection(pc).bulk.encumberedLimit,10);
  assert.equal(inventoryEncumbrance(pc)?.name,'Encumbered');
  assert.equal(inventoryEncumbrance({...pc,size:'Huge'}),undefined);
+ const edited=recordInventoryPhysicalBulk(pc,'unit',1);assert.ok(edited.ok);
+ assert.equal(characterBulkProjection(edited.sheet).bulk.totalBulk,0);
+ assert.equal(characterBulkProjection(edited.sheet).bulk.remainderLight,4);
+ assert.equal(recordInventoryPhysicalBulk(pc,'missing',1).ok,false);
+ assert.equal(recordInventoryPhysicalBulk(pc,'unit',NaN).ok,false);
 }
 
 {
