@@ -1,3 +1,6 @@
+import {bulkForCarrier} from '../lib/inventoryBulkSize';
+import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
+import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
 import { containerLoad,containerRule } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
@@ -10,6 +13,7 @@ import {
   setInventoryItemCarryState,
   setInventoryItemInvested,
   setInventoryContainer,
+  recordInventoryPhysicalBulk,
 } from '../lib/inventoryState';
 import { formatMod } from '../lib/pf2eRules';
 import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
@@ -39,6 +43,8 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [bulkEdit,setBulkEdit]=useState<{owner:string;id:string;value:string}|null>(null);
+  const size=normalizeCreatureSize(selected.size)??defaultAncestrySize(selected.ancestry);
 
   const summary = useMemo(() => computeInventorySummary(selected), [selected]);
   const wornSourceById = useMemo(
@@ -271,9 +277,11 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                         Invested
                       </span>
                     )}
-                    <span className="text-[10px] text-[#9CA3AF] font-mono">Bulk {formatBulkValue(item.bulk)}</span>
+                    <button type="button" title="Record actual physical Bulk per item" onClick={()=>setBulkEdit({owner:selected.id,id:item.id,value:item.bulk===undefined?'':String(item.bulk)})} className="text-[10px] text-[#9CA3AF] font-mono underline">Bulk {item.bulk===undefined?'Unknown':formatBulkValue(item.bulk)}</button>
+                    {item.bulk!==undefined&&bulkForCarrier(item.bulk,size)!==item.bulk&&<span className="text-[10px] text-[#9CA3AF]">{size} counts as {formatBulkValue(bulkForCarrier(item.bulk,size))}</span>}
                     {item.wornSlot && <span className="text-[10px] text-[#9CA3AF] capitalize">· {item.wornSlot}</span>}
                   </div>
+                  {bulkEdit?.owner===selected.id&&bulkEdit.id===item.id&&<div className="flex flex-wrap items-center gap-1 text-[11px]"><label>Actual Bulk per item <input aria-label="Actual physical Bulk" value={bulkEdit.value} onChange={e=>setBulkEdit({...bulkEdit,value:e.target.value})} className="w-16 bg-[#1A1F2B] border border-white/15 rounded p-1"/></label><button type="button" className="px-2 py-1 border border-white/15 rounded" onClick={()=>{const bulk=recordedCompendiumBulk(bulkEdit.value);if(bulk===undefined){setNotice('Enter actual Bulk (L, -, or a nonnegative number).');return;}const result=recordInventoryPhysicalBulk(selected,item.id,bulk);if(result.ok){onUpdateCharacter(result.sheet);setBulkEdit(null);setNotice(null);}else setNotice(result.reason);}}>Record</button><button type="button" onClick={()=>setBulkEdit(null)}>Cancel</button></div>}
                   {wornRule && (
                     <div className="text-[11px] text-[#62C38E]">
                       Verified rules:{' '}

@@ -80,7 +80,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
             type="text"
             required
             value={newName}
-            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);}}
+            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);setNewBulk('');}}
             placeholder="e.g. Coyote Cloak, Goggles of Night, Torch..."
             className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
           />
