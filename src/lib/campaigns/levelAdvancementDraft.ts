@@ -3,6 +3,8 @@ import { classAdvancementEntitlements, classLevelFeatureRequirements, classSourc
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
+import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
+import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 
@@ -36,7 +38,7 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
   const expected=createLevelAdvancementDraft(pc);
   return !!expected&&draft.version===expected.version&&draft.actorId===expected.actorId&&
     draft.classId===expected.classId&&draft.fromLevel===expected.fromLevel&&draft.toLevel===expected.toLevel&&
-    draft.sourceRevision===expected.sourceRevision;
+    draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
 }
 
 /** Recompute requirements from the current actor and pinned source on resume.
@@ -98,4 +100,33 @@ export function stageLevelFeatChoices(
   if(!levelDraftMatchesActor(pc,draft)||staged.id!==pc.id||staged.className!==pc.className||
     staged.level!==draft.toLevel)return {ok:false as const,reason:'Stale or mismatched advancement projection'};
   return settleAdvancementFeatChoices(staged,draft.featChoices);
+}
+
+/** Record only direct mandatory parent features whose acquisition needs no
+ * unresolved choice or nested grant. Existing source-owned records are
+ * preserved; a conflicting same-name source is never silently replaced.
+ * The projected character is still staged, not committed. */
+export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet){
+  const requirements=classLevelFeatureRequirements(pc.className,staged.level);
+  if(staged.id!==pc.id||staged.className!==pc.className||staged.level!==pc.level+1||!requirements)
+    return {ok:false as const,reason:'Mismatched mandatory class advancement'};
+  const edges=acquiredClassFeatureEdges(pc.className,staged.level);
+  let character=staged;
+  const highlights:string[]=[];
+  const unresolved:typeof requirements=[];
+  for(const grant of requirements){
+    const edge=edges.find(e=>e.edge===grant.edge&&e.id===grant.sourceId&&e.classId===grant.classId&&e.level===grant.level);
+    if(!edge||grant.choices.length||grant.grants.length){unresolved.push(grant);continue;}
+    const owned=character.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===edge.id);
+    if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level<=staged.level)continue;
+    const collision=character.feats.some(f=>f.category==='Feature'&&f.name.trim().toLowerCase()===edge.sourceName.trim().toLowerCase());
+    const record=passiveClassEdgeFeat(edge);
+    if(owned.length||collision||!record||character.feats.some(f=>f.id===record.id)){unresolved.push(grant);continue;}
+    const next={...character,feats:[...character.feats,{...record,id:'class-edge:'+edge.classId+':'+edge.edge,
+      summary:'Mandatory class feature acquired at level '+edge.level}]};
+    const hp=ownedMaximumHpDelta(character,next,true);
+    character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    highlights.push('Class feature: '+edge.sourceName);
+  }
+  return {ok:true as const,character,highlights,unresolved};
 }
