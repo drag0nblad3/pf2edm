@@ -255,6 +255,7 @@ export function resolveLightSourceSpriteId(light: MapLightSource): BattleMapSpri
   const label = (light.label ?? '').toLowerCase();
 
   if (/\b(starstone|triangulation|conduit|ley|resonator)\b/.test(label)) return 'vfx_starstone_conduit';
+  if (light.id.startsWith('thaumaturge-lantern:') || label === 'lantern implement') return 'light_lantern';
   if (light.magical || /\b(light orb|dancing light|spell|arcane|corona|glow|orb)\b/.test(label)) {
     return 'vfx_light_orb';
   }
