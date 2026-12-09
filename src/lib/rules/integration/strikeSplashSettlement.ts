@@ -4,10 +4,10 @@ import type {StrikeGeometry} from './atomicStrike';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {splashRecipients} from '../combat/splashTargets';
 import {groupDamage} from '../../damagePackets';
-import {applyCombatDamage} from './combatDamage';
+import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {damageReactionCandidate} from './damageReactionEligibility';
-import {ownsAncestryAbility} from '../../ancestryReactions';
+import {ownsAncestryAbility,orcFerocityEligible} from '../../ancestryReactions';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import {canOfferReaction} from '../../playerRules';
 import {championHitTargetEligible} from '../progression/champion';
@@ -32,7 +32,7 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  if(mode!=='ordinary'||actionId!==source.id||g.turnOwnerId!==a.id||g.legacyDynamicStrike||g.reviewedAuras||g.reviewedStrikeRiders||g.regeneration?.grants.length||state.some(c=>c.companionKind==='eidolon'))
   return 'Splash requires an ordinary unlinked Strike';
  const recipients=splashRecipients(state,t,'success',false,g.tileMap);
- if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||canOfferReaction(v)&&(ownsAncestryAbility(v,'Orc Ferocity')||(!g.defensiveWindows&&v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe')))||
+ if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||!g.defensiveWindows&&canOfferReaction(v)&&(ownsAncestryAbility(v,'Orc Ferocity')||(v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe')))||
   state.some(c=>c.side==='pc'&&championHitTargetEligible(c,v.id)&&canOfferReaction(c))))return 'Splash recipient damage reaction not migrated';
 }
 /** Primary damage is added to its single typed hit batch after critical
@@ -41,6 +41,12 @@ export function strikeSplashProjection(state:readonly Combatant[],a:Combatant,t:
  if(!hasStrikeSplash(w))return undefined;
  const packets=binding(a,w,g),ids=splashRecipients(state,t,degree,false,g.tileMap).map(v=>v.id);
  return {primary:hit(degree)?packets:[],recipients:ids.filter(id=>!hit(degree)||id!==t.id)};
+}
+/** Exact post-IWR damage for the recipient's lethality response. */
+export function splashFerocityAmount(state:readonly Combatant[],actor:Combatant,weapon:WeaponAttack,victim:Combatant,g:StrikeGeometry):number|undefined{
+ const packets=binding(actor,weapon,g),amount=packets.reduce((n,p)=>n+p.amount,0);
+ const damage=resolveCombatDamageMitigation(state,victim,{targetId:victim.id,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{packets,attackerId:actor.id,criticalAttack:false}}).total;
+ return orcFerocityEligible(victim,damage,false)?damage:undefined;
 }
 function receiptPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeometry):DamagePacket[]{
  const d=change.data,actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===d.primaryId),victim=state.find(c=>c.id===change.entityId);
@@ -59,6 +65,9 @@ function receiptPackets(state:readonly Combatant[],change:StateChange,g:StrikeGe
 function applyPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeometry,roll:(sides:number)=>number){
  const packets=receiptPackets(state,change,g),amount=packets.reduce((n,p)=>n+p.amount,0);
  const resistance=change.data.phaseFamiliarResistance;
+ const victim=state.find(c=>c.id===change.entityId)!;
+ const ferocity=change.data.orcFerocity;
+ if((ferocity!==undefined&&ferocity!==true)||(ferocity===true)!==(victim.orcFerocityChoice===true))throw Error('Invalid splash Ferocity choice');
  if(resistance!==undefined){
   const victim=state.find(c=>c.id===change.entityId),caster=state.find(c=>c.id===victim?.masterCombatantId);
   if(!caster||victim?.companionKind!=='familiar'||caster.reactionAvailable||!caster.hexCastThisTurn||!caster.focusSpells?.some(v=>v.name.toLowerCase()==='phase familiar'&&v.isFocus&&v.actions==='reaction')||
@@ -66,7 +75,7 @@ function applyPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeom
  }
  // Not a direct hit: no crit multiplier, hit riders, Strike-only precision,
  // retaliation or critical effects. IWR and HP settlement remain shared.
- return applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{packets,attackerId:String(change.data.actorId),criticalAttack:false,...(typeof resistance==='number'?{phaseFamiliarResistance:resistance}:{})}},g.turnOwnerId,roll);
+ return applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{packets,attackerId:String(change.data.actorId),criticalAttack:false,...(ferocity===true?{orcFerocity:true}:{}),...(typeof resistance==='number'?{phaseFamiliarResistance:resistance}:{})}},g.turnOwnerId,roll);
 }
 export function applyStrikeSplashChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry){
  if(g.regeneration?.grants.length||!Array.isArray(change.data.recoveryDice))throw Error('Splash receipt requires supported vitality authority');
@@ -83,7 +92,7 @@ export function settleStrikeSplash(state:readonly Combatant[],instance:ActionIns
   const victim=working.find(c=>c.id===id);
   if(!victim||victim.defeated)continue;
   const recoveryDice:number[]=[];
-  const change:StateChange={id:instance.id+':strike.splash:'+id,type:STRIKE_SPLASH,entityId:id,source,data:{actorId:a.id,primaryId:t.id,weaponId:w.id,attemptId:instance.id+':strike.attempt',turnOwnerId:g.turnOwnerId,packets:JSON.parse(JSON.stringify(packets)),recoveryDice,...(phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance})}};
+  const change:StateChange={id:instance.id+':strike.splash:'+id,type:STRIKE_SPLASH,entityId:id,source,data:{actorId:a.id,primaryId:t.id,weaponId:w.id,attemptId:instance.id+':strike.attempt',turnOwnerId:g.turnOwnerId,packets:JSON.parse(JSON.stringify(packets)),recoveryDice,...(phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance}),...(victim.orcFerocityChoice===true?{orcFerocity:true}:{})}};
   const result=applyPackets(working,change,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
   working=reconcileReachBoundConditions(result.state);
   changes.push(change);
