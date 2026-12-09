@@ -28,19 +28,19 @@ const schedules=giftSchedules as Record<string,{sourceId:string;gifts:Record<num
 export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subclass'>):Schedule|undefined{
  if(pc.className==='Bard'){
   const muse=bardMuseSpell(pc.subclass??'');
-  return muse?{tradition:'occult',gifts:{1:muse},included:false,maxLevel:18}:undefined;
+  return muse?{tradition:'occult',gifts:{1:muse},included:false,maxLevel:20}:undefined;
  }
  if(pc.className==='Sorcerer'){
   const bloodline=sorcererBloodline(pc.className,pc.subclass??'');
   const schedule=bloodline&&schedules[bloodline.label];
   if(!bloodline||!schedule)return;
   // Form gifts constrained by exemplar/element need independent cast-option authority.
-  const maxLevel=bloodline.label.startsWith('Elemental')?8:bloodline.label.startsWith('Draconic')?10:18;
+  const maxLevel=bloodline.label.startsWith('Elemental')?8:bloodline.label.startsWith('Draconic')?10:20;
   return {tradition:bloodline.tradition,gifts:schedule.gifts,included:true,maxLevel};
  }
  if(pc.className==='Psychic'){
   const mind=psychicAcquisitionSchedule(pc.subclass??'');
-  return mind?{tradition:'occult',gifts:mind.gifts,included:false,maxLevel:18}:undefined;
+  return mind?{tradition:'occult',gifts:mind.gifts,included:false,maxLevel:20}:undefined;
  }
  if(pc.className==='Oracle'){
   const mystery=oracleMysteryName(pc.subclass);
@@ -63,8 +63,8 @@ export function resolveRepertoireGift(name:string,rank:number,tradition:Traditio
 }
 const failure=(reason:string)=>({ok:false as const,reason});
 
-/** Native single-pool repertoire. Rank-ten special resources, restricted
- * form gifts and Oracle Divine Access are independent obligations. Old
+/** Native single-pool repertoire. Rank-ten class feature grants are two native rank-ten spells and a single
+ * restricted slot. Additional slots from capstone feats remain independent. Old
  * incomplete repertoires are not silently repaired by acquiring extra spells. */
 export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
  const schedule=repertoireGrantSchedule(pc);
@@ -102,18 +102,18 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Req
    if(!resolved||spell.ruleStatus==='custom'||spell.sourceBook!==resolved.sourceBook||spell.publishedSpellSourceId&&spell.publishedSpellSourceId!==resolved.publishedSpellSourceId)return;
    owned.push({...spell,publishedSpellSourceId:resolved.publishedSpellSourceId,...(oscillating?{manualOnly:true}:{})});
   }else{
-   if(hit.sourceId!==spell.publishedSpellSourceId||!hit.tr.includes(tradition))return;
+   if(hit.sourceId!==spell.publishedSpellSourceId||!hit.tr.includes(tradition)||spell.rank===10&&hit.r!==10)return;
    owned.push(spell);
   }
  }
  for(const rank of ranks.map(Number)){
-  if(sc.slotsMax[rank]!==before[rank]||owned.filter(s=>s.rank===rank).length!==before[rank]+Number(!included&&!!gifts[rank]))return;
+  if(sc.slotsMax[rank]!==before[rank]||owned.filter(s=>s.rank===rank).length!==(rank===10?2:before[rank]+Number(!included&&!!gifts[rank])))return;
   if(gifts[rank]&&!owned.some(s=>s.rank===rank&&norm(s.name)===norm(gifts[rank]!)))return;
  }
  const signatures=sc.signatureSpells??[];
  if(new Set(signatures.map(norm)).size!==signatures.length)return;
  const priorSignatureRanks=signatures.map(n=>owned.find(s=>norm(s.name)===norm(n))?.rank);
- const expected=pc.level>=3?ranks.map(Number):[];
+ const expected=pc.level>=3?ranks.map(Number).filter(r=>r<10):[];
  if(priorSignatureRanks.length!==expected.length||expected.some(rank=>!priorSignatureRanks.includes(rank)))return;
  const rank=Math.ceil(toLevel/2),newGift=!before[rank]&&gifts[rank],granted:SpellEntry[]=[];
  if(newGift){
@@ -121,11 +121,11 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Req
   if(!entry||names.includes(norm(entry.name)))return;
   granted.push(oscillating?{...entry,manualOnly:true}:entry);
  }
- const learnCount=after[rank]-(before[rank]??0)-Number(included&&granted.length>0);
+ const learnCount=rank===10?(toLevel===19?2:0):after[rank]-(before[rank]??0)-Number(included&&granted.length>0);
  const giftNames=Object.values(gifts).map(n=>norm(n!));
- const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&(rank===10?s.r===10:s.r<=rank)&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
  .map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId));
- return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1?[rank]:[],candidates,pool:{...sc,spells:[...sc.spells.filter(s=>s.rank===0||s.isCantrip),...owned]},capacity:after,granted,psiGranted};
+ return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1&&rank<10?[rank]:[],candidates,pool:{...sc,spells:[...sc.spells.filter(s=>s.rank===0||s.isCantrip),...owned]},capacity:after,granted,psiGranted};
 }
 export function bardRepertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1){return pc.className==='Bard'?repertoireRequirements(pc,toLevel):undefined;}
 
