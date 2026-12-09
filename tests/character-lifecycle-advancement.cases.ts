@@ -243,3 +243,18 @@ import {knownKineticElements} from '../src/lib/playerRules';
  assert.equal(settleKineticistFork(actor,{...actor,level:5},'forged'),undefined);
  assert.equal(kineticistForkOptions({...actor,level:3}).length,0);
 }
+
+import {secondImplementOptions,settleSecondImplement} from '../src/lib/campaigns/secondImplementAdvancement';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Thaumaturge',4));
+ const options=secondImplementOptions(pc);
+ assert.ok(options.includes('Chalice'));
+ assert.ok(options.includes('Wand (Fire)'));
+ const picked=settleSecondImplement(pc,{...pc,level:5},'Wand (Fire)');
+ assert.ok(picked);
+ assert.deepEqual(picked.character.secondImplement,{kind:'wand',wandType:'fire'});
+ assert.equal(picked.character.thaumaturgeImplementWeaponId,pc.thaumaturgeImplementWeaponId);
+ assert.equal(picked.children.length,2);
+ assert.equal(settleSecondImplement(pc,{...pc,level:5},'Weapon'),undefined);
+ assert.equal(secondImplementOptions({...pc,subclass:'Chalice Implement',specials:['Chalice Implement']}).includes('Chalice'),false);
+}

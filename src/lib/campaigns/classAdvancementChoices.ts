@@ -7,6 +7,7 @@ import {resolveEquipmentReference} from '../equipmentCompendium';
 import {nativeAncestryWeaponRank} from '../ancestryFeatEffects';
 import {blessingChoiceEdge,championBlessingOptions} from './championBlessingAdvancement';
 import {kineticistThresholdEdge,kineticistForkOptions} from './kineticistThresholdAdvancement';
+import {secondImplementEdge,secondImplementOptions} from './secondImplementAdvancement';
 
 export interface ClassAdvancementChoice {sourceId:string;flag:string;value:string}
 type Requirement=NonNullable<ReturnType<typeof classLevelFeatureRequirements>>[number];
@@ -22,6 +23,7 @@ export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
  return (classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
    if(blessingChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'blessing',label:g.name,options:championBlessingOptions(pc)}];
    if(kineticistThresholdEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'elementFork',label:"Gate's Threshold — Fork the Path",options:kineticistForkOptions(pc)}];
+   if(secondImplementEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'implement',label:g.name,options:secondImplementOptions(pc)}];
    const flag=fighterFlag(g);
    return flag&&g.sourceId?[{sourceId:g.sourceId,flag,label:g.name,options:[...FIGHTER_WEAPON_GROUPS]}]:[];
  });
@@ -38,7 +40,7 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
    const match=options.find(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag);
    if(!match||resolved.has(match.sourceId)||!match.options.includes(choice.value))
      return {ok:false,reason:'Invalid mandatory class choice'};
-   if(match.flag!=='blessing'&&match.flag!=='elementFork'){
+   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'){
      if(!isFighterWeaponGroup(choice.value))return {ok:false,reason:'Invalid weapon group'};
      fighterGroup=choice.value;
    }
