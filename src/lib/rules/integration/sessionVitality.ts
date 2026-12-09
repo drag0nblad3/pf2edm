@@ -53,7 +53,7 @@ export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:
 }
 
 /** Project only lifecycle changes; preserve unrelated source-owned effects. */
-function projectSessionVitality(conditions:readonly ConditionInstance[],v:Vitality):ConditionInstance[]{
+export function projectSessionVitality(conditions:readonly ConditionInstance[],v:Vitality):ConditionInstance[]{
  const next=conditions.filter(c=>c.name!=='Dying'&&c.name!=='Dead'&&c.name!=='Unconscious'&&c.name!=='Wounded');
  if(v.wounded>0)next.push({name:'Wounded',value:v.wounded});
  if(v.dead)next.push({name:'Dead'});
