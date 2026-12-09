@@ -1,3 +1,4 @@
+import { getReviewedClassWeaponTraining } from '../src/lib/pf2eClassProgression';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
 import { getEffectiveAC, resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionCheck,resolveCombatPerceptionDC } from '../src/lib/rules/combat/statistics';
@@ -61,4 +62,23 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  const facts={...pc.sheetDetails,resistances:[{type:'fire',value:3}],weaknesses:[{type:'cold',value:2}],immunities:['sleep'],senses:[{type:'scent',acuity:'imprecise' as const,rangeFt:30}],alternateSpeeds:{swim:15},statistics:[{selector:'AC',total:99}],bulk:{carried:99}};
  const next=advanceVerifiedProficiencies({...pc,sheetDetails:facts},2,pc.attributes,{perception:pc.perception+1,classDC:pc.classDC+1,saves:{fortitude:pc.saves.fortitude+1,reflex:pc.saves.reflex+1,will:pc.saves.will+1}});
  assert.deepEqual(next?.resistances,facts.resistances);assert.deepEqual(next?.weaknesses,facts.weaknesses);assert.deepEqual(next?.immunities,facts.immunities);assert.deepEqual(next?.senses,facts.senses);assert.deepEqual(next?.alternateSpeeds,facts.alternateSpeeds);assert.equal(next?.statistics,undefined);assert.equal(next?.bulk,undefined);
+}
+
+// The class reference is not the character's total owned weapon proficiency.
+{
+ const fighter=getReviewedClassWeaponTraining('Fighter',1)!;
+ assert.deepEqual(fighter.baseline.map(row=>row.rank),[4,4,4,2]);
+ assert.deepEqual(fighter.mastery,[]);
+ const mastery=getReviewedClassWeaponTraining('Fighter',5,'sword')!;
+ assert.deepEqual(mastery.baseline,fighter.baseline);
+ assert.equal(mastery.group,'sword');
+ assert.equal(mastery.mastery.find(row=>row.category==='martial')?.rank,6);
+ assert.equal(mastery.mastery.find(row=>row.category==='advanced')?.rank,4);
+ assert.equal(mastery.mastery.some(row=>row.category==='unarmed'),false);
+ assert.deepEqual(getReviewedClassWeaponTraining('Fighter',5)?.mastery,[]);
+ assert.equal(getReviewedClassWeaponTraining('Wizard',1)?.baseline.find(row=>row.category==='martial')?.rank,0);
+ assert.equal(getReviewedClassWeaponTraining('Cleric',3,'sword','Warpriest')?.baseline.find(row=>row.category==='martial')?.rank,2);
+ assert.equal(getReviewedClassWeaponTraining('Cleric',3),undefined);
+ assert.equal(getReviewedClassWeaponTraining('Fighter',6,'sword'),undefined);
+ assert.equal(getReviewedClassWeaponTraining('Unknown',1),undefined);
 }
