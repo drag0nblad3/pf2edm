@@ -64,6 +64,11 @@ export interface CasterLike {
   daily?: DailyResources;
 }
 
+/** Shared identity of the existing caster-local daily expenditure counter. */
+export function innateResourceKey(casterIndex:number,spellId:string):string {
+ return `i${casterIndex}-${spellId}`;
+}
+
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
@@ -102,7 +107,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     if (sc.castingType === 'innate') {
       for (const entry of rankedSpells(sc)) {
         const sp=refreshPublishedRanked(entry,pc.level);
-        const key=`i${ci}-${sp.id}`;
+        const key=innateResourceKey(ci,sp.id);
         const remaining=sp.innateUsesPerDay===undefined?Infinity:Math.max(0,sp.innateUsesPerDay-(pc.daily?.innateUsed?.[key]??0));
         out.push({ key, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining, usable:remaining>0 });
       }
