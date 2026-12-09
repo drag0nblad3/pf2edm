@@ -10,27 +10,8 @@ import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSes
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  BookOpen,
-  Clock,
-  Coins,
-  Feather,
-  Compass,
   Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
   Shield,
-  ShoppingBag,
-  Sparkles,
-  Swords,
 } from 'lucide-react';
 import {
   CampaignState,

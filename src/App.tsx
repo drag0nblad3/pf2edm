@@ -562,7 +562,7 @@ export default function App() {
       const nextStore={...store,campaigns:store.campaigns.map(slot=>slot.id===campaign.id?finalized:slot)};
       await replaceCampaignStorage(draft=>{
         persistCampaignStore(nextStore,draft);
-        clearSessionProgress(campaign.id,record.sessionId,draft);
+        clearSessionProgress(campaign.id,record.sessionId,draft,true);
       });
       setStore(nextStore);
       setActiveView(nextInfo && finalized.activeSessionId ? 'session' : 'lodge');
