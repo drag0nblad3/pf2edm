@@ -59,7 +59,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }else if(spell.targetType==='singleAlly'){
    if(!Number.isSafeInteger(spell.rangeFt)||spell.rangeFt<=0||!validateSpellPoint(caster,target,spell.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid allied target or range';
   }else return 'Unsupported effect target';
-  if(spell.traits.some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
+  if((spell.traits??[]).some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
   if(caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
   if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
