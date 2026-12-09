@@ -289,3 +289,28 @@ assert.equal(healingDoseReadiness(packedStackActor,packedStackActor.consumables!
 assert.equal(healingDoseReadiness(stackHeld,stackHeld.consumables![0]).held,true);
 assert.equal(healingDoseReadiness({...stackHeld,unpackedItemIds:[]},stackHeld.consumables![0]).held,false);
 assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).held,false);
+
+import {advancedAlchemyConsumables,settleAdvancedAlchemy,commonFormulas} from '../src/lib/alchemistClass';
+const preparedFormula=commonFormulas('healing-elixir',5).find(r=>r.l<=5);
+assert.ok(preparedFormula,'Published alchemical healing formula missing');
+const preparedSheet={...editorSheet,className:'Alchemist',level:5,formulaBook:[preparedFormula.n],consumables:[],inventory:[],daily:{advancedAlchemy:[{formula:preparedFormula.n,count:2}]}} as CharacterSheet;
+const preparedStock=advancedAlchemyConsumables(preparedSheet);
+assert.equal(preparedStock.length,1);
+const preparedLinks=ordinaryCombatItems(preparedSheet);
+const preparedLink=preparedLinks.find(i=>i.consumableId===preparedStock[0].id)!;
+assert.equal(preparedLink.preparedDoseQuantity,2);
+const preparedActor:Combatant={...actor,consumables:preparedStock,carriedItems:preparedLinks,heldItemHands:{},daily:preparedSheet.daily};
+assert.equal(healingDoseReadiness(preparedActor,preparedStock[0]).held,false);
+const preparedDraw=dispatchCombatAction(initialCombatantSnapshot([preparedActor]),equipmentRequest('prepared-draw',preparedActor.id,'basic:draw',{kind:'item',itemId:preparedLink.id}),0,stackGeometry,{next:()=>0.5});
+assert.equal(preparedDraw.snapshot.receipts.at(-1)?.status,'completed');
+const preparedUsed=routeNativeHealingConsumable(preparedDraw.snapshot,'prepared-use',preparedActor.id,preparedStock[0].id,geometry,{next:()=>0.5});
+if(preparedUsed.kind!=='native'||preparedUsed.result.status!=='completed')throw Error('Prepared dose activation failed');
+const preparedAfter=preparedUsed.result.snapshot.state[0];
+assert.equal(preparedAfter.consumables?.[0].usedThisSession,1);
+assert.equal(preparedAfter.heldItemHands?.[preparedLink.id],undefined);
+assert.deepEqual(ordinaryCarrySettlement(preparedAfter),[]);
+assert.equal(settleAdvancedAlchemy(preparedSheet.daily,preparedAfter.consumables)?.advancedAlchemy?.[0].count,1);
+const preparedAuthority=new Map([[preparedAfter.id,{items:preparedLinks}]]);
+assert.equal(carriedItemCheckpointIssue([preparedAfter],preparedAuthority),undefined);
+assert.ok(carriedItemCheckpointIssue([{...preparedAfter,consumables:[{...preparedAfter.consumables![0],quantity:3}]}],preparedAuthority));
+console.log('Daily prepared elixir: physical Draw, dose release, daily settlement and stock tamper rejection');
