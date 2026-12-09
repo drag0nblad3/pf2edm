@@ -297,3 +297,15 @@ console.log('Character build & leveling choice record tests passed');
  assert.equal(preserveCampaignCharacterState(old,{...pc,companions:undefined}).companions?.[0].id,companion.id);
  assert.deepEqual(preserveCampaignCharacterState(old,{...pc,companions:[]}).companions,[]);
 }
+
+ // Main-class slots cannot leak into an archetype entry; proficiency is shared.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const main=pc.spellcasters[0];assert.ok(main);
+ const secondary={...main,name:'Cleric Dedication (Divine)',castingSource:'archetype' as const,tradition:'divine' as const,ability:'wis' as const,attackBonus:pc.attributes.wis+pc.level+2,spellDC:10+pc.attributes.wis+pc.level+2,proficiencyRank:2 as const,slotsMax:{},slotsUsed:{},spells:[],preparedSlots:undefined,curriculum:undefined};
+ const next=applyPf2eLevelUp({...pc,spellcasters:[main,secondary]});
+ assert.equal(next.level,3);
+ assert.ok(next.spellcasters[0].slotsMax[2]>0);
+ assert.deepEqual(next.spellcasters[1].slotsMax,{});
+ assert.equal(next.spellcasters[1].attackBonus,secondary.attackBonus+1);
+}
