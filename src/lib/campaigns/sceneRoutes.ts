@@ -21,3 +21,10 @@ export function resolveSceneRoute(session:SessionModule,fromId:string,targetId:s
  const alternate=session.alternateRoutes?.find(r=>r.fromNodeId===fromId&&r.defaultTargetId===targetId&&known.has(r.requiresFlag)&&!!session.nodes[r.targetNodeId]);
  return {alternate,earned,targetId:alternate?.targetNodeId??targetId};
 }
+
+/** Victory flags carry story consequences and may be shared by several scenes.
+ * They are not evidence of this encounter's individual settlement. */
+export const combatCompletionFlag=(sessionId:string,nodeId:string)=>'combat-complete:'+JSON.stringify([sessionId,nodeId]);
+export function combatVictoryRecorded(sessionId:string,nodeId:string,flags:readonly string[],ledger:readonly {id:string;category?:string}[]){
+ return flags.includes(combatCompletionFlag(sessionId,nodeId))||ledger.some(e=>e.id==='xp-combat-'+nodeId&&e.category==='combat');
+}

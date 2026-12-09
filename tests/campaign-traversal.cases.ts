@@ -1,4 +1,4 @@
-import {resolveSceneRoute} from '../src/lib/campaigns/sceneRoutes';
+import {resolveSceneRoute,combatCompletionFlag,combatVictoryRecorded} from '../src/lib/campaigns/sceneRoutes';
 import {challengeReward,challengeMinutes,infiltrationMinutes} from '../src/lib/campaigns/challengeRewards';
 import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
 import {inlineDialogueKey,resolveInlineDialogue} from '../src/lib/campaigns/inlineDialogue';
@@ -57,3 +57,10 @@ const infil={type:'infiltration',id:'test',title:'Test',beatMinutes:2,cleanXpRew
 assert.equal(challengeReward({campaignDefinitionId:'custom'},infil,true).xp,75);
 assert.equal(challengeReward({campaignDefinitionId:'custom'},infil,false).xp,15);
 assert.equal(infiltrationMinutes(infil,2),4);
+
+const cleared=combatCompletionFlag('session-a','encounter-a');
+assert.equal(combatVictoryRecorded('session-a','encounter-a',[cleared],[]),true);
+assert.equal(combatVictoryRecorded('session-b','encounter-a',[cleared],[]),false);
+assert.equal(combatVictoryRecorded('session-a','encounter-b',[cleared,'shared_story_flag'],[]),false);
+assert.equal(combatVictoryRecorded('session-a','encounter-a',[],[{id:'xp-combat-encounter-a',category:'combat'}]),true);
+assert.equal(combatVictoryRecorded('session-a','encounter-a',[],[{id:'xp-combat-encounter-a',category:'accomplishment'}]),false);
