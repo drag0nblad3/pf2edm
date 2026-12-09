@@ -87,7 +87,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        if(directProfile){
         route='direct-payload';
         const p=directProfile.payload;
-        const ids=directProfile.area?[]:p.kind==='projectile'?Array.from({length:p.count},()=>foe.id):[p.kind==='healing'||p.kind==='vital'&&p.mode==='heal'?ally.id:foe.id];
+        const ids=directProfile.area?[]:p.kind==='projectile'?Array.from({length:p.fixedTarget?1:p.count},()=>foe.id):[p.kind==='healing'||p.kind==='vital'&&p.mode==='heal'?ally.id:foe.id];
         const request=directPayloadSpellRequest('greenlight:payload:'+seed,selection,ids,snapshot.state,resolved,geometry);
         if(!request||!canRouteDirectPayloadSpell(snapshot,request,geometry,resolved)){modeIssues.add('bind:direct-payload-rejected');continue;}
         const result=executeDirectPayloadSpell(snapshot,request,snapshot.revision,geometry,random);

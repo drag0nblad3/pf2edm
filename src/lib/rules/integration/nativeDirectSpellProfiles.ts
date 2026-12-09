@@ -2,7 +2,7 @@ import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank} from './spellChecks';
 
-type Profile={kind:'vital';mode:'heal'|'harm'}|{kind:'healing';formula:string;mentalWard:boolean}|{kind:'projectile';count:number;formula:string;type:'force'}|{kind:'attack';formula:string;type:'fire'|'spirit';persistent?:string};
+type Profile={kind:'vital';mode:'heal'|'harm'}|{kind:'healing';formula:string;mentalWard:boolean}|{kind:'projectile';count:number;formula:string;type:'force';fixedTarget?:boolean}|{kind:'attack';formula:string;type:'fire'|'spirit';persistent?:string};
 type Row={name:string;kind:'heal'|'harm'|'soothe'|'barrage'|'bolt'|'ignition'|'lance';base:number;actions:string;range:string;focus?:boolean;cantrip?:boolean};
 // Reviewed source data; the resolver consumes payload kinds, not spell names.
 // Keep source-specific riders out of the generic check/healing/damage owner.
@@ -33,7 +33,7 @@ export function nativeDirectSpellProfile(spell:SpellEntry,caster:Combatant,cost:
  switch(row.kind){
   case 'heal':case 'harm':payload={kind:'vital',mode:row.kind};break;
   case 'soothe':payload={kind:'healing',formula:rank+'d10+'+rank*4,mentalWard:true};break;
-  case 'barrage':case 'bolt':payload={kind:'projectile',count:(row.kind==='barrage'?cost:1)*(1+Math.floor((rank-1)/2)),formula:'1d4+1',type:'force'};break;
+  case 'barrage':case 'bolt':payload={kind:'projectile',count:(row.kind==='barrage'?cost:1)*(1+Math.floor((rank-1)/2)),formula:'1d4+1',type:'force',fixedTarget:row.kind==='bolt'};break;
   case 'ignition':payload={kind:'attack',formula:(rank+1)+'d4',type:'fire',persistent:rank+'d4'};break;
   case 'lance':payload={kind:'attack',formula:(rank+1)+'d4',type:'spirit'};break;
  }
