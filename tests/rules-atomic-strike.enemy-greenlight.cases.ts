@@ -42,7 +42,8 @@ const fighter={...hero,className:'Fighter',level:2,sourceCharacterId:'fighter-pr
 const [reactionProof]=probeMovementReaction(fighter,vault);
 assert.ok(reactionProof,'Class-progression Reactive Strike grant missing');
 assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-manipulate')),JSON.stringify(reactionProof));
-assert.ok(reactionProof.issues.includes('bind:reactive-strike-other-manipulate-and-ranged-triggers-unverified'));
+assert.ok(reactionProof.issues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'));
+assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-ranged')),JSON.stringify(reactionProof));
 assert.equal(reactionProof.verified,true);
 const [legacyProof]=probeMovementReaction({...fighter,className:'Rogue',feats:[]},vault);
 assert.ok(legacyProof.issues.includes('bind:reactive-strike-exact-source-not-owned'));
