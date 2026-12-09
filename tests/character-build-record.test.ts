@@ -6,7 +6,7 @@ import {
   createRecommendedDraft,
 } from '../src/lib/pf2eBuilderData';
 import { validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../src/lib/characterBuilderChoices';
-import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+import { applyPf2eLevelUp, requiresLevelBoostChoices } from '../src/lib/campaigns/characterAdvancement';
 import { parsePathbuilderJson, sliceCharacterFromBlueprint } from '../src/lib/pathbuilderParser';
 import { preserveCampaignCharacterState } from '../src/lib/characterSync';
 import { addLevelChoiceNote, resolveDisplayBuildRecord } from '../src/lib/characterBuildRecord';
@@ -309,3 +309,6 @@ console.log('Character build & leveling choice record tests passed');
  assert.deepEqual(next.spellcasters[1].slotsMax,{});
  assert.equal(next.spellcasters[1].attackBonus,secondary.attackBonus+1);
 }
+
+assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4))),true);
+assert.equal(requiresLevelBoostChoices(buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3))),false);

@@ -3,6 +3,7 @@ import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeAc
 import React, { useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage} from './lib/campaigns/indexedSaveStorage';
+import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -13,6 +14,7 @@ import {replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,val
 import {hasRestrictedSpellCandidate} from './lib/rules/integration/restrictedSpellAuthority';
 import {useDmMode} from './lib/dmMode';
 import {
+  AttributeKey,
   CampaignState,
   CharacterSheet,
   CompletedSessionRecord,
@@ -470,7 +472,9 @@ export default function App() {
       if (autoAdvanceLevel && pc.level < targetLevel) {
         let cur = pc;
         while (cur.level < targetLevel) {
-          cur = applyPf2eLevelUp(cur);
+          const next=applyPf2eLevelUp(cur);
+          if(next.level<=cur.level)break;
+          cur=next;
         }
         return cur;
       }
@@ -600,11 +604,12 @@ export default function App() {
     return true;
   };
 
-  const handleLevelUpCharacter = (pcId: string) => {
+  const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[]) => {
     updateActiveCampaign((prev) => {
       const target = prev.roster.find((c) => c.id === pcId);
-      if (!target) return prev;
-      const upgraded = applyPf2eLevelUp(target);
+      if (!target || !(target.pendingLevelUp||target.xp>=1000) || requiresLevelBoostChoices(target)&&boosts?.length!==4) return prev;
+      const upgraded = applyPf2eLevelUp(target,boosts);
+      if(upgraded.level<=target.level)return prev;
       const entry: DowntimeActivityRecord = {
         id: `dt-lvl-${Date.now()}`,
         timestamp: new Date().toISOString(),
