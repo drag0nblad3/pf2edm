@@ -2,8 +2,8 @@ import type {CampaignState,SessionModule,CharacterSheet} from '../../types/pf2e'
 import {campaignRoadmap} from '../../data/campaigns/definitions';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import {validatePartyForSession} from '../pf2eRules';
-import {applyPf2eLevelUp,applyPf2eLevelUpDraft,planAutomaticPf2eLevelUp} from './characterAdvancement';
-import {hasSavedLevelPlan,settleCampaignLevelUp} from './campaignLevelUp';
+import {applyPf2eLevelUpDraft,planAutomaticPf2eLevelUp} from './characterAdvancement';
+import {hasSavedLevelPlan,settleCampaignLevelUp,settleSavedPlanLevel} from './campaignLevelUp';
 
 /** Chapter launch never settles a Starstone level-up. Only an explicit advancement
  * transaction may change a character. Custom campaigns retain legacy launch sync. */
@@ -43,7 +43,9 @@ export function advanceCustomSessionCharacter(
  while(current.level<targetLevel){
   let next:CharacterSheet;
   if(hasSavedLevelPlan(current)){
-   next=applyPf2eLevelUp(current);
+   const result=settleSavedPlanLevel(current,freeArchetype);
+   if(!result.ok)return pc;
+   next=result.character;
   }else{
    const plan=planAutomaticPf2eLevelUp(current,undefined,freeArchetype);
    if(!plan.ok)return pc;
@@ -74,8 +76,9 @@ export function syncCampaignBlueprintToLevel(campaign:CampaignState,pc:Character
    if(!result.ok)return pc;
    current=result.character;
   }else{
-   const next=applyPf2eLevelUp(current);
-   if(next.level!==current.level+1)return pc;
+   const result=settleSavedPlanLevel(current,!!campaign.variantRules?.freeArchetype);
+   if(!result.ok)return pc;
+   const next=result.character;
    // Custom scenario alignment historically preserves the campaign XP ledger.
    current={...next,xp:pc.xp,pendingLevelUp:pc.pendingLevelUp};
   }

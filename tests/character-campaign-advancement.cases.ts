@@ -369,3 +369,29 @@ import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
  const saved=saveLevelAdvancementDraft(actor,draft);
  assert.equal(syncCampaignBlueprintToLevel(custom,saved,3),saved);
 }
+
+import {savedPlanVariantIssue,settleSavedPlanLevel} from '../src/lib/campaigns/campaignLevelUp';
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+{
+ const base=createStarterRoster(1).find(c=>c.className==='Fighter')!;
+ assert.ok(base);
+ const actor={...base,skills:{...base.skills,acrobatics:{profRank:2 as const,modifier:base.attributes.dex+3},society:{profRank:2 as const,modifier:base.attributes.int+3},thievery:{profRank:2 as const,modifier:base.attributes.dex+3}}};
+ const ordinary=settleSavedPlanLevel(actor,false);
+ assert.ok(ordinary.ok);
+ assert.equal(ordinary.character.feats.filter(f=>f.isFreeArchetype).length,0);
+ const variant=settleSavedPlanLevel(actor,true);
+ assert.ok(variant.ok);
+ const bonus=variant.character.feats.filter(f=>f.isFreeArchetype&&f.level===2);
+ assert.equal(bonus.length,1);
+ assert.equal(bonus[0].slot,'Free Archetype 2');
+ assert.equal(savedPlanVariantIssue(actor,variant.character,true),undefined);
+ assert.ok(savedPlanVariantIssue(actor,variant.character,false));
+ assert.ok(savedPlanVariantIssue(actor,ordinary.character,true));
+ assert.ok(savedPlanVariantIssue(actor,{...variant.character,feats:[...variant.character.feats,{...bonus[0],id:'duplicate'}]},true));
+ assert.ok(savedPlanVariantIssue(actor,{...variant.character,feats:variant.character.feats.map(f=>f.id===bonus[0].id?{...f,publishedFeatSourceId:'forged'}:f)},true));
+ assert.ok(variant.character.levelHistory?.find(r=>r.level===2)?.featsGained?.some(f=>f.isFreeArchetype));
+ const campaign={...createCampaignState(CUSTOM_CAMPAIGN_ID),variantRules:{freeArchetype:true},activeSessionId:null};
+ const aligned=advanceCustomSessionCharacter(campaign,actor,2);
+ assert.equal(aligned.level,2);
+ assert.equal(aligned.feats.filter(f=>f.isFreeArchetype).length,1);
+}
