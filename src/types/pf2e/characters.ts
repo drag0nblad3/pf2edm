@@ -169,6 +169,9 @@ export interface ConsumableItem {
 /** Explicit native Blessing of the Devoted choice. */
 export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
 
+/** Second implement choices with connected initiate activities. */
+export type SecondImplementSelection={kind:'chalice'}|{kind:'wand';wandType:'cold'|'electricity'|'fire'};
+
 export interface ShieldProfile {
   /** Pinned base equipment identity; authored HP and reinforcing state stay separate. */
   equipmentSourceId?: string;
@@ -383,6 +386,7 @@ export interface CharacterSheet {
   subclass?: string;
   /** Exact weapon selected as the first Thaumaturge implement. */
   thaumaturgeImplementWeaponId?: string;
+  secondImplement?: SecondImplementSelection;
   championBlessing?: ChampionBlessing;
   wizardThesis?: WizardThesis;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
