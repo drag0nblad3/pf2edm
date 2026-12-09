@@ -14,7 +14,7 @@ export function SessionVitalityGate({context:c}:{context:SessionRunnerViewContex
  const [heroic,setHeroic]=useState<string[]>([]),[log,setLog]=useState<string[]>([]),[aid,setAid]=useState<EmergencyAction[]>([]);
  const last=useRef<Record<string,unknown>|null>(null);
  const patients=dying(c);
- const state={party:c.party,hp:c.partyHp,conditions:c.partyConditions,heroPoints:c.partyHeroPoints,used:c.consumablesUsedByPc};
+ const state={party:c.party,hp:c.partyHp,conditions:c.partyConditions,heroPoints:c.partyHeroPoints,used:c.consumablesUsedByPc,casters:c.partyCasters};
  const options=emergencyOptions(state);
  const actions=aid.filter(a=>options.some(o=>JSON.stringify(o.action)===JSON.stringify(a)));
  const selected=heroic.filter(id=>patients.some(pc=>pc.id===id)&&(c.partyHeroPoints[id]??0)>0&&!actions.some(a=>a.targetId===id));
