@@ -20,3 +20,12 @@ assert.equal(kickbackModifiers(['agile']).baseAttackAdjustment,0);
 assert.ok(kickbackModifiers(['kickback']).issue);
 assert.ok(apply({...base,strengthModifier:NaN}).issue);
 console.log('Kickback: strength threshold, typed stacking, stabilizer, included base attack and damage, unknown source rejection passed.');
+
+import {projectEnemyAttributes,recordedActorAttribute} from '../src/lib/rules/combat/actorAttributes';
+assert.deepEqual(projectEnemyAttributes({str:2,dex:4,con:0,int:-2,wis:NaN,cha:1.5,other:9}),{str:2,dex:4,con:0,int:-2});
+assert.equal(projectEnemyAttributes({}),undefined);
+assert.equal(projectEnemyAttributes(undefined),undefined);
+assert.equal(recordedActorAttribute({side:'enemy',enemyAttributes:{str:2}},'str'),2);
+assert.equal(recordedActorAttribute({side:'enemy',enemyAttributes:{str:0}},'str'),0);
+assert.equal(recordedActorAttribute({side:'enemy'},'str'),undefined);
+assert.equal(recordedActorAttribute({side:'enemy',playerAttributes:{str:4,dex:0,con:0,int:0,wis:0,cha:0}},'str'),undefined);
