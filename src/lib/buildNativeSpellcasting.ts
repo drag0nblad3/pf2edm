@@ -56,7 +56,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       const isSorcerer = cls.name === 'Sorcerer' || cls.name === 'Oracle';
       for (let r = 1; r <= maxRank; r++) {
         const fresh = r === maxRank && lvl % 2 === 1;
-        slotsMax[r] = cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
+        slotsMax[r] = r===10 ? 1 : cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
         slotsUsed[r] = 0;
       }
     }
