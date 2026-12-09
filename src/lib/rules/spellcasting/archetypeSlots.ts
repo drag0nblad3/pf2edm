@@ -40,7 +40,7 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  const extra=breadth[name]&&acquired(feats,breadth[name],level);
  const highest=Math.max(0,...Object.keys(slotsMax).map(Number));
  if(basic&&extra&&extra.level>base!.level&&distinct(dedication,base,extra)&&extra.slot!==expert?.slot&&extra.slot!==master?.slot)for(let r=1;r<=highest-2;r++)if(slotsMax[r])slotsMax[r]++;
- return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank,owner:name,fullList:basic&&['Animist','Cleric','Druid'].includes(name)};
+ return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank,owner:name,fullList:basic&&['Animist','Cleric','Druid'].includes(name),cantripsPrepared:spec.cantripsPrepared??spec.cantripsKnown,signatureLimit:sc.castingType==='spontaneous'?(Number(basic&&level>=6)+Number(expertOwned)+Number(masterOwned)):0};
 }
 export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:ReturnType<typeof reviewedArchetypeSlots>,after:ReturnType<typeof reviewedArchetypeSlots>,highlights:string[]):SpellcasterProfile{
  if(!before||!after||sc.fontSlots||sc.curriculum||sc.batterySlotRank)return sc;
@@ -98,4 +98,32 @@ export function acquireArchetypeSpell(sc:SpellcasterProfile,feats:readonly Impor
  const spell=lookupCompendiumSpell(name);
  if(!spell?.sourceId||spell.r!==rank||spell.fo||!spell.tr.includes(sc.tradition)||spell.ra&&spell.ra!=='common'||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
  return {...sc,spells:[...sc.spells,resolveSpellEntry(spell.n,rank,sc.tradition,level)]};
+}
+
+type CasterOwner=Pick<import('../../../types/pf2e').CharacterSheet,'feats'|'level'|'skills'>;
+export function archetypeCasterEntitlement(pc:CasterOwner,sc:SpellcasterProfile){
+ return reviewedArchetypeSlots(sc,pc.feats,pc.level,Object.fromEntries(Object.entries(pc.skills).map(([key,v])=>[key,v.profRank])));
+}
+export function toggleArchetypeSignature(pc:CasterOwner,sc:SpellcasterProfile,name:string):SpellcasterProfile{
+ const entitled=archetypeCasterEntitlement(pc,sc);
+ if(!entitled||sc.castingType!=='spontaneous')return sc;
+ const spell=sc.spells.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name)&&s.rank>0&&!s.isFocus&&!s.isInnate&&!s.isCantrip&&(entitled.slotsMax[s.rank]??0)>0);
+ if(!spell)return sc;
+ const prior=sc.signatureSpells??[];
+ if(prior.some(n=>normalizeRulesName(n)===normalizeRulesName(name)))return {...sc,signatureSpells:prior.filter(n=>normalizeRulesName(n)!==normalizeRulesName(name))};
+ if(prior.length>=entitled.signatureLimit)return sc;
+ return {...sc,signatureSpells:[...prior,spell.name]};
+}
+export function toggleArchetypePreparedCantrip(pc:CasterOwner,sc:SpellcasterProfile,name:string):SpellcasterProfile{
+ const entitled=archetypeCasterEntitlement(pc,sc);
+ if(!entitled||sc.castingType!=='prepared')return sc;
+ const prior=sc.preparedCantrips??[],key=normalizeRulesName(name);
+ if(prior.some(n=>normalizeRulesName(n)===key))return {...sc,preparedCantrips:prior.filter(n=>normalizeRulesName(n)!==key)};
+ if(prior.length>=entitled.cantripsPrepared)return sc;
+ const known=sc.spells.find(s=>normalizeRulesName(s.name)===key&&(s.rank===0||s.isCantrip)&&!s.isFocus&&!s.isInnate);
+ const source=lookupCompendiumSpell(name);
+ // The dedication itself grants prepared cantrips for full-list classes.
+ const fullList=['Cleric','Druid','Animist'].includes(entitled.owner);
+ if(!known&&!(fullList&&source?.sourceId&&source.r===0&&!source.fo&&source.tr.includes(sc.tradition)&&(!source.ra||source.ra==='common')))return sc;
+ return {...sc,preparedCantrips:[...prior,known?.name??source!.n]};
 }
