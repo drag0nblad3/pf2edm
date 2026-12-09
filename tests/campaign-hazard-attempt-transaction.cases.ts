@@ -29,3 +29,12 @@ assert.equal(entry.progress.simpleHazardStates?.[area.placementId].phase,'trigge
 assert.equal(entry.progress.restClock?.totalMinutes,0);
 assert.equal(progress.simpleHazardStates?.[area.placementId].phase,'discovered');
 console.log('Hazard attempt transaction: exact access/trigger authority, elapsed disable, persisted failure and critical reservation, no repeated roll');
+
+// A character crossing the fatigue threshold is affected even when an
+// already-fatigued ally owns the party's maximum awake time.
+const tiredId='tired-ally';
+const mixed={...progress,partyIds:[actor.id,tiredId],partyHp:{[actor.id]:12,[tiredId]:12},partyConditions:{[actor.id]:[],[tiredId]:[{name:'Fatigued' as const}]},restClock:{...newRestClock(),minutesSinceDailyPrep:1000,awakeMinutesByPc:{[actor.id]:959.9,[tiredId]:1000}}};
+const crossed=planHazardAttempt(session,mixed,request,()=>2)!;
+assert.equal(crossed.progress.restClock?.awakeMinutesByPc?.[actor.id],960);
+assert.equal(crossed.progress.partyConditions?.[actor.id].filter(c=>c.name==='Fatigued').length,1);
+assert.equal(crossed.progress.partyConditions?.[tiredId].filter(c=>c.name==='Fatigued').length,1);

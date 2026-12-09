@@ -39,7 +39,7 @@ export function planHazardAttempt(session:SessionModule,progress:SavedSessionPro
  }
  if(!next)return;
  const conditions={...progress.partyConditions};
- for(const pcId of Object.keys(progress.partyHp))if(!isFatiguedFromAwakeTime(progress.restClock)&&isFatiguedFromAwakeTime(clock)){
+ for(const pcId of Object.keys(progress.partyHp))if(!isFatiguedFromAwakeTime(progress.restClock,pcId)&&isFatiguedFromAwakeTime(clock,pcId)){
   const cur=conditions[pcId]??[];if(!cur.some(c=>c.name==='Fatigued'))conditions[pcId]=[...cur,{name:'Fatigued'}];
  }
  return {check,progress:{...progress,restClock:clock,partyConditions:conditions,sessionFlags:[...progress.sessionFlags,attemptFlag(tx)],simpleHazardStates:{...progress.simpleHazardStates,[area.placementId]:next}}};
