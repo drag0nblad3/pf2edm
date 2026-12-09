@@ -1,3 +1,5 @@
+import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
+import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -132,7 +134,7 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileWeaponParry);
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileWeaponParry);
 }
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
   const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry));

@@ -1,3 +1,6 @@
+import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
+import type {CreatureSize} from './rules/combat/gridGeometry';
+import { containerBulkAdjustment } from './inventoryContainers';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import {
   equipmentUnitPrice,
@@ -5,7 +8,7 @@ import {
   resolveEquipmentReference,
   type EquipmentRecord,
 } from './equipmentCompendium';
-import { initialHeldEquipment, isShieldAttachment, weaponHands } from './playerEquipmentRules';
+import { initialHeldEquipment, isShieldAttachment, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import { ownedWornItemSources } from './rules/imports/wornItemModifiers';
 import type {
   CharacterSheet,
@@ -30,14 +33,20 @@ export const stripItemRunes = (name: string) =>
     .replace(/\bresilient\s+/gi, '')
     .trim();
 
-export function parseCompendiumBulk(rawBulk: number | string | undefined): number {
-  if (rawBulk === undefined || rawBulk === null) return 0;
-  if (typeof rawBulk === 'number' && Number.isFinite(rawBulk)) return Math.max(0, rawBulk);
+/** Strict provenance parser: unknown and malformed source values are not negligible. */
+export function recordedCompendiumBulk(rawBulk: number | string | undefined): number|undefined {
+  if (rawBulk === undefined || rawBulk === null) return;
+  if (typeof rawBulk === 'number') return Number.isFinite(rawBulk)&&rawBulk>=0?rawBulk:undefined;
   const s = String(rawBulk).trim().toUpperCase();
-  if (!s || s === '-' || s === '0' || s === 'NEGLIGIBLE') return 0;
+  if (s === '-' || s === '0' || s === 'NEGLIGIBLE') return 0;
   if (s === 'L' || s === 'LIGHT') return 0.1;
+  if(!/^\d+(?:\.\d+)?$/.test(s))return;
   const parsed = Number(s);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  return Number.isFinite(parsed)&&parsed>=0?parsed:undefined;
+}
+/** Compatibility estimate only; use recordedCompendiumBulk for authority. */
+export function parseCompendiumBulk(rawBulk: number | string | undefined): number {
+  return recordedCompendiumBulk(rawBulk)??0;
 }
 
 export function formatBulkValue(bulk: number | undefined): string {
@@ -73,7 +82,7 @@ export function inferCategoryFromRecord(name: string, rec?: EquipmentRecord): In
     if (rec.usage?.startsWith('worn')) return 'worn';
     if (rec.usage?.startsWith('held')) return 'held';
   }
-  if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.category !== 'unarmored')) {
+  if (ARMOR_CATALOG.some((a) => normItemName(a.name) === normItemName(stripItemRunes(name)) && a.id !== 'unarmored')) {
     return 'armor';
   }
   if (/(backpack|pouch|sack|satchel|bag of holding|spacious pouch|bandolier|quiver|pack)/i.test(lower)) return 'container';
@@ -105,7 +114,7 @@ export function formatEquipmentString(name: string, quantity: number): string {
 }
 
 /** Deterministically builds or reconciles structured inventory while preserving user carry states & investments. */
-export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEntry[] {
+export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: Map<string, number>): InventoryItemEntry[] {
   const existing = sheet.inventory ?? [];
   const byId = new Map(existing.map((e) => [e.id, e]));
   const byWeaponId = new Map(existing.filter((e) => e.linkedWeaponId).map((e) => [e.linkedWeaponId!, e]));
@@ -117,7 +126,9 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
   const defaultHeld = initialHeldEquipment(sheet.weapons, Boolean(sheet.shield));
 
   const result: InventoryItemEntry[] = [];
-  const representedNames = new Set<string>();
+  const linkedAliases: {id:string;names:string[]}[] = [];
+  const consumedLinked = new Set<number>();
+  const reservedIds = new Set(existing.map(item => item.id));
 
   for (const w of sheet.weapons) {
     if (!isPhysicalCarriedWeapon(w)) continue;
@@ -139,12 +150,13 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       traits: prev?.traits ?? (w.traits.length ? [...w.traits] : rec?.t),
       equipmentSourceId: prev?.equipmentSourceId ?? w.equipmentSourceId ?? rec?.id,
       linkedWeaponId: w.id,
+      bulkVerified:prev?.bulkVerified,
+      containerId:prev?.containerId,
       invested: prev?.invested ?? false,
       investable: prev?.investable ?? false,
       notes: prev?.notes,
     });
-    representedNames.add(normItemName(w.name));
-    representedNames.add(normItemName(cleanName));
+    linkedAliases.push({id:result.at(-1)!.id,names:[normItemName(w.name), normItemName(cleanName)]});
   }
 
   if (sheet.shield) {
@@ -163,12 +175,13 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       traits: existingShield?.traits ?? rec?.t,
       equipmentSourceId: existingShield?.equipmentSourceId ?? sheet.shield.equipmentSourceId ?? rec?.id,
       linkedShield: true,
+      bulkVerified:existingShield?.bulkVerified,
+      containerId:existingShield?.containerId,
       invested: existingShield?.invested ?? false,
       investable: existingShield?.investable ?? Boolean(rec?.t.includes('invested')),
       notes: existingShield?.notes,
     });
-    representedNames.add(normItemName(sheet.shield.name));
-    representedNames.add(normItemName(cleanName));
+    linkedAliases.push({id:result.at(-1)!.id,names:[normItemName(sheet.shield.name), normItemName(cleanName)]});
   }
 
   for (const c of sheet.consumables ?? []) {
@@ -190,11 +203,13 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       traits: prev?.traits ?? c.traits ?? rec?.t,
       equipmentSourceId: prev?.equipmentSourceId ?? c.equipmentSourceId ?? rec?.id,
       linkedConsumableId: c.id,
+      bulkVerified:prev?.bulkVerified,
+      containerId:prev?.containerId,
       invested: false,
       investable: false,
       notes: prev?.notes ?? c.effectNote,
     });
-    representedNames.add(normItemName(c.name));
+    linkedAliases.push({id:result.at(-1)!.id,names:[normItemName(c.name)]});
   }
 
   const existingUnlinked = existing.filter((e) => !e.linkedWeaponId && !e.linkedShield && !e.linkedConsumableId);
@@ -205,7 +220,8 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
     if (!raw?.trim()) continue;
     const parsed = parseEquipmentString(raw);
     const key = normItemName(parsed.name);
-    if (representedNames.has(key)) continue;
+    const linkedIndex = linkedAliases.findIndex((aliases, i) => !consumedLinked.has(i) && aliases.names.includes(key));
+    if (linkedIndex >= 0) { consumedLinked.add(linkedIndex); legacyIndices?.set(linkedAliases[linkedIndex].id,idx); continue; }
 
     const prev = existingUnlinked.find((e) => !usedUnlinkedIds.has(e.id) && normItemName(e.name) === key);
     if (prev) usedUnlinkedIds.add(prev.id);
@@ -219,10 +235,11 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       prev?.wornSlot ??
       formatUsageSlot(wornRuleSource?.usage ?? rec?.usage) ??
       (category === 'armor' ? 'worn armor' : category === 'worn' ? 'worn' : undefined);
+    const armorRunes=prev?.armorRunes ?? (category==='armor'&&sheet.source==='builder'&&sheet.armorPotency===0&&sheet.armorResilient===0&&normItemName(parsed.name)===normItemName(cleanName)&&ARMOR_CATALOG.some(a=>a.id!=='unarmored'&&normItemName(a.name)===key)?{potency:0 as const,resilient:0 as const}:undefined);
     const hasInvestedTrait = Boolean(
       wornRuleSource?.invested ||
         rec?.t?.some((t) => t.toLowerCase() === 'invested') ||
-        (category === 'armor' && ((sheet.armorPotency ?? 0) > 0 || (sheet.armorResilient ?? 0) > 0)) ||
+        (category === 'armor' && Boolean(armorRunes?.potency || armorRunes?.resilient)) ||
         /handwraps of mighty blows/i.test(parsed.name)
     );
     const defaultCarryState: ItemCarryState = activeRule
@@ -239,8 +256,11 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
         ? Boolean(activeRule?.invested)
         : prev?.invested ?? (sheet.eidolonInvestedHandwraps === raw);
 
+    let id = prev?.id ?? `inv-eq-${idx}-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`;
+    if (!prev) { while (reservedIds.has(id)) id += '-new'; reservedIds.add(id); }
+    legacyIndices?.set(id, idx);
     result.push({
-      id: prev?.id ?? `inv-eq-${idx}-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`,
+      id,
       name: prev?.name ?? parsed.name,
       quantity: prev?.quantity ?? parsed.quantity,
       category,
@@ -256,13 +276,16 @@ export function ensureCharacterInventory(sheet: CharacterSheet): InventoryItemEn
       equipmentSourceId: prev?.equipmentSourceId ?? rec?.id,
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
+      armorRunes,
+      bulkVerified:prev?.bulkVerified,
+      containerId:prev?.containerId,
     });
-    representedNames.add(key);
   }
 
   for (const extra of existingUnlinked) {
     if (usedUnlinkedIds.has(extra.id) || byId.get(extra.id) !== extra) continue;
-    if (!representedNames.has(normItemName(extra.name))) result.push(extra);
+    // Standalone structured items need not have a legacy label.
+    result.push(extra);
   }
 
   return result;
@@ -277,24 +300,28 @@ export interface InventoryBulkSummary {
   isOverloaded: boolean;
 }
 
-export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number): InventoryBulkSummary {
+export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0,size:CreatureSize='Medium'): InventoryBulkSummary {
   let whole = 0;
   let light = 0;
   for (const item of items) {
     if (item.carryState === 'dropped') continue;
     const qty = Math.max(0, item.quantity);
-    const unit = item.bulk ?? 0;
-    if (qty === 0 || unit <= 0) continue;
+    if (!Number.isSafeInteger(qty)||qty===0||item.bulk===undefined||!Number.isFinite(item.bulk)||item.bulk<0) continue;
+    const unit=bulkForCarrier(item.bulk,size);
+    if(unit===0)continue;
     const unitWhole = Math.floor(unit + 1e-6);
     whole += unitWhole * qty;
     light += Math.round((unit - unitWhole) * 10) * qty;
   }
+  // Container relief uses its own physical capacity; nonstandard size
+  // combinations remain unverified rather than subtracting unlike units.
+  if(size==='Small'||size==='Medium')light=Math.max(-whole*10,light+containerBulkAdjustment(items));
   const totalBulk = whole + Math.floor(light / 10);
-  const encumberedLimit = Math.max(0, 5 + strMod);
-  const maxBulk = Math.max(0, 10 + strMod);
+  const encumberedLimit = sizeBulkLimit(5 + strMod + capacityBonus,size);
+  const maxBulk = sizeBulkLimit(10 + strMod + capacityBonus,size);
   return {
     totalBulk,
-    remainderLight: light % 10,
+    remainderLight: ((light % 10)+10)%10,
     encumberedLimit,
     maxBulk,
     isEncumbered: totalBulk > encumberedLimit,
@@ -306,25 +333,52 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
 export function initialHeldEquipmentFromSheet(
   pc: CharacterSheet,
   playerWeapons: readonly WeaponAttack[]
-): { heldWeaponHands: Record<string, number>; shieldHeld: boolean; freeHands: number } {
-  if (!pc.inventory?.some((i) => i.linkedWeaponId || i.linkedShield)) {
+): { heldWeaponHands: Record<string, number>; heldItemHands?: Record<string, number>; shieldHeld: boolean; freeHands: number } {
+  if (!pc.inventory?.some((i) => i.linkedWeaponId || i.linkedShield || i.carryState === 'held')) {
     return initialHeldEquipment(playerWeapons, Boolean(pc.shield));
   }
   const heldWeaponHands: Record<string, number> = {};
+  const heldItemHands: Record<string, number> = {};
   let used = 0;
-  const shieldEntry = pc.inventory.find((i) => i.linkedShield);
+  const items=ensureCharacterInventory(pc);
+  const shieldEntry = items.find((i) => i.linkedShield);
   const shieldHeld = Boolean(pc.shield && shieldEntry?.carryState === 'held');
   if (shieldHeld) used += 1;
 
-  for (const item of pc.inventory) {
+  for (const item of items) {
     if (!item.linkedWeaponId || item.carryState !== 'held') continue;
     const w = playerWeapons.find((wpn) => wpn.id === item.linkedWeaponId);
     if (!w || weaponHands(w) === 0 || (shieldHeld && isShieldAttachment(w))) continue;
-    const needed = item.hands && item.hands > 0 ? item.hands : weaponHands(w);
+    const minimum = weaponHands(w), grip = weaponGripTraits(w);
+    const needed = minimum===1 && item.hands===2 && (grip.twoHand || grip.fatalAim) ? 2 : minimum;
     if (used + needed > MAX_HELD_HANDS) continue;
     heldWeaponHands[w.id] = needed;
     used += needed;
   }
 
-  return { heldWeaponHands, shieldHeld, freeHands: Math.max(0, MAX_HELD_HANDS - used) };
+  for (const item of items) {
+    if (item.linkedWeaponId || item.linkedShield || item.carryState !== 'held' || item.quantity <= 0) continue;
+    const hands = item.hands === 2 ? 2 : 1;
+    if (used + hands > MAX_HELD_HANDS) continue;
+    heldItemHands[item.id] = hands; used += hands;
+  }
+  return { heldWeaponHands, ...(Object.keys(heldItemHands).length ? {heldItemHands} : {}), shieldHeld, freeHands: Math.max(0, MAX_HELD_HANDS - used) };
+}
+
+/** Settle exact linked consumable quantities and their legacy labels together.
+ * A consumed item must not be reconstructed as unlinked gear from an old label. */
+export function reconcileConsumableInventory(pc:CharacterSheet,consumables:CharacterSheet['consumables']):CharacterSheet {
+ const indices=new Map<string,number>(),items=ensureCharacterInventory(pc,indices);
+ const nextById=new Map(consumables.map(c=>[c.id,c]));
+ const replacements=new Map<number,string|undefined>();
+ for(const item of items){
+  if(!item.linkedConsumableId)continue;
+  const index=indices.get(item.id),next=nextById.get(item.linkedConsumableId);
+  if(index===undefined)continue;
+  const qty=next?Math.max(0,next.quantity-next.usedThisSession):0;
+  replacements.set(index,qty?formatEquipmentString(item.name,qty):undefined);
+ }
+ const equipment=pc.equipment.flatMap((label,index)=>replacements.has(index)?[replacements.get(index)].filter((x):x is string=>x!==undefined):[label]);
+ const updated={...pc,equipment,consumables,inventory:items.filter(i=>!i.linkedConsumableId||nextById.has(i.linkedConsumableId))};
+ return {...updated,inventory:ensureCharacterInventory(updated)};
 }

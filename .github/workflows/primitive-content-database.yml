@@ -73,6 +73,8 @@ on:
       - 'scripts/build-primitive-content-database.mjs'
       - 'scripts/foundry-*.mjs'
       - 'tests/primitive-*.test.mjs'
+      - 'tests/primitive-published-physical-modes.cases.mjs'
+      - 'src/lib/rules/integration/enemyPhysicalPickup.ts'
       - 'data/pf2e-source/**'
       - 'data/reviews/inline-reference-semantic/batch-*.json'
       - 'scripts/validate-inline-reference-semantic.py'

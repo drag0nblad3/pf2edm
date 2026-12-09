@@ -1,11 +1,14 @@
+import { readRecordedWallet,walletCopper } from '../lib/characterWallet';
+import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignMerchantTransactions';
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
 import React, { useState } from 'react';
 import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
-import { CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
+import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
+import { requiresLevelBoostChoices } from '../lib/campaigns/characterAdvancement';
 import { EarnIncomeResult, formatGpAmount, previewPf2eLevelUp, trainedIncomeSkills, vaultResaleGp, type IncomeSkill } from '../lib/campaignEngine';
 import { formatMod, getLevelDC } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
@@ -21,8 +24,8 @@ interface DowntimeVaultPanelProps {
   activeParty: CharacterSheet[];
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
-  onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
+  onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[]) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
@@ -42,6 +45,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   onTransferRune,
 }) => {
   const { longPressProps } = useInspect();
+  const [boostChoices,setBoostChoices]=useState<Record<string,AttributeKey[]>>({});
   const treasuryGp = campaign.treasuryGp ?? 24;
   const vaultItems = (campaign.vaultItems ?? []).filter((v) => !v.sold);
   const downtimeLog = campaign.downtimeLog ?? [];
@@ -69,6 +73,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   // Quartermaster state
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
   const [shopNotice, setShopNotice] = useState<string | null>(null);
+  const [funding,setFunding]=useState<'treasury'|'personal'>('treasury');
+  const shopPc=activeParty.find(p=>p.id===shopPcId)??activeParty[0];
+  const wallet=readRecordedWallet(shopPc?.sheetDetails?.currency);
+  const shopGold=funding==='treasury'?treasuryGp:wallet?(walletCopper(wallet)??0)/100:0;
 
   const highestPartyLevel = Math.max(...activeParty.map((p) => p.level), 1);
   const alreadyDidDowntime =
@@ -88,10 +96,11 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const handleBuyClick = (item: MerchantOffer) => {
     const targetId = activeParty.find(p=>p.id===shopPcId)?.id ?? activeParty[0]?.id;
-    if (!targetId || treasuryGp < item.priceGp) return;
-    onBuyLodgeSupply(item, targetId);
-    const targetName = activeParty.find((p) => p.id === targetId)?.name ?? 'Agent';
-    setShopNotice(`Requisitioned ${item.name} for ${targetName} (-${item.priceGp} gp).`);
+    if (!targetId) return;
+    const preview=buyCampaignMerchantItem(campaign,item.id,targetId,funding,'preview',new Date().toISOString());
+    if(!preview.ok){setShopNotice(preview.reason);return;}
+    onBuyLodgeSupply(item,targetId,funding);
+    setShopNotice('Purchase requested: '+item.name+'. Check the balance and ledger for confirmation.');
     setTimeout(() => setShopNotice(null), 3500);
   };
 
@@ -141,7 +150,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           {activeParty.map((pc) => {
             const ready = Boolean(pc.pendingLevelUp || pc.xp >= 1000);
             const pct = Math.min(100, Math.round((pc.xp / 1000) * 100));
-            const preview = previewPf2eLevelUp(pc);
+            const needsBoosts=requiresLevelBoostChoices(pc),choiceKey=pc.id+':'+(pc.level+1),boosts=boostChoices[choiceKey]??[];
+            const preview = previewPf2eLevelUp(pc,needsBoosts?boosts:undefined);
             return (
               <div
                 key={pc.id}
@@ -190,6 +200,12 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                     </div>
                   </div>
 
+                  {ready&&needsBoosts&&<fieldset className="space-y-1 text-xs text-[#D1D5DB]">
+                    <legend>Choose 4 attribute boosts ({boosts.length}/4)</legend>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(['str','dex','con','int','wis','cha'] as const).map(key=><label key={key} className="flex items-center gap-1"><input type="checkbox" checked={boosts.includes(key)} disabled={!boosts.includes(key)&&boosts.length>=4} onChange={()=>setBoostChoices(prev=>({...prev,[choiceKey]:boosts.includes(key)?boosts.filter(k=>k!==key):[...boosts,key]}))}/>{key.toUpperCase()} {pc.attributes[key]>=4&&!pc.iconicPartialBoosts?.includes(key)?'(partial)':pc.iconicPartialBoosts?.includes(key)?'(complete)':''}</label>)}
+                    </div>
+                  </fieldset>}
                   {ready && (
                     <div className="text-[11px] text-[#B4BAC6] bg-[#1A1F2B] rounded p-2 border border-white/5 space-y-1 tabular-nums">
                       <div>
@@ -207,8 +223,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                 {ready ? (
                   <button
                     type="button"
-                    onClick={() => onLevelUpCharacter(pc.id)}
-                    className="w-full py-2 min-h-[36px] rounded-md bg-[#62C38E] hover:bg-[#75d19e] text-[#11141B] text-xs font-semibold cursor-pointer"
+                    disabled={preview.toLevel<=pc.level||needsBoosts&&boosts.length!==4}
+                    onClick={() => onLevelUpCharacter(pc.id,needsBoosts?boosts:undefined)}
+                    className="w-full py-2 min-h-[36px] rounded-md bg-[#62C38E] hover:bg-[#75d19e] text-[#11141B] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Apply Level {preview.toLevel} Upgrade
                   </button>
@@ -395,9 +412,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </div>
 
+          <label className="text-xs">Pay from <select value={funding} onChange={e=>setFunding(e.target.value==='personal'?'personal':'treasury')}><option value="treasury">Party treasury</option><option value="personal">Personal wallet ({wallet?(walletCopper(wallet)??0)/100+' gp equivalent':'not recorded'})</option></select></label>
           {shopNotice && <p className="text-xs text-[#62C38E]">{shopNotice}</p>}
           <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
-            gold={treasuryGp} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
+            gold={shopGold} personal={funding==='personal'} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
             onBuy={(item)=>handleBuyClick(item)} />
         </section>
 
@@ -478,16 +496,14 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                             <span>Transfer Rune</span>
                           </button>
                         )}
-                        {item.isConsumable && (
+                        {(item.isConsumable||item.equipmentSourceId) && (
                           <button
                             type="button"
-                            onClick={() =>
-                              onPackVaultConsumable(item.id, item.assignedToPcId || activeParty[0]?.id || '')
-                            }
+                            onClick={()=>{const id=item.assignedToPcId||activeParty[0]?.id||'';const result=claimCampaignVaultItem(campaign,item.id,id);if(!result.ok){setShopNotice(result.reason);return;}onPackVaultConsumable(item.id,id);setShopNotice('Claim requested: '+item.name+'.');}}
                             className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded bg-[#62C38E]/15 hover:bg-[#62C38E] hover:text-[#11141B] text-[#62C38E] text-[11px] font-semibold cursor-pointer"
                           >
                             <Package className="w-3 h-3" />
-                            <span>Pack for Combat</span>
+                            <span>{item.equipmentSourceId?'Claim to Inventory':'Pack for Combat'}</span>
                           </button>
                         )}
                       </div>
