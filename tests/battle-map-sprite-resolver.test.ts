@@ -6,10 +6,12 @@ import {
   resolveEffectAreaSpritePlacement,
   resolveHazardSpriteId,
   resolveObjectiveSpriteId,
+  isActiveMapObjective,
   resolveTerrainPatchSpriteId,
   resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
+import { spriteCellClipPath } from '../src/lib/rules/integration/mapOverlayGeometry';
 import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
 
 test('hazard sprite resolver maps real campaign hazards and disarmed markers', () => {
@@ -186,4 +188,24 @@ test('summon sigils follow only current projected summons and respect effects to
   assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: [{id:'s1', x:6, y:5}]}).find(p => p.key === 'summon:s1')?.x, 6);
   assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: []}).length, 0);
   assert.equal(collectBattleMapSpritePlacements({...input, showEffectAreas: false}).length, 0);
+});
+
+
+test('objective markers expire with the live deadline and neutral banners use neutral art', () => {
+ const objective: CombatObjective = {id:'flag',title:'Unclaimed flag',description:'Capture the flag',kind:'interact_check',x:2,y:3,maxRound:3,completionText:'Captured'};
+ assert.equal(resolveObjectiveSpriteId(objective),'obj_banner_neutral');
+ assert.equal(isActiveMapObjective(objective,new Set(),3),true);
+ assert.equal(isActiveMapObjective(objective,new Set(),4),false);
+ const input = {encounter:{gridWidth:8,gridHeight:8,objectives:[objective]}, visibleTiles:[],lightSources:[],areas:[],showEffectAreas:true,completedObjectiveIds:[],hazardsDisabled:false,mapLayerMode:'art_rules' as const};
+ assert.equal(collectBattleMapSpritePlacements({...input,round:3}).length,1);
+ assert.equal(collectBattleMapSpritePlacements({...input,round:4}).length,0);
+});
+
+test('broad effect sprites only paint rules-projected cells, including irregular and empty areas', () => {
+ const area = {id:'d',kind:'darkness' as const,label:'Darkness',origin:{x:2,y:2},cells:['2,2','3,2'],radiusFt:20};
+ const p=resolveEffectAreaSpritePlacement(area)!;
+ assert.deepEqual(p.clipCells,area.cells);
+ assert.equal(spriteCellClipPath(['2,2','3,2','2,2'],40,40,20),'path("M0 0h20v20h-20z M20 0h20v20h-20z")');
+ assert.equal(spriteCellClipPath([],0,0,20),'path("M0 0z")');
+ assert.deepEqual(resolveEffectAreaSpritePlacement({...area,kind:'aura',label:'Obscuring Mist'})?.clipCells,area.cells);
 });
