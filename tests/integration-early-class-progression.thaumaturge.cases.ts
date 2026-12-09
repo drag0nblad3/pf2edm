@@ -225,3 +225,52 @@ import {implementForActivity} from '../src/lib/rules/integration/implementActivi
  assert.equal(implementForActivity({...pc,feats:pc.feats?.filter(f=>f.publishedFeatSourceId!=='class-features:Z8WpDAdAXyefLB7Q')},'chalice'),undefined);
  assert.equal(implementForActivity({...pc,heldWeaponHands:{}},'chalice'),undefined);
 }
+
+import {adeptWandElement,wandDamageTypes,wandRangeFt} from '../src/lib/rules/integration/implementAdept';
+import {implementAdeptOptions} from '../src/lib/campaigns/implementAdeptAdvancement';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+{
+ let sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',1),subclassName:'Wand Implement (Fire)'});
+ for(let level=2;level<=6;level++){
+  const intent=planAutomaticPf2eLevelUp(sheet);
+  assert.ok(intent.ok,intent.ok?'':intent.reason);
+  const next=applyPf2eLevelUpDraft(sheet,intent.draft);
+  assert.ok(next.ok,next.ok?'':next.reason);
+  sheet=next.character;
+ }
+ assert.deepEqual(implementAdeptOptions(sheet),['Wand (Cold)','Wand (Electricity)','Chalice']);
+ const intent=planAutomaticPf2eLevelUp(sheet);
+ assert.ok(intent.ok,intent.ok?'':intent.reason);
+ for(const secondType of ['cold','electricity'] as const){
+  const selected='Wand ('+secondType[0].toUpperCase()+secondType.slice(1)+')';
+  const draft={...intent.draft,classChoices:intent.draft.classChoices?.map(c=>c.flag==='implementAdept'?{...c,value:selected}:c)};
+  const next=applyPf2eLevelUpDraft(sheet,draft);
+  assert.ok(next.ok,next.ok?'':next.reason);
+  const saved=JSON.parse(JSON.stringify(next.character)) as typeof sheet;
+  const pc:Combatant={...initializeCombatants([saved],speedEncounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,conditions:[]};
+  assert.equal(adeptWandElement(pc),secondType);
+  assert.deepEqual(wandDamageTypes(pc),['fire',secondType]);
+  assert.equal(wandRangeFt(pc),120);
+  const enemy:Combatant={...wandEnemy,x:pc.x+1,y:pc.y,conditions:[],saves:{fortitude:0,reflex:-30,will:0},speedFt:25};
+  const geometry={...wandGeometry,strike:{...wandGeometry.strike,turnOwnerId:pc.id}};
+  const initial=initialCombatantSnapshot([pc,enemy]);
+  const cast=(element:'fire'|'cold'|'electricity')=>dispatchCombatAction(initial,flingMagicRequest('adept-'+element,pc.id,enemy.id,false,element),0,geometry,{next:()=>0.5});
+  const result=cast(secondType);
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed');
+  const victim=result.snapshot.state[1];
+  assert.ok(victim.currentHp<enemy.currentHp);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  if(secondType==='cold'){
+   assert.ok(victim.conditions.some(c=>c.name==='Fling Magic (Cold)'&&c.value===10));
+   assert.equal(movementAllowanceFt(victim,result.snapshot.state,'stride'),movementAllowanceFt(enemy,initial.state,'stride')-10);
+  }else assert.ok(victim.conditions.some(c=>c.name==='Off-Guard'&&c.expiresOnId===pc.id));
+  const fire=cast('fire');
+  assert.ok(fire.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'&&c.damageFormula==='2d10'));
+  const unowned=secondType==='cold'?'electricity':'cold';
+  const invalid=previewBasicAction(initial,flingMagicRequest('unowned-element',pc.id,enemy.id,false,unowned),geometry);
+  assert.ok(invalid.route==='resolver'&&!invalid.result.allowed);
+  const removed={...pc,feats:pc.feats?.filter(f=>f.publishedFeatSourceId!=='class-features:pax1pnWW5XFYO0Eg')};
+  assert.equal(wandRangeFt(removed),60);
+  assert.deepEqual(wandDamageTypes(removed),['fire']);
+ }
+}
