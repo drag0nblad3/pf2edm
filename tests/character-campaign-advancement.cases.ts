@@ -125,3 +125,42 @@ import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
  }
  assert.equal(bardRepertoireRequirements(actor,19),undefined);
 }
+
+import {repertoireRequirements,repertoireGrantSchedule,repertoireSlotCapacity,resolveRepertoireGift,suggestRepertoire,settleRepertoire} from '../src/lib/campaigns/repertoireAdvancement';
+import {SORCERER_BLOODLINES} from '../src/lib/rules/spellcasting/sorcererAcquisition';
+import {oracleFreeChoiceLimit} from '../src/lib/oracleClass';
+import {execFileSync} from 'node:child_process';
+execFileSync(process.execPath,['scripts/build-sorcerer-gift-schedules.mjs','--check']);
+for(const bloodline of SORCERER_BLOODLINES){
+ const schedule=repertoireGrantSchedule({className:'Sorcerer',subclass:bloodline.label});
+ assert.ok(schedule,bloodline.label);
+ assert.equal(Object.keys(schedule.gifts).length,10);
+ for(let r=0;r<=2;r++)assert.equal(schedule.gifts[r],bloodline.gifts[r],bloodline.label);
+}
+assert.equal(oracleFreeChoiceLimit(1,1),3);
+assert.equal(oracleFreeChoiceLimit(2,1),4);
+assert.equal(oracleFreeChoiceLimit(3,2),3);
+for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',18],['Oracle','Flames',10]] as const){
+ let actor=buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),subclassName:subclass});
+ const schedule=repertoireGrantSchedule({className,subclass})!;
+ const pool=actor.spellcasters[0],gift=resolveRepertoireGift(schedule.gifts[1]!,1,schedule.tradition,1);
+ assert.ok(gift);
+ const names=Object.values(schedule.gifts);
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes(schedule.tradition)&&(!s.ra||s.ra==='common')&&!names.includes(s.n)).filter(s=>resolveSpellEntry(s.n,1,schedule.tradition,1).publishedSpellSourceId===s.sourceId);
+ actor={...actor,spellcasters:[{...pool,castingSource:'class',tradition:schedule.tradition,spells:[...pool.spells.filter(s=>s.rank===0),gift,...candidates.slice(0,className==='Sorcerer'?2:3).map(s=>resolveSpellEntry(s.n,1,schedule.tradition,1))],slotsUsed:{1:1}}]};
+ for(let level=2;level<=stop;level++){
+  const req=repertoireRequirements(actor,level);
+  assert.ok(req,className+' '+level);
+  const choices=suggestRepertoire(req,level);
+  assert.ok(choices,className+' choices '+level);
+  const settled=settleRepertoire(req,{...req.pool,slotsMax:repertoireSlotCapacity(className,level)},level,choices);
+  assert.ok(settled.ok,className+' '+level);
+  assert.equal(settled.pool.slotsUsed[1],1);
+  const capacity=Object.values(req.capacity).reduce((a,b)=>a+b,0);
+  const bonus=className==='Oracle'?Object.keys(schedule.gifts).filter(r=>Number(r)>0&&Number(r)<=Math.ceil(level/2)).length:0;
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus);
+  assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.ceil(level/2):0);
+  actor={...actor,level,spellcasters:[settled.pool]};
+ }
+ assert.equal(repertoireRequirements(actor,stop+1),undefined);
+}
