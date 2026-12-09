@@ -152,7 +152,7 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   const id=action.id.trim().toLowerCase().replace(/^basic:/,'');
   const traits=new Set(action.traits.map(t=>t.trim().toLowerCase()));
   const trait = (name: string) => traits.has(name);
-  for (const name of ['unconscious','dying','petrified','stunned']) if (names.has(name)) block(name, 'Cannot act');
+  for (const name of ['dead','unconscious','dying','petrified','stunned']) if (names.has(name)) block(name, 'Cannot act');
   if (names.has('paralyzed') && id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
   if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(id)) block('restrained', 'Attack or manipulate prohibited');
   if (names.has('immobilized') && trait('move') && id !== 'escape') block('immobilized', 'Move actions prohibited');

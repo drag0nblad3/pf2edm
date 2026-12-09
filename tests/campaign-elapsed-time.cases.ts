@@ -1,13 +1,18 @@
+import {checkChapterRecovery} from './campaign-chapter-recovery.cases';
+import {checkCompanionVitality} from './campaign-companion-vitality.cases';
 import {sceneDowntimeProgress,saveSceneDowntimeProgress} from '../src/lib/campaigns/downtimeVignettes';
 import {prepareDowntimeProject} from '../src/lib/campaignDowntime';
 import {settleNarrativeFlags} from '../src/lib/campaigns/campaignNarrative';
 import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
+import {sessionEntryResources,reconcileSessionCasters} from '../src/lib/campaigns/sessionEntryResources';
 import assert from 'node:assert/strict';
 import type {CampaignState} from '../src/types/pf2e';
 import {campaignElapsedSeconds,campaignElapsedEvent,completeSessionGameTime} from '../src/lib/campaigns/campaignElapsedTime';
 import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
 import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
 export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignState){
+ checkChapterRecovery(original);
+ checkCompanionVitality(original);
  // Campaign game-time history is independent of playtest wall time and save slot.
  {
   const session=original.sessions.find(s=>s.sessionNumber===1)!;
@@ -54,6 +59,21 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
   assert.ok(rest.currentHp>1);
   assert.equal(rest.persistentConditions?.some(c=>c.name==='Fatigued'),false);
   assert.equal(recoverDuringDowntime({...injured,currentHp:0},1).currentHp,0);
+  // Settlement -> serialized roster -> next chapter / restart must not reset
+  // focus, daily expenditure or prepared slots without a recovery event.
+  const caster=original.roster.find(p=>p.spellcasters.some(sc=>(sc.slotsMax[1]??0)>0))!;
+  const sheet={...caster,focusPointsMax:Math.max(1,caster.focusPointsMax),focusPointsCurrent:0,daily:{...caster.daily,investmentsUsed:3,medicOverrideUsed:true},spellcasters:caster.spellcasters.map(sc=>({...sc,slotsUsed:{...sc.slotsUsed,1:1}}))};
+  const serialized=JSON.parse(JSON.stringify(sheet)) as typeof sheet;
+  const entry=sessionEntryResources([serialized]);
+  assert.equal(entry.focus[sheet.id],0);
+  assert.equal(entry.daily[sheet.id].investmentsUsed,3);
+  assert.equal(entry.daily[sheet.id].medicOverrideUsed,true);
+  assert.deepEqual(entry.casters[sheet.id],serialized.spellcasters);
+  assert.deepEqual(reconcileSessionCasters(serialized.spellcasters,[]),serialized.spellcasters);
+  const rested=recoverDuringDowntime(sheet,1);
+  assert.equal(sessionEntryResources([rested]).focus[sheet.id],sheet.focusPointsMax);
+  assert.equal(sessionEntryResources([rested]).daily[sheet.id].medicOverrideUsed,undefined);
+  assert.ok(sessionEntryResources([rested]).casters[sheet.id].every(sc=>sc.slotsUsed[1]===0||sc.slotsUsed[1]===undefined));
   const activity=(characterId:string,id:string,days:number)=>({id,characterId,timestamp:'2026-01-01T00:00:00Z',afterSessionNumber:session.sessionNumber,activityType:'downtime_project' as const,characterName:'Agent',summary:'Test',daysSpent:days,goldDeltaGp:0});
   const one=settleDowntimeActivity(settled,activity(first.id,'clock-a',2),0);
   assert.equal(campaignElapsedSeconds(one),4200+2*86400);
