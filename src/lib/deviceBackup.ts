@@ -1,3 +1,4 @@
+import {validMerchantPurchaseIds} from './campaigns/merchantAccounting';
 import {challengeProgressKey} from './campaigns/storageKeys';
 import {challengeCheckpointValid} from './campaigns/challengeCheckpoint';
 import { decodeEncounterCheckpoint } from './rules/integration/encounterCheckpoint';
@@ -14,6 +15,7 @@ export function validateBackupCampaign(c: unknown): CampaignState {
   if (c.campaignDefinitionId !== undefined && !validId(c.campaignDefinitionId)) fail('Invalid campaign definition identity.');
   for (const field of ['activePartyIds','worldFlags','foreshadowingLedger','knownNpcs','completedSessions']) if (!Array.isArray(c[field])) fail('Missing campaign '+field);
   if (!record(c.factionReputation)) fail('Missing faction reputation');
+  if(c.merchantPurchaseIds!==undefined&&!validMerchantPurchaseIds(c.merchantPurchaseIds))fail('Invalid merchant purchase receipts');
   const ids = new Set<string>();
   for (const pc of c.roster) {
     if (!record(pc) || !validId(pc.id) || ids.has(pc.id) || typeof pc.name !== 'string' || typeof pc.level !== 'number' || !record(pc.attributes) || !record(pc.skills) || !record(pc.saves)) fail('Invalid or duplicate character');

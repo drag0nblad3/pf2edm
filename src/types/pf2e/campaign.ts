@@ -190,6 +190,8 @@ export interface CampaignState {
   treasuryGp?: number;
   vaultItems?: CampaignVaultItem[];
   downtimeLog?: DowntimeActivityRecord[];
+  /** Durable Lodge purchase receipts, independent of the bounded activity log. */
+  merchantPurchaseIds?: string[];
   campaignArc?: CampaignActPlan[];
   /** Every role-play decision the party has made, oldest first */
   choiceLog?: StoryChoiceRecord[];

@@ -1,4 +1,4 @@
-import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
+import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
@@ -661,12 +661,7 @@ export default function App() {
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
     if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      vaultItems: (prev.vaultItems ?? []).map((v) =>
-        v.id === itemId ? { ...v, assignedToPcId: pcId || undefined } : v
-      ),
-    }));
+    updateActiveCampaign(prev=>assignCampaignVaultItem(prev,itemId,pcId));
   };
 
   const handlePackVaultConsumable = (itemId:string,pcId:string) => {
