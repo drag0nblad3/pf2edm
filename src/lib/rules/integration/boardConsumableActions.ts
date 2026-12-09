@@ -61,7 +61,7 @@ type ShowResultBanner = (banner: Omit<CombatResultBanner, 'id'>, durationMs?: nu
 interface BoardConsumableContext {
   pendingHeroReroll: PendingHeroReroll | null;
   tryNativeBomb?:(itemId:string,targetId:string)=>boolean;
-  tryNativeHealingItem?:(itemId:string)=>boolean;
+  tryNativeHealingItem?:(itemId:string,recipientId?:string)=>boolean;
   tryNativeDamageItem?:(itemId:string,targetId:string)=>boolean;
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
@@ -335,7 +335,8 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
         }
       }
     } else {
-      if(tryNativeHealingItem?.(item.id))return;
+      const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
+      if(tryNativeHealingItem?.(item.id,recipient.id))return;
       spendActions(activeCombatant.id, 1);
       const effects: string[] = [];
 
