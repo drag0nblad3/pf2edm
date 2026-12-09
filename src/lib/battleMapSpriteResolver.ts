@@ -91,17 +91,23 @@ export function resolveDroppedItemSpriteId(item: {
   kind?: string;
   category?: string;
 }): BattleMapSpriteId {
-  const text = `${item.kind ?? ''} ${item.category ?? ''} ${item.name ?? ''}`.toLowerCase();
+  // Source categories win over ambiguous item names (e.g. an alchemical bomb).
+  const kind = (item.kind ?? '').trim().toLowerCase();
+  const category = (item.category ?? '').trim().toLowerCase();
+  if (kind === 'shield' || category === 'shield') return 'loot_shield';
+  if (kind === 'consumable' || category === 'consumable' || category === 'consumables') return 'loot_consumable';
+  if (kind === 'weapon' || category === 'weapon' || category === 'weapons') return 'loot_weapon';
+  const text = `${kind} ${category} ${item.name ?? ''}`.toLowerCase();
   if (/\b(shield|buckler|targe|aegis|pavise)\b/.test(text)) return 'loot_shield';
   if (
-    /\b(weapon|sword|dagger|knife|spear|javelin|axe|hatchet|hammer|mace|bow|crossbow|dart|sling|halberd|glaive|rapier|scimitar|trident|club|flail|staff|gun|pistol|musket|bomb|starknife|kukri|lance)\b/.test(
+    /\b(weapon|sword|dagger|knife|spear|javelin|axe|hatchet|hammer|mace|bow|crossbow|dart|sling|halberd|glaive|rapier|scimitar|trident|club|flail|staff|gun|pistol|musket|starknife|kukri|lance)\b/.test(
       text
     )
   ) {
     return 'loot_weapon';
   }
   if (
-    /\b(consumable|potion|elixir|scroll|talisman|mutagen|oil|vial|antidote|antiplague|salve|feather token|ammunition|arrow|bolt)\b/.test(
+    /\b(consumable|potion|elixir|scroll|talisman|mutagen|bomb|oil|vial|antidote|antiplague|salve|feather token|ammunition|arrow|bolt)\b/.test(
       text
     )
   ) {
