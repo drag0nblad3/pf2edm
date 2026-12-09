@@ -57,7 +57,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
   const kind=featKind(feat);
   if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill';
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
