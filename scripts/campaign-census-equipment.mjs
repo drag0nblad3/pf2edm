@@ -10,6 +10,10 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
   for (const [i,item] of structured.entries()) {
     const isWeapon=typeof item.damageDie==='number';
     const source=equipmentSources.get(item.equipmentSourceId);
+    const consumableMatches=arr(defense?.consumables).filter(p=>p.itemId===item.id&&p.sourceId===item.equipmentSourceId);
+    const consumable=!isWeapon&&consumableMatches.length===1?consumableMatches[0]:undefined;
+    const consumableExact=!!item.equipmentSourceId&&source?.type==='consumable'&&nameKey(source.name)===nameKey(item.name);
+    const consumableIssues=consumable?[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
     const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
     const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
     // A passing Strike alone cannot certify an unrelated or activated
@@ -19,10 +23,10 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
       ...(!item.equipmentSourceId||source?.type!=='weapon'||nameKey(source.name)!==nameKey(item.name)?['bind:weapon-source-not-exact']:[]),
       ...(arr(source?.system?.rules).length||/@(?:UUID|Check|Damage|Template)\[|<hr\b/i.test(source?.system?.description?.value??'')?['bind:additional-equipment-mechanics-unverified']:[]),
     ]:[];
-    const blockers=probe?[...probe.issues,...sourceIssues]:
+    const blockers=probe?[...probe.issues,...sourceIssues]:consumableIssues??
       [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'];
-    add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':'manual',blockers,
-      {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues}:{})});
+    add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':consumableExact&&consumable?.activationVerified===true?'partial':'manual',blockers,
+      {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues}:consumable?{equipmentRoute:consumable.route,equipmentProbe:consumableIssues,activationVerified:consumableExact&&consumable.activationVerified===true}:{})});
     for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
   }
   function shieldEvidence(sourceId,label){
