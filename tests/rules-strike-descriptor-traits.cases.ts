@@ -136,9 +136,12 @@ for(const [session,id,name] of [[INITIAL_SESSION_ONE,'aspis-sapper','Crossbow'],
  assert.equal(weapon.reload,1);
  assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[]);
 }
-// A thrown trait alone still cannot grant the finite carried-item route.
+// Authored unlimited thrown attacks require the actual source profile.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_TWO as unknown as Session,'s2-shadow-broker','Weighted Dart');
- const dart={...weapon,traits:['Agile','Thrown 20 ft.'],loaded:true};
- assert.equal(strikeWeaponTraitIssue({...actor,weapons:[dart]},dart,enc),'Unsupported weapon trait');
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined);
+ const forged={...weapon,traits:['Agile','Thrown 25 ft.'],rangeIncrementFt:25,loaded:true};
+ assert.equal(strikeWeaponTraitIssue({...actor,weapons:[forged]},forged,enc),'Unsupported weapon trait');
+ const finite={...enc,enemies:enc.enemies.map(e=>e.id===actor.sourceEnemyId?{...e,attackStock:{[weapon.id]:2}}:e)};
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,finite),'Explicit NPC attack stock requires finite settlement');
 }
