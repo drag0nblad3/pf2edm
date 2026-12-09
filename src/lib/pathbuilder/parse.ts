@@ -143,6 +143,7 @@ export function parsePathbuilderJson(
     : normalizeProf(rawProfs.will ?? 2);
 
   const importedArmor=importedArmorRunes(build.armor);
+  if(importedArmor.invalid)report.warnings.push('Invalid imported armor rune tier; armor rune ownership and saving throw item-bonus provenance are not verified.');
   const armorPotency=explicitRuneTier(isSlicedDown?Math.min(importedArmor.potency,getMaxArmorPotencyAtLevel(level)):importedArmor.potency)!;
   const resilientBonus=explicitRuneTier(isSlicedDown?Math.min(importedArmor.resilient,getMaxResilientBonusAtLevel(level)):importedArmor.resilient)!;
   const perception = attributes.wis + profBonus(level, percRank);
@@ -469,8 +470,8 @@ export function parsePathbuilderJson(
     currentHp: maxHp,
     tempHp: 0,
     ac: finalAc,
-    armorPotency:importedArmor.ambiguous?undefined:finalArmorPotency,
-    armorResilient:importedArmor.ambiguous?undefined:finalArmorResilient,
+    armorPotency:importedArmor.ambiguous||importedArmor.invalid?undefined:finalArmorPotency,
+    armorResilient:importedArmor.ambiguous||importedArmor.invalid?undefined:finalArmorResilient,
     speedFt,
     perception,
     classDC,
@@ -490,7 +491,7 @@ export function parsePathbuilderJson(
     languages,
     equipment,
     passiveItemBase:'pathbuilder-skill-perception-v1',
-    passiveSaveBase:importedArmor.ambiguous?undefined:'pathbuilder-resilient-v1',
+    passiveSaveBase:importedArmor.ambiguous||importedArmor.invalid?undefined:'pathbuilder-resilient-v1',
     consumables,
     heroPoints: 1,
     hasReactiveStrike,

@@ -21,3 +21,27 @@ assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack'
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native direct/area save routes; unrouted spells name their missing route family passed');
+
+ // Ordinary rank-2/3 casts use the same native saves and already-published
+ // scaling instead of falling back solely because of an old rank boundary.
+ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+ import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+ import type {Combatant} from '../src/types/pf2e';
+ import {spellHero,directCaster} from './rules-atomic-strike.spell-transactions.cases';
+ for(const [name,id,rank,level,formula,route] of [
+  ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','direct-save'],
+  ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','direct-save'],
+  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,3,'3d4','direct-save'],
+  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,5,'4d4','direct-save'],
+  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',2,3,'4d4','area-save'],
+  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',3,5,'6d4','area-save'],
+ ] as const){
+  const spell=resolveSpellEntry(name,rank,'arcane',level);
+  assert.equal(spell.damageFormula,formula,name);
+  assert.equal(reviewedAtomicDirectSaveSource(spell,level),id,name);
+  const caster:Combatant={...spellHero,level,spellcasters:[{...directCaster,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+  const row=probeCasterSpells(caster).find(p=>p.name===name);
+  assert.ok(row,name+' missing cast option');
+  assert.equal(row.route,route,JSON.stringify(row));assert.deepEqual(row.issues,[],JSON.stringify(row));
+ }
+ console.log('Basic heightened save spells: native cast routes and published rank scaling through effective rank 3.');
