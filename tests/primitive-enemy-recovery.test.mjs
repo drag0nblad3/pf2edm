@@ -19,6 +19,7 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   const request=nativeEnemyDecisionRequest('escape',actor,{type:'escape'});
   assert.ok(request);
   const before=initialCombatantSnapshot([actor,target]);
+  assert.notEqual(previewBasicAction(initialCombatantSnapshot([{...actor,finisherUsed:true},target]),request,geometry).result?.allowed,true);
   const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.99});
   assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
   const next=result.snapshot.state.find(a=>a.id===actor.id);

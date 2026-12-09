@@ -15,7 +15,7 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
-import {createEnemyEscapeHandler} from './enemyEscape';
+import {ENEMY_ESCAPE,createEnemyEscapeHandler} from './enemyEscape';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {createStrikeFollowupHandler} from './strikeFollowup';
@@ -217,6 +217,7 @@ const ports: ResolverPorts<Combatant[]> = {
     }
     // Worry is an attack without an attack roll: the Finisher lock still applies,
     // but the held-target handler owns its fixed save DC and MAP increment.
+    if(d.id===ENEMY_ESCAPE){const actor=actorFor(state,r.actorId);if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;}
     if(d.id===WOLF_WORRY){
       const actor=actorFor(state,r.actorId);
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
