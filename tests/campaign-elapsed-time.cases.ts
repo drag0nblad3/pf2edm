@@ -1,3 +1,4 @@
+import {settleNarrativeFlags} from '../src/lib/campaigns/campaignNarrative';
 import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
 import assert from 'node:assert/strict';
 import type {CampaignState} from '../src/types/pf2e';
@@ -23,6 +24,15 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
   assert.equal(campaignElapsedSeconds(settled),4200);
   assert.equal(settleCompletedSession(settled,record,[],[],{faction:'Grand Archive',amount:0},{}),settled);
   const first=settled.roster[0],second=settled.roster[1];
+  const flags=['valsin_impressed','valsin_impressed'];
+  const consequence=settleNarrativeFlags(original,flags,[first.id]);
+  const valsin=consequence.npcs.find(n=>n.id==='npc-ambrus-valsin')!;
+  assert.equal(valsin.attitude,'Helpful');
+  assert.ok(valsin.recognizedCharacters[first.id]);
+  assert.equal(valsin.recognizedCharacters[second.id],original.knownNpcs.find(n=>n.id===valsin.id)?.recognizedCharacters[second.id]);
+  assert.equal(consequence.ties.length,1);
+  assert.deepEqual(settleNarrativeFlags({...original,worldFlags:[...original.worldFlags,...flags],knownNpcs:consequence.npcs},flags,[second.id]).ties,[]);
+  assert.deepEqual(settleNarrativeFlags(custom,flags,[first.id]).ties,[]);
   const injured={...first,currentHp:1,persistentConditions:[{name:'Fatigued' as const}]};
   const rest=recoverDuringDowntime(injured,1);
   assert.ok(rest.currentHp>1);

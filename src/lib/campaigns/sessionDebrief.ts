@@ -1,7 +1,7 @@
 import {consumableUseLabels} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import type { CampaignState, CharacterSheet, CharacterNote, CompletedSessionRecord, ConsumableItem, DebriefScene, HubScene, PerCharacterSessionDelta, SessionModule, StoryChoiceRecord } from '../../types/pf2e';
-import { starstoneSessionNpcTies } from '../../data/campaigns/starstone/sessionNpcTies';
+import {settleNarrativeFlags} from './campaignNarrative';
 import type { ResolvedReflection } from '../storyChoices';
 import type { XpLedgerEntry, SavedSessionProgress } from './sessionProgress';
 
@@ -53,6 +53,7 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
     const milestone = usesMilestoneAdvancement(campaign);
     const earnedXpFinal = milestone ? totalEarnedXp : session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
 
+    const ties=settleNarrativeFlags(campaign,sessionFlags,party.map(p=>p.id)).ties;
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
       const newLevel = milestone ? Math.max(pc.level,milestoneLevel(campaign,session.sessionNumber)) : Math.min(20,pc.level + (nextXp >= 1000 ? 1 : 0));
@@ -60,7 +61,6 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
       const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
       const used=consumableUseLabels(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]);
-      const ties = starstoneSessionNpcTies(campaign, session.sessionNumber, sessionFlags);
 
       return {
         characterId: pc.id,

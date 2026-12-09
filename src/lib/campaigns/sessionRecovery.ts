@@ -1,3 +1,5 @@
+import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
+import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
@@ -48,6 +50,8 @@ interface SessionRecoveryContext {
 
 /** Session-scoped recovery actions; state remains owned by the session controller. */
 export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+  const liveParty=projectSessionParty(party,partyHp,partyConditions);
+  const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
   const shortRestsHere = shortRestsAtNode[currentNode.id] ?? 0;
   const shortRestCheck = canTakeShortRestNow(shortRestsHere, currentRestRules);
@@ -84,7 +88,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const gained: string[] = [];
     setPartyFocus((prev) => {
       const next = { ...prev };
-      for (const p of party) {
+      for (const p of eligible) {
         if (p.id === busyPcId) continue;
         const cur = prev[p.id] ?? p.focusPointsMax;
         if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
@@ -95,9 +99,9 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       }
       return next;
     });
-    const psychics=party.filter(p=>p.id!==busyPcId&&p.className.toLowerCase()==='psychic'&&p.focusPointsMax>0);
+    const psychics=eligible.filter(p=>p.id!==busyPcId&&p.className.toLowerCase()==='psychic'&&p.focusPointsMax>0);
     if(psychics.length)setPartyDaily(prev=>{const next={...prev};for(const p of psychics)next[p.id]={...prev[p.id],psychicNonClassFocusSpent:false};return next;});
-    const vialers = party.filter((p) => {
+    const vialers = eligible.filter((p) => {
       if (p.id === busyPcId || !isAlchemist(p)) return false;
       const v = partyDaily[p.id]?.vials;
       return v && v.current < v.max;
@@ -110,7 +114,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       });
     }
     // Refocus reduces the oracle's cursebound condition by 1 (the only way to reduce it).
-    const cursed = party.filter((p) => p.id !== busyPcId && p.focusPointsMax > 0 && (partyConditions[p.id] ?? []).some((c) => c.name === 'Cursebound'));
+    const cursed = eligible.filter((p) => p.id !== busyPcId && p.focusPointsMax > 0 && (partyConditions[p.id] ?? []).some((c) => c.name === 'Cursebound'));
     if (cursed.length) {
       setPartyConditions((prev) => {
         const next = { ...prev };
@@ -143,7 +147,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, additionalPatients: CharacterSheet[] = [], mode:TreatWoundsMode='normal', snack=false) => {
     if (!shortRestCheck.allowed) return;
     // Resolve the current party records rather than trusting stale UI objects.
-    const practitioner=party.find(p=>p.id===medic.id);
+    const practitioner=eligible.find(p=>p.id===medic.id);
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
     if(!practitioner||patients.some(p=>!p))return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
@@ -151,7 +155,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = practitioner.skills?.[skill]?.profRank ?? 0;
-    const mod = explorationSkillModifier(practitioner,skill);
+    const mod=challengeModifier(practitioner,skill);
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
@@ -207,14 +211,15 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   /** Repair uses the session's existing shield DC approximation and recovery-window limit. */
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet, fixed=false) => {
     if (!shortRestCheck.allowed) return;
-    const practitioner=party.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
+    const practitioner=eligible.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
     if(!practitioner||!patient?.shield)return;
     const shield=patient.shield;
     const cur=partyShieldHp[patient.id]??shield.currentHp;
     if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,practitioner.skills?.crafting?.profRank,0))return;
-    // ShieldProfile does not contain item level; retain the existing level-0 approximation.
-    const dc=getLevelDC(0);
-    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20());
+    const source=resolveEquipmentReference(shield.equipmentSourceId,[shield.name],'shield');
+    if(shield.equipmentSourceId&&!source)return;
+    const dc=getLevelDC(source?.l??0);
+    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),challengeModifier(practitioner,'crafting'));
     if(!check)return;
     const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0);
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
@@ -265,8 +270,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   /** Spell Substitution occupies the wizard's own ten-minute activity. */
   const handleWizardSubstitution=(pcId:string,selection:WizardSubstitutionSelection)=>{
     if(!shortRestCheck.allowed)return;
-    const pc=party.find(p=>p.id===pcId);
-    if(!pc||(partyHp[pcId]??pc.currentHp)<=0||(partyConditions[pcId]??[]).some(c=>['Unconscious','Dying','Paralyzed'].includes(c.name)))return;
+    const pc=eligible.find(p=>p.id===pcId);
+    if(!pc)return;
     const plan=planWizardSubstitution({...pc,spellcasters:partyCasters[pc.id]??pc.spellcasters},selection,true);
     if(!plan)return;
     setPartyCasters(prev=>({...prev,[pc.id]:plan}));
@@ -279,7 +284,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
 
   /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
   const handleFamiliarFocus = (pc: CharacterSheet) => {
-    if (!familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day)) return;
+    if(!eligible.some(p=>p.id===pc.id)||!familiarFocusAvailable(pc,partyDaily[pc.id],restClock.day))return;
     setPartyFocus((prev) => ({ ...prev, [pc.id]: Math.min(pc.focusPointsMax, (prev[pc.id] ?? pc.focusPointsMax) + 1) }));
     setPartyDaily((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], familiarFocusDay: restClock.day } }));
     const line = `${pc.name}'s familiar uses Familiar Focus: +1 Focus Point.`;
