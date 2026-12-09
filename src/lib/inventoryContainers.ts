@@ -1,4 +1,4 @@
-import type { InventoryItemEntry } from '../types/pf2e';
+import type { CharacterSheet, InventoryItemEntry } from '../types/pf2e';
 import { lookupEquipment } from './equipmentCompendium';
 /** Reviewed source identities from the bundled equipment archive:
  * Backpack (4 Bulk / first 2 excluded), Sack (8 Bulk), Spacious Pouch I–IV.
@@ -33,6 +33,11 @@ export function containerBulkAdjustment(items:readonly InventoryItemEntry[]){
  }
  return adjustment;
 }
+/** Reserve the return slot for each drawn dose of a partially packed stack.
+ * Actual carried Bulk still reflects only physically packed units. */
+export function containerReservedCapacityIssue(items:readonly InventoryItemEntry[],id:string){
+ return containerCapacityIssue(items.map(i=>i.containerId===id&&i.carryState==='held'&&packedDrinkItem(i)?{...i,carryState:'stowed' as const}:i),id);
+}
 export function containerCapacityIssue(items:readonly InventoryItemEntry[],id:string):string|undefined{
  const item=items.find(i=>i.id===id);
  if(!item)return 'Container is missing.';
@@ -55,4 +60,13 @@ export function ordinaryItemDrawable(i:InventoryItemEntry){
  * Used by the live Bulk projection only with an authoritative carried link. */
 export function packedDrinkItem(i:InventoryItemEntry){
  return i.category==='consumable'&&!!i.linkedConsumableId&&!!i.containerId&&(i.carryState==='stowed'||i.carryState==='held')&&Number.isSafeInteger(i.quantity)&&i.quantity>=1&&i.hands===1&&!i.invested;
+}
+
+/** Exact owned non-transient drink stock. Inventory state and the combat
+ * projection agree that holding a linked drink stack holds only one dose. */
+export function ownedDrinkStack(pc:Pick<CharacterSheet,'consumables'>,i:InventoryItemEntry){
+ if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested)return false;
+ const matches=pc.consumables.filter(c=>c.id===i.linkedConsumableId),c=matches[0];
+ return matches.length===1&&(c.category==='potion'||c.category==='elixir')&&!c.infused&&!c.quickAlchemyExpiry&&
+  Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
 }
