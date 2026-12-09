@@ -4,6 +4,7 @@ import {normalizeTraits} from '../traits/traitRegistry';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadEquipmentOwner} from './publishedReloadStock';
 import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
 import {isReviewedThrownWeaponId} from './dockhandBottle';
+import {combatActionRestrictions} from './combatConditionProjection';
 
 export const ENEMY_RELOAD_TWO='basic:enemy-reload-two' as const;
 export const ENEMY_REGRIP='basic:enemy-regrip' as const;
@@ -27,7 +28,7 @@ export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['w
 /** Legacy abstract NPC Disarmed models one dropped weapon at the actor.
  * Never synthesize a physical copy or touch source-owned equipment. */
 export function enemyRegripWeapon(a:Combatant){
- if(a.side!=='enemy'||a.heldWeaponHands||publishedReloadEquipmentOwner(a))return;
+ if(a.side!=='enemy'||a.heldWeaponHands||publishedReloadEquipmentOwner(a)||combatActionRestrictions(a,{id:'interact',traits:['manipulate']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
  const disarmed=a.conditions.filter(c=>c.name==='Disarmed');
  if(disarmed.length!==1||(disarmed[0].value??1)<2)return;
  const weapons=a.weapons.filter(w=>!normalizeTraits(w.traits,'weapon').active.some(t=>t.id==='unarmed'));
