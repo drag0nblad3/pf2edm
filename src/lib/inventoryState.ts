@@ -120,6 +120,7 @@ export function setInventoryItemCarryState(
   const target = items.find((i) => i.id === itemId);
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
 
+  if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
   const desiredHands = nextHands ?? target.hands ?? 1;
   if (nextState === 'held') {
     const weapon = sheet.weapons.find(w => w.id === target.linkedWeaponId);
@@ -160,7 +161,7 @@ export function setInventoryItemCarryState(
   const keepInvested = nextState === 'worn' ? Boolean(target.invested) : false;
   const nextItems = items.map((i) =>
     i.id === itemId
-      ? { ...i, carryState: nextState, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
+      ? { ...i, carryState: nextState, containerId:nextState==='stowed'?i.containerId:undefined, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
       : i
   );
 
@@ -326,7 +327,7 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   const indices = new Map<string, number>();
   const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
-  if (!target || target.linkedWeaponId || target.linkedShield || target.linkedConsumableId) return sheet;
+  if (!target || target.linkedWeaponId || target.linkedShield || target.linkedConsumableId || items.some(i=>i.containerId===itemId)) return sheet;
   const index = indices.get(itemId);
   const nextEquipment = sheet.equipment.filter((_, n) => n !== index);
   let nextSheet: CharacterSheet = { ...sheet, equipment: nextEquipment, inventory: items.filter((i) => i.id !== itemId) };
@@ -344,6 +345,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   const target = items.find((i) => i.id === itemId);
   if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
+  if(items.some(i=>i.containerId===itemId)&&nextQty!==1)return sheet;
 
   if (target.linkedConsumableId) {
     const nextConsumables = sheet.consumables.map((c) =>
@@ -357,4 +359,16 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   const nextEquipment = sheet.equipment.map((raw, n) => n === index ? formatEquipmentString(target.name, nextQty) : raw);
   const result=reconcileWornArmor(sheet,{ ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) });
   return result.ok?result.sheet:sheet;
+}
+
+/** One-level storage ownership, independent of unverified magical Bulk relief. */
+export function setInventoryContainer(sheet:CharacterSheet,itemId:string,containerId?:string):InventoryMutationResult {
+ const items=ensureCharacterInventory(sheet),item=items.find(i=>i.id===itemId);
+ if(!item)return {ok:false,reason:'Item not found.'};
+ if(containerId){
+  const container=items.find(i=>i.id===containerId);
+  if(!container||container.id===itemId||container.category!=='container'||container.quantity!==1||container.carryState==='dropped'||container.containerId)return {ok:false,reason:'Choose a single carried container.'};
+  if(item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
+ }
+ return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,containerId}:i)}};
 }

@@ -1,3 +1,4 @@
+import { setInventoryContainer } from '../src/lib/inventoryState';
 import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
 import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
@@ -375,4 +376,19 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(verifiedWornRuneCarrier(bound)?.armorRunes?.potency,1);
  assert.strictEqual(bindImportedArmorRunes(pc,{...raw,level:2}),pc);
  assert.strictEqual(bindImportedArmorRunes(pc,{...raw,armor:[...raw.armor,...raw.armor]}),pc);
+}
+
+{
+ let pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const bag=addInventoryItem(pc,{name:'Audit Bag',category:'container',carryState:'stowed',bulk:0.1});assert.ok(bag.ok);pc=bag.sheet;
+ const rope=addInventoryItem(pc,{name:'Audit Rope',carryState:'stowed',bulk:1});assert.ok(rope.ok);pc=rope.sheet;
+ const items=ensureCharacterInventory(pc),container=items.find(i=>i.name==='Audit Bag')!,item=items.find(i=>i.name==='Audit Rope')!;
+ const packed=setInventoryContainer(pc,item.id,container.id);assert.ok(packed.ok);
+ assert.equal(ensureCharacterInventory(packed.sheet).find(i=>i.id===item.id)?.containerId,container.id);
+ assert.equal(setInventoryItemCarryState(packed.sheet,container.id,'dropped').ok,false);
+ assert.strictEqual(removeInventoryItem(packed.sheet,container.id),packed.sheet);
+ assert.equal(setInventoryContainer(packed.sheet,container.id,container.id).ok,false);
+ assert.equal(computeInventorySummary(packed.sheet).bulk.totalBulk,computeInventorySummary(pc).bulk.totalBulk);
+ const unpacked=setInventoryContainer(packed.sheet,item.id);assert.ok(unpacked.ok);
+ assert.equal(setInventoryItemCarryState(unpacked.sheet,container.id,'dropped').ok,true);
 }
