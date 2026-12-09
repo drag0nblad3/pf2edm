@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "sourceId": "spells:5gophZ4AOKW4VW27",
+      "sourceFingerprint": "6c351fbace41e20cac6d28f5507a553b2ed78c3fd6bf0adb95e1d4a786c120a5",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged",
+          "reduceCircumstanceAC": 2
+        }
+      },
+      "onSuccess": [],
+      "onCriticalSuccess": [],
+      "dependencies": [
+        {
+          "id": "spell-effects:ZVPlFsk5Zimd8Mc9",
+          "fingerprint": "7cc9ab1053aff86a5cf8684b3fb9cc2af1060754e139c1ded3658750403871e0"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:Hu38hoAUSYeFpkVa",
+      "sourceFingerprint": "9111d6e687d5626db25b2b57907b803b8ccebd91822884d2cbaf1ca2aa0c711e",
+      "target": "enemy",
+      "after": []
+    },
+    {
+      "sourceId": "spells:KT0AR9yfSV3Cq8A4",
+      "sourceFingerprint": "dc2d375f526cd9adca060b034423d4e5f3ec36cad0a024c484cac01c7b3a0450",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "onSuccess": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+            "name": "Dazzled",
+            "value": null,
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            }
+          }
+        }
+      ],
+      "onCriticalSuccess": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+            "name": "Blinded",
+            "value": null,
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:qwZBXN6zBoB9BHXE",
+      "sourceFingerprint": "771cf006ce9f8b29d8d32d56818e4e84a8ed8a66fcdd22ce4ed2c80c2a550ca1",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "onSuccess": [],
+      "onCriticalSuccess": []
+    },
+    {
+      "sourceId": "spells:szIyEsvihc5e1w8n",
+      "sourceFingerprint": "5ffd1553c29476c976441f3ef5e5bf4a78cecfad90c59566f57ad50717c4aace",
+      "target": "ally",
+      "after": [
+        {
+          "primitive": "effect.check-modifier",
+          "input": {
+            "recipient": "recipient",
+            "value": 2,
+            "type": "status",
+            "selector": "saving throws",
+            "duration": {
+              "value": 1,
+              "unit": "minute"
+            },
+            "effectTrait": "mental"
+          }
+        }
+      ],
+      "dependencies": [
+        {
+          "id": "spell-effects:nkk4O5fyzrC0057i",
+          "fingerprint": "5295120cc6752e054b54e71b373c3c0d0b03afaf82baf72a2235c1b988774f68"
+        }
+      ]
+    }
+  ]
+}

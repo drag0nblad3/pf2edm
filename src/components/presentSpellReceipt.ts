@@ -28,16 +28,20 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           const degree=attack?.data.degree as DegreeOfSuccess|undefined;
           const conditions=receipt.changes.filter(c=>c.type==='primitive.native-condition'&&c.data.applied===true);
           const granted=target?.conditions.filter(c=>conditions.some(k=>k.id===c.applicationId+':condition')).map(c=>c.name)??[];
+          const healing=receipt.changes.find(c=>c.type==='primitive.native-healing');
+          const restored=Number(healing?.data.restored??0);
+          const modifier=receipt.changes.some(c=>c.type==='primitive.native-timed-modifier');
           const amount=Number(damage?.data.amount??0),kind=String(damage?.data.damageType??'force');
-          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kind+' damage':'')+(granted.length?' · '+granted.join(', '):'');
+          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kind+' damage':'')+(healing?' · restored '+restored+' HP':'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'');
           if(target){
             if(damage){const col=vfxColorForDamageType(kind);spawnFloat(target.x,target.y,'-'+amount,degree==='criticalSuccess'?'crit':'hit');spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:kind,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalSuccess',diceCount:effectiveVfxDiceCount(2,degree==='criticalSuccess')},760);}
-            else spawnFloat(target.x,target.y,'MISS','miss');
+            else if(healing)spawnFloat(target.x,target.y,'+'+restored+' HP','heal');
+            else if(!modifier)spawnFloat(target.x,target.y,'MISS','miss');
             for(const condition of granted)spawnFloat(target.x,target.y,condition,'condition');
             focusActionAndReturn([actor,target],900);
           }
-          playSfx(damage?'hit':'miss');pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
-          showResultBanner({actorName:actor.name,actionName:name,headline:degree?degreeLabel(degree):name+' resolved',detail,tone:damage?'hit':'info'});
+          playSfx(healing?'heal':damage||modifier?'hit':'miss');pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
+          showResultBanner({actorName:actor.name,actionName:name,headline:degree?degreeLabel(degree):name+' resolved',detail,tone:healing?'heal':damage||modifier?'hit':'info'});
           return true;
         }
         const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');

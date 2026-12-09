@@ -1,5 +1,5 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
-import type {ActionDefinition,EffectDefinition,Json,StateChange} from '../core/contracts';
+import type {ActionDefinition,EffectDefinition,StateChange} from '../core/contracts';
 import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
@@ -8,6 +8,7 @@ import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank,resolveSpellDC} from './spellChecks';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
+import {nativePrimitiveTimedModifier,type NativeTimedModifierReview} from './nativePrimitiveTimedModifier';
 import {nativePrimitiveHealing,type NativeHealingReview} from './nativePrimitiveHealing';
 import {nativePrimitiveCondition,type NativeConditionReview} from './nativePrimitiveCondition';
 import {nativePrimitiveSave,type NativeSaveReview} from './nativePrimitiveSave';
@@ -24,7 +25,7 @@ import {psycheDamageBonus} from './psychicPsyche';
 import {saveResponsePossible} from './nativeSaveResponses';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
-type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview;
+type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview;
 const rows=data.records;
 const ids:NativeConditionReview['identities']={'conditions:TkIyaNPgTZFBCCuh':'Dazzled','conditions:XgEqL1kFApUbl5Z2':'Blinded'};
 /** Exact pinned source, rank and action mode select a declarative program.
@@ -32,7 +33,7 @@ const ids:NativeConditionReview['identities']={'conditions:TkIyaNPgTZFBCCuh':'Da
 export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number){
  const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
-  hit.r!==row.baseRank||cost!==row.cost||String(cost)!==hit.a||hit.rng!==row.rangeFt+' feet'||hit.tg!=='1 creature'||
+  hit.r!==row.baseRank||cost!==row.cost||String(cost)!==hit.a||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText||
   spell.manualOnly||spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.saveOutcomes||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!row.traditions.includes(spell.tradition)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
@@ -43,10 +44,10 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
- if(caster.side!=='pc'||target.side!=='enemy'||caster.id===target.id||!validateSpellPoint(caster,target,profile.row.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(caster.side!=='pc'||(profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||caster.id!==target.id&&!validateSpellPoint(caster,target,profile.row.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>a.masterCombatantId===caster.id||a.masterCombatantId===target.id))return 'Linked actors not migrated';
  if(g.reviewedAuras||g.regeneration?.grants.length||state.some(a=>a.regenerationState||a.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
- if(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase())))return 'Defensive response not migrated';
+ if(profile.row.target==='enemy'&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
  if(profile.row.traits.includes('attack')){
   const sc=caster.spellcasters?.[plan.casterIndex];
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||caster.heroPoints>0||profile.row.traits.includes('sanctified')&&caster.traits?.some(t=>['holy','unholy'].includes(t)))return 'Attack statistic, fortune or sanctification not migrated';
@@ -79,7 +80,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
   return {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank}};
  });
- const healing=nativePrimitiveHealing(lookup,eligible);
+ const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank));
+ const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}));
  const save=nativePrimitiveSave(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
@@ -92,10 +94,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('vitality.healing',healing.contract);
  native.register('condition.apply',condition.contract);
  native.register('check.save',save);
+ native.register('modifier.timed',modifier.contract);
  const operations=compilePrimitiveSteps(steps,{namespace:actionId}).operations;
  const durations:NonNullable<NativeConditionReview['durations']>=Object.fromEntries(operations.filter(o=>o.type==='condition.apply'&&o.data.duration).map(o=>[o.id,{kind:'explicit',policy:{roundPolicy:'origin-start-or-elapsed'}}]));
  const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action};
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
  if(!result.ok)return;
  // All leaves depend on the existing target eligibility producer. Their
  // other dependencies remain untouched and are evaluated by EffectRegistry.
@@ -109,6 +112,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-damage':return damage.mutate(state,change);
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);
+   case 'primitive.native-timed-modifier':return modifier.mutate(state,change);
    default:throw Error('Unregistered primitive mutation '+change.type);
   }
  }};

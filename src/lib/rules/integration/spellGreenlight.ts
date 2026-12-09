@@ -126,9 +126,10 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
         continue;
        }
-       if(primitiveSpellRow(resolved,caster,cost)){
+       const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
+       if(primitiveProfile){
         route='compiled-effect';
-        const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,foe.id),snapshot.revision,geometry,random,resolved);
+        const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.row.target==='ally'?ally.id:foe.id),snapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
