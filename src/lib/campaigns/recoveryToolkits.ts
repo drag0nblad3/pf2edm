@@ -1,3 +1,8 @@
+import {challengeModifier} from './challengeChecks';
+import {skillActionCandidates} from '../rules/exploration/skillActionAccess';
+import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery} from '../rules/exploration/medicineFeats';
+import {repairMinutes,repairAssurance} from '../rules/exploration/repairFeats';
+import {treatWoundsImmunityMinutes,wardMedicCapacity} from '../restTracking';
 import type {CharacterSheet,InventoryItemEntry} from '../../types/pf2e';
 import {ensureCharacterInventory} from '../inventorySynthesis';
 import {lookupEquipment} from '../equipmentCompendium';
@@ -37,4 +42,28 @@ export function partyRecoveryToolkit(party:readonly CharacterSheet[],kind:Recove
   }
  }
  return undefined;
+}
+
+/** Shared ordinary recovery candidate selection using the same available kits as settlement. */
+export function recoveryCandidates(medics:CharacterSheet[],crafters:CharacterSheet[],hp:number){
+const bestMedic = skillActionCandidates(medics,'medicine',2).sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+const assuranceMedic=medics.filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
+.sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
+const natureMedic=medics.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
+.sort((a,b)=>challengeModifier(b,'nature')-challengeModifier(a,'nature'))[0];
+const natureAssuranceMedic=medics.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
+.sort((a,b)=>(assuranceResult(b,'nature',b.level,b.skills?.nature?.profRank??0)??0)-(assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)??0))[0];
+const surgeryMedic=medics.filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
+.sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+const continualMedic=medics.filter(a=>treatWoundsImmunityMinutes(a)===10)
+.sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+const wardMedic=medics.filter(a=>wardMedicCapacity(a)>1)
+.sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+const bestCrafter = skillActionCandidates(crafters,'crafting',0).sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];
+const quickCrafter=crafters.filter(a=>repairMinutes(a)===1)
+.sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];
+const assuranceCrafter=crafters.filter(a=>repairAssurance(a)!==undefined)
+.sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
+
+ return {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter};
 }

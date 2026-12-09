@@ -1,12 +1,11 @@
-import {partyRecoveryToolkit} from '../lib/campaigns/recoveryToolkits';
+import {partyRecoveryToolkit,recoveryCandidates} from '../lib/campaigns/recoveryToolkits';
 import {FamiliarFocusControl} from './FamiliarFocusControl';
 import {canParticipate,challengeModifier} from '../lib/campaigns/challengeChecks';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
 import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes } from '../lib/restTracking';
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
-import {skillActionCandidates} from '../lib/rules/exploration/skillActionAccess';
-import { assuranceResult, canUseRiskySurgery, canUseNaturalMedicine } from '../lib/rules/exploration/medicineFeats';
+import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
@@ -110,27 +109,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
-              const bestMedic = skillActionCandidates(medics,'medicine',2).sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
-              const assuranceMedic=medics.filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
-                .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
-              const natureMedic=medics.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0))
-                .sort((a,b)=>challengeModifier(b,'nature')-challengeModifier(a,'nature'))[0];
-              const natureAssuranceMedic=medics.filter(a=>canUseNaturalMedicine(a,a.skills?.nature?.profRank??0)&&assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)!==undefined)
-                .sort((a,b)=>(assuranceResult(b,'nature',b.level,b.skills?.nature?.profRank??0)??0)-(assuranceResult(a,'nature',a.level,a.skills?.nature?.profRank??0)??0))[0];
-              const surgeryMedic=medics.filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
-                .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
-              const continualMedic=medics.filter(a=>treatWoundsImmunityMinutes(a)===10)
-                .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
-              const wardMedic=medics.filter(a=>wardMedicCapacity(a)>1)
-                .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
+              const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp);
               const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
                 ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
                 .slice(0,wardMedicCapacity(wardMedic)-1) : [];
-              const bestCrafter = skillActionCandidates(crafters,'crafting',0).sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];
-              const quickCrafter=crafters.filter(a=>repairMinutes(a)===1)
-                .sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];
-              const assuranceCrafter=crafters.filter(a=>repairAssurance(a)!==undefined)
-                .sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
