@@ -44,12 +44,12 @@ export function fighterWeaponRankInput(pc:CharacterSheet,w:WeaponAttack){
  const catalog=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id)??acquiredCatalogWeapon(pc,w):undefined;
  if(catalog)return catalog;
  if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))&&w.weaponCategory==='unarmed')
-   return {category:'unarmed' as const,group:w.group,traits:w.traits};
+   return {name:w.name,category:'unarmed' as const,group:w.group,traits:w.traits};
  const source=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
  if(!source||source.group!==w.group||source.category!==w.weaponCategory||!w.weaponCategory)return undefined;
- return {category:w.weaponCategory,group:w.group,traits:w.traits};
+ return {name:source.n,category:w.weaponCategory,group:w.group,traits:source.t};
 }
-export function fighterWeaponChoiceDelta(pc:CharacterSheet,w:WeaponAttack,toLevel:number,selectedGroup:WeaponGroup){
+export function fighterWeaponChoiceDelta(pc:CharacterSheet,w:WeaponAttack,toLevel:number,selectedGroup:WeaponGroup|undefined){
  const input=fighterWeaponRankInput(pc,w);
  if(!input)return undefined;
  const before=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
