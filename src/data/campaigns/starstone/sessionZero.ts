@@ -1,0 +1,110 @@
+import type { CombatEncounterData, SessionModule } from '../../../types/pf2e';
+import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
+import { SPARRING_YARD_ENCOUNTER } from './sessionOneEncounters';
+
+// Use the existing training construct and courtyard, not a parallel tutorial combat engine.
+const trainingEncounter: CombatEncounterData = {
+  ...SPARRING_YARD_ENCOUNTER,
+  id: 'enc-s0-training-yard',
+  title: 'First Steps in the Training Yard',
+  subtitle: 'One practice opponent · Trivial threat for four level 1 agents',
+  severity: 'Trivial',
+  xpReward: 30,
+  description: 'Marcos activates one padded training automaton. Select a hero, preview a Stride and confirm it, then choose a Strike or spell and confirm its target. Each turn has three actions; moving, attacking and casting spend actions. A second attack usually takes a multiple attack penalty. Use cover, flank with allies, or spend your last action on defense. End your turn when ready.',
+  pcSpawns: [{ x: 10, y: 20 }, { x: 12, y: 20 }, { x: 9, y: 18 }, { x: 13, y: 18 }],
+  enemies: SPARRING_YARD_ENCOUNTER.enemies.slice(0, 1).map(enemy => ({ ...enemy, id: 's0-training-automaton' })),
+  lootDrops: [],
+};
+
+export const INITIAL_SESSION_ZERO: SessionModule = {
+  id: 'session-00-arrival-absalom',
+  schemaVersion: 1,
+  sessionNumber: 0,
+  title: 'Arrival in Absalom',
+  subtitle: 'Level 1 · Brief orientation and tutorial',
+  golarionRegion: 'Absalom · Foreign Quarter & Grand Lodge',
+  levelRange: { min: 1, max: 1 },
+  ventureCaptain: 'Venture-Captain Ambrus Valsin',
+  summary: 'Arrive in the City at the Center of the World, meet the Pathfinder Society, try a skill check and practice one tactical encounter before your Confirmation.',
+  continuityNotes: 'A short prologue, before the Confirmation in Session 1. Completion is the level 2 milestone; practice XP is not a leveling requirement.',
+  advancementXp: 0,
+  downtimeDays: 0,
+  foreshadowingSeeds: [],
+  startNodeId: 'node-s0-arrival',
+  authoredBy: 'builtin',
+  createdAt: '2026-12-08T00:00:00.000Z',
+  nodes: {
+    'node-s0-arrival': {
+      id: 'node-s0-arrival',
+      type: 'exploration',
+      title: 'The City at the Center of the World',
+      location: 'Absalom · Grand Lodge gates',
+      backdropUrl: grandLodgeHero,
+      narration: 'Your ship reaches Absalom, a great port on the Isle of Kortos. Merchants, pilgrims and adventurers crowd its streets beneath the distant Starstone Cathedral. You have come to the Grand Lodge in the Foreign Quarter to join the Pathfinder Society, an organization that explores ruins, records discoveries and shares knowledge. Open your character sheet to see your skills, equipment, Hit Points and defenses. Choose an exploration activity, then try one skill check before entering the Lodge.',
+      allowExplorationActivityPick: true,
+      hotspots: [
+        {
+          id: 'hs-s0-find-lodge',
+          label: 'Ask a passerby about the Grand Lodge',
+          description: 'Choose an agent to attempt a Diplomacy check. A d20 roll plus their skill modifier is compared to the DC; a failure need not stop the story.',
+          skill: 'diplomacy',
+          dc: 13,
+          outcomes: {
+            criticalSuccess: 'The friendly local shows you the quickest route and explains that the Lodge welcomes adventurers from all over Golarion.',
+            success: 'The local points you toward Skyreach Tower and the Lodge gates.',
+            failure: 'The local is in a hurry. A Pathfinder banner over the next archway shows you where to go.',
+            criticalFailure: 'You take a wrong turn, then spot a Pathfinder banner and retrace your steps.',
+          },
+        },
+      ],
+      minHotspotsRequired: 0,
+      nextLabel: 'Enter the Grand Lodge',
+      nextNodeId: 'node-s0-welcome',
+    },
+    'node-s0-welcome': {
+      id: 'node-s0-welcome',
+      type: 'conversation',
+      title: 'Explore, Report, Cooperate',
+      location: 'Grand Lodge · Skyreach',
+      backdropUrl: grandLodgeHero,
+      npcId: 'npc-ambrus-valsin',
+      introNarration: 'Venture-Captain Ambrus Valsin welcomes your new team to the Lodge.',
+      startTurnId: 's0-welcome',
+      nextNodeId: 'node-s0-training',
+      turns: {
+        's0-welcome': {
+          id: 's0-welcome',
+          speakerName: 'Venture-Captain Ambrus Valsin',
+          speakerRole: 'Chamberlain of the Grand Lodge',
+          text: 'We are explorers, not treasure thieves. Explore, Report, Cooperate: discover what others have missed, tell the truth about it, and bring your team home. The Masters of Swords, Scrolls and Spells teach those lessons. Before your Confirmation, Marcos will show you the training yard.',
+          options: [
+            { id: 's0-ready', label: 'We are ready to practice.', concludesConversation: true, outcomes: { success: 'Valsin directs you to the courtyard. Marcos waves you over to the practice ring.' } },
+          ],
+        },
+      },
+    },
+    'node-s0-training': {
+      id: 'node-s0-training',
+      type: 'combat',
+      title: 'A Short Practice Bout',
+      location: 'Grand Lodge · Training yard',
+      encounter: trainingEncounter,
+      victoryFlag: 's0_training_complete',
+      victoryNarration: 'Marcos switches off the automaton. Well done. Check your HP and expendable resources; after a fight you can Treat Wounds, Refocus or otherwise recover when the situation allows.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 'node-s0-debrief',
+    },
+    'node-s0-debrief': {
+      id: 'node-s0-debrief',
+      type: 'debrief',
+      title: 'Ready for Confirmation',
+      location: 'Grand Lodge',
+      baseSummary: 'You have found your way to the Society, met Valsin and practiced working as a team. Rest, review your character and advance to level 2 before your first official Confirmation.',
+      xpAward: 0,
+      goldAwardPerPc: 0,
+      reputationAward: 0,
+      factionAffected: 'Grand Archive',
+      nextArcTeaser: 'Next: The Absalom Confirmation. Choose how to level your character before starting the expedition.',
+    },
+  },
+};
