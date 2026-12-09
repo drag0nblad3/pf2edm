@@ -60,7 +60,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false,inspectFeatStage=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft; featStage?:CharacterSheet } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
@@ -360,6 +360,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     const mandatory=stageDirectClassFeatures(pc,leveled,draft);
     if(!mandatory.ok)return blocked(mandatory.reason);
     if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
+    if(inspectFeatStage)return {...blocked('Choose the remaining advancement feats'),featStage:mandatory.character};
     if(automatic){
       const suggested=suggestAdvancementFeatChoices(mandatory.character);
       if(!suggested.ok)return blocked(suggested.reason);
@@ -463,4 +464,12 @@ export function applyAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:read
  const plan=planAutomaticPf2eLevelUp(pc,selectedBoosts);
  if(!plan.ok)return {ok:false,character:pc,reason:plan.reason};
  return applyPf2eLevelUpDraft(pc,plan.draft);
+}
+
+/** Read-only target-level projection for the feat picker, after validated
+ * ability, skill, class and spell obligations. Never commits an incomplete actor. */
+export function projectLevelFeatStage(pc:CharacterSheet,draft:LevelAdvancementDraft):
+ {ok:true;character:CharacterSheet}|{ok:false;reason:string}{
+ const result=computeLevelUpDelta(pc,undefined,draft,false,true);
+ return result.featStage?{ok:true,character:result.featStage}:{ok:false,reason:result.preview.proficiencyNote};
 }
