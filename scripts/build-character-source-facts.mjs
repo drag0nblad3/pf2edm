@@ -44,7 +44,22 @@ const subclassGrantFlags=featureRows.flatMap(owner=>(owner.system.rules??[]).fla
      hasChoices:rules.some(r=>r.key==='ChoiceSet'),hasGrants:rules.some(r=>r.key==='GrantItem')}];
  });
 })).sort((a,b)=>a.ownerId.localeCompare(b.ownerId)||a.uuid.localeCompare(b.uuid));
-const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags},null,2)+'\n';
+// A literal, unconditional GrantItem to a published action can be acquired
+// without guessing a choice, actor flag or predicate. The recorded action
+// identity is not evidence that its execution is implemented.
+const actionRows=rows('actions');
+const literalActionGrants=featureRows.flatMap(parent=>(parent.system.rules??[]).flatMap((rule,index)=>{
+ if(rule.key!=='GrantItem'||typeof rule.uuid!=='string'||!rule.uuid.startsWith('Compendium.pf2e.actionspf2e.Item.')||
+   Object.keys(rule).some(k=>!['key','uuid','allowDuplicate'].includes(k))||rule.allowDuplicate===true)return [];
+ const hits=actionRows.filter(x=>rule.uuid==='Compendium.pf2e.actionspf2e.Item.'+x.sourceId||rule.uuid==='Compendium.pf2e.actionspf2e.Item.'+x.name);
+ if(hits.length!==1)return [];
+ const target=hits[0],actionType=target.system.actionType?.value,count=target.system.actions?.value;
+ const cost=actionType==='action'&&[1,2,3].includes(count)?count:['free','reaction','passive'].includes(actionType)?actionType:null;
+ if(cost===null||(target.system.rules??[]).some(r=>r.key==='GrantItem'||r.key==='ChoiceSet'))return [];
+ return [{parentId:parent.id,ruleIndex:index,uuid:rule.uuid,childId:target.id,childName:target.name,childBook:target.publication.title,
+  actions:cost,traits:target.system.traits?.value??[]}];
+})).sort((a,b)=>a.parentId.localeCompare(b.parentId)||a.ruleIndex-b.ruleIndex);
+const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags,literalActionGrants},null,2)+'\n';
 const path='src/data/compendium/character-source-facts.json';
 if(process.argv.includes('--check')){
  if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');

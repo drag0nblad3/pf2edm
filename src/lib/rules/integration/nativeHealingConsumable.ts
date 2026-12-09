@@ -1,0 +1,150 @@
+import type {Combatant,ConsumableItem} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,RandomSource,StateChange,ReactionDecision,EventResolution,RuleEvent} from '../core/contracts';
+import {applyChanges,sameRequest,type RuleSnapshot} from '../core/transactions';
+import {ActionResolver,type ResolverPorts,type PreparedAction} from '../core/actionResolver';
+import {RuleRegistry} from '../core/ruleRegistry';
+import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
+import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {applyCombatHealing} from './combatHealing';
+import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
+import {actionDisruption} from '../effects/conditionChecks';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {sharedHpPartner} from './dyingState';
+import {cannotAct,hasCondition} from '../../combatEngine';
+import {reconcileCombatMutation,mutate as combatMutate} from './basicCombatState';
+import {strikePilotIssues} from './atomicStrike';
+import {planMidTurnStunSettlement} from './combatTurnSettlement';
+import {nativeRegenerationIssue,assertRegenerationMutation} from './nativeRegenerationAuthority';
+import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
+import type {StrikeGeometry} from './atomicStrike';
+
+export const USE_HEALING_CONSUMABLE='basic:use-healing-consumable';
+const source={id:USE_HEALING_CONSUMABLE,kind:'basic',name:'Use healing consumable'} as const;
+const definition:ActionDefinition={id:source.id,source,automation:'automated',traits:{action:[{id:'manipulate'}]},
+ costs:[{id:source.id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:source.id+':heal',type:'consumable.heal',data:{}}]};
+const registry=new RuleRegistry();
+registry.registerAction(definition);
+
+/** Migrate the existing ordinary one-action healing activation for self or an adjacent ally.
+ * Published activation and non-healing riders require separate source-bound mechanics. */
+export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
+ return !!item&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
+  !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
+  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
+}
+function itemFor(actor:Combatant,itemId:string){
+ const items=(actor.consumables??[]).filter(i=>i.id===itemId);
+ const item=items.length===1?items[0]:undefined;
+ return isOrdinaryHealingConsumable(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
+  item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
+}
+export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId){
+ const request:ActionRequest={id,actorId,actionId:source.id,targetIds:[recipientId],choices:{itemId}};
+ const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ const issue=(state:readonly Combatant[],paid=false):string|undefined=>{
+  const a=state.find(c=>c.id===actorId);
+  const regeneration=nativeRegenerationIssue(state,g.encounter.id,g.regeneration);
+  if(regeneration)return regeneration;
+  if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid healing consumable owner or turn';
+  const recipient=state.find(c=>c.id===recipientId);
+  if(!recipient||recipient.defeated||recipient.side==='enemy'||recipient.voidHealing)return 'Invalid living allied healing recipient';
+  if(hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
+  if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
+  const item=itemFor(a,itemId);
+  if(!item)return 'Healing consumable unavailable or unsupported';
+  if(!item.infused&&!item.quickAlchemyExpiry){
+   const links=a.carriedItems?.filter(i=>i.consumableId===itemId)??[];
+   if(links.length!==1||a.heldItemHands?.[links[0].id]!==links[0].hands)return 'Draw the owned healing consumable before drinking it';
+  }
+  if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
+   combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
+  if(g.regeneration?.grants.some(grant=>grant.recipientId===recipientId||grant.recipientId===sharedHpPartner(state,recipient)?.id))return 'Healing consumable regeneration scope not migrated';
+  if(!paid&&manipulateThreats(state,a,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,a.id,weapon.id,g,'reaction',0).length))return 'Unsupported Manipulate reaction';
+ };
+ const issues=(state:readonly Combatant[])=>{const message=issue(state);return message?[{code:'healing-consumable-unavailable',ruleId:source.id,message}]:[];};
+ function settle(state:readonly Combatant[],dice:readonly number[]){
+  const reason=issue(state,true);if(reason)throw Error(reason);
+  const actor=state.find(c=>c.id===actorId)!,item=itemFor(actor,itemId)!;
+  let cursor=0;
+  const amount=rollReviewedFormula(item.healFormula,sides=>{
+   const value=dice[cursor++];
+   if(!Number.isInteger(value)||value<1||value>sides)throw Error('Invalid healing die');
+   return value;
+  });
+  if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
+  const paid=state.map(c=>c.id===actorId?{...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c);
+  const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
+  const next=reconcileCombatMutation(state,healed.state);
+  assertRegenerationMutation(state,next,undefined,g.regeneration);
+  return {next,amount,restored:healed.restored};
+ }
+ const apply=(state:Readonly<Combatant[]>,change:StateChange):Combatant[]=>{
+  if(change.type==='consumable.pay'){
+   if(change.id!==id+':pay'||change.entityId!==actorId||change.source.id!==source.id||change.data.itemId!==itemId)throw Error('Invalid healing payment receipt');
+   const reason=issue(state);if(reason)throw Error(reason);
+   const debit=planCombatActionDebit(state,actorId,1)!;
+   const next=reconcileCombatMutation(state,applyCombatActionDebit(state,debit));
+   assertRegenerationMutation(state,next,change,g.regeneration);
+   return next;
+  }
+  if(change.type==='consumable.heal'){
+   if(change.id!==id+':heal'||change.entityId!==actorId||change.source.id!==source.id||change.data.itemId!==itemId||change.data.recipientId!==recipientId||!Array.isArray(change.data.dice))throw Error('Invalid healing consumable receipt');
+   const result=settle(state,change.data.dice as readonly number[]);
+   if(change.data.amount!==result.amount||change.data.restored!==result.restored)throw Error('Healing consumable outcome mismatch');
+   return result.next;
+  }
+  return combatMutate(state,change,g.regeneration);
+ };
+ const driver=createManipulateReactionDriver(geometry,apply);
+ function finishStart(state:readonly Combatant[],action:PreparedAction,resolution:EventResolution,rng:RandomSource):EventResolution{
+  if(resolution.status!=='continue')return resolution;
+  const working=applyChanges([...state],resolution.changes,apply,new Set());
+  if(issue(working,true))return {...resolution,status:'disrupted'};
+  const a=working.find(c=>c.id===actorId)!;
+  const check=actionDisruption(projectCombatConditions(a),{id:source.id,traits:['manipulate']});
+  if(!check)return resolution;
+  const roll=resolveFlatCheck(check.dc,dieRollerFromRandom(rng));
+  const event:RuleEvent={id:id+':ingest-flat',transactionId:id,actorId,actionId:source.id,targetIds:[actorId],type:'check.after',data:{kind:'flat',natural:roll.natural,dc:check.dc,success:roll.success}};
+  return {...resolution,status:roll.success?'continue':'disrupted',events:[...resolution.events,event]};
+ }
+ const ports:ResolverPorts<Combatant[]>={
+  context:(_s,d,q)=>({actorId:q.actorId,targetIds:q.targetIds,source:d.source,actionId:d.id,traits:d.traits,options:[],facts:{}}),
+  validate:state=>issues(state),effectSupport:state=>issues(state),
+  pay:(_state,a)=>{if(a.costs.length!==1||a.costs[0].amount!==1)throw Error('Invalid healing item cost');return [{id:id+':pay',type:'consumable.pay',entityId:actorId,source,data:{itemId}}];},
+  onStart(state,action,_event,rng){
+   const instance=action.context.instance;
+   if(!instance)throw Error('Missing healing action instance');
+   const event:RuleEvent={id:id+':manipulate',type:'action.started',transactionId:id,actorId,actionId:source.id,targetIds:[actorId],instance,data:{window:'equipment-manipulate'}};
+   const result=driver.open(state,action,event,rng).resolution as EventResolution;
+   return finishStart(state,action,{...result,events:[event,...result.events??[]]},rng);
+  },
+  resumeStart(state,action,continuation,response,rng){
+   const reason=nativeRegenerationIssue(state,g.encounter.id,g.regeneration);if(reason)throw Error(reason);
+   return finishStart(state,action,driver.resume(state,action,continuation,response,rng).resolution as EventResolution,rng);
+  },
+  finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
+  resolve(state,_action,rng){
+   const item=itemFor(state.find(c=>c.id===actorId)!,itemId)!;
+   const roll=dieRollerFromRandom(rng),dice:number[]=[];
+   rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
+   const {amount,restored}=settle(state,dice);
+   const change:StateChange={id:id+':heal',type:'consumable.heal',entityId:actorId,source,data:{itemId,recipientId,dice,amount,restored}};
+   return {changes:[change],events:[{id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[actorId],data:{kind:'healing',amount,restored,itemName:item.name,recipientId}}],trace:[]};
+  },
+  mutate:apply,
+ };
+ const native=new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);
+ if(decision){
+  const original=snapshot.pending?.request??snapshot.receipts.find(r=>r.request.id===decision.transactionId)?.request;
+  if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Healing item request changed'};
+  return {kind:'native' as const,result:native.resume(snapshot,decision,snapshot.revision,random)};
+ }
+ if(snapshot.pending||snapshot.receipts.some(r=>r.request.id===id))return {kind:'native' as const,result:native.execute(snapshot,request,snapshot.revision,random)};
+ const preview=native.availability(snapshot,request);
+ if(!preview.allowed)return {kind:'unsupported' as const,reason:preview.issues.map(i=>i.message).join('; ')};
+ return {kind:'native' as const,result:native.execute(snapshot,request,snapshot.revision,random)};
+}
