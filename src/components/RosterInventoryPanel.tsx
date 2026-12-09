@@ -153,10 +153,10 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
             </span>
           </div>
           <div className="text-[#F3F4F6] tabular-nums">
-            Encumbered &gt; {summary.bulk.encumberedLimit} · Max {summary.bulk.maxBulk}
+            {summary.bulkIssue?'Estimated: ':''}Encumbered &gt; {summary.bulk.encumberedLimit} · Max {summary.bulk.maxBulk}
           </div>
           <div className="text-[11px] text-[#9CA3AF]">
-            {summary.bulk.isOverloaded ? (
+            {summary.bulkIssue ? <span className="text-amber-300">{summary.bulkIssue} Mechanical encumbrance not confirmed.</span> : summary.bulk.isOverloaded ? (
               <span className="text-rose-300 font-semibold">Overloaded! Drop heavy gear.</span>
             ) : summary.bulk.isEncumbered ? (
               <span className="text-amber-300 font-semibold">Encumbered (-10 ft Speed, Clumsy 1)</span>

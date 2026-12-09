@@ -1,3 +1,4 @@
+import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue } from './inventoryContainers';
 import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { acquiredMundaneWeapon, acquiredMundaneShield } from './inventoryWeapon';
@@ -56,6 +57,7 @@ export interface InventorySummary {
   investmentsUsed: number;
   investedLimit: number;
   bulk: InventoryBulkSummary;
+  bulkIssue?:string;
   occupiedSlots: Record<string, string[]>;
   counts: {
     total: number;
@@ -84,6 +86,7 @@ export function computeInventorySummary(sheet: CharacterSheet): InventorySummary
     }
   }
   const investedCount = activeInvestmentCount(sheet,items);
+  const bulkProjection=characterBulkProjection(sheet,items);
 
   return {
     items,
@@ -93,7 +96,8 @@ export function computeInventorySummary(sheet: CharacterSheet): InventorySummary
     investedCount,
     investmentsUsed: investmentBudgetUsed(sheet, investedCount),
     investedLimit: MAX_INVESTED_ITEMS,
-    bulk: computeBulkTotals(items, sheet.attributes?.str ?? 0),
+    bulk: bulkProjection.bulk,
+    bulkIssue:bulkProjection.issue,
     occupiedSlots,
     counts: {
       total: items.length,

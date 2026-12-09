@@ -292,7 +292,7 @@ export interface InventoryBulkSummary {
   isOverloaded: boolean;
 }
 
-export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number): InventoryBulkSummary {
+export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0): InventoryBulkSummary {
   let whole = 0;
   let light = 0;
   for (const item of items) {
@@ -306,8 +306,8 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
   }
   light=Math.max(-whole*10,light+containerBulkAdjustment(items));
   const totalBulk = whole + Math.floor(light / 10);
-  const encumberedLimit = Math.max(0, 5 + strMod);
-  const maxBulk = Math.max(0, 10 + strMod);
+  const encumberedLimit = Math.max(0, 5 + strMod + capacityBonus);
+  const maxBulk = Math.max(0, 10 + strMod + capacityBonus);
   return {
     totalBulk,
     remainderLight: ((light % 10)+10)%10,

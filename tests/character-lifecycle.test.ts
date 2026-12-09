@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
-import {inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {characterBulkProjection,inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
 import {addInventoryItem,ensureCharacterInventory} from '../src/lib/inventoryState';
 import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
@@ -61,3 +62,19 @@ import type {CharacterSheet,CombatEncounterData,CompletedSessionRecord} from '..
  assert.equal(carriedItemCheckpointIssue([again],expectedCarriedItems([reloaded])),undefined);
 }
 console.log('Character lifecycle regression passed');
+
+ // Hefty Hauler changes both limits through the same verified projection.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const feat=classifyImportedFeat('Hefty Hauler','Skill',1);
+ assert.ok(feat.publishedFeatSourceId);
+ const pc:CharacterSheet={...base,size:'Medium',attributes:{...base.attributes,str:0},inventory:[{id:'cargo',name:'Cargo',category:'other',quantity:1,carryState:'stowed',bulk:7,bulkVerified:true}],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[],specials:[]};
+ assert.equal(inventoryEncumbrance(pc)?.name,'Encumbered');
+ const hauling={...pc,feats:[feat]};
+ assert.equal(characterBulkProjection(hauling).issue,undefined);
+ assert.equal(characterBulkProjection(hauling).bulk.encumberedLimit,7);
+ assert.equal(characterBulkProjection(hauling).bulk.maxBulk,12);
+ assert.equal(inventoryEncumbrance(hauling),undefined);
+ assert.ok(characterBulkProjection({...hauling,feats:[{...feat,publishedFeatSourceId:undefined}]}).issue);
+ assert.ok(characterBulkProjection({...hauling,size:'Large'}).issue);
+}
