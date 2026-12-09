@@ -26,6 +26,25 @@ export function recordedSlotUsage(sc: SpellcasterProfile, rank: number) {
   return { capacity: sc.slotsMax?.[rank], used: sc.slotsUsed?.[rank] };
 }
 
+/** Read-only resource evidence: don't repair or initialize an old save during
+ * inspection. Only a complete, internally consistent slot record earns an
+ * available-cast count. A blank prepared slot is not a castable spell. */
+export function recordedRankResource(sc:SpellcasterProfile,rank:number) {
+ const {capacity,used}=recordedSlotUsage(sc,rank);
+ const validCount=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+ if(!Number.isSafeInteger(rank)||rank<1||!validCount(capacity))return {state:'unknown' as const,capacity,used};
+ if(sc.castingType==='innate')return {state:'unknown' as const,capacity,used};
+ if(used!==undefined&&(!validCount(used)||used>capacity))return {state:'conflict' as const,capacity,used};
+ if(sc.castingType==='spontaneous')return used===undefined?{state:'unknown' as const,capacity,used}:{state:'recorded' as const,capacity,used,available:capacity-used};
+ const slots=sc.preparedSlots?.[rank];
+ if(!Array.isArray(slots)||slots.length!==capacity)return {state:'incomplete' as const,capacity,used};
+ if(slots.some(s=>!s||typeof s.expended!=='boolean'||(s.spellName!==null&&(typeof s.spellName!=='string'||!s.spellName.trim()))||(s.font&&s.curriculum)))return {state:'conflict' as const,capacity,used};
+ const expended=slots.filter(s=>s.expended).length;
+ if(used!==undefined&&used!==expended)return {state:'conflict' as const,capacity,used};
+ return {state:'recorded' as const,capacity,used:expended,available:slots.filter(s=>s.spellName!==null&&!s.expended).length,empty:slots.filter(s=>s.spellName===null&&!s.expended).length};
+}
+
+
 /** Strike entries can include unarmed attacks; never infer they are owned items. */
 export function recordedInventory(pc: CharacterSheet) {
   return {
