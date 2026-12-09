@@ -63,7 +63,7 @@ jobs:
         with:
           name: session-enemy-audit
           path: session-enemy-audit.json
-      - name: Execute lowest creature level across the full campaign
+      - name: Execute lowest creature level across sessions 1–6
         run: node scripts/run-session-enemy-audit.mjs --enemy-level -1 session-enemy-level-minus-one.json > /tmp/session-enemy-level-minus-one-summary.json
       - if: always()
         uses: actions/upload-artifact@v4
