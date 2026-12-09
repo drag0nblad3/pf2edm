@@ -1,5 +1,7 @@
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../types/pf2e';
 import { classAdvancementEntitlements } from './characterSourceFacts';
+import { swashbucklerStyleSkill } from './generalFeatSlots';
+import { advanceAdditionalLores, additionalLoreChoice, loreIdentity } from './rules/exploration/skillTrainingFeats';
 import { ALL_SKILLS } from './pf2eRules';
 
 const skillRankCap = (level:number):ProficiencyRank => level>=15?8:level>=7?6:level>=3?4:2;
@@ -58,24 +60,50 @@ export function skillIncreaseChoiceSlots(
     : {candidates:[...candidates]});
 }
 
+export type SkillAdvancementChoice = {kind:'skill';skill:SkillKey}|{kind:'lore';name:string};
+type SkillIncreaseRecord={skill:SkillKey;fromRank:ProficiencyRank;toRank:ProficiencyRank};
+type LoreIncreaseRecord={lore:string;fromRank:ProficiencyRank;toRank:ProficiencyRank};
+type Failure={ok:false;reason:string};
 export type ChosenSkillAdvancement =
-  | {ok:true;skills:CharacterSheet['skills'];increases:{skill:SkillKey;fromRank:ProficiencyRank;toRank:ProficiencyRank}[]}
-  | {ok:false;reason:string};
+  | {ok:true;skills:CharacterSheet['skills'];increases:SkillIncreaseRecord[]}
+  | Failure;
+export type CharacterSkillAdvancement =
+  | {ok:true;skills:CharacterSheet['skills'];lores:CharacterSheet['lores'];increases:(SkillIncreaseRecord|LoreIncreaseRecord)[]}
+  | Failure;
 
-/** Validate all entitlements and choices atomically. No silent substitutions,
- * partial application, or training in an unrecognized skill. */
-export function advanceChosenSkills(
-  className:string,skills:CharacterSheet['skills'],fromLevel:number,toLevel:number,
-  attributeDeltas:Record<AttributeKey,number>,choices:readonly SkillKey[],styleSkill?:SkillKey,
-):ChosenSkillAdvancement {
+function resolveChoices(
+  className:string,skills:CharacterSheet['skills'],lores:CharacterSheet['lores'],
+  fromLevel:number,toLevel:number,attributeDeltas:Record<AttributeKey,number>,nextInt:number,
+  choices:readonly SkillAdvancementChoice[],styleSkill?:SkillKey,
+):CharacterSkillAdvancement {
   if(!Number.isSafeInteger(fromLevel)||fromLevel<1||toLevel!==fromLevel+1||toLevel>20)
     return {ok:false,reason:'Invalid advancement level'};
   const slots=skillIncreaseChoiceSlots(className,skills,toLevel,styleSkill);
   if(!slots)return {ok:false,reason:'Unknown class progression'};
   if(choices.length!==slots.length)return {ok:false,reason:'Choose exactly '+slots.length+' skill increase(s)'};
   const ranks=new Map<SkillKey,ProficiencyRank>();
-  const increases:Extract<ChosenSkillAdvancement,{ok:true}>['increases']=[];
-  for(const [i,skill] of choices.entries()){
+  const updatedLores=lores.map(l=>({...l}));
+  const increases:(SkillIncreaseRecord|LoreIncreaseRecord)[]=[];
+  for(const [i,choice] of choices.entries()){
+    if(choice.kind==='lore'){
+      if(slots[i].restriction)return {ok:false,reason:'Lore is not eligible for restricted skill increase'};
+      const id=additionalLoreChoice('Additional Lore',choice.name);
+      if(!id)return {ok:false,reason:'Choose a specific Lore category'};
+      const matches=updatedLores.filter(l=>loreIdentity(l.name)===id);
+      if(matches.length>1)return {ok:false,reason:'Ambiguous Lore identity'};
+      const existing=matches[0];
+      const fromRank=existing?.profRank??0;
+      if(![0,2,4,6].includes(fromRank)||fromRank>=skillRankCap(toLevel))return {ok:false,reason:'Lore rank cap exceeded'};
+      const toRank=(fromRank+2) as ProficiencyRank;
+      const name=existing?.name??id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
+      if(existing){
+        existing.profRank=toRank;
+        existing.modifier+=proficiency(toRank,toLevel)-proficiency(fromRank,toLevel);
+      }else updatedLores.push({name,profRank:toRank,modifier:nextInt+proficiency(toRank,toLevel)});
+      increases.push({lore:name,fromRank,toRank});
+      continue;
+    }
+    const skill=choice.skill;
     if(!slots[i].candidates.includes(skill))return {ok:false,reason:'Ineligible skill for slot '+(i+1)};
     const fromRank=ranks.get(skill)??skills[skill].profRank;
     const toRank=(fromRank+2) as ProficiencyRank;
@@ -89,5 +117,28 @@ export function advanceChosenSkills(
       return [skill,{...value,profRank:rank,modifier:value.modifier+proficiency(rank,toLevel)-proficiency(value.profRank,fromLevel)+attributeDeltas[skillAbilities[skill]]}];
     }),
   ) as CharacterSheet['skills'];
-  return {ok:true,skills:updated,increases};
+  return {ok:true,skills:updated,lores:updatedLores,increases};
+}
+
+/** Compatibility helper for callers that offer only ordinary named skills. */
+export function advanceChosenSkills(
+  className:string,skills:CharacterSheet['skills'],fromLevel:number,toLevel:number,
+  attributeDeltas:Record<AttributeKey,number>,choices:readonly SkillKey[],styleSkill?:SkillKey,
+):ChosenSkillAdvancement {
+  const result=resolveChoices(className,skills,[],fromLevel,toLevel,attributeDeltas,0,choices.map(skill=>({kind:'skill',skill})),styleSkill);
+  return result.ok?{ok:true,skills:result.skills,increases:result.increases.filter((r):r is SkillIncreaseRecord=>'skill' in r)}:result;
+}
+
+/** Full elective skill/Lore transaction. Automatic Additional Lore increases
+ * are projected first; style eligibility comes from the owning character. The
+ * caller must not repeat automatic Lore projection after applying this result. */
+export function advanceCharacterSkillChoices(
+  pc:CharacterSheet,toLevel:number,attributeDeltas:Record<AttributeKey,number>,
+  choices:readonly SkillAdvancementChoice[],
+):CharacterSkillAdvancement {
+  if(!Number.isSafeInteger(pc.level)||pc.level<1||toLevel!==pc.level+1||toLevel>20)
+    return {ok:false,reason:'Invalid advancement level'};
+  const lores=advanceAdditionalLores(pc,toLevel,attributeDeltas.int);
+  const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
+  return resolveChoices(pc.className,pc.skills,lores,pc.level,toLevel,attributeDeltas,pc.attributes.int+attributeDeltas.int,choices,style);
 }

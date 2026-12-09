@@ -61,3 +61,23 @@ assert.equal(swash.acrobatics.profRank,2);
 const twice=advanceChosenSkills('Swashbuckler',fixture(2,0),2,3,deltas,['acrobatics','acrobatics'],'deception');
 assert.equal(twice.ok,true);
 if(twice.ok)assert.deepEqual(twice.skills.acrobatics,{profRank:4,modifier:9});
+
+import {advanceCharacterSkillChoices} from '../src/lib/skillAdvancement';
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+const hero={...createStarterRoster()[0],className:'Fighter',level:2,skills:mixed,attributes:{str:2,dex:1,con:2,int:1,wis:0,cha:0},lores:[{name:'Sailing Lore',profRank:2 as const,modifier:5}]};
+const lore=advanceCharacterSkillChoices(hero,3,{...deltas,int:1},[{kind:'lore',name:'Sailing'}]);
+assert.equal(lore.ok,true);
+if(lore.ok){
+ assert.deepEqual(lore.lores,[{name:'Sailing Lore',profRank:4,modifier:9}]);
+ assert.deepEqual(lore.increases,[{lore:'Sailing Lore',fromRank:2,toRank:4}]);
+}
+assert.equal(hero.lores[0].profRank,2);
+const newLore=advanceCharacterSkillChoices(hero,3,deltas,[{kind:'lore',name:'Architecture Lore'}]);
+assert.equal(newLore.ok,true);
+if(newLore.ok)assert.deepEqual(newLore.lores[1],{name:'Architecture Lore',profRank:2,modifier:6});
+assert.equal(advanceCharacterSkillChoices(hero,3,deltas,[{kind:'lore',name:'Athletics'}]).ok,false);
+assert.equal(advanceCharacterSkillChoices({...hero,lores:[...hero.lores,{...hero.lores[0],name:'sailing'}]},3,deltas,[{kind:'lore',name:'sailing'}]).ok,false);
+const stylist={...hero,className:'Swashbuckler',subclass:'Fencer'};
+assert.equal(advanceCharacterSkillChoices(stylist,3,deltas,[{kind:'lore',name:'Sailing'},{kind:'skill',skill:'deception'}]).ok,true);
+assert.equal(advanceCharacterSkillChoices(stylist,3,deltas,[{kind:'skill',skill:'athletics'},{kind:'lore',name:'Sailing'}]).ok,false);
+assert.equal(advanceCharacterSkillChoices({...stylist,subclass:'Unknown'},3,deltas,[{kind:'skill',skill:'athletics'},{kind:'skill',skill:'deception'}]).ok,false);

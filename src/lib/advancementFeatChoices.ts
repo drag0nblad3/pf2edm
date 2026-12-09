@@ -43,12 +43,14 @@ export function advancementFeatCandidates(
   if(!slot)return [];
   const ctx=contextFromCharacter(pc);
   const ownedNames=new Set(pc.feats.map(f=>canonicalFeatName(f.name)));
+  const identities=new Map<string,number>();
+  for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
   return pool.flatMap(feat=>{
     if(!fitsSlot(pc,slot,feat)||feat.l>pc.level||ownedNames.has(canonicalFeatName(feat.n)))return [];
     const result=checkFeatEligibility(feat,ctx,{slotLevel:pc.level});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
-      pool.filter(f=>f.sourceId===feat.sourceId).length!==1?'identity-unresolved':
+      identities.get(feat.sourceId)!==1?'identity-unresolved':
       feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
       featNeedsSelection(feat)?'choice-required':'eligible';
     return [{feat,status}];
