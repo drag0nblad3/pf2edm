@@ -156,6 +156,7 @@ assert.ok(sessionResumeIssue({...checkpoint,consumablesUsedByPc:{other:['supply'
 
 import {challengeProgressKey} from '../src/lib/campaigns/storageKeys';
 import {challengeCheckpointValid,challengeResumeIssue} from '../src/lib/campaigns/challengeCheckpoint';
+import {offerInfiltrationReroll,settleInfiltrationCheck,type InfiltrationProgress} from '../src/lib/campaigns/infiltrationProgress';
 import {buildDeviceBackup,parseDeviceBackup,restoreDeviceBackup} from '../src/lib/deviceBackup';
 export function checkChallengeBackup(campaign:CampaignState){
  const slot={...campaign};
@@ -172,6 +173,27 @@ export function checkChallengeBackup(campaign:CampaignState){
    const common={logs:[],pendingReroll:null};
    const saved=node.type==='influence'?{...common,round:1,actedThisRound:[],selectedNpcId:node.npcs[0]?.id??'',pointsByNpc:{},discoveredNotes:{},heroPointsByPc:{},finished:false}:node.type==='chase'?{...common,round:1,obstacleIndex:0,chasePoints:0,actedIds:[],heroPoints:{},outcome:'active'}:{...common,vectorId:null,beat:1,awareness:0,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],heroPoints:{},outcome:'active'};
    assert.ok(challengeCheckpointValid(node,saved));
+   if(node.type==='infiltration'){
+    const obstacle=node.obstacles[0],approach=obstacle.approaches[0];
+    const state:InfiltrationProgress={beat:1,awareness:node.maxAwareness-1,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],outcome:'active'};
+    assert.equal(offerInfiltrationReroll('failure',1,false),true);
+    assert.equal(offerInfiltrationReroll('criticalFailure',1,true),false);
+    assert.equal(offerInfiltrationReroll('failure',0,false),false);
+    const held={...saved,...state,vectorId:node.entryVectors[0].id,heroPoints:{one:1},pendingReroll:{pcId:'one',obstacleId:obstacle.id,approachId:approach.id,label:approach.label,skill:approach.skill,dc:approach.dc,awarenessDeltaOnCrit:approach.awarenessDeltaOnCrit,originalDegree:'failure',originalTotal:approach.dc-1}};
+    const resumed=JSON.parse(JSON.stringify(held));
+    assert.equal(challengeCheckpointValid(node,resumed),true);
+    assert.equal(challengeCheckpointValid(node,{...resumed,pendingReroll:{...resumed.pendingReroll,dc:999}}),false);
+    assert.equal(challengeCheckpointValid(node,{...resumed,actedIds:['one']}),false);
+    const kept=settleInfiltrationCheck(node,state,'one',['one'],obstacle.id,'failure');
+    assert.equal(kept?.outcome,'blown');assert.equal(kept?.awareness,node.maxAwareness);
+    const replacement=settleInfiltrationCheck(node,resumed,'one',['one'],obstacle.id,'success');
+    assert.ok(replacement);assert.equal(replacement.awareness,state.awareness);
+    assert.equal(replacement.flagsEarned.includes(node.blownCoverFlag),false);
+    assert.equal(replacement.infiltrationPoints,1);
+    const other=settleInfiltrationCheck(node,state,'one',['one','two'],obstacle.id,'success')!;
+    assert.deepEqual(other.actedIds,['one']);
+    assert.equal(settleInfiltrationCheck(node,other,'one',['one','two'],obstacle.id,'success'),undefined);
+   }
    assert.equal(challengeResumeIssue(parent,node,storage),undefined);
    storage.setItem(child,'{');
    assert.match(challengeResumeIssue(parent,node,storage)??'',/Unreadable saved challenge/);
