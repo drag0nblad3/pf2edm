@@ -214,3 +214,29 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   for(const type of ['heft-crate','command','pike','followup'])assert.equal(nativeEnemyDecisionRequest('missing',arbalest,{type}),undefined,type);
   console.log('CAMPAIGN_ARBALEST_AI_CHECKPOINT native decisions and checkpoint replay');
  }
+
+ // Escape uses the existing source-backed restraint, consumes one action and
+ // advances MAP on success AND failure; no unconditional condition clearing.
+ {
+  const encounter=INITIAL_SESSION_ONE.nodes['node-cairnlands-road-combat'].encounter;
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest'),target={...bodies.find(a=>a.side==='pc'),reactionAvailable:false,conditions:[]};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id}};
+  const actor={...origin,actionsRemaining:3,attacksThisTurn:0,conditions:[{name:'Immobilized',spellDC:1},{name:'Frightened',value:1}]};
+  const request=nativeEnemyDecisionRequest('escape',actor,{type:'escape'});
+  assert.ok(request);
+  const before=initialCombatantSnapshot([actor,target]);
+  const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.99});
+  assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+  const next=result.snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(next.actionsRemaining,2);assert.equal(next.attacksThisTurn,1);
+  assert.equal(next.conditions.some(c=>c.name==='Immobilized'),false);assert.equal(next.conditions.some(c=>c.name==='Frightened'),true);
+  const hard={...actor,conditions:[{name:'Immobilized',spellDC:100}]};
+  const failed=dispatchCombatAction(initialCombatantSnapshot([hard,target]),request,0,geometry,{next:()=>0.01});
+  assert.equal(failed.route.result.status,'completed');
+  const stuck=failed.snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(stuck.actionsRemaining,2);assert.equal(stuck.attacksThisTurn,1);assert.equal(stuck.escapeLockedThisTurn,true);assert.equal(stuck.conditions.some(c=>c.name==='Immobilized'),true);
+  assert.notEqual(previewBasicAction(failed.snapshot,{...request,id:'retry'},geometry).result?.allowed,true);
+  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
+  console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock and replay');
+ }
