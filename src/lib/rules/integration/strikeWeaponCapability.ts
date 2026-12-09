@@ -1,3 +1,4 @@
+import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
@@ -26,7 +27,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const kickback=kickbackAdmissionTraits(a,w,encounter);
  if(normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='kickback')&&kickback===w.traits)return 'Kickback source ownership unavailable';
  const concussive=concussiveAdmissionTraits(a,w);
- const admitted=kickback.filter(t=>concussive.includes(t));
+ const parry=wieldedParryWeapon(a,w.id);
+ const admitted=kickback.filter(t=>concussive.includes(t)&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized')));
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
