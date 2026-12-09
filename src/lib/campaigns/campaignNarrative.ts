@@ -1,4 +1,4 @@
-import type {CampaignState,KnownNpcRecord} from '../../types/pf2e';
+import type {CampaignState} from '../../types/pf2e';
 import {campaignFlagMetadata} from '../../data/campaigns/definitions';
 
 /** Only authored relationship consequences, once per newly earned flag.

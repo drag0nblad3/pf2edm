@@ -15,7 +15,6 @@ import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
-import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
 
@@ -208,7 +207,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
-  /** Repair uses the session's existing shield DC approximation and recovery-window limit. */
+  /** Repair uses the published shield level where its source is known. */
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet, fixed=false) => {
     if (!shortRestCheck.allowed) return;
     const practitioner=eligible.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);

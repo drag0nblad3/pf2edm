@@ -1,3 +1,4 @@
+import {restrictedSpellSessionAuthority} from '../rules/integration/restrictedSpellSession';
 import {settleNarrativeFlags} from './campaignNarrative';
 import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
@@ -43,6 +44,11 @@ export function settleCompletedSession(
   // A repeated completion cannot award time, XP, treasure or reputation twice.
   if(prev.completedSessions.some(c=>c.sessionId===record.sessionId))return prev;
   const mergedFlags = Array.from(new Set([...prev.worldFlags, ...newFlags]));
+  if(extras?.partyCasters){
+    const party=prev.roster.filter(pc=>record.partyIds.includes(pc.id)).map(pc=>({...pc,spellcasters:extras.partyCasters![pc.id]??pc.spellcasters}));
+    const check=restrictedSpellSessionAuthority(prev,party);
+    if(!check.ok)throw Error('Session caster settlement rejected: '+check.reason);
+  }
 
   const updatedNpcs=settleNarrativeFlags(prev,newFlags,record.partyIds).npcs;
 
@@ -70,7 +76,8 @@ export function settleCompletedSession(
       persistentConditions: extras?.partyConditions?.[pc.id] ?? pc.persistentConditions,
       shield: pc.shield && {...pc.shield,currentHp:Math.max(0,Math.min(pc.shield.maxHp,extras?.partyShieldHp?.[pc.id]??pc.shield.currentHp))},
       daily: extras?.partyDaily?.[pc.id] ?? pc.daily,
-      focusPointsCurrent: pc.focusPointsMax,
+      focusPointsCurrent: Math.max(0,Math.min(pc.focusPointsMax,extras?.partyFocus?.[pc.id]??pc.focusPointsCurrent)),
+      spellcasters:extras?.partyCasters?.[pc.id]??pc.spellcasters,
       consumables: combinedConsumables,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
