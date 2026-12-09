@@ -13,3 +13,6 @@ assert.equal(found.discovered,true);
 assert.equal(found.placementId,pitScene.hazardPlacements![0].id);
 assert.equal(prepareHazardDisable(pitScene,{states:{[found.placementId]:found.state},flags:[found.flag]},{...searcher,equipment:["Thieves' Toolkit"]},{},{accessAndToolkitReady:true,triggerSettlementReady:true}),undefined);
 assert.equal(hazardSearchChoices({...pitScene,id:'foreign'},empty,[searcher],{}),undefined);
+
+const legacyScene={...pitScene,hazardPlacements:pitScene.hazardPlacements?.map(({searchArea,...rest})=>rest)};
+assert.equal(hazardSearchChoices(legacyScene,empty,[searcher],{})?.label,choice.label);

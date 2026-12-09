@@ -1,3 +1,4 @@
+import {applyPf2eLevelUp} from './characterAdvancement';
 import type { CampaignState, CharacterSheet } from '../../types/pf2e';
 import { campaignDefinition, campaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
 
@@ -19,4 +20,20 @@ export function campaignLevelReady(campaign: CampaignState, pc: CharacterSheet):
   return pc.level < 20 && (usesMilestoneAdvancement(campaign)
     ? pc.level < milestoneLevel(campaign)
     : Boolean(pc.pendingLevelUp || pc.xp >= 1000));
+}
+
+/** Use the normal level-up engine one step at a time. A rejected blueprint
+ * cannot spin indefinitely or bypass the earned milestone. Preserve existing
+ * injuries across a level upgrade rather than treating it as a full rest. */
+export function advanceToCampaignMilestone(campaign:CampaignState,pc:CharacterSheet,requestedLevel:number,advance=applyPf2eLevelUp):CharacterSheet {
+ if(!usesMilestoneAdvancement(campaign)||!Number.isSafeInteger(requestedLevel))return pc;
+ const cap=Math.min(requestedLevel,milestoneLevel(campaign));
+ let current=pc;
+ while(current.level<cap){
+  const next=advance(current);
+  if(next.level!==current.level+1)break;
+  const hp=current.currentHp<=0?0:Math.min(next.maxHp,current.currentHp+Math.max(0,next.maxHp-current.maxHp));
+  current={...next,currentHp:hp,persistentConditions:current.persistentConditions,xp:0,pendingLevelUp:next.level<milestoneLevel(campaign)};
+ }
+ return current;
 }
