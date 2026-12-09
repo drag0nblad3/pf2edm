@@ -35,7 +35,8 @@ import {campaignRoadmap,CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definiti
  assert.equal(reviewCampaignLevelUp(custom,saveLevelAdvancementDraft(actor,draft)).ok,false);
  assert.equal(JSON.stringify(actor),snapshot);
  const variant={...custom,variantRules:{...custom.variantRules,freeArchetype:true}};
- assert.equal(reviewCampaignLevelUp(variant,{...actor,level:1}).ok,false);
+ // Incomplete ordinary choices cannot be submitted as a variant upgrade.
+ assert.equal(reviewCampaignLevelUp(variant,{...actor,level:1},undefined,createLevelAdvancementDraft({...actor,level:1})).ok,false);
  const starstone={...createCampaignState(),activeSessionId:null};
  const chapters=campaignRoadmap(starstone).flatMap(a=>a.chapters).sort((a,b)=>a.sessionNumber-b.sessionNumber);
  const milestoneChapter=chapters.find(c=>c.levelRange.min===3)!;
@@ -294,4 +295,26 @@ for(const cls of ['Magus','Summoner']){
   if(req.forgetCount)assert.equal(settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,{...choices,forgottenSourceIds:[]}).ok,false);
   actor={...actor,level,spellcasters:[result.pool]};
  }
+}
+
+import {advancementFeatSlots,settleAdvancementFeatChoices,suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors} from '../src/lib/advancementFeatChoices';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const actor={...base,feats:[],specials:[],spellcasters:[],xp:1000,pendingLevelUp:true,skills:{...base.skills,acrobatics:{profRank:2 as const,modifier:base.attributes.dex+3},society:{profRank:2 as const,modifier:base.attributes.int+3},thievery:{profRank:2 as const,modifier:base.attributes.dex+3}}};
+ const custom={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null};
+ const variant={...custom,variantRules:{...custom.variantRules,freeArchetype:true}};
+ const ordinary=reviewCampaignLevelUp(custom,actor);
+ assert.ok(ordinary.ok&&ordinary.draft);
+ assert.equal(reviewCampaignLevelUp(variant,actor,undefined,ordinary.draft).ok,false);
+ const auto=reviewCampaignLevelUp(variant,actor);
+ assert.ok(auto.ok&&auto.draft);
+ assert.equal(auto.draft.featChoices.length,advancementFeatSlots('Fighter',2,true)!.length);
+ assert.equal(reviewCampaignLevelUp(custom,actor,undefined,auto.draft).ok,false);
+ const result=settleCampaignLevelUp(variant,actor,undefined,auto.draft);
+ assert.ok(result.ok);
+ const bonus=result.character.feats.filter(f=>f.isFreeArchetype);
+ assert.equal(bonus.length,1);
+ assert.equal(bonus[0].category,'Archetype');
+ assert.equal(bonus[0].slot,'Free Archetype 2');
+ assert.equal(settleCampaignLevelUp(variant,result.character,undefined,auto.draft).ok,false);
 }
