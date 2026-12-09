@@ -51,3 +51,19 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
    roster:campaign.roster.map(c=>c.id===actor.id?{...recovered,downtimeUsage:{sessionNumber:budget.sessionNumber,days:used},downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
    downtimeLog:[record,...(campaign.downtimeLog??[])].slice(0,40)};
 }
+
+/** Prepare one reviewed reservation outside React's state updater. The
+ * captured budget guards the commit against stale UI events. */
+export function prepareDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string){
+ const pc=campaign.roster.find(c=>c.id===pcId);
+ if(!pc||campaign.activeSessionId||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
+ const budget=getDowntimeBudget(campaign,pc);
+ if(!budget.sessionNumber||days>budget.remaining||(kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()))return;
+ const entry:DowntimeActivityRecord={
+  id:'project-'+budget.sessionNumber+'-'+pcId+'-'+budget.used,
+  timestamp:new Date().toISOString(),afterSessionNumber:budget.sessionNumber,characterId:pcId,characterName:pc.name,
+  activityType:'downtime_project',projectKind:kind,daysSpent:days,
+  summary:kind==='Recovery'?pc.name+' rested '+days+'d.':pc.name+' reserved '+days+'d for '+kind+': '+description.trim().slice(0,240)+' (GM adjudication required).'
+ };
+ return {entry,expectedUsed:budget.used};
+}

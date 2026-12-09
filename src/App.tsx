@@ -1,7 +1,7 @@
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
-import { recoverDuringDowntime, DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
+import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
@@ -590,22 +590,10 @@ export default function App() {
     return result;
   };
 
-  const handleRecordDowntimeProject = (pcId: string, kind: DowntimeProject, days: number, description: string): boolean => {
-    const pc = campaign.roster.find(c => c.id === pcId);
-    if (!pc || campaign.activeSessionId || !DOWNTIME_PROJECTS.includes(kind) || (kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()) || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
-    const expected=getDowntimeBudget(campaign,pc);
-    updateActiveCampaign(prev => {
-      const current = prev.roster.find(c => c.id === pcId);
-      if (!current) return prev;
-      const budget = getDowntimeBudget(prev, current);
-      if (days > budget.remaining||budget.used!==expected.used||budget.sessionNumber!==expected.sessionNumber) return prev;
-      const entry: DowntimeActivityRecord = {
-        id: `project-${Date.now()}-${pcId}`, timestamp: new Date().toISOString(), afterSessionNumber: budget.sessionNumber,
-        characterId: pcId, characterName: current.name, activityType:'downtime_project',projectKind:kind,daysSpent:days,
-        summary:kind==='Recovery'?`${current.name} rested ${days}d.`:`${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0,240)} (GM adjudication required).`
-      };
-      return settleDowntimeActivity(prev,entry,budget.used);
-    });
+  const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
+    const plan=prepareDowntimeProject(campaign,pcId,kind,days,description);
+    if(!plan)return false;
+    updateActiveCampaign(prev=>settleDowntimeActivity(prev,plan.entry,plan.expectedUsed));
     return true;
   };
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState,useRef } from 'react';
 import { ArrowRight, Check, Coffee, Feather, MessageSquare, Undo2 } from 'lucide-react';
 import {
   CharacterNote,
@@ -94,8 +94,10 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
     onProgressChange(next);
   };
 
+  const responded=useRef(new Set<string>());
   const respond = (v: DowntimeVignette, r: DowntimeResponse) => {
-    if (!activePc) return;
+    if(!activePc||entry?.responseId||entry?.vignetteId!==v.id||responded.current.has(activePc.id)||takenBy(v)||!meetsFlagGate(v,sessionFlags)||!meetsFlagGate(r,sessionFlags)||!v.responses.some(x=>x.id===r.id)||r.choice&&isChoiceDecided(r.choice,storyChoices,activePc.id))return;
+    responded.current.add(activePc.id);
     if (r.choice) onRecordChoice(r.choice, activePc, v.npcName);
     if (r.setsFlag) onSetFlag(r.setsFlag);
     // Stay on this character so the player can add a line in their own words.
@@ -105,7 +107,7 @@ export const DowntimeSceneView: React.FC<DowntimeSceneViewProps> = ({
   const saveOwnWords = () => {
     if (!activePc || !vignette || !entry?.ownWords?.trim()) return;
     onAddNote({
-      id: `note-downtime-${vignette.id}-${activePc.id}`,
+      id: `note-downtime-${scene.id}-${vignette.id}-${activePc.id}`,
       characterId: activePc.id,
       characterName: activePc.name,
       sessionNumber,

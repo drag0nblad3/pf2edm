@@ -1,3 +1,5 @@
+import {sceneDowntimeProgress,saveSceneDowntimeProgress} from '../src/lib/campaigns/downtimeVignettes';
+import {prepareDowntimeProject} from '../src/lib/campaignDowntime';
 import {settleNarrativeFlags} from '../src/lib/campaigns/campaignNarrative';
 import {recoverDuringDowntime} from '../src/lib/campaignDowntime';
 import assert from 'node:assert/strict';
@@ -24,6 +26,19 @@ export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignS
   assert.equal(campaignElapsedSeconds(settled),4200);
   assert.equal(settleCompletedSession(settled,record,[],[],{faction:'Grand Archive',amount:0},{}),settled);
   const first=settled.roster[0],second=settled.roster[1];
+  const plan=prepareDowntimeProject(settled,first.id,'Research',1,'Study ledger')!;
+  const recorded=settleDowntimeActivity(settled,plan.entry,plan.expectedUsed);
+  assert.equal(settleDowntimeActivity(recorded,plan.entry,plan.expectedUsed),recorded);
+  assert.equal(prepareDowntimeProject({...settled,activeSessionId:'next'},first.id,'Research',1,'Study ledger'),undefined);
+  const scene=(id:string,vignetteId:string)=>({id,type:'downtime',vignettes:[{id:vignetteId,responses:[{id:'reply'}]}]}) as import('../src/types/pf2e').DowntimeScene;
+  const a=scene('first','v1'),b=scene('second','v2'),ids=[first.id];
+  const legacy={[first.id]:{vignetteId:'v1',responseId:'reply'}};
+  assert.deepEqual(sceneDowntimeProgress(a,ids,legacy),legacy);
+  assert.deepEqual(sceneDowntimeProgress(b,ids,legacy),{});
+  const saved=saveSceneDowntimeProgress(a,ids,legacy,legacy);
+  const combined=saveSceneDowntimeProgress(b,ids,saved,{[first.id]:{vignetteId:'v2',responseId:'reply'}});
+  assert.deepEqual(sceneDowntimeProgress(a,ids,combined),legacy);
+  assert.equal(sceneDowntimeProgress(b,ids,combined)[first.id].vignetteId,'v2');
   const flags=['valsin_impressed','valsin_impressed'];
   const consequence=settleNarrativeFlags(original,flags,[first.id]);
   const valsin=consequence.npcs.find(n=>n.id==='npc-ambrus-valsin')!;
