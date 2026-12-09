@@ -74,3 +74,5 @@ assert.ok(!staffProof.issues.includes('bind:additional-weapon-mode-verification-
 assert.ok(optionalGripIssues({...staffOwner,shieldHeld:true,freeHands:0},staffWeapon,vault).length);
 assert.ok(optionalGripIssues(staffOwner,{...staffWeapon,traits:['monk','two-hand-d12']},vault).length);
 console.log('Exact Staff Two-Hand native grip, normal hit damage, free release and wrong-source/occupied-hand refusal');
+
+import './rules-basic-modifier-spells.cases';

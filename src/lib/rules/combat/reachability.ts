@@ -1,3 +1,4 @@
+import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
@@ -75,6 +76,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
     customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
+    customSpeedFt===undefined&&!isFlying?Math.max(0,...liveCompiledModifiers(actor,'land-speed').filter(x=>x.type==='status').map(x=>x.value)):0,
     customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
