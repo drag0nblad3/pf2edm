@@ -92,7 +92,7 @@ import {persistCampaignLevelDraft,commitCampaignLevelUp} from '../src/lib/campai
  const upgraded=commitCampaignLevelUp(saved,actor.id,undefined,review.draft,'2026-12-09T12:00:00Z');
  assert.equal(upgraded.roster[0].level,3);
  assert.equal(upgraded.roster[0].levelAdvancementDraft,undefined);
- assert.equal(upgraded.downtimeLog[0].activityType,'level_up');
+ assert.equal(upgraded.downtimeLog?.[0]?.activityType,'level_up');
  assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,'2026-12-09T12:00:00Z'),upgraded);
  assert.equal(persistCampaignLevelDraft({...campaign,activeSessionId:'active'},actor.id,review.draft).roster[0],actor);
 }
