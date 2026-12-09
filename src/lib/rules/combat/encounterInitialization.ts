@@ -1,3 +1,4 @@
+import { inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
@@ -120,7 +121,8 @@ export function initializeEncounterWithExploration(
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
-    let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
+    let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).filter(c=>c.sourceId!==INVENTORY_BULK_SOURCE).map(c=>({...c}));
+    const burden=inventoryEncumbrance(pc);if(burden)conditions=addOrUpdateCondition(conditions,burden);
     if(downed)conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
     const chronicleBoon = buildChronicleBoonCondition(pc, worldFlags);
     if (chronicleBoon) {

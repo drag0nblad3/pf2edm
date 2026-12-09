@@ -1,3 +1,4 @@
+import { containerBulkAdjustment } from './inventoryContainers';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import {
   equipmentUnitPrice,
@@ -265,6 +266,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
       armorRunes,
+      bulkVerified:prev?.bulkVerified,
       containerId:prev?.containerId,
     });
   }
@@ -299,12 +301,13 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
     whole += unitWhole * qty;
     light += Math.round((unit - unitWhole) * 10) * qty;
   }
+  light=Math.max(-whole*10,light+containerBulkAdjustment(items));
   const totalBulk = whole + Math.floor(light / 10);
   const encumberedLimit = Math.max(0, 5 + strMod);
   const maxBulk = Math.max(0, 10 + strMod);
   return {
     totalBulk,
-    remainderLight: light % 10,
+    remainderLight: ((light % 10)+10)%10,
     encumberedLimit,
     maxBulk,
     isEncumbered: totalBulk > encumberedLimit,
