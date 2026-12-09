@@ -1,7 +1,7 @@
 import type { AttributeKey,CharacterSheet,SpellEntry } from '../../types/pf2e';
 import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity} from '../rules/spellcasting/archetypeSlots';
 import { advanceVerifiedCasterRank } from '../characterSheetPresentation';
-import type { ClassProgressionProfile } from '../pf2eClassProgression';
+import { pinnedBoundedSlotCapacity,type ClassProgressionProfile } from '../pf2eClassProgression';
 import { psychicMind } from '../../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools';
 import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
@@ -19,7 +19,7 @@ import { recommendedWizardLevelSpells,addReviewedWizardCurriculumBook } from '..
 export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[],explicitFullList=false,explicitCapacity?:Record<number,number>){
  const fromLevel=pc.level;
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
-  const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
+  const highestUnlockedRank = Math.min(profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
   let unlockedSpellRankNote: string | null = null;
   const nativeBloodline = (pc.source === 'builder' || pc.source === 'iconic') && toLevel <= 3
     ? sorcererBloodline(pc.className, pc.subclass ?? '') : undefined;
@@ -98,15 +98,12 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
           nextSlotsMax[highestUnlockedRank] = prevSlots + 1;
         }
       }
-    } else if (profile.isBoundedCaster && toLevel % 2 === 1 && highestUnlockedRank >= 2 && (!iconicPlan || toLevel < 19)) {
-      // Bounded caster shifts to top two spell ranks
-      const newMax: Record<number, number> = {
-        [highestUnlockedRank - 1]: 2,
-        [highestUnlockedRank]: 2,
-      };
-      Object.keys(nextSlotsMax).forEach((k) => delete nextSlotsMax[Number(k)]);
-      Object.assign(nextSlotsMax, newMax);
-      unlockedSpellRankNote = `Rank ${highestUnlockedRank} Bounded Slots`;
+    } else if (profile.isBoundedCaster) {
+      const capacity=pinnedBoundedSlotCapacity(toLevel);
+      for(const k of Object.keys(nextSlotsMax))delete nextSlotsMax[Number(k)];
+      Object.assign(nextSlotsMax,capacity);
+      for(const k of Object.keys(nextSlotsUsed))if(!capacity[Number(k)])delete nextSlotsUsed[Number(k)];
+      for(const k of Object.keys(capacity))nextSlotsUsed[Number(k)]??=0;
     }
 
     // Re-resolve cantrips so they auto-heighten to Math.ceil(toLevel / 2)
