@@ -95,7 +95,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   if (d.dedicationChoices) {
     const dc = Object.entries(d.dedicationChoices).flatMap(([name, pick]) => {
       if (!pick) return [];
-      const parts = [pick.option, ...(pick.skills ?? []), ...(pick.cantrips ?? []), pick.skillFeat].filter(Boolean);
+      const parts = [pick.option, ...(pick.skills ?? []), ...(pick.cantrips ?? []), pick.feat].filter(Boolean);
       return parts.length ? [`${name}: ${parts.join(', ')}`] : [];
     });
     set('Archetype Dedication Choices', dc);
@@ -136,7 +136,7 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
     subclass: sheet.subclass,
     keyAbility,
     attributeBoosts,
-    lockedSkills,
+    lockedSkills: [...lockedSkills],
     chosenSkills: [...draft.trainedSkills],
     trainedSkills: Array.from(new Set<SkillKey>([...lockedSkills, ...draft.trainedSkills])),
     startingLores: sheet.lores.map((l) => l.name),
