@@ -7,6 +7,7 @@ import {burnItSpellBonus} from '../../spellEffects';
 import {cannotAct,hasCondition,checkLineAndCover,getTargetVisibilityState,getPf2eDistanceFt3D,getEffectiveAttackBonus,getEffectiveAC} from '../../combatEngine';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {splashRecipients} from '../combat/splashTargets';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {attackDamageReactionIssue,routeNativePlannedAttack,type PlannedAttackOutcome} from './nativePlannedAttack';
 import type {StrikeGeometry} from './atomicStrike';
@@ -28,7 +29,8 @@ function issue(state:readonly Combatant[],r:ActionRequest,itemId:string,g:Strike
  if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Consumable targeting not migrated';
  if(state.some(x=>x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effects not migrated';
  const line=(x:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(x.x,x.y,p.x,p.y,g.tileMap).blocked;
- if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,false)||reactiveStrikeCandidates(a,a,state,'manipulate',line).length||!item.autoHit&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Consumable reaction not migrated';
+ const recipients=splashRecipients(state,t,'success',!item.splashDamage,g.tileMap);
+ if(!g.defensiveWindows&&recipients.some(v=>attackDamageReactionIssue(state,v,false))||reactiveStrikeCandidates(a,a,state,'manipulate',line).length||!item.autoHit&&reactiveStrikeCandidates(a,a,state,'ranged',line).length)return 'Consumable reaction not migrated';
 }
 function plan(state:readonly Combatant[],r:ActionRequest,itemId:string,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
  const a=state.find(x=>x.id===r.actorId)!,item=itemFor(a,itemId)!;
@@ -44,9 +46,13 @@ function plan(state:readonly Combatant[],r:ActionRequest,itemId:string,g:StrikeG
  const ac=getEffectiveAC(target,a,[...state],g.tileMap,{ranged:true}).ac,degree=evaluateDegreeOfSuccess(natural,total,ac);
  const isCrit=degree==='criticalSuccess',hit=isCrit||degree==='success',splash=item.splashDamage??0;
  const burn=burnItSpellBonus(a,0,[{type,amount:1}]);
- const base=rollFormula(item.damageFormula!,roll).total+burn;
+ const base=hit?rollFormula(item.damageFormula!,roll).total+burn:0;
  const persistent=hit&&item.persistentDamage?{...item.persistentDamage,formula:burn&&item.persistentDamage.type.toLowerCase()==='fire'?item.persistentDamage.formula+'+1':item.persistentDamage.formula}:undefined;
- return {state:working,label:item.name,check:{natural,total,ac,degree},damage:hit?[{targetId,type,amount:base*(isCrit?2:1)+splash,isCrit,persistent}]:degree==='failure'&&splash>0?[{targetId,type,amount:splash,isCrit:false,splash:true}]:[],...(hit&&item.appliesConditionToTarget?{condition:{targetId,condition:item.appliesConditionToTarget}}:{})};
+ const damage:PlannedAttackOutcome['damage'][number][]=hit?[{targetId,type,amount:base*(isCrit?2:1)+splash,isCrit,persistent}]:degree==='failure'&&splash>0?[{targetId,type,amount:splash,isCrit:false,splash:true}]:[];
+ if(splash>0)for(const victim of splashRecipients(state,target,degree,false,g.tileMap)){
+  if(victim.id!==targetId)damage.push({targetId:victim.id,type,amount:splash,isCrit:false,splash:true});
+ }
+ return {state:working,label:item.name,check:{natural,total,ac,degree},damage,...(hit&&item.appliesConditionToTarget?{condition:{targetId,condition:item.appliesConditionToTarget}}:{})};
 }
 export function routeNativeAuthoredDamageItem(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:USE_AUTHORED_DAMAGE_ITEM,choices:{itemId}};
