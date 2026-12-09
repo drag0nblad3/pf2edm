@@ -5,6 +5,7 @@ import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
 import {bindPublishedMonsterSave,choosePublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
+import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -128,6 +129,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const key=monsterAbilityRuleKey(ability);
+ if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(ability.type==='manual'&&placed?.compendiumId&&bindPublishedMonsterSave(actor,PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug,arena(encounter).strike))
