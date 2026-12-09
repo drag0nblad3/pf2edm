@@ -5,7 +5,7 @@ import {collectActionGrants} from '../imports/actionGrants';
 import {getEffectiveAC,hasCondition} from '../../combatEngine';
 import {effectiveShieldHardness,raisedShieldACBonus} from '../../playerRules';
 
-export interface OwnedReactionProbe {sourceId:string;route:string;issues:string[]}
+export interface OwnedReactionProbe {sourceId:string;route:string;issues:string[];verified?:boolean}
 export interface PartyDefenseProbe {
  shield?:{sourceId?:string;issues:string[]};
  reactions:OwnedReactionProbe[];
