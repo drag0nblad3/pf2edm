@@ -185,6 +185,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       else handleEndTurn();
       return;
     }
+    if(decision.type==='parry'){if(!dispatchDecision('parry'))handleEndTurn();return;}
     if(decision.type==='regrip'){
       if(enemyRegripWeapon(activeCombatant)){if(!dispatchDecision('regrip'))handleEndTurn();return;}
       if(strict){handleEndTurn();return;}

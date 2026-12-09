@@ -186,3 +186,26 @@ const druidPick={...createLevelAdvancementDraft(druidActor)!,skillChoices:[{kind
 const advancedDruid=applyPf2eLevelUpDraft(druidActor,druidPick);
 assert.equal(advancedDruid.ok,true);
 if(advancedDruid.ok)assert.deepEqual(advancedDruid.character.spellcasters[0].preparedSlots?.[2],[{spellName:null,expended:false},{spellName:null,expended:false}]);
+
+for(const [className,level,parent,child] of [
+ ['Magus',19,'class-features:VmPIJomEdmgGrCMS','actions:ip3twMLbinlNAl64'],
+ ['Rogue',19,'class-features:SUUdWG0t33VKa5q4','actions:Rlp7ND33yYfxiEWi'],
+ ['Kineticist',3,'class-features:jyCEC3eC4B6YaGoy','actions:low5ORd87QeA9Oug'],
+ ['Swashbuckler',3,'class-features:Jtn7IugykXDlIoZq','actions:EfjoIuDmtUn4yiow'],
+ ['Necromancer',3,'class-features:lnWtf7Pm9mfDNbdu','actions:9KkkDjNz5HMtutwA'],
+ ['Thaumaturge',9,'class-features:VdwNvQwq9sHflEwe','actions:HAmGozJwLAal5v82'],
+] as const){
+ const actor={...pc,className,level:level-1,feats:[]};
+ const draft=createLevelAdvancementDraft(actor)!;
+ const staged=stageDirectClassFeatures(actor,{...actor,level},draft);
+ assert.equal(staged.ok,true);
+ if(!staged.ok)continue;
+ assert.ok(!staged.unresolved.some(g=>g.sourceId===parent),className);
+ assert.equal(staged.character.feats.filter(f=>f.publishedFeatSourceId===parent).length,1);
+ assert.equal(staged.character.feats.filter(f=>f.publishedFeatSourceId===child).length,1);
+ assert.equal(staged.character.feats.find(f=>f.publishedFeatSourceId===child)?.category,'Feature');
+ const again=stageDirectClassFeatures(actor,staged.character,draft);
+ assert.equal(again.ok,true);
+ if(again.ok)assert.equal(again.character.feats.length,staged.character.feats.length);
+ assert.equal(actor.feats.length,0);
+}

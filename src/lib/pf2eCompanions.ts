@@ -1,3 +1,4 @@
+import { applyFamiliarStats } from './characterCompanionStats';
 import {
   Combatant,
   CompanionProfile,
@@ -514,10 +515,13 @@ export function rescaleCompanionToLevel(
           isMature: mature,
           isMount: comp.isMount,
         });
+  const projected=comp.kind==='familiar'
+    ? applyFamiliarStats({...rebuilt,subtype:comp.subtype,specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities},newMasterLevel)
+    : rebuilt;
   return {
-    ...rebuilt,
+    ...projected,
     id: comp.id,
-    ...(comp.kind==='familiar'?{specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities}:{}),
+    tokenArtRequest: comp.tokenArtRequest,
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
   };

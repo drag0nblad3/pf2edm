@@ -64,8 +64,15 @@ for(const [session,enemyId,name] of [
 }
 // Real campaign Strikes outside the family keep their blocker.
 {
- const {actor,weapon,enc}=placed(INITIAL_SESSION_FOUR as unknown as Session,'s4-demolitionist','Pyrite Thunder-Bomb');
- assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Splash amount or direct damage component unavailable');
+ const {actor,weapon,enc}=placed(INITIAL_SESSION_FOUR as unknown as Session,'s4-demolitionist',"Alchemist's Fire (Moderate)");
+ assert.equal(weapon.equipmentSourceId,'equipment:gWr4q4HiyGhETA8H');
+ assert.equal(weapon.damageDice,2);
+ assert.equal(weapon.damageDie,8);
+ assert.equal(weapon.damageBonus,0);
+ assert.equal(weapon.rangeIncrementFt,20);
+ assert.equal(weapon.attackBonus,15); // authored NPC total already includes the item bonus
+ assert.deepEqual(weapon.damageComponents,[{formula:'2d8',type:'fire'},{formula:'2',type:'fire',category:'persistent'},{formula:'2',type:'fire',category:'splash'}]);
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Splash bomb or thrown stock not migrated');
 }
 console.log('strike descriptor traits ok');
 

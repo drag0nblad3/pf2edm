@@ -35,3 +35,16 @@ assert.equal(archiveStatistics({system:{}}),null);
 assert.deepEqual(archiveStatistics({system:{details:{level:{value:2}},attributes:{ac:{value:18},hp:{max:30}},perception:{mod:8},saves:{fortitude:{value:9},reflex:{value:7},will:{value:5}}}}),
  {level:2,ac:18,maxHp:30,perception:8,saves:{fortitude:9,reflex:7,will:5}});
 console.log('Enemy greenlight: real session-one enemies run tactical turns natively with checkpoint restore; legacy-only decisions and statblock drift are named blockers passed');
+
+import {probeMovementReaction} from '../src/lib/rules/integration/partyMovementReactionGreenlight';
+import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+const fighter={...hero,className:'Fighter',level:2,sourceCharacterId:'fighter-probe',hasReactiveStrike:true};
+const [reactionProof]=probeMovementReaction(fighter,vault);
+assert.ok(reactionProof,'Class-progression Reactive Strike grant missing');
+assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-manipulate')),JSON.stringify(reactionProof));
+assert.ok(reactionProof.issues.includes('bind:reactive-strike-other-manipulate-and-ranged-triggers-unverified'));
+assert.equal(reactionProof.verified,true);
+const [legacyProof]=probeMovementReaction({...fighter,className:'Rogue',feats:[]},vault);
+assert.ok(legacyProof.issues.includes('bind:reactive-strike-exact-source-not-owned'));
+assert.equal(legacyProof.verified,false);
+console.log('Owned Reactive Strike equipment Manipulate probe and unowned source rejection passed');
