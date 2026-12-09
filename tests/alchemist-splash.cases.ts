@@ -187,7 +187,12 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   for(const mutate of [(ids:string[])=>[],(ids:string[])=>[...ids,far.id],(ids:string[])=>[...ids,...ids]]){
    const saved=clone(),queue=stage==='primary'?saved.inner.phase.plan!.splashFollowup!:saved.inner.phase.followup!;
    queue.recipientIds=mutate(queue.recipientIds);
-   assert.ok(strikeSplashHistoryIssue({...original,pending:{...originalPending,continuation:saved as unknown as typeof originalPending.continuation}},sprayArena,1),stage+' tampered recipient queue');
+   const tampered={...original,pending:{...originalPending,continuation:saved as unknown as typeof originalPending.continuation}};
+   assert.ok(strikeSplashHistoryIssue(tampered,sprayArena,1),stage+' tampered recipient queue');
+   const response=stage==='primary'?leadPrompt:nextPrompt;
+   const rejected=resumeCombatAction(tampered,combatPromptDecision(response,response.choices[0].id),tampered.revision,orcGeometry,{next:()=>{throw Error('Invalid queue must not draw dice');}});
+   assert.ok(rejected.route.route==='resolver'&&rejected.route.result.status==='rejected');
+   assert.deepEqual(rejected.snapshot,tampered);
   }
   const wrongWindow=clone();wrongWindow.inner.event.targetIds=[far.id];
   assert.ok(strikeSplashHistoryIssue({...original,pending:{...originalPending,continuation:wrongWindow as unknown as typeof originalPending.continuation}},sprayArena,1),stage+' mismatched window');

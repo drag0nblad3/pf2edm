@@ -1,4 +1,5 @@
 import {WEAPON_PARRY} from '../traits/weaponParry';
+import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import { POINT_BLANK_STANCE, EVERSTAND_STANCE, AGILE_SHIELD_GRIP } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from './thaumaturgeActions';
@@ -130,6 +131,11 @@ export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRe
  return {route,snapshot:store.read()};
 }
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+ // Enforce the same pending splash authority on live resume as on checkpoint import.
+ if(snapshot.pending?.request.id===decision.transactionId&&snapshot.pending.request.actionId===STRIKE){
+  const issue=strikeSplashHistoryIssue(snapshot,geometry.encounter,geometry.strike?.round??0,true);
+  if(issue)return {route:{route:'resolver' as const,result:{status:'rejected' as const,snapshot,issues:[{code:'invalid-splash-continuation',ruleId:STRIKE,message:issue}],trace:[]}},snapshot};
+ }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),ownership).resume(decision,expectedRevision,random);
  return {route,snapshot:store.read()};
