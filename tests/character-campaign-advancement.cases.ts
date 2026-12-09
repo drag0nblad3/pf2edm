@@ -128,9 +128,11 @@ import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
 
 import {repertoireRequirements,repertoireGrantSchedule,repertoireSlotCapacity,resolveRepertoireGift,suggestRepertoire,settleRepertoire} from '../src/lib/campaigns/repertoireAdvancement';
 import {SORCERER_BLOODLINES} from '../src/lib/rules/spellcasting/sorcererAcquisition';
+import {suggestOracleAccess,validateOracleAccess,ownedOracleAccess} from '../src/lib/campaigns/oracleDivineAccess';
 import {oracleFreeChoiceLimit} from '../src/lib/oracleClass';
 import {execFileSync} from 'node:child_process';
 execFileSync(process.execPath,['scripts/build-sorcerer-gift-schedules.mjs','--check']);
+execFileSync(process.execPath,['scripts/build-oracle-divine-access.mjs','--check']);
 for(const bloodline of SORCERER_BLOODLINES){
  const schedule=repertoireGrantSchedule({className:'Sorcerer',subclass:bloodline.label});
  assert.ok(schedule,bloodline.label);
@@ -140,7 +142,7 @@ for(const bloodline of SORCERER_BLOODLINES){
 assert.equal(oracleFreeChoiceLimit(1,1),3);
 assert.equal(oracleFreeChoiceLimit(2,1),4);
 assert.equal(oracleFreeChoiceLimit(3,2),3);
-for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',20],['Oracle','Flames',10]] as const){
+for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',20],['Oracle','Flames',20]] as const){
  let actor=buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),subclassName:subclass});
  const schedule=repertoireGrantSchedule({className,subclass})!;
  const pool=actor.spellcasters[0],gift=resolveRepertoireGift(schedule.gifts[1]!,1,schedule.tradition,1);
@@ -149,7 +151,14 @@ for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',20],['Or
  const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes(schedule.tradition)&&(!s.ra||s.ra==='common')&&!names.includes(s.n)).filter(s=>resolveSpellEntry(s.n,1,schedule.tradition,1).publishedSpellSourceId===s.sourceId);
  actor={...actor,spellcasters:[{...pool,castingSource:'class',tradition:schedule.tradition,spells:[...pool.spells.filter(s=>s.rank===0),gift,...candidates.slice(0,className==='Sorcerer'?2:3).map(s=>resolveSpellEntry(s.n,1,schedule.tradition,1))],slotsUsed:{1:1}}]};
  for(let level=2;level<=stop;level++){
-  const req=repertoireRequirements(actor,level);
+  const access=className==='Oracle'&&level===11?suggestOracleAccess(actor):undefined;
+  if(className==='Oracle'&&level===11){
+   assert.ok(access);
+   assert.equal(repertoireRequirements(actor,level),undefined);
+   assert.equal(repertoireRequirements(actor,level,{deityId:'forged',spellSourceIds:[]}),undefined);
+   assert.ok(validateOracleAccess(actor,access,true));
+  }
+  const req=repertoireRequirements(actor,level,access);
   assert.ok(req,className+' '+level);
   const choices=suggestRepertoire(req,level);
   assert.ok(choices,className+' choices '+level);
@@ -158,7 +167,11 @@ for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',20],['Or
   assert.equal(settled.pool.slotsUsed[1],1);
   const capacity=Object.values(req.capacity).reduce((a,b)=>a+b,0);
   const bonus=className==='Oracle'?Object.keys(schedule.gifts).filter(r=>Number(r)>0&&Number(r)<=Math.ceil(level/2)).length:0;
-  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus+Number(level>=19));
+  const accessGrants=className==='Oracle'&&level>=11?ownedOracleAccess(actor,settled.pool.oracleDivineAccess)?.grants:undefined;
+  if(className==='Oracle'&&level>=11)assert.ok(accessGrants);
+  const unlocked=(accessGrants??[]).filter(g=>g.rank<=Math.ceil(level/2));
+  for(const g of unlocked)assert.ok(settled.pool.spells.some(s=>s.rank===g.rank&&s.publishedSpellSourceId===g.sourceId));
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus+unlocked.length+Number(level>=19));
   assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.min(9,Math.ceil(level/2)):0);
   actor={...actor,level,spellcasters:[settled.pool]};
  }
@@ -198,7 +211,7 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
  assert.ok(gift);
  const ordinary=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&!Object.values(schedule.gifts).includes(s.n)).find(s=>resolveSpellEntry(s.n,1,'occult',1).publishedSpellSourceId===s.sourceId)!;
  actor={...actor,focusPointsCurrent:1,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),gift,resolveSpellEntry(ordinary.n,1,'occult',1)],slotsUsed:{1:1}}]};
- for(let level=2;level<=18;level++){
+ for(let level=2;level<=20;level++){
   const req=repertoireRequirements(actor,level);
   assert.ok(req,'Psychic '+level);
   const choices=suggestRepertoire(req,level);
