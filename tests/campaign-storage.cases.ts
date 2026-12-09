@@ -51,3 +51,22 @@ export function checkCampaignStorageKeys(): void {
   assert.deepEqual(JSON.parse(storage.getItem(SLOT_KEY)!), store);
   assert.equal(storage.getItem(LEGACY_KEY), null);
 }
+
+import type {CampaignState,CompletedSessionRecord} from '../src/types/pf2e';
+import {milestoneLevel,campaignLevelReady,usesMilestoneAdvancement} from '../src/lib/campaigns/milestoneAdvancement';
+export function checkCampaignMilestones(original:CampaignState,custom:CampaignState){
+ assert.equal(usesMilestoneAdvancement(original),true);
+ assert.equal(usesMilestoneAdvancement(custom),false);
+ const pc={...original.roster[0],level:2,xp:99999,pendingLevelUp:true};
+ const start={...original,completedSessions:[]};
+ const record=(sessionNumber:number)=>({sessionNumber} as CompletedSessionRecord);
+ assert.equal(milestoneLevel(start),2);
+ assert.equal(campaignLevelReady(start,pc),false);
+ const first={...start,completedSessions:[record(1)]};
+ assert.equal(milestoneLevel(first),2);
+ assert.equal(milestoneLevel(first,2),3);
+ assert.equal(milestoneLevel(start,2),2);
+ const second={...first,completedSessions:[record(1),record(2)]};
+ assert.equal(campaignLevelReady(second,{...pc,xp:0,pendingLevelUp:false}),true);
+ assert.equal(campaignLevelReady(second,{...pc,level:3}),false);
+}

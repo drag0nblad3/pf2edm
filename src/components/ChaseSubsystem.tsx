@@ -1,5 +1,5 @@
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
-import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
+import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -15,7 +15,6 @@ import { CharacterSheet, ChaseScene, DegreeOfSuccess, SkillKey } from '../types/
 import {
   degreeColorClass,
   degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
   rollD20,
 } from '../lib/pf2eRules';
@@ -51,28 +50,13 @@ interface SavedChaseState {
   logs: ChaseLogEntry[];
 }
 
-function loadSavedChase(storageKey?: string): SavedChaseState | null {
-  if (!storageKey) return null;
-  try {
-    const raw = campaignStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedChaseState;
-    if (parsed && typeof parsed.round === 'number' && typeof parsed.obstacleIndex === 'number') {
-      return parsed;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
-
 export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   scene,
   party,
   storageKey,
   onComplete,
 }) => {
-  const saved = loadSavedChase(storageKey);
+  const [saved]=useState(()=>readChallengeCheckpoint<SavedChaseState>(storageKey,v=>Number.isFinite(v.round)&&Number.isFinite(v.obstacleIndex)));
 
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
   const [obstacleIndex, setObstacleIndex] = useState<number>(() => saved?.obstacleIndex ?? 0);
@@ -91,9 +75,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const { longPressProps } = useInspect();
 
   useEffect(() => {
-    if (!storageKey) return;
-    try {
-      const payload: SavedChaseState = {
+    saveChallengeCheckpoint<SavedChaseState>(storageKey,{
         round,
         obstacleIndex,
         chasePoints,
@@ -102,13 +84,10 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         outcome,
         logs,
         pendingReroll,
-      };
-      campaignStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // ignore storage errors
-    }
+    });
   }, [storageKey, round, obstacleIndex, chasePoints, actedIds, heroPoints, outcome, logs, pendingReroll]);
 
+  useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('lost');}},[outcome,party]);
   const currentObstacle = scene.obstacles[obstacleIndex];
   const isAutoBest = selectedPcId === 'auto';
   const unactedParty = party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id));
