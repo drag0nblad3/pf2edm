@@ -104,3 +104,21 @@ test('native consumable activation records scope but cannot certify a published 
  for(const defense of [{p:{consumables:[probe,probe]}},{other:{consumables:[probe]}},{p:{consumables:[{...probe,sourceId:'equipment:other'}]}},{p:{consumables:[{...probe,activationVerified:false,issues:['bind:no-native-route:consumable-healing']}]}}])
   assert.equal(run(defense).status,'manual');
 });
+
+test('ordinary Strike evidence remains partial when additional weapon modes are unverified',()=>{
+ const weapon={id:'held',name:'Rapier',damageDie:6,equipmentSourceId:'equipment:rapier'};
+ const pc={id:'p',name:'Hero',level:2,weapons:[weapon]};
+ const source={id:weapon.equipmentSourceId,name:weapon.name,type:'weapon',pack:'equipment',system:{rules:[]}};
+ const probe={weaponId:weapon.id,sourceId:source.id,strikeVerified:true,issues:['bind:additional-weapon-mode-verification-required']};
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const run=(probes,archiveSources=[source])=>buildCampaignCensus({...base,archiveSources,parties:[{session:1,level:2,characters:[pc],weaponProbes:{p:probes}}]}).entries[0];
+ assert.equal(run([probe]).status,'partial');
+ assert.equal(run([probe]).strikeVerified,true);
+ assert.deepEqual(run([probe]).blockers,probe.issues);
+ assert.equal(run([{...probe,strikeVerified:false}]).status,'manual');
+ assert.equal(run([probe,probe]).status,'manual');
+ assert.equal(run([probe],[]).status,'manual');
+ assert.equal(run([probe],[{...source,name:'Different weapon'}]).status,'manual');
+ assert.equal(run([{...probe,issues:[]}]).status,'automated');
+ assert.equal(run([{...probe,issues:[]}],[{...source,system:{rules:[{key:'GrantItem'}]}}]).status,'partial');
+});
