@@ -1,6 +1,6 @@
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
-import { advanceVerifiedArmor } from '../inventoryArmor';
+import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import { advanceAcquiredWeapon } from '../inventoryWeapon';
 import { advanceVerifiedProficiencies, advanceVerifiedCasterRank } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
@@ -195,9 +195,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if (percProfBump > 0) highlights.push('Perception Mastery (+2)');
 
   // 4. AC, Perception, Class DC, Saves
-  const acDexCapBoost = attrDeltas.dex > 0 && !pc.className.toLowerCase().includes('champion') ? attrDeltas.dex : 0;
   const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump);
-  const newAc = armorAdvance?.ac ?? pc.ac + 1 + armorProfBump + acDexCapBoost;
+  const opaqueAc=armorAdvance?undefined:advanceOpaqueArmor(pc,toLevel,baseAttrs,armorProfBump);
+  const newAc=armorAdvance?.ac??opaqueAc??pc.ac;
+  if(!armorAdvance&&opaqueAc===undefined)highlights.push('Armor advancement unresolved: retained stored AC');
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
   const classDcProfBump = profile.classDcBumpLevels.includes(toLevel)?2:0;
   const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];

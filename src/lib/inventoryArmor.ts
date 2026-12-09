@@ -1,5 +1,7 @@
 import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
-import type { CharacterSheet, InventoryItemEntry } from '../types/pf2e';
+import { classArmorCategories } from './archetypeDedications';
+import { getClassProgressionProfile } from './pf2eClassProgression';
+import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
 import { resolveEquipmentReference } from './equipmentCompendium';
@@ -65,18 +67,47 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
   return categories;
 }
 
+const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
+function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number):ProficiencyRank|undefined {
+ const trained=classArmorCategories(pc.className);
+ // Doctrine, racket and extra acquired armor ranks need their own evidence.
+ if(!trained||['cleric','rogue'].includes(pc.className.toLowerCase())||category!=='unarmored'&&!trained.includes(category))return;
+ const profile=getClassProgressionProfile(pc.className);
+ return Math.min(8,profile.startProf.armor+2*profile.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank;
+}
 /** Advance verified mundane AC using the actual worn armor's cap and rank. */
 export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number){
  const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
  const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
  if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
- // Class armor mastery advances trained categories, never untrained ones.
- // When a bump is due, category-specific and feat-granted ranks require review.
- if(rankBump!==0)return;
- const next={...pc,level,attributes};
+ const ranks={...prior};
+ if(rankBump!==0){
+  for(const category of categories){
+   const oldRank=nativeArmorRank(pc,category,pc.level),newRank=nativeArmorRank(pc,category,level);
+   if(oldRank!==undefined&&prior[category]===oldRank)ranks[category]=newRank;
+   else if(prior[category]!==0)delete ranks[category];
+  }
+ }
+ const next={...pc,level,attributes,sheetDetails:{...pc.sheetDetails,proficiencies:{...pc.sheetDetails?.proficiencies,armor:ranks}}};
  const ac=knownArmorAC(next,items[0]);
  if(ac===undefined)return;
- return {ac:ac+runes.potency,ranks:prior};
+ return {ac:ac+runes.potency,ranks};
+}
+
+/** For an opaque total, preserve the existing residual and advance only
+ * independently established level, class rank and actual armor-cap deltas. */
+export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number):number|undefined {
+ const items=worn(ensureCharacterInventory(pc));
+ if(items.length>1)return;
+ const armor=items.length===0?catalogArmor(undefined):items[0].quantity===1?ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(stripItemRunes(items[0].name))):undefined;
+ if(!armor)return;
+ const category=armor.category,prior=pc.sheetDetails?.proficiencies?.armor?.[category];
+ const classBefore=nativeArmorRank(pc,category,pc.level),classAfter=nativeArmorRank(pc,category,level);
+ const rank=prior??classBefore;
+ if(rank===undefined||rankBump!==0&&rank>0&&(rank!==classBefore||classAfter===undefined))return;
+ const deltaRank=rank>0&&classBefore===rank&&classAfter!==undefined?classAfter-rank:0;
+ const deltaDex=Math.min(attributes.dex,armor.dexCap)-Math.min(pc.attributes.dex,armor.dexCap);
+ return pc.ac+(rank>0?level-pc.level+deltaRank:0)+deltaDex;
 }
 
 /** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.
