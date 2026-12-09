@@ -1,0 +1,25 @@
+name: Weapon Parry primitive regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/traits/weaponParry.ts'
+      - 'src/lib/rules/effects/sourceScopedEffects.ts'
+      - 'src/lib/rules/effects/durations.ts'
+      - 'tests/weapon-parry.test.ts'
+      - 'tests/weapon-parry-native.test.ts'
+      - 'src/lib/rules/integration/**'
+      - 'src/lib/rules/combat/statistics.ts'
+      - '.github/workflows/weapon-parry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/weapon-parry.test.ts
+      - run: bun install --frozen-lockfile
+      - run: bun tests/weapon-parry-native.test.ts

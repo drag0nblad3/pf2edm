@@ -1,3 +1,5 @@
+import {createWeaponParryHandler} from './weaponParryAction';
+import {WEAPON_PARRY} from '../traits/weaponParry';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
 import { projectCombatReadState } from './combatReadProjection';
 import {createBoardMovementHandler} from './boardMovementHandler';
@@ -54,6 +56,7 @@ import { actorFor, payment, actionIssues, mutate as mutateCombatState, resourceS
 export function createResolver(geometry?:GroundGeometry){
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike);
 const localEffects=new EffectRegistry<Combatant[]>();
+localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createExploitHandler(geometry,mutate));
@@ -155,6 +158,7 @@ const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(d.id===WEAPON_PARRY&&typeof r.choices?.weaponId==='string')facts['parry.weaponId']=r.choices.weaponId;
     if(combatStanceActionIds.includes(d.id)){
       const a=actorFor(state,r.actorId);
       facts['trait.inEncounter']=!!geometry?.strike;
