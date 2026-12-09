@@ -2,8 +2,8 @@ import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {strikeGreenlightIssues} from './strikeGreenlight';
 
 /** Evidence is tied to the projected owner, physical weapon ID and published
- * source, not the weapon name. A carried but unready weapon is not silently
- * equipped: the actual resolver must accept its current loadout.
+ * source, not the weapon name. A stowed weapon is drawn only through a
+ * paid native action from its actual projected hand state.
  * This first slice covers ordinary Strikes only. Additional activations,
  * maneuver traits, reload/throw cycles and runes need separate evidence. */
 export interface PartyWeaponProbe {
@@ -27,7 +27,7 @@ export function probePartyWeapons(actor:Combatant,encounter:CombatEncounterData)
   // Additional item mechanics are blockers for full certification, not
   // reasons to suppress execution evidence for the ordinary Strike itself.
   // The native gate still refuses any unsupported trait or unready weapon.
-  const strikeIssues=identityIssues?[]:strikeGreenlightIssues(actor,w.id,encounter).map(i=>'probe:weapon-strike:'+i);
+  const strikeIssues=identityIssues?[]:strikeGreenlightIssues(actor,w.id,encounter,true).map(i=>'probe:weapon-strike:'+i);
   issues.push(...strikeIssues);
   return {weaponId:w.id,sourceId:w.equipmentSourceId,issues,strikeVerified:!identityIssues&&!strikeIssues.length};
  });
