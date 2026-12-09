@@ -105,6 +105,31 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
    assert.ok(strikeSplashHistoryIssue({...forged,receipts:[{...receipt,changes:[...receipt.changes,duplicate]}]},sprayArena,1));
   }
  }
+ // Independently typed splash is grouped by damage type, not by source row.
+ // Direct fire doubles on a crit; both splash types are never doubled.
+ const mixed:WeaponAttack={...spray,id:'mixed-spray',traits:['Splash'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'1',type:'fire',category:'splash'},{formula:'1',type:'fire',category:'splash'},{formula:'3',type:'cold',category:'splash'}]};
+ const mixedCaster={...caster,weapons:[mixed]};
+ const mixedArena={...sprayArena,enemies:[{...sprayArena.enemies[0],weapons:[mixed]}]};
+ const mixedGeometry={...geometry,encounter:mixedArena,strike:{...geometry.strike,encounter:mixedArena}};
+ const mixedPrimary={...primary,resistances:[{type:'cold',value:1}]};
+ const mixedNear={...near,resistances:[{type:'fire',value:1},{type:'cold',value:2}]};
+ const immune={...near,id:'immune-near',x:3,y:2,immunities:['cold'],resistances:[],weaknesses:[]};
+ assert.equal(strikeWeaponTraitIssue(mixedCaster,mixed,mixedArena),undefined);
+ for(const [die,primaryLoss,sourceLoss] of [[0.99,15,5],[0.45,11,5],[0.2,7,5],[0,0,0]] as const){
+  const start=initialCombatantSnapshot([mixedCaster,mixedPrimary,mixedNear,immune,far]);
+  const resolved=dispatchCombatAction(start,strikeRequest('mixed-'+die,mixedCaster.id,mixedPrimary.id,mixed.id),0,mixedGeometry,rng(die,0.5));
+  assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',JSON.stringify(resolved.route));
+  const hp=(id:string)=>resolved.snapshot.state.find(v=>v.id===id)!.currentHp;
+  assert.equal(hp(mixedPrimary.id),60-primaryLoss);
+  assert.equal(hp(mixedCaster.id),60-sourceLoss);
+  assert.equal(hp(mixedNear.id),60-(sourceLoss?2:0));
+  assert.equal(hp(immune.id),60-(sourceLoss?2:0));
+  assert.equal(hp(far.id),60);
+  assert.equal(strikeSplashHistoryIssue(resolved.snapshot,mixedArena,1),undefined);
+ }
+ // Descriptor-only energy traits cannot certify a mixed damage profile.
+ const bad={...mixed,traits:['Splash','Fire']};
+ assert.ok(strikeWeaponTraitIssue({...mixedCaster,weapons:[bad]},bad,{...mixedArena,enemies:[{...mixedArena.enemies[0],weapons:[bad]}]}));
  // Secondary Ferocity triggers on mitigated damage, not the raw splash.
  const orc=foe({id:'comb-pc-orc-probe',sourceCharacterId:'orc-probe',side:'pc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{id:'orc-ferocity-probe',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage',ruleStatus:'automated'}],x:4,y:1,currentHp:2,weaknesses:[],resistances:[],reactionAvailable:true});
  assert.ok(ownsAncestryAbility(orc,'Orc Ferocity'));
