@@ -1,6 +1,6 @@
 import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
 import { ensureCharacterInventory } from './inventorySynthesis';
-import { availableHands } from './playerEquipmentRules';
+import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean}
 function eligible(i:InventoryItemEntry){
  return !i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&i.quantity===1&&!i.invested&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category));
@@ -11,7 +11,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
- if(!item||draw===Object.hasOwn(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(!item||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  const next={...held};
  if(draw)next[itemId]=item.hands;else delete next[itemId];
  return {heldItemHands:next,freeHands:availableHands({...actor,heldItemHands:next})};
@@ -34,7 +34,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.map(i=>({itemId:i.id,held:Object.hasOwn(actor.heldItemHands??{},i.id),hands:i.hands}));
+ return actor.carriedItems.map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */
@@ -48,4 +48,39 @@ export function applyOrdinaryCarrySettlement(pc:CharacterSheet,changes:readonly 
   return {...i,carryState:change.held?'held' as const:'stowed' as const,hands:change.hands,containerId:undefined};
  });
  return {...pc,inventory};
+}
+
+export interface CombatCarrySettlement {
+ ordinary:OrdinaryCarrySettlement[];
+ weaponHands:Record<string,number>;
+ shieldHeld:boolean;
+}
+export function combatCarrySettlement(actor:Combatant):CombatCarrySettlement|undefined{
+ const ordinary=ordinaryCarrySettlement(actor);
+ if(!ordinary||!actor.heldWeaponHands)return;
+ return {ordinary,weaponHands:{...actor.heldWeaponHands},shieldHeld:!!actor.shieldHeld};
+}
+/** Preserve the complete physical hand loadout, not just the ordinary items.
+ * Only existing carried links may be edited; spell-created weapons and temporary
+ * implement/stance hands are not inventory acquisitions. */
+export function applyCombatCarrySettlement(pc:CharacterSheet,settlement:CombatCarrySettlement):CharacterSheet{
+ const ordinary=applyOrdinaryCarrySettlement(pc,settlement.ordinary);
+ if(ordinary===pc&&settlement.ordinary.length)return pc;
+ const items=ensureCharacterInventory(ordinary),next:InventoryItemEntry[]=[];
+ for(const item of items){
+  if(item.carryState==='dropped'){next.push(item);continue;}
+  if(item.linkedWeaponId){
+   const w=pc.weapons.find(w=>w.id===item.linkedWeaponId);
+   if(!w){next.push(item);continue;}
+   const held=settlement.weaponHands[w.id]??0,min=weaponHands(w),grip=weaponGripTraits(w);
+   if(held!==0&&held!==min&&!(held===2&&min===1&&(grip.twoHand||grip.fatalAim)))return pc;
+   if(held===0&&item.carryState!=='held'||held>0&&item.carryState==='held'&&item.hands===held){next.push(item);continue;}
+   next.push({...item,carryState:held?'held':'stowed',hands:held===2?2:held===1?1:item.hands,containerId:undefined});
+  }else if(item.linkedShield){
+   if(settlement.shieldHeld===(item.carryState==='held'))next.push(item);
+   else next.push({...item,carryState:settlement.shieldHeld?'held':'stowed',hands:1,containerId:undefined});
+  }else next.push(item);
+ }
+ if(next.filter(i=>i.carryState==='held').reduce((sum,i)=>sum+(i.hands??1),0)>2)return pc;
+ return {...ordinary,inventory:next};
 }
