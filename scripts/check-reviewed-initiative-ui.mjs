@@ -31,6 +31,13 @@ try{
   await label.locator('..').locator('button').nth(i).click();
  }
  await page.getByRole('button',{name:'3. Skills & Feats',exact:true}).click();
+ // Complete the actual builder's required trained skill selections.
+ for(const skill of ['acrobatics','medicine','intimidation']){
+  const button=page.locator(`[data-builder-skill="${skill}"]`);
+  assert.ok(await button.isEnabled());
+  if(await button.getAttribute('aria-pressed')!=='true')await button.click();
+ }
+ await page.getByText('Trained Skills (3 / 3 Free Picks Used)',{exact:true}).waitFor();
  await page.getByLabel(/General Feat 3 — exact reviewed source/).selectOption(documentId);
  await page.getByRole('button',{name:'5. Review',exact:true}).click();
  await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();

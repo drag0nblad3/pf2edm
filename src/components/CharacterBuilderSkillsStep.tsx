@@ -94,6 +94,8 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                         key={sk.key}
                         type="button"
                         disabled={isLocked}
+                        aria-pressed={isTrained}
+                        data-builder-skill={sk.key}
                         onClick={() => toggleSkill(sk.key)}
                         className={`px-2.5 py-2 min-h-[40px] rounded border text-xs flex items-center justify-between transition-colors ${
                           isLocked
