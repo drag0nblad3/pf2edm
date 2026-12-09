@@ -1,0 +1,254 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "facts": [
+    {
+      "id": "heritages:13vilUcBjqMV2gxP",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "climb",
+          "feet": 20
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:1lv7RMp7t5iqeUFT",
+      "senses": [
+        {
+          "type": "scent",
+          "acuity": "imprecise",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:4BiGekRGfBRC7DoI",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 30
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:5pP2ldUGGixVBkCZ",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 30
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:87Eej7uEvTxXeli7",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 15
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:b3dubt1Hx0ak6GPZ",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 10
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:bPasaOY4Sx8Yr25Q",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 15
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:Cmj0pI0GPHl7kBUB",
+      "senses": [
+        {
+          "type": "magicsense",
+          "acuity": "vague",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:dJeiekfqGQ8dkwsO",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 15
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:fCaFb3kv6Vob5ByX",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "climb",
+          "feet": 10
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:fROPRHGyUn4PgcER",
+      "senses": [
+        {
+          "type": "scent",
+          "acuity": "imprecise",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:Gmk7oNITvMVBy78Z",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 10
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:hTl3uc6y1kTuo9ac",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 20
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:L6FwEsrOK3Xno7qM",
+      "senses": [
+        {
+          "type": "scent",
+          "acuity": "imprecise",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:ow5YNtdQIzErexl6",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 10
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:pst4AuNz54K9f6mJ",
+      "senses": [],
+      "speeds": [],
+      "weaknesses": [
+        {
+          "type": "cold-iron",
+          "value": "max(1,floor(@actor.level/2))"
+        }
+      ]
+    },
+    {
+      "id": "heritages:Qr1foFh24dkTqe1s",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 15
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:S1062No0sYH35AhN",
+      "senses": [
+        {
+          "type": "wavesense",
+          "acuity": "imprecise",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:tXC5Gwn9D5x0ouJh",
+      "senses": [
+        {
+          "type": "scent",
+          "acuity": "imprecise",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:WEzgrxBRFBGdj8Hx",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 15
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:wxQwFQGsg6yDiMmN",
+      "senses": [],
+      "speeds": [
+        {
+          "mode": "swim",
+          "feet": 10
+        }
+      ],
+      "weaknesses": []
+    },
+    {
+      "id": "heritages:z4cvqtpkkAYoFpHa",
+      "senses": [
+        {
+          "type": "scent",
+          "acuity": "imprecise",
+          "rangeFt": 30
+        }
+      ],
+      "speeds": [],
+      "weaknesses": []
+    }
+  ]
+}
