@@ -1,0 +1,25 @@
+import React,{useMemo} from 'react';
+import type {CharacterSheet} from '../types/pf2e';
+import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
+import {bardRepertoireRequirements,repertoireSignatureOptions,type RepertoireAdvanceChoices} from '../lib/campaigns/repertoireAdvancement';
+const field='w-full rounded-md bg-[#11141B] border border-white/20 p-2 text-xs text-[#F3F4F6]';
+
+export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterSheet;draft:LevelAdvancementDraft;onChange:(value:RepertoireAdvanceChoices)=>void}){
+ const req=useMemo(()=>bardRepertoireRequirements(pc,draft.toLevel),[pc,draft.toLevel]);
+ if(!req)return null;
+ const choices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
+ const signatureOptions=repertoireSignatureOptions(req,choices.learnedSourceIds,draft.toLevel);
+ return <fieldset className="space-y-2"><legend className="text-xs text-[#B4BAC6]">Learn rank {req.rank} repertoire spells ({choices.learnedSourceIds.length}/{req.learnCount})</legend>
+  {Array.from({length:req.learnCount},(_,i)=><select key={i} aria-label={'Repertoire spell '+(i+1)} className={field} value={choices.learnedSourceIds[i]??''}
+   disabled={i>choices.learnedSourceIds.length}
+   onChange={e=>onChange({learnedSourceIds:[...choices.learnedSourceIds.slice(0,i),...(e.target.value?[e.target.value]:[])],signatures:[]})}>
+   <option value="">Choose spell</option>
+   {req.candidates.filter(c=>!choices.learnedSourceIds.slice(0,i).includes(c.sourceId)).map(c=><option key={c.sourceId} value={c.sourceId}>{c.name}{c.baseRank!==req.rank?' (base rank '+c.baseRank+')':''}</option>)}
+  </select>)}
+  {signatureOptions.map(row=><label key={row.rank} className="block text-xs text-[#B4BAC6]">Rank {row.rank} signature spell<select className={field}
+   value={choices.signatures.find(s=>s.rank===row.rank)?.sourceId??''}
+   onChange={e=>onChange({...choices,signatures:[...choices.signatures.filter(s=>s.rank!==row.rank),...(e.target.value?[{rank:row.rank,sourceId:e.target.value}]:[])]})}>
+   <option value="">Choose signature</option>{row.options.map(s=><option key={s.sourceId} value={s.sourceId}>{s.name}</option>)}
+  </select></label>)}
+ </fieldset>;
+}
