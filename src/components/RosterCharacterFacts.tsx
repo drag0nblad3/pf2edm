@@ -2,6 +2,7 @@ import React from 'react';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
 import { characterAncestryResistances } from '../lib/ancestryHeritageRules';
+import { getReviewedClassWeaponTraining } from '../lib/pf2eClassProgression';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
 import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../lib/characterSheetPresentation';
 
@@ -76,6 +77,7 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
   details?: ActorSheetDetails; landSpeed: number; vision: string; character?: CharacterSheet;
 }) {
   const prof = details?.proficiencies;
+  const classTraining = character?.source === 'builder' ? getReviewedClassWeaponTraining(character.className, character.level, character.fighterWeaponGroup, character.subclass) : undefined;
   const defense = (row: {type:string;value:number;exceptions?:string}) => row.type + ' ' + row.value + (row.exceptions ? ' (' + row.exceptions + ')' : '');
   const statSelectors = ['ac','perception','fortitude','reflex','will', ...(character ? ['class-dc', ...Object.keys(character.skills ?? {})] : [])];
   const otherStats = (details?.statistics ?? []).map(s => s.selector).filter(s => !statSelectors.includes(s));
@@ -97,6 +99,14 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
         {(['unarmed','simple','martial','advanced'] as const).map(weapon => <Fact key={weapon} label={weapon} value={sheetRankText(prof?.weapons?.[weapon])}/>)}
       </div>
       <Fact label="Specialized weapon proficiencies" value={sheetListText(prof?.specializedWeapons, w => w.name + ': ' + sheetRankText(w.rank))}/>
+      {classTraining && <>
+        <h4 className="text-[#9CA3AF]">Class weapon training (baseline)</h4>
+        <p className="text-[#9CA3AF]">Reviewed class progression only; does not include weapon familiarity, deity, archetype or item grants.</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          {classTraining.baseline.map(row => <Fact key={row.category} label={row.category} value={sheetRankText(row.rank)}/>)}
+        </div>
+        {classTraining.group && <Fact label={classTraining.group + ' group mastery'} value={sheetListText(classTraining.mastery, row => row.category + ': ' + sheetRankText(row.rank))}/>}
+      </>}
     </details>
     <details open className="rounded border border-white/10 p-2 space-y-2">
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Defenses & senses</summary>
