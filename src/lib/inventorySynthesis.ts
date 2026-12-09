@@ -220,10 +220,11 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       prev?.wornSlot ??
       formatUsageSlot(wornRuleSource?.usage ?? rec?.usage) ??
       (category === 'armor' ? 'worn armor' : category === 'worn' ? 'worn' : undefined);
+    const armorRunes=prev?.armorRunes ?? (category==='armor'&&sheet.source==='builder'&&sheet.armorPotency===0&&sheet.armorResilient===0&&normItemName(parsed.name)===normItemName(cleanName)&&ARMOR_CATALOG.some(a=>a.id!=='unarmored'&&normItemName(a.name)===key)?{potency:0 as const,resilient:0 as const}:undefined);
     const hasInvestedTrait = Boolean(
       wornRuleSource?.invested ||
         rec?.t?.some((t) => t.toLowerCase() === 'invested') ||
-        (category === 'armor' && ((sheet.armorPotency ?? 0) > 0 || (sheet.armorResilient ?? 0) > 0)) ||
+        (category === 'armor' && Boolean(armorRunes?.potency || armorRunes?.resilient)) ||
         /handwraps of mighty blows/i.test(parsed.name)
     );
     const defaultCarryState: ItemCarryState = activeRule
@@ -260,6 +261,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       equipmentSourceId: prev?.equipmentSourceId ?? rec?.id,
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
+      armorRunes,
     });
   }
 
