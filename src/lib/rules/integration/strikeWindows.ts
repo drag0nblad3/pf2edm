@@ -60,7 +60,7 @@ function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:P
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
  const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
  // Ordinary direct damage is redirected before the original target's IWR/hardness is spent.
- if(!skipIntercept&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor){
+ if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor){
   const trigger=event(input,'damage.before',{window:'intercept',packets:json(mitigated.mitigatedPackets),amount:mitigated.total});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'intercept',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
