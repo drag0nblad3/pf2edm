@@ -8,7 +8,8 @@ import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/camp
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
-import { readSessionProgressRaw } from '../lib/campaigns/storageKeys';
+import { readSessionProgressRaw,sessionProgressKey } from '../lib/campaigns/storageKeys';
+import {challengeResumeIssue} from '../lib/campaigns/challengeCheckpoint';
 import { useSessionTrialClock } from './useSessionTrialClock';
 import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
@@ -185,7 +186,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
         if(existing)return {ok:false as const,reason:'unreadable-session-progress'};
       } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
     }
-    if(saved){const issue=sessionResumeIssue(saved,session,party);if(issue)return {ok:false as const,reason:issue};}
+    if(saved){
+      const issue=sessionResumeIssue(saved,session,party)??(!saved.sessionFlags.includes('challenge-complete:'+saved.currentNodeId)?challengeResumeIssue(sessionProgressKey(campaign.id,session.id),session.nodes[saved.currentNodeId]):undefined);
+      if(issue)return {ok:false as const,reason:issue};
+    }
     const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
     if(!restored.ok)return restored;
     const casters=Object.fromEntries(restored.party.map(p=>{

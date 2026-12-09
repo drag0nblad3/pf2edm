@@ -153,7 +153,7 @@ assert.ok(sessionResumeIssue({...checkpoint,sessionFlags:null} as unknown as Sav
 assert.ok(sessionResumeIssue({...checkpoint,consumablesUsedByPc:{other:['supply']}},resumeModule,resumeParty));
 
 import {challengeProgressKey} from '../src/lib/campaigns/storageKeys';
-import {challengeCheckpointValid} from '../src/lib/campaigns/challengeCheckpoint';
+import {challengeCheckpointValid,challengeResumeIssue} from '../src/lib/campaigns/challengeCheckpoint';
 import {buildDeviceBackup,parseDeviceBackup,restoreDeviceBackup} from '../src/lib/deviceBackup';
 export function checkChallengeBackup(campaign:CampaignState){
  const slot={...campaign};
@@ -170,7 +170,13 @@ export function checkChallengeBackup(campaign:CampaignState){
    const common={logs:[],pendingReroll:null};
    const saved=node.type==='influence'?{...common,round:1,actedThisRound:[],selectedNpcId:node.npcs[0]?.id??'',pointsByNpc:{},discoveredNotes:{},heroPointsByPc:{},finished:false}:node.type==='chase'?{...common,round:1,obstacleIndex:0,chasePoints:0,actedIds:[],heroPoints:{},outcome:'active'}:{...common,vectorId:null,beat:1,awareness:0,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],heroPoints:{},outcome:'active'};
    assert.ok(challengeCheckpointValid(node,saved));
+   assert.equal(challengeResumeIssue(parent,node,storage),undefined);
+   storage.setItem(child,'{');
+   assert.match(challengeResumeIssue(parent,node,storage)??'',/Unreadable saved challenge/);
+   storage.setItem(child,'{}');
+   assert.match(challengeResumeIssue(parent,node,storage)??'',/Invalid saved challenge/);
    storage.setItem(parent,JSON.stringify(progress));storage.setItem(child,JSON.stringify(saved));
+   assert.equal(challengeResumeIssue(parent,node,storage),undefined);
    storage.setItem(parent+':chase:stale','{}');
    const backup=parseDeviceBackup(buildDeviceBackup(store,storage));
    assert.deepEqual(backup.progress[child],saved);

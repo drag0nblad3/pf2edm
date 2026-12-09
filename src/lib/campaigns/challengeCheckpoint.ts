@@ -1,3 +1,4 @@
+import {challengeProgressKey} from './storageKeys';
 import {campaignStorage} from './indexedSaveStorage';
 
 /** Shared durable campaign challenge checkpoint. */
@@ -30,4 +31,16 @@ export function challengeCheckpointValid(node:import('../../types/pf2e').Session
  if(node.type==='chase')return count(value.round)&&value.round>=1&&count(value.obstacleIndex)&&value.obstacleIndex<=node.obstacles.length&&count(value.chasePoints)&&list(value.actedIds)&&heroes(value.heroPoints)&&['active','won','lost'].includes(String(value.outcome))&&(value.outcome!=='active'||value.obstacleIndex<node.obstacles.length);
  if(node.type==='infiltration')return (value.vectorId===null||node.entryVectors.some(v=>v.id===value.vectorId))&&count(value.beat)&&value.beat>=1&&count(value.awareness)&&count(value.infiltrationPoints)&&numbers(value.obstacleProgress)&&list(value.clearedObstacleIds)&&list(value.actedIds)&&list(value.flagsEarned)&&Array.isArray(value.lootEarned)&&value.lootEarned.every(l=>obj(l)&&typeof l.name==='string'&&typeof l.description==='string'&&typeof l.gpValue==='number'&&Number.isFinite(l.gpValue)&&l.gpValue>=0)&&heroes(value.heroPoints)&&['active','clean','blown'].includes(String(value.outcome));
  return false;
+}
+
+/** Missing child means a challenge has not started. A corrupt child is not
+ * equivalent to a new encounter: do not silently reset its spent resources. */
+export function challengeResumeIssue(parentKey:string,node:import('../../types/pf2e').SessionNode,storage:Pick<Storage,'getItem'>=campaignStorage):string|undefined{
+ const key=challengeProgressKey(parentKey,node);
+ if(!key)return;
+ try{
+  const raw=storage.getItem(key);
+  if(raw===null)return;
+  if(!challengeCheckpointValid(node,JSON.parse(raw)))return 'Invalid saved challenge: '+node.id;
+ }catch{return 'Unreadable saved challenge: '+node.id;}
 }
