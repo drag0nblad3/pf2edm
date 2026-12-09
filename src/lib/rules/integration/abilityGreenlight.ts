@@ -5,6 +5,7 @@ import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
 import {bindPublishedMonsterSave,choosePublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
+import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -128,6 +129,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const key=monsterAbilityRuleKey(ability);
+ if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(ability.type==='manual'&&placed?.compendiumId&&bindPublishedMonsterSave(actor,PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug,arena(encounter).strike))
