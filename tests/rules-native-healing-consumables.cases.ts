@@ -92,6 +92,7 @@ assert.equal(allyAfter.state[0].consumables?.[0].usedThisSession,1);
 assert.equal(allyAfter.state[1].currentHp,9);
 assert.equal(allyAfter.state[1].actionsRemaining,1);
 assert.deepEqual(administered.result.receipt.request.targetIds,[patient.id]);
+assert.deepEqual(administered.result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.kind==='healing')?.targetIds,[patient.id]);
 assert.equal(administered.result.receipt.changes.find(c=>c.type==='consumable.heal')?.data.recipientId,patient.id);
 const allyReplay=routeNativeDamageRequest(initialCombatantSnapshot([actor,patient]),administered.result.receipt.request,geometry,{next:()=>0.5});
 assert.equal(allyReplay?.route.kind,'native');

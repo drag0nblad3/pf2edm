@@ -133,7 +133,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
    const {amount,restored}=settle(state,dice);
    const change:StateChange={id:id+':heal',type:'consumable.heal',entityId:actorId,source,data:{itemId,recipientId,dice,amount,restored}};
-   return {changes:[change],events:[{id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[actorId],data:{kind:'healing',amount,restored,itemName:item.name,recipientId}}],trace:[]};
+   return {changes:[change],events:[{id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:'healing',amount,restored,itemName:item.name,recipientId}}],trace:[]};
   },
   mutate:apply,
  };
