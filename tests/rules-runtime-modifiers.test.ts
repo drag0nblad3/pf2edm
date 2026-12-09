@@ -75,7 +75,7 @@ console.log('Acquired action grants and scoped imported conditional modifiers pa
 
 import { importedArmorRunes, weaponPotency, weaponStriking, preserveOwnedWeapon, preserveArmorRuneStatistics } from '../src/lib/rules/imports/equipmentProvenance';
 import type { CharacterSheet } from '../src/types/pf2e';
-assert.deepEqual(importedArmorRunes([]),{worn:undefined,potency:0,resilient:0,ambiguous:false});
+assert.deepEqual(importedArmorRunes([]),{records:[],worn:undefined,potency:0,resilient:0,ambiguous:false,invalid:false});
 assert.equal(importedArmorRunes([{worn:true,pot:1,res:'Greater Resilient'},{worn:false,pot:3,res:3}]).resilient,2);
 assert.equal(importedArmorRunes([{worn:true,pot:0}]).resilient,0);
 assert.equal(importedArmorRunes([{worn:true,pot:1},{worn:true,pot:2}]).ambiguous,true);
