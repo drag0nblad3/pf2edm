@@ -1,3 +1,4 @@
+import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
 import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
@@ -225,9 +226,7 @@ function useSessionRunnerController({
   const [visitedLeadIds, setVisitedLeadIds] = useState<string[]>(
     () => savedProgress?.visitedLeadIds ?? []
   );
-  const [timeSegmentsUsed, setTimeSegmentsUsed] = useState<number>(
-    () => savedProgress?.timeSegmentsUsed ?? 0
-  );
+  const timeSegmentsUsed=hubSegmentsSpent(session.nodes[currentNodeId],visitedLeadIds);
   const [activeLeadTime,setActiveLeadTime]=useState<LeadTimeWindow|null>(()=>savedProgress?.activeLeadTime??null);
   const [sessionFlags, setSessionFlags] = useState<string[]>(
     () => savedProgress?.sessionFlags ?? [...campaign.worldFlags]
@@ -252,21 +251,21 @@ function useSessionRunnerController({
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax]));
     return savedProgress?.partyFocus ? { ...defaults, ...savedProgress.partyFocus } : defaults;
   });
-  // Spell slots & prepared spells for this session (spent slots stay spent until a daily rest)
+
   const [partyCasters, setPartyCasters] = useState<Record<string, SpellcasterProfile[]>>(() =>
     initialCasters
   );
   const restrictedAuthority = useMemo(()=>restrictedSpellSessionAuthority(campaign,party.map(p=>({...p,spellcasters:partyCasters[p.id]??p.spellcasters}))),[campaign,party,partyCasters]);
-  // Staff charges, versatile vials, prepared tactics, Familiar Focus (reset at daily preparations)
+
   const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
     Object.fromEntries(party.map((p) => [p.id, savedProgress?.partyDaily?.[p.id] ? ensureDailyResources({...p,daily:savedProgress.partyDaily[p.id]}) : refreshDailyResources(p,p.daily)]))
   );
-  // Hero Points: every PC starts a session with 1 (max 3); spending carries across scenes.
+
   const [partyHeroPoints, setPartyHeroPoints] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, 1]));
     return savedProgress?.partyHeroPoints ? { ...defaults, ...savedProgress.partyHeroPoints } : defaults;
   });
-  // Conditions that outlast a fight (Wounded, Doomed, Drained, Fatigued)
+
   const [partyConditions, setPartyConditions] = useState<Record<string, ConditionInstance[]>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []]));
     return savedProgress?.partyConditions ? { ...defaults, ...savedProgress.partyConditions } : defaults;
@@ -282,7 +281,7 @@ function useSessionRunnerController({
     const defaults = Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp]));
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
   });
-  // In-game time since the session began (a session starts after daily preparations)
+
   const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? initialSessionClock(session));
   const [shortRestsAtNode, setShortRestsAtNode] = useState<Record<string, number>>(
     () => savedProgress?.shortRestsAtNode ?? {}
@@ -293,7 +292,6 @@ function useSessionRunnerController({
   const [recoveryLog, setRecoveryLog] = useState<string[]>([]);
   const [confirmRestart, setConfirmRestart] = useState(false);
 
-  // Exploration & Conversation Agent Selection ('auto' defaults to highest skill bonus)
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
   const [hotspotResults, setHotspotResults] = useState<Record<string, string>>(
     () => savedProgress?.hotspotResults ?? {}
@@ -378,7 +376,6 @@ function useSessionRunnerController({
     playSfx('click');
   };
 
-  // Multi-Turn & Multi-Topic Conversation State (Unified Chat Log)
   const [convTurnId, setConvTurnId] = useState<string | null>(() => {
     if (savedProgress) return savedProgress.convTurnId;
     const startNode = session.nodes[session.startNodeId];
@@ -397,7 +394,6 @@ function useSessionRunnerController({
   );
   const convLogEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Role-play choices, downtime moments and end-of-session reflection
   const [storyChoices, setStoryChoices] = useState<StoryChoiceRecord[]>(
     () => savedProgress?.storyChoices ?? []
   );
@@ -411,7 +407,6 @@ function useSessionRunnerController({
     () => savedProgress?.downtimeProgress ?? {}
   );
 
-  // Collapsible UI Sections (compact defaults to reduce scrolling)
   const [showSquadDossier, setShowSquadDossier] = useState(false);
   const [showExplorationBar, setShowExplorationBar] = useState(false);
   const [showDebriefDeltas, setShowDebriefDeltas] = useState(true);
@@ -525,7 +520,7 @@ function useSessionRunnerController({
     setCurrentNodeId(session.startNodeId);
     setVisitedNodes([session.startNodeId]);
     setVisitedLeadIds([]);
-    setTimeSegmentsUsed(0);setActiveLeadTime(null);
+    setActiveLeadTime(null);
     setSessionFlags([...campaign.worldFlags]);
     setNoticedSeeds([]);
     setAdjudicationNotes([]);
@@ -620,7 +615,6 @@ function useSessionRunnerController({
 
   const resolveNpcPortrait = (npcId?: string, speakerName?: string) => resolveCampaignNpcPortrait(campaign, npcId, speakerName);
 
-  // Subtier scaling based on average level vs session.subtierSplit
   const avgLevel = party.reduce((s, p) => s + p.level, 0) / Math.max(1, party.length);
   const subtierTemplate: 'none' | 'weak' | 'elite' =
     session.subtierSplit && avgLevel < session.subtierSplit
@@ -632,19 +626,22 @@ function useSessionRunnerController({
   const routeFor = (targetId: string) => session.alternateRoutes?.find(
     (route) => route.fromNodeId === currentNodeId && route.defaultTargetId === targetId && sessionFlags.includes(route.requiresFlag)
   );
-  const navigateToNode = (targetId: string) => {
+  const navigateToNode = (targetId: string,authorizedLeadId?:string) => {
+    if(currentNode?.type==='hub'){
+      if(targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
+      const leads=currentNode.leads.filter(l=>l.targetNodeId===targetId);
+      if(leads.length&&!leads.some(l=>(l.id===authorizedLeadId||visitedLeadIds.includes(l.id))&&hubLeadAvailable(currentNode,l,visitedLeadIds,sessionFlags)))return;
+    }
     if(currentNode?.type==='exploration'&&currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
     const alternate = routeFor(targetId);
+    if(currentNode?.type==='exploration'&&explorationLock(currentNode,hotspotResults,squeezeProgress))return;
     if (alternate && session.nodes[alternate.targetNodeId]) {
       targetId = alternate.targetNodeId;
       awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: 80, category: 'accomplishment' });
     }
     const target = session.nodes[targetId];
     if (!target || targetId===currentNodeId) return;
-    if(currentNode?.type==='hub'&&targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
-    if(currentNode?.type==='exploration'&&explorationLock(currentNode,hotspotResults,squeezeProgress))return;
     if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
-      if (explorationLock(currentNode, hotspotResults, squeezeProgress)) return;
       const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
       if (flags.length) addFlagsAndSeeds(flags, []);
     }
@@ -838,17 +835,19 @@ function useSessionRunnerController({
   };
 
   const handleSelectLead = (hub: HubScene, lead: HubLead) => {
-    const alreadyVisited = visitedLeadIds.includes(lead.id);
-    if (!alreadyVisited && timeSegmentsUsed + lead.timeCostSegments > hub.maxTimeSegments) return;
+    if(currentNode?.id!==hub.id||currentNode.type!=='hub')return;
+    const authored=currentNode.leads.find(l=>l.id===lead.id);
+    if(!authored||!session.nodes[authored.targetNodeId]||!hubLeadAvailable(currentNode,authored,visitedLeadIds,sessionFlags))return;
+    lead=authored;
+    const alreadyVisited=visitedLeadIds.includes(lead.id);
     if (!alreadyVisited) {
       setVisitedLeadIds((prev) => [...prev, lead.id]);
-      setTimeSegmentsUsed((t) => t + lead.timeCostSegments);
       const elapsed = lead.timeCostSegments * (hub.segmentMinutes ?? 60);
       if (elapsed > 0) {
         setActiveLeadTime({hubId:hub.id,leadId:lead.id,startedAtMinutes:restClock.totalMinutes,minimumMinutes:elapsed});
       }
     }
-    navigateToNode(lead.targetNodeId);
+    navigateToNode(lead.targetNodeId,lead.id);
   };
 
   const handleDialogueOption = (scene: ConversationScene, optId: string) => {
@@ -863,7 +862,7 @@ function useSessionRunnerController({
     const {text,succeeded,secret,gmDetail}=outcome;
 
     if (opt.choice) {
-      // A party decision only gets a named speaker when the player picked one (or a skill picked one).
+
       const voicedBy =
         (opt.choice.scope ?? 'party') === 'party' && isAutoBest && !opt.skill ? undefined : actor;
       recordStoryChoice(opt.choice, voicedBy, scene.title, turn.speakerName);

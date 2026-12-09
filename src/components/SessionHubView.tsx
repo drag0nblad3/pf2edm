@@ -1,3 +1,4 @@
+import {hubLeadVisible,hubLeadAvailable} from '../lib/campaigns/hubProgress';
 import {
   AlertTriangle,
   ArrowRight,
@@ -108,9 +109,9 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
 
             {showHubLeadCards && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {currentNode.leads.map((lead) => {
+                {currentNode.leads.filter(lead=>hubLeadVisible(lead,sessionFlags)).map((lead) => {
                   const visited = visitedLeadIds.includes(lead.id);
-                  const outOfTime = !visited && timeSegmentsUsed + lead.timeCostSegments > currentNode.maxTimeSegments;
+                  const outOfTime=!hubLeadAvailable(currentNode,lead,visitedLeadIds,sessionFlags);
                   return (
                     <div
                       key={lead.id}
@@ -156,7 +157,7 @@ export function SessionHubView({context}: {context:SessionRunnerViewContext}) {
                             : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/40 text-[#E5B85C]'
                         }`}
                       >
-                        {visited ? 'Revisit Lead' : outOfTime ? 'No Time Remaining' : 'Pursue Lead'}
+                        {visited ? 'Revisit Lead' : outOfTime ? 'Unavailable' : 'Pursue Lead'}
                       </button>
                     </div>
                   );
