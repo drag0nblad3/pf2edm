@@ -34,7 +34,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
   const classRank=mainPool&&(profile.isFullCaster||profile.isBoundedCaster)?Math.min(8,profile.startProf.spell+2*profile.spellBumpLevels.filter(l=>l<=toLevel).length):0;
   const verifiedRank=(sc:typeof pc.spellcasters[number])=>advanceVerifiedCasterRank(sc,fromLevel,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],0);
   const skills=Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.profRank]));
-  const archetypeRank=Math.max(0,...pc.spellcasters.map(sc=>reviewedArchetypeSlots(sc,pc.feats,toLevel,skills)?.rank??0));
+  const archetypeRank=Math.max(0,...pc.spellcasters.map(sc=>sc.archetypeDedicationSourceId&&pc.spellcasters.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length===1?reviewedArchetypeSlots(sc,pc.feats,toLevel,skills)?.rank??0:0));
   const sharedRank=Math.max(classRank,archetypeRank,...pc.spellcasters.map(sc=>verifiedRank(sc)??0),pc.spellcasters.some(sc=>sc.castingType==='innate')?(toLevel>=12?4:2):0);
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;

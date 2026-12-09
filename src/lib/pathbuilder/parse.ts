@@ -46,6 +46,7 @@ import { isDedicationName, computeAttributesAtLevel, PORTRAIT_COLORS, normalizeP
 import { importFeats } from './feats';
 import { importWeapons } from './weapons';
 import { importSpellcasters } from './spells';
+import {bindImportedArchetypePools} from '../rules/spellcasting/archetypeSlots';
 import { importCompanions } from './companions';
 import { withPathbuilderRecords } from '../characterBuildRecord';
 
@@ -296,6 +297,8 @@ export function parsePathbuilderJson(
   const { weapons } = importWeapons({ build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, rawProfs, confirmedFighterGroup, report, allFeatureLower });
 
   let { spellcasters, focusPointsMax, focusSpells, rituals } = importSpellcasters({ build, level, sourceLevel, isSlicedDown, className, classLower, attributes, profile, keyAbility, featNameStrings });
+
+  spellcasters=bindImportedArchetypePools(spellcasters,importedFeats,className,level,Object.fromEntries(Object.entries(skills).map(([key,v])=>[key,v.profRank])));
 
   const mindChoices=classLower==='psychic'?Object.keys(PSYCHIC_MINDS).filter(n=>allFeatureLower.includes(n.toLowerCase())):[];
   const confirmedMind=mindChoices.length===1?mindChoices[0]:undefined;
