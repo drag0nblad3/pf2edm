@@ -137,7 +137,8 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
         )}
 
         {/* Tab 3: Between-Session Downtime, Level-Up Bench, Quartermaster & Party Vault */}
-        {lodgeTab === 'downtime' && (
+        {lodgeTab === 'downtime' && campaign.activeSessionId && <p className="rounded-lg bg-[#1F2636] p-4 text-sm">Finish the active expedition before using the Lodge treasury, downtime or leveling services. <button className="text-[#E5B85C] underline" onClick={()=>onStartSession(campaign.activeSessionId!)}>Resume expedition</button></p>}
+        {lodgeTab === 'downtime' && !campaign.activeSessionId && (
           <DowntimeVaultPanel
             campaign={campaign}
             activeParty={activeParty}
@@ -284,7 +285,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                         nextRoadmapSession.sessionNumber > activeSession.sessionNumber && (
                           <button
                             type="button"
-                            disabled={activeParty.length !== 4}
+                            disabled={activeParty.length !== 4||!!campaign.activeSessionId}
                             onClick={() => onContinueToNextSession(nextRoadmapSession.sessionNumber)}
                             className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#62C38E] hover:bg-[#77D4A0] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
                           >
@@ -296,7 +297,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                         )}
                       <button
                         type="button"
-                        disabled={!gate.valid}
+                        disabled={campaign.activeSessionId===activeSession.id?false:!gate.valid||!!campaign.activeSessionId||completedSessionNums.has(activeSession.sessionNumber)}
                         onClick={() => onStartSession(activeSession.id)}
                         className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
                       >
@@ -305,7 +306,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                           {campaign.activeSessionId === activeSession.id
                             ? `Resume Session ${activeSession.sessionNumber}`
                             : completedSessionNums.has(activeSession.sessionNumber)
-                            ? `Replay Session ${activeSession.sessionNumber}`
+                            ? `Completed Session ${activeSession.sessionNumber}`
                             : `Begin Session ${activeSession.sessionNumber}`}
                         </span>
                       </button>
@@ -327,7 +328,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                         </div>
                         <button
                           type="button"
-                          disabled={activeParty.length !== 4}
+                          disabled={activeParty.length !== 4||!!campaign.activeSessionId}
                           onClick={() => onContinueToNextSession(nextRoadmapSession.sessionNumber)}
                           className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[36px] rounded-md bg-[#62C38E] hover:bg-[#77D4A0] disabled:opacity-40 text-[#11141B] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
                         >

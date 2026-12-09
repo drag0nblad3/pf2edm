@@ -177,11 +177,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
   const [initial] = useState(() => {
     const {campaign,session,party}=props;
     const saved=loadSessionProgress(campaign.id,session);
-    const hasCandidate=party.some(p=>p.spellcasters.some(hasRestrictedSpellCandidate));
-    if(!saved&&hasCandidate){
+    if(!saved){
       try {
         const existing=readSessionProgressRaw(campaignStorage,campaign.id,session.id)!==null;
-        if(existing)return {ok:false as const,reason:'unreadable-restricted-session-progress'};
+        if(existing)return {ok:false as const,reason:'unreadable-session-progress'};
       } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
     }
     const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
@@ -194,7 +193,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
     return {ok:true as const,saved,casters};
   });
   if(!initial.ok)return <div role="alert" className="p-6 space-y-3">
-    <p>Restricted spell resources could not be restored: {initial.reason}. Saved session progress has not been overwritten.</p>
+    <p>Expedition checkpoint could not be restored: {initial.reason}. Saved session progress has not been overwritten.</p>
     <button type="button" onClick={props.onExitToLodge}>Return to Grand Lodge</button>
   </div>;
   return <SessionRunnerReady {...props} initialProgress={initial.saved} initialCasters={initial.casters}/>;
