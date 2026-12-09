@@ -9,6 +9,8 @@ import {blessingChoiceEdge,championBlessingOptions} from './championBlessingAdva
 import {kineticistThresholdEdge,kineticistThresholdOptions} from './kineticistThresholdAdvancement';
 import {secondImplementEdge,secondImplementOptions} from './secondImplementAdvancement';
 
+import {classSaveChoiceEdge,classSaveChoiceOptions} from '../classSaveChoices';
+
 export interface ClassAdvancementChoice {sourceId:string;flag:string;value:string}
 type Requirement=NonNullable<ReturnType<typeof classLevelFeatureRequirements>>[number];
 const fighterFlags:Readonly<Record<string,string>>={
@@ -21,6 +23,7 @@ function fighterFlag(g:Requirement):string|undefined{
 }
 export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
  return (classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
+   if(classSaveChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'pathToPerfection',label:g.name,options:classSaveChoiceOptions(pc)}];
    if(blessingChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'blessing',label:g.name,options:championBlessingOptions(pc)}];
    if(kineticistThresholdEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'elementFork',label:"Gate's Threshold",options:kineticistThresholdOptions(pc)}];
    if(secondImplementEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'implement',label:g.name,options:secondImplementOptions(pc)}];
@@ -40,7 +43,7 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
    const match=options.find(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag);
    if(!match||resolved.has(match.sourceId)||!match.options.includes(choice.value))
      return {ok:false,reason:'Invalid mandatory class choice'};
-   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'){
+   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'&&match.flag!=='pathToPerfection'){
      if(!isFighterWeaponGroup(choice.value))return {ok:false,reason:'Invalid weapon group'};
      fighterGroup=choice.value;
    }
