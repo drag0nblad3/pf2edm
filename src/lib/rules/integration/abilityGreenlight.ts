@@ -1,11 +1,20 @@
+import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
-import {bindPublishedMonsterSave,choosePublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
+import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
-import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
+import {rollFormula} from '../../pf2eRules';
+import {scaleSpellDamagePackets} from '../../spellEffects';
+import {maneuverGreenlightIssues} from './maneuverGreenlight';
+import {ruggedTravelGreenlightIssues} from './ruggedTravelGreenlight';
+import {wispVisibilityGreenlightIssues} from './wispVisibilityGreenlight';
+import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
+import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
+import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
+import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -104,11 +113,11 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   for(const [x,y] of spots){
    target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target]);
-   request=choosePublishedMonsterSave(snapshot,origin.id,'ability-greenlight:'+degree,g);
+   request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id);
    if(request?.actionId===id)break;
   }
   try{
-   if(!target||!snapshot||!request||request.actionId!==id){issues.push('Tactical chooser did not aim '+ability.name);break;}
+   if(!target||!snapshot||!request||request.actionId!==id){issues.push('No legal tactical candidate for '+ability.name);break;}
    const routed=routeNativeDamageRequest(snapshot,request,g,midRandom);
    if(routed?.route.kind!=='native'||routed.route.result.status!=='completed'){issues.push('Native save ability '+(routed?.route.kind==='native'?routed.route.result.status:'unrouted'));break;}
    const events=routed.route.result.receipt.events;
@@ -117,7 +126,21 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const outcome=d.outcomes[degree];
    const after=routed.route.result.snapshot.state.find(c=>c.id===target.id)!;
    const lost=target.currentHp-after.currentHp;
-   if(outcome.damageMultiplier===0?lost!==0:lost<=0)issues.push(degree+' HP loss '+lost+' with multiplier '+outcome.damageMultiplier);
+   const base=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,sides=>Math.floor(sides/2)+1).total}));
+   const expected=scaleSpellDamagePackets(base,outcome.damageMultiplier).reduce((sum,p)=>sum+p.amount,0);
+   const damageEvent=events.find(e=>e.type==='damage.after'&&e.targetIds[0]===target.id);
+   // HP-changing conditions may independently reduce HP. Damage receipt
+   // must match the table exactly even in that case.
+   const hpChanging=outcome.conditions.some(c=>c.name==='Drained');
+   if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected);
+   const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);
+   if(originAfter?.actionsRemaining!==origin.actionsRemaining-d.actions)issues.push(degree+' action debit differs');
+   for(const p of outcome.persistent??[]){
+    if(!after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType===p.type&&c.damageFormula===p.formula))issues.push(degree+' missing persistent '+p.type);
+   }
+   const possible=new Set(Object.values(d.outcomes).flatMap(o=>o.conditions.map(c=>c.name)));
+   const expectedConditions=new Set(outcome.conditions.map(c=>c.name));
+   if(after.conditions.some(c=>possible.has(c.name)&&!expectedConditions.has(c.name)))issues.push(degree+' unexpected outcome condition');
    for(const c of outcome.conditions){
     const got=after.conditions.find(x=>x.name===c.name);
     if(!got||'value' in c&&got.value!==c.value)issues.push(degree+' did not apply '+c.name);
@@ -131,6 +154,14 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const key=monsterAbilityRuleKey(ability);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
+ const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
+ if(maneuver!==undefined)return maneuver;
+ if(key==='rugged-travel')return ruggedTravelGreenlightIssues(actor,ability,encounter);
+ if(key==='glow'||key==='go-dark')return wispVisibilityGreenlightIssues(actor,ability,encounter);
+ if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
+ if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
+ if(key==='keen-eyes')return keenEyesGreenlightIssues(actor,ability,encounter);
+ if(key==='ferocity'||key==='bone-armor')return damageReactionGreenlightIssues(actor,ability,encounter);
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(ability.type==='manual'&&placed?.compendiumId&&bindPublishedMonsterSave(actor,PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug,arena(encounter).strike))
