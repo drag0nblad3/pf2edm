@@ -292,3 +292,18 @@ test('defense probes bind exact acquired reactions and shields without name-only
  const additional=run({p:{reactions:[reaction],shield}},{archiveSources:archiveSources.map(s=>({...s,system:{rules:[{key:'GrantItem'}]}}))});
  assert.ok(additional.every(e=>e.status==='manual'));
 });
+
+test('owned sequential activity evidence is isolated by source and cannot bypass extra rules',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[{id:'feats:charge',name:'Sudden Charge'},{id:'feats:other',name:'Sudden Charge'}]};
+ const archiveSources=pc.feats.map(f=>({...f,pack:'feats',type:'feat',system:{rules:[]}}));
+ const action={sourceId:'feats:charge',route:'activity:sudden-charge',issues:[]};
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const run=(actions,overrides={})=>buildCampaignCensus({...base,...overrides,parties:[{session:1,level:2,characters:[pc],defenseProbes:{p:{actions}}}]}).entries;
+ const rows=run([action]);
+ assert.equal(rows.find(e=>e.sourceId==='feats:charge').status,'automated');
+ assert.equal(rows.find(e=>e.sourceId==='feats:other').status,'manual');
+ assert.equal(rows.find(e=>e.sourceId==='feats:charge').actionRoute,'activity:sudden-charge');
+ assert.ok(run([{...action,issues:['probe:sudden-charge-flourish-reuse']}]).every(e=>e.status==='manual'));
+ assert.ok(run([action,action]).every(e=>e.status==='manual'));
+ assert.ok(run([action],{archiveSources:archiveSources.map(s=>({...s,system:{rules:[{key:'GrantItem'}]}}))}).every(e=>e.status==='manual'));
+});
