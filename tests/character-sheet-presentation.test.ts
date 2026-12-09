@@ -1,3 +1,5 @@
+import { applyFamiliarStats, familiarOwnerStatistics } from '../src/lib/characterCompanionStats';
+import { createFamiliar, rescaleCompanionToLevel } from '../src/lib/pf2eCompanions';
 import { recordedInnateResource } from '../src/lib/characterSheetPresentation';
 import { innateResourceKey } from '../src/lib/rules/spellcasting/castOptions';
 import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
@@ -145,4 +147,38 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  assert.equal(recordedInnateResource(next,0,spell.id).available,2);
  assert.strictEqual(preserveCampaignCharacterState(spent,{...spent,spellcasters:[other]}),spent);
  assert.strictEqual(preserveCampaignCharacterState(spent,{...spent,spellcasters:[{...pool,spells:[{...spell,innateUsesPerDay:0}]},other]}),spent);
+}
+
+// Familiar daily choices survive rebuilding and owner-linked checks match
+// the combat actor's initial values, not the factory's stored placeholders.
+{
+ const owner=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const fresh=createFamiliar(1,owner.ac,'Audit familiar');
+ const fam=applyFamiliarStats({...fresh,subtype:'Alchemical',dailyAbilities:['Tough','Fast Movement','Darkvision']},1);
+ assert.equal(fam.maxHp,7);
+ const advanced=rescaleCompanionToLevel(fam,2,owner.maxHp,owner.ac);
+ assert.equal(advanced.id,fam.id);
+ assert.equal(advanced.subtype,'Alchemical');
+ assert.equal(advanced.maxHp,14);
+ assert.equal(advanced.speedFt,40);
+ assert.equal(advanced.vision,'darkvision');
+ assert.deepEqual(applyFamiliarStats(advanced,2),advanced);
+ const removed=applyFamiliarStats({...advanced,dailyAbilities:[]},2);
+ assert.equal(removed.maxHp,10);
+ assert.equal(removed.speedFt,fresh.speedFt);
+ assert.equal(removed.vision,fresh.vision);
+ const pc={...owner,companions:[advanced]};
+ const encounter:CombatEncounterData={id:'familiar-sheet',title:'Familiar',subtitle:'Fixture',description:'Owner-linked stats',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.companionKind==='familiar')!;
+ const stats=familiarOwnerStatistics(advanced,pc);
+ assert.equal(actor.ac,stats.ac);
+ assert.deepEqual(actor.saves,stats.saves);
+ assert.equal(actor.perception,stats.perception);
+ assert.deepEqual(actor.skills,stats.skills);
+ assert.equal(actor.maxHp,14);
+ const regenerated={...pc,companions:[{...createFamiliar(2,owner.ac,advanced.name),id:advanced.id}]};
+ const synced=preserveCampaignCharacterState(pc,regenerated).companions![0];
+ assert.equal(synced.maxHp,14);
+ assert.equal(synced.vision,'darkvision');
+ assert.equal(synced.speedFt,40);
 }
