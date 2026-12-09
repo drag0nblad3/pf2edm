@@ -58,7 +58,8 @@ console.log('S2 primitive-to-canonical production profiles: '+validated+' rank r
 import {parseReviewedDirectSaveAdmissions,directSaveAdmissionMatches,reviewedAtomicDirectSaveRanks} from '../src/lib/rules/integration/reviewedDirectSaveRanks';
 import admissionData from '../src/data/compendium/reviewed-direct-save-admission.json';
 const admissions=parseReviewedDirectSaveAdmissions(admissionData);
-assert.equal(admissions.size,20);
+assert.equal(admissions.size,21);
+assert.equal(directSaveAdmissionMatches(admissions,'spells:4koZzrnMXhhosn0D',3),true);
 for(const a of primitiveBasicSaveApprovals){
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,a.fingerprint),true);
  assert.equal(directSaveAdmissionMatches(admissions,a.id,a.baseRank,'0'.repeat(64)),false);

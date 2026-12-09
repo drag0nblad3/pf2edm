@@ -50,3 +50,14 @@ export function reviewedDirectSaveTargetCount(id:string,rank:number):RankTargetC
  const row=admissions.get(id);
  return row?.kind==='legacy-reviewed-profile'?row.rankTargetCounts?.[String(rank)]:undefined;
 }
+
+/** Explicit reviewed rank counts or simple contiguous printed counts only. */
+export function reviewedSaveTargetCount(id:string,hit:{sourceId?:string;ar?:unknown;atk?:number;tg?:string},rank:number):RankTargetCount|undefined{
+ if(id!==hit.sourceId||hit.ar||hit.atk)return;
+ const count=reviewedDirectSaveTargetCount(id,rank);
+ if(count)return {...count};
+ const alternative=/^([1-9]\d*) or ([1-9]\d*) creatures$/.exec(hit.tg?.trim().toLowerCase()??'');
+ if(!alternative)return;
+ const min=Number(alternative[1]),max=Number(alternative[2]);
+ if(Number.isSafeInteger(min)&&Number.isSafeInteger(max)&&max===min+1)return {min,max};
+}
