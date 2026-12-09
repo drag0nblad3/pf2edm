@@ -1,4 +1,4 @@
-import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey, WeaponAttack } from '../../../../types/pf2e';
+import type { AttributeKey, CharacterSheet, ImportedFeat, WeaponAttack } from '../../../../types/pf2e';
 import { ALL_SKILLS } from '../../../../lib/pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCompendium';
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
@@ -155,7 +155,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const trained=new Set(p.trained.split(' '));
   const skills=Object.fromEntries(ALL_SKILLS.map(s=>{
     const rank=trained.has(s.key)?2:0;
-    return [s.key,{modifier:attributes[s.attr]+(rank?3:0),profRank:rank}];
+    return [s.key,{modifier:attributes[s.ability]+(rank?3:0),profRank:rank}];
   })) as CharacterSheet['skills'];
   const feats=p.feats.map(([category,name])=>classifyImportedFeat(name,category,1));
   const sc=original.spellcasters[0];
