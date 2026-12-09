@@ -6,7 +6,10 @@ import {
   resolveEffectAreaSpritePlacement,
   resolveHazardSpriteId,
   resolveObjectiveSpriteId,
+  resolveTerrainPatchSpriteId,
+  resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
+import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
 import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
 
 test('hazard sprite resolver maps real campaign hazards and disarmed markers', () => {
@@ -97,7 +100,7 @@ test('collectBattleMapSpritePlacements keeps flip-mats clean while rendering int
     showEffectAreas: true,
     completedObjectiveIds: ['obj-done'],
     hazardsDisabled: false,
-    mapLayerMode: 'standard',
+    mapLayerMode: 'art_rules',
     physicalGroundCopies: [
       { id: 'copy-1', dropId: 'drop-1', ownerId: 'en-1', sourceItemId: 's', weaponId: 'w', ordinal: 1, landing: { x: 7, y: 7, zFt: 0 } },
     ],
@@ -134,4 +137,53 @@ test('effect area resolver splits overlay clouds/flames from underlay sigils', (
   });
   assert.equal(mist?.spriteId, 'cloud_obscuring_mist');
   assert.equal(mist?.renderBand, 'overlay');
+});
+
+
+test('terrain sprites honor authored water decals and common plural or inflected labels', () => {
+  assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'water', spriteId: 'patch_flood_whirlpool' }, true), 'patch_flood_whirlpool');
+  assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'difficult', label: 'Entangling Flora' }, true), 'patch_entangling_vines');
+  assert.equal(resolveTerrainPatchSpriteId({ x: 0, y: 0, terrain: 'greater_difficult', label: 'Cobwebs' }, true), 'patch_webbing');
+  assert.equal(resolveBarrierPropSpriteId({ x: 0, y: 0, terrain: 'cover', label: 'Stacked barrels' }, false), 'prop_barrels_cover');
+  assert.equal(resolveHazardSpriteId({ x: 0, y: 0, terrain: 'hazard', hazardDamage: '2d6 electricity', label: 'Starstone Conduit' }, false), 'trap_electric_conduit');
+});
+
+
+test('hidden authored trap sprites never survive the player map projection', () => {
+  const tile: GridTile = { x: 2, y: 3, terrain: 'hazard', hazardKind: 'trap', spriteId: 'trap_snare_jaws' };
+  const tiles = new Map([['2,3', tile]]);
+  assert.equal(projectVisibleTiles(tiles, new Set()).get('2,3')?.spriteId, undefined);
+  assert.equal(projectVisibleTiles(tiles, new Set(['2,3'])).get('2,3')?.spriteId, 'trap_snare_jaws');
+  assert.equal(projectVisibleTiles(tiles, new Set(), true).get('2,3')?.spriteId, 'trap_snare_jaws');
+});
+
+test('projected attached magical light and vertical spell walls have correct bands and orientation', () => {
+  const tiles: GridTile[] = [
+    { x: 2, y: 2, terrain: 'wall', label: 'Wall of Fire' },
+    { x: 2, y: 3, terrain: 'wall', label: 'Wall of Fire' },
+    { x: 4, y: 3, terrain: 'water', label: 'Whirlpool' },
+  ];
+  const result = collectBattleMapSpritePlacements({
+    encounter: { gridWidth: 8, gridHeight: 8, backgroundMapUrl: '/map.jpg' },
+    visibleTiles: tiles, lightSources: [{ id: 'attached', x: 4, y: 4, magical: true, attachedToCombatantId: 'pc-1', brightRadiusFt: 20, dimRadiusFt: 40 }],
+    areas: [], showEffectAreas: true, completedObjectiveIds: [], hazardsDisabled: false, mapLayerMode: 'art_rules',
+  });
+  assert.equal(result.find(p => p.key === 'prop:2,2')?.rotationDeg, 90);
+  assert.equal(result.find(p => p.key === 'prop:2,3')?.rotationDeg, 90);
+  assert.equal(result.find(p => p.key === 'patch:4,3')?.spriteId, 'patch_flood_whirlpool');
+  assert.equal(result.find(p => p.key === 'light:attached')?.spriteId, 'vfx_light_orb');
+  assert.equal(result.find(p => p.key === 'light:attached')?.renderBand, 'overlay');
+});
+
+
+test('summon sigils follow only current projected summons and respect effects toggle', () => {
+  const input = {
+    encounter: { gridWidth: 8, gridHeight: 8 },
+    visibleTiles: [], lightSources: [], areas: [], showEffectAreas: true, completedObjectiveIds: [], hazardsDisabled: false, mapLayerMode: 'art_rules' as const,
+    summonedUnits: [{ id: 's1', x: 4, y: 5 }],
+  };
+  assert.equal(collectBattleMapSpritePlacements(input).find(p => p.key === 'summon:s1')?.spriteId, 'aura_summon_circle');
+  assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: [{id:'s1', x:6, y:5}]}).find(p => p.key === 'summon:s1')?.x, 6);
+  assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: []}).length, 0);
+  assert.equal(collectBattleMapSpritePlacements({...input, showEffectAreas: false}).length, 0);
 });

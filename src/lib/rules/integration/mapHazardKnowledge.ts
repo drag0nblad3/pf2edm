@@ -19,7 +19,7 @@ export function projectVisibleTiles(tiles:Map<string,GridTile>,known:ReadonlySet
  const result=new Map(tiles);
  for(const [key,tile] of tiles){
    if(tile.terrain!=='hazard'||tile.hazardKind!=='trap'||known.has(key))continue;
-   const {hazardDC,hazardDamage,hazardKind,label,...rest}=tile;
+   const {hazardDC,hazardDamage,hazardKind,label,spriteId,...rest}=tile;
    result.set(key,{...rest,terrain:'open'});
  }
  return result;
