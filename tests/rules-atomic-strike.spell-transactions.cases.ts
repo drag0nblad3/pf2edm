@@ -198,3 +198,37 @@ const selfResult=executeCompiledEffectSpell(initialCombatantSnapshot([selfCaster
 assert.equal(selfResult.status,'completed',JSON.stringify(selfResult));
 assert.equal(selfResult.snapshot.state[0].compiledEffects?.groups.length,1);
 console.log('Atomic reviewed effect casts: ranked binding, exact debit, self/ally targeting, disruption, replay and rejection passed.');
+
+import {resolveSpellEntry as resolveDirectPayloadContent} from '../src/lib/pf2eCompendium';
+import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloadSpell} from '../src/lib/rules/integration/atomicDirectSpell';
+{
+ for(const [name,rank,tradition,cost,ids] of [
+  ['Heal',1,'divine',1,['ally']],['Heal',1,'divine',2,['ally']],['Heal',1,'divine',3,[]],
+  ['Harm',1,'divine',2,['enemy']],['Soothe',1,'occult',2,['ally']],
+  ['Force Barrage',1,'arcane',3,['enemy','enemy','second']],['Divine Lance',0,'divine',2,['enemy']],
+  ['Ignition',0,'arcane',2,['enemy']],
+ ] as const){
+  const spell=resolveDirectPayloadContent(name,rank,tradition,1);
+  const caster={...spellHero,spellcasters:[{...directCaster,tradition,slotsMax:rank?{1:1}:{},slotsUsed:{},spells:[spell]}]};
+  const ally={...saveEnemy,id:'ally',side:'pc' as const,x:0,y:1,currentHp:5};
+  const second={...saveEnemy,id:'second',x:2,y:1};
+  const state=initialCombatantSnapshot([caster,ally,saveEnemy,second]);
+  const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+  const sel={actorId:caster.id,optionKey:option.key,rank,actionCost:cost};
+  const req=directPayloadSpellRequest('payload:'+name+':'+cost,sel,ids,state.state,option.spell,spellGeometry);
+  assert.ok(req,name);
+  assert.ok(canRouteDirectPayloadSpell(state,req,spellGeometry,option.spell),name);
+  const result=executeDirectPayloadSpell(state,req,0,spellGeometry,{next:()=>.95});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
+  if(rank)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1,name);
+  if(name==='Heal'||name==='Soothe')assert.ok(result.snapshot.state[1].currentHp>5,name);
+  if(name==='Soothe')assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Soothe'));
+  if(name==='Force Barrage'){assert.equal(result.snapshot.state[2].currentHp,10);assert.equal(result.snapshot.state[3].currentHp,15);}
+  if(name==='Divine Lance'||name==='Ignition'){assert.equal(result.snapshot.state[0].attacksThisTurn,1);assert.ok(result.snapshot.state[2].currentHp<20);}
+  assert.equal(state.state[0].actionsRemaining,3);
+  const denied=executeDirectPayloadSpell(state,{...req,targetIds:['missing']},0,spellGeometry,{next:()=>{throw Error('Invalid target must not roll');}});
+  assert.equal(denied.status,'rejected');assert.equal(denied.snapshot,state);
+ }
+}
+console.log('Native direct spell payloads: healing, allocated projectiles and spell attacks pay once and settle through shared primitives.');
