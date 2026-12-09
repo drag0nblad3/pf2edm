@@ -657,7 +657,8 @@ function useSessionRunnerController({
     const alternate = routeFor(targetId);
     if (alternate && session.nodes[alternate.targetNodeId]) {
       targetId = alternate.targetNodeId;
-      awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: 80, category: 'accomplishment' });
+      const routeXp = alternate.xpReward ?? 80;
+      if (routeXp > 0) awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: routeXp, category: 'accomplishment' });
     }
     const target = session.nodes[targetId];
     if (!target || targetId===currentNodeId) return;
