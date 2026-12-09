@@ -1,4 +1,4 @@
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import type {CampaignState,CharacterSheet,SessionModule} from '../types/pf2e';
 import {captureRestCheckpoint} from '../lib/campaigns/restCheckpoint';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
@@ -6,6 +6,7 @@ import {saveSessionProgress,type SavedSessionProgress} from '../lib/campaigns/se
 
 export function useRestAutosave(campaign:CampaignState,session:SessionModule,party:CharacterSheet[],saved:SavedSessionProgress|null,payload:SavedSessionProgress,paused:boolean){
  const anchor=useRef(saved?.restCheckpoint),entry=useRef(!saved),day=useRef(payload.restClock!.day);
+ const [warning,setWarning]=useState('');
  useEffect(()=>{
   if(paused)return;
   try{
@@ -16,7 +17,8 @@ export function useRestAutosave(campaign:CampaignState,session:SessionModule,par
     saveSessionProgress(campaign.id,session,{...payload,restCheckpoint:next});
     anchor.current=next;entry.current=false;day.current=today;
    }else saveSessionProgress(campaign.id,session,{...payload,restCheckpoint:anchor.current});
-  }catch(error){console.error('Expedition autosave failed',error);}
+   setWarning('');
+  }catch(error){setWarning('Expedition autosave failed: '+String(error));}
  });
- return ()=>{anchor.current=undefined;entry.current=true;day.current=payload.restClock!.day;};
+ return {warning,reset:()=>{anchor.current=undefined;entry.current=true;day.current=payload.restClock!.day;}};
 }
