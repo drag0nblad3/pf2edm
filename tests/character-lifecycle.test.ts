@@ -1,3 +1,4 @@
+import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
 import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
@@ -86,3 +87,23 @@ assert.equal(recordedCompendiumBulk(-1),undefined);
 assert.equal(recordedCompendiumBulk(''),undefined);
 assert.equal(recordedCompendiumBulk('-'),0);
 assert.equal(recordedCompendiumBulk('L'),0.1);
+
+ // Reviewed doctrine and racket progression is shared by building and advancing.
+{
+ const warpriest={...classifyImportedFeat("Warpriest's Armor",'Class',2),slot:'Cleric Feat 2'};
+ assert.equal(warpriest.publishedFeatSourceId,'feats:0XdK3BJBA66jBcbQ');
+ assert.deepEqual(reviewedClassArmorRanks('Cleric','Warpriest',12,[warpriest]),{unarmored:2,light:2,medium:2,heavy:2});
+ assert.deepEqual(reviewedClassArmorRanks('Cleric','Warpriest',13,[warpriest]),{unarmored:4,light:4,medium:4,heavy:4});
+ assert.deepEqual(reviewedClassArmorRanks('Cleric','Cloistered Cleric',13,[warpriest]),{unarmored:4,light:0,medium:0,heavy:0});
+ assert.deepEqual(reviewedClassArmorRanks('Rogue','Ruffian Racket',19,[]),{unarmored:6,light:6,medium:6,heavy:0});
+ const armorFeat={...classifyImportedFeat('Armor Proficiency','General',3),slot:'General Feat 3'};
+ assert.equal(reviewedClassArmorRanks('Rogue','Ruffian',13,[armorFeat])?.heavy,4);
+ assert.equal(reviewedClassArmorRanks('Rogue','Thief',13,[armorFeat])?.medium,4);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Cleric',12),subclassName:'Warpriest',armorId:'breastplate',selectedFeats:[]});
+ assert.equal(base.sheetDetails?.proficiencies?.armor?.medium,2);
+ const next=applyPf2eLevelUp(base);
+ assert.equal(next.sheetDetails?.proficiencies?.armor?.medium,4);
+ assert.equal(next.ac,base.ac+3);
+ const load={...base,level:13,attributes:{...base.attributes,str:0},size:'Medium' as const,inventory:[{id:'plate',name:'Test armor',category:'armor' as const,carryState:'worn' as const,bulk:4,bulkVerified:true,quantity:1}],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[warpriest],specials:[]};
+ assert.equal(characterBulkProjection(load).bulk.totalBulk,3);
+}
