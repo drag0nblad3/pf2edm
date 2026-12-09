@@ -1,3 +1,4 @@
+import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem } from '../src/lib/dailyResources';
 import { auditStartingGear, startingGearFundingIssue, withStartingGearWallet } from '../src/lib/startingGearBudget';
 import assert from 'node:assert/strict';
 import {
@@ -226,4 +227,24 @@ console.log('Character build & leveling choice record tests passed');
  if(audit.complete&&audit.remainingCopper>=0)assert.ok(funded.sheetDetails?.currency);
  else assert.equal(funded.sheetDetails?.currency,undefined);
  assert.ok(startingGearFundingIssue({...base,level:2}));
+}
+
+// Location edits must not restore today's spent Herbalist or Poisoner uses.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const pc={...base,feats:['Herbalist Dedication','Poisoner Dedication'].map(name=>({name} as typeof base.feats[number]))};
+ let daily=ensureDailyResources(pc);
+ daily=spendArchetypeItem(daily,'herbal-items')!;
+ daily=spendArchetypeItem(daily,'poisons')!;
+ const inside=setPreparedInWilderness(pc,daily,false);
+ const outside=setPreparedInWilderness(pc,inside,true);
+ const pool=(d:typeof daily,key:string)=>d.archetypeItems?.find(i=>i.key===key);
+ assert.equal(pool(inside,'herbal-items')?.current,2);
+ assert.equal(pool(outside,'herbal-items')?.current,2);
+ assert.equal(pool(outside,'poisons')?.current,3);
+ const reloaded=ensureDailyResources({...pc,daily:JSON.parse(JSON.stringify(outside))});
+ assert.equal(pool(reloaded,'poisons')?.current,3);
+ const fresh=refreshDailyResources(pc,reloaded);
+ assert.equal(pool(fresh,'herbal-items')?.current,4);
+ assert.equal(pool(fresh,'poisons')?.current,4);
 }

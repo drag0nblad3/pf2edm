@@ -9,15 +9,20 @@ export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefi
  // These effects alter capacity or item Bulk and are not covered by this projection.
  if(pc.feats.some(f=>/hefty hauler|expeditious search|bulk/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s)))return;
  const items=ensureCharacterInventory(pc);
- if(items.some(i=>i.carryState!=='dropped'&&(i.bulk===undefined||!Number.isFinite(i.bulk)||!Number.isSafeInteger(i.quantity)||i.quantity<1)))return;
+ // A spent linked consumable can retain a zero-quantity row until settlement.
+ // Reject invalid quantities, but do not require Bulk evidence for absent stock.
+ const carried=items.filter(i=>i.carryState!=='dropped');
+ if(carried.some(i=>!Number.isSafeInteger(i.quantity)||i.quantity<0||i.quantity===0&&!i.linkedConsumableId))return;
+ const present=carried.filter(i=>i.quantity>0);
+ if(present.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk)||i.bulk<0))return;
  // Only certified item Bulk: a source-pinned matching record or a custom
  // entry with an explicit Bulk observation (not an inferred legacy default).
- const verified=items.filter(i=>i.carryState!=='dropped').every(i=>{
+ const verified=present.every(i=>{
   if(i.bulkVerified===true)return true;
   const rec=i.equipmentSourceId?lookupEquipment(i.equipmentSourceId):undefined;
   return !!rec&&normItemName(rec.n)===normItemName(i.name)&&rec.bulk!==undefined&&i.bulk===parseCompendiumBulk(rec.bulk);
  });
  if(!verified)return;
- if(!computeBulkTotals(items,pc.attributes.str).isEncumbered)return;
+ if(!computeBulkTotals(present,pc.attributes.str).isEncumbered)return;
  return {name:'Encumbered',sourceId:INVENTORY_BULK_SOURCE,applicationId:pc.id};
 }

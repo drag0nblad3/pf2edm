@@ -202,10 +202,10 @@ export function spendArchetypeItem(daily: DailyResources | undefined, key: strin
   return { ...daily, archetypeItems: daily.archetypeItems.map((i) => (i.key === key ? { ...i, current: Math.max(0, i.current - 1) } : i)) };
 }
 
-/** Herbalist: toggling wilderness preparation re-derives today's herbal items. */
+/** Editing preparation location must not restore spent daily resources. */
 export function setPreparedInWilderness(pc: CharacterSheet, daily: DailyResources | undefined, inWilderness: boolean): DailyResources {
   const d: DailyResources = { ...(daily ?? {}), preparedInWilderness: inWilderness };
-  const items = syncArchetypeItems(pc, d, true);
+  const items = syncArchetypeItems(pc, d, false);
   if (items) d.archetypeItems = items; else delete d.archetypeItems;
   return d;
 }
