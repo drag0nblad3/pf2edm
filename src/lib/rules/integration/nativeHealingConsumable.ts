@@ -14,6 +14,7 @@ import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {sharedHpPartner} from './dyingState';
 import {cannotAct,hasCondition} from '../../combatEngine';
+import {availableHands} from '../../playerEquipmentRules';
 import {reconcileCombatMutation,mutate as combatMutate} from './basicCombatState';
 import {strikePilotIssues} from './atomicStrike';
 import {planMidTurnStunSettlement} from './combatTurnSettlement';
@@ -76,7 +77,16 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    return value;
   });
   if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
-  const paid=state.map(c=>c.id===actorId?{...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c);
+  const paid=state.map(c=>{
+   if(c.id!==actorId)return c;
+   const next={...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)};
+   // The carried link is a single currently drawn dose, never the whole
+   // stack. Consuming it releases the hand even when further stock remains.
+   if(item.infused||item.quickAlchemyExpiry)return next;
+   const link=c.carriedItems!.find(i=>i.consumableId===itemId)!;
+   const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
+   return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands})};
+  });
   const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
   const next=reconcileCombatMutation(state,healed.state);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
@@ -97,7 +107,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    if(change.data.amount!==result.amount||change.data.restored!==result.restored)throw Error('Healing consumable outcome mismatch');
    return result.next;
   }
-  return combatMutate(state,change,g.regeneration);
+  return combatMutate(state,change,g.regeneration,g);
  };
  const driver=createManipulateReactionDriver(geometry,apply);
  function finishStart(state:readonly Combatant[],action:PreparedAction,resolution:EventResolution,rng:RandomSource):EventResolution{
