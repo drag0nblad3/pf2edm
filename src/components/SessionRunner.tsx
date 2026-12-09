@@ -1,3 +1,4 @@
+import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {canParticipate,projectSessionParty,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
@@ -366,7 +367,8 @@ function useSessionRunnerController({
   const handleRefundSupply = (targetPcId: string, consumableId: string) => {
     const existing = purchasedConsumablesByPc[targetPcId] ?? [];
     const target = existing.find((c) => c.id === consumableId);
-    if (!target || (consumablesUsedByPc[targetPcId]??[]).includes(target.name)) return;
+    const pc=party.find(p=>p.id===targetPcId);
+    if(!pc||!target||!refundEligible(pc,existing,lootFound,consumablesUsedByPc[targetPcId]??[],consumableId))return;
     const refund = target.priceGp ?? 0;
     setGoldPurseGp((g) => g + refund);
     setPurchasedConsumablesByPc((prev) => ({

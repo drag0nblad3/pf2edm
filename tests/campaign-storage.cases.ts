@@ -77,3 +77,19 @@ export function checkCampaignMilestones(original:CampaignState,custom:CampaignSt
  assert.equal(advanced.currentHp,13);
  assert.equal(advanceToCampaignMilestone(second,injured,3,c=>c),injured);
 }
+
+import {sessionInventory,remainingConsumable,refundEligible,vaultConsumable} from '../src/lib/campaigns/sessionInventory';
+import {ABSALOM_OUTFITTER_CATALOG} from '../src/data/outfitterCatalog';
+export function checkSessionInventory(){
+ const supply=ABSALOM_OUTFITTER_CATALOG[0];
+ const carried={...supply.template,id:'carried',quantity:1,usedThisSession:0};
+ const bought={...carried,id:'bought'};
+ const pc={id:'hero',consumables:[carried]};
+ const drop={id:'found',name:supply.name+' x3',gpValue:30,description:'',assignedToPcId:pc.id};
+ const inventory=sessionInventory(pc,[bought],[drop],[carried.name,carried.name,carried.name]);
+ assert.deepEqual(inventory.map(row=>remainingConsumable(row.item).quantity),[0,0,2]);
+ assert.equal(refundEligible(pc,[bought],[drop],[carried.name],bought.id),true);
+ assert.equal(refundEligible(pc,[bought],[drop],[bought.id],bought.id),false);
+ assert.equal(vaultConsumable({...drop,originSession:1,remainingQuantity:2})?.quantity,2);
+ assert.equal(vaultConsumable({...drop,originSession:1,remainingQuantity:0}),null);
+}
