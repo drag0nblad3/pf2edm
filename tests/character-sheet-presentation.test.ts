@@ -1,3 +1,4 @@
+import {equipmentSaveProjection} from '../src/lib/characterSheetPresentation';
 import { applyFamiliarStats, familiarOwnerStatistics } from '../src/lib/characterCompanionStats';
 import { createFamiliar, rescaleCompanionToLevel } from '../src/lib/pf2eCompanions';
 import { recordedInnateResource } from '../src/lib/characterSheetPresentation';
@@ -181,4 +182,30 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  assert.equal(synced.maxHp,14);
  assert.equal(synced.vision,'darkvision');
  assert.equal(synced.speedFt,40);
+}
+
+
+// A resilient rune is already baked into stored saves. Stronger unconditional
+// worn bonuses replace it, weaker ones do not stack, and effect-only variants
+// are excluded until the actual save has effect traits.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const pc:CharacterSheet={...base,equipment:[...base.equipment,"Amulet of Kinship's Strength"],armorResilient:1,
+  passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',
+  saves:{fortitude:base.saves.fortitude+1,reflex:base.saves.reflex+1,will:base.saves.will+1},
+  wornItemRules:[{sourceId:'equipment:P9v4lpVpLlL7AGnw',invested:true}]};
+ const before=JSON.stringify(pc);
+ const rows=equipmentSaveProjection(pc)!;
+ const will=rows.find(row=>row.save==='will')!;
+ assert.equal(will.total,base.saves.will+2);
+ assert.equal(will.trace.find(row=>row.modifier.source==='armor:resilient')?.applied,false);
+ assert.ok(will.trace.some(row=>row.applied&&row.modifier.value===2));
+ assert.ok(!will.trace.some(row=>row.modifier.value===3));
+ assert.equal(rows.find(row=>row.save==='fortitude')?.total,pc.saves.fortitude);
+ assert.equal(JSON.stringify(pc),before);
+ assert.equal(equipmentSaveProjection({...pc,passiveSaveBase:undefined}),undefined);
+ const encounter:CombatEncounterData={id:'save-projection',title:'Save projection',subtitle:'Fixture',description:'Equipment-only save',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
+ for(const row of rows)assert.equal(row.total,resolveEffectiveSave(actor,row.save).total);
+ assert.equal(equipmentSaveProjection({...pc,wornItemRules:[]})?.find(row=>row.save==='will')?.total,pc.saves.will);
 }

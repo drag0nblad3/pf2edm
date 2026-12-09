@@ -451,3 +451,30 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  }
  assert.deepEqual(ensureCharacterInventory(JSON.parse(JSON.stringify(next))),after.items);
 }
+
+
+// Vault-to-armor rune transfer, exact owned carrier, stow and re-equip.
+// All three saves change by the resilient delta, never by a second full bonus.
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'half_plate'});
+ const carrier=verifiedWornRuneCarrier(pc)!;
+ assert.ok(carrier);
+ const source={id:'resilient-test',name:'Resilient Rune',description:'Loose rune',gpValue:340,originSession:1,equipmentSourceId:'equipment:eSjQgsl3pYkirOwk'};
+ const state={...createCampaignState(),roster:[pc],activePartyIds:[pc.id],treasuryGp:1000,vaultItems:[source]};
+ const result=executeFundamentalRuneTransfer(state,{mode:'vault_to_armor',vaultItemId:source.id,targetPcId:pc.id,runeKind:'armor_resilient'});
+ assert.ok(result.ok&&result.updatedCampaign);
+ const next=result.updatedCampaign.roster[0];
+ assert.equal(next.armorResilient,1);
+ assert.equal(next.ac,pc.ac);
+ assert.equal(verifiedWornRuneCarrier(next)?.id,carrier.id);
+ for(const save of ['fortitude','reflex','will'] as const)assert.equal(next.saves[save],pc.saves[save]+1);
+ const stowed=setInventoryItemCarryState(next,carrier.id,'stowed');
+ assert.ok(stowed.ok);
+ assert.equal(stowed.sheet.armorResilient,0);
+ assert.deepEqual(stowed.sheet.saves,pc.saves);
+ assert.equal(ensureCharacterInventory(stowed.sheet).find(i=>i.id===carrier.id)?.armorRunes?.resilient,1);
+ const reworn=setInventoryItemCarryState(stowed.sheet,carrier.id,'worn');
+ assert.ok(reworn.ok);
+ assert.deepEqual(reworn.sheet.saves,next.saves);
+ assert.equal(reworn.sheet.ac,next.ac);
+}
