@@ -20,7 +20,7 @@ assert.equal(resolveDamagePackets({resistances:[{type:'all',value:3}]},packets).
 assert.equal(resolveDamagePackets({resistances:[{type:'all',value:3},{type:'fire',value:4}]},packets).total,9);
 assert.equal(resolveDamagePackets({resistances:[{type:'precision',value:8}]},[{type:'piercing',amount:10,precision:3}]).total,7);
 
-import {combineDamageEffects,mitigateDamage} from '../src/lib/rules/resolution/damage';
+import {combineDamageEffects,mitigateDamage,mitigateAlternativePhysicalDefense} from '../src/lib/rules/resolution/damage';
 import type {DamageSourceContext} from '../src/lib/rules/imports/monsterDamageDefenses';
 const ignoringFire:DamageSourceContext={resistanceIgnores:[{sourceId:'application:ignore-fire',defenseType:'fire'}]};
 const defenses={resistances:[{type:'fire',value:7},{type:'all',value:3}],weaknesses:[{type:'fire',value:2}]};
@@ -75,3 +75,29 @@ import {basicSaveMultiplier,scaleDamage} from '../src/lib/rules/resolution/damag
  assert.deepEqual(scaleSpellAttackPackets([{type:'cold',amount:3,precision:1}],'criticalSuccess'),[{type:'cold',amount:6,precision:2}]);
  assert.deepEqual(scaleBasicPackets([{type:'fire',amount:1}],'criticalSuccess'),[]);
 }
+
+
+// Alternative mitigation selectors are not damage conversions. Concussive
+// uses the weaker piercing/bludgeoning immunity or resistance, not weakness.
+const hit={components:[{source:'physical-hit',type:'piercing',amount:10}]};
+const piercing={id:'p',require:['piercing']},bludgeoning={id:'b',require:['bludgeoning']};
+const weak=[{...piercing,value:2},{...bludgeoning,value:9}];
+const resolveAlt=(defenses:Parameters<typeof mitigateAlternativePhysicalDefense>[1])=>mitigateAlternativePhysicalDefense(hit,defenses,'bludgeoning');
+let alt=resolveAlt({immunities:[piercing],weaknesses:weak});
+assert.equal(alt.total,12);assert.equal(alt.mitigationType,'bludgeoning');
+assert.deepEqual(alt.weaknesses,[{id:'p',type:'piercing',amount:2}]);
+assert.equal(alt.byType[0].type,'piercing');
+alt=resolveAlt({resistances:[{...piercing,value:8},{...bludgeoning,value:3}],weaknesses:weak});
+assert.equal(alt.total,9);assert.deepEqual(alt.resistances,[{id:'b',type:'piercing',amount:3}]);
+assert.equal(resolveAlt({immunities:[piercing,bludgeoning]}).total,0);
+assert.equal(resolveAlt({immunities:[bludgeoning],weaknesses:weak}).total,12);
+assert.equal(resolveAlt({resistances:[{id:'physical',require:['physical'],value:5}]}).total,5);
+assert.equal(resolveAlt({weaknesses:[{...bludgeoning,value:20}]}).total,10);
+const high=resolveAlt({resistances:[{...piercing,value:20},{...bludgeoning,value:15}],weaknesses:[{...piercing,value:10}]});
+assert.equal(high.mitigationType,'bludgeoning');assert.equal(high.total,5);
+const magical={components:[{...hit.components[0],tags:['magical']}]};
+assert.equal(mitigateAlternativePhysicalDefense(magical,{resistances:[{...piercing,value:5},{...bludgeoning,value:9,except:['magical']}]},'bludgeoning').total,10);
+assert.equal(mitigateAlternativePhysicalDefense({...hit,resistanceIgnores:[{sourceId:'ignore-p',defenseType:'piercing'}]},{resistances:[{...piercing,value:5},{...bludgeoning,value:3}]},'bludgeoning').mitigationType,'piercing');
+assert.throws(()=>mitigateAlternativePhysicalDefense({components:[...hit.components,{source:'rider',type:'fire',amount:3}]},{},'bludgeoning'),/scope/);
+assert.throws(()=>mitigateAlternativePhysicalDefense(hit,{},'fire'),/scope/);
+assert.equal(mitigateDamage(hit,{immunities:[piercing]}).total,0,'ordinary damage unchanged');

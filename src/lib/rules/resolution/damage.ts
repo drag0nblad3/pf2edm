@@ -65,7 +65,7 @@ function matches(defense: DamageDefense, options: Set<string>): boolean {
 function valueFor(defense: ValuedDefense, options: Set<string>): number {
   return defense.value * (defense.doubleIf?.length && defense.doubleIf.every(t => options.has(t)) ? 2 : 1);
 }
-interface DamagePart {amount:number;options:Set<string>;ignores:readonly ResistanceIgnore[]}
+interface DamagePart {amount:number;options:Set<string>;defenseOptions?:Set<string>;ignores:readonly ResistanceIgnore[]}
 interface Bucket { type: string; amount: number; parts: DamagePart[] }
 export interface DefenseApplication { id: string; type: string; amount: number }
 export interface ResistanceChoice { id: string; type: string; amount: number }
@@ -107,6 +107,33 @@ export function scaleStrikeComponents(components: readonly DamageComponent[],
 export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   weaknessDestinations: Readonly<Record<string, string>> = {},
   resistanceDestinations: Readonly<Record<string, string>> = {}) {
+  return mitigateDamageInternal(effect,defenses,weaknessDestinations,resistanceDestinations);
+}
+
+/** A homogeneous physical damage component can use another physical type
+ * solely for immunity and resistance. Choose by the actual defense severity,
+ * not by damage after weaknesses or by capped rolled damage. Preserve the
+ * original damage type and all source/category facts. No mixed-packet or
+ * contact policy is implied by this primitive. */
+export function mitigateAlternativePhysicalDefense(effect:DamageEffect,defenses:DamageDefenses,alternate:string){
+  const part=effect.components[0],allowed=new Set(['piercing','bludgeoning','slashing']);
+  if(effect.components.length!==1||!part||part.category&&part.category!=='normal'||
+     !allowed.has(part.type)||!allowed.has(alternate)||part.type===alternate||effect.contactWeaknesses?.length||
+     [...(part.tags??[]),...(effect.tags??[])].some(t=>allowed.has(t)))throw Error('Invalid alternative physical defense scope');
+  const ignores=mergeResistanceIgnores(effect.resistanceIgnores,part.resistanceIgnores);
+  const score=(type:string)=>{
+    const options=tokens({...part,type},effect);
+    const immune=(defenses.immunities??[]).some(d=>matches(d,options));
+    const resistance=Math.max(0,...(defenses.resistances??[]).filter(d=>matches(d,options)&&!matchingResistanceIgnores(d,ignores).length).map(d=>valueFor(d,options)));
+    return immune?Infinity:resistance;
+  };
+  const selected=score(alternate)<score(part.type)?alternate:part.type;
+  return {...mitigateDamageInternal(effect,defenses,{}, {},selected),mitigationType:selected};
+}
+
+function mitigateDamageInternal(effect:DamageEffect,defenses:DamageDefenses,
+  weaknessDestinations: Readonly<Record<string,string>>,resistanceDestinations: Readonly<Record<string,string>>,
+  mitigationType?:string){
   const all = [...(defenses.immunities ?? []), ...(defenses.weaknesses ?? []), ...(defenses.resistances ?? [])];
   if (new Set(all.map(d => d.id)).size !== all.length) throw new Error('Duplicate defense IDs');
   for (const defense of [...(defenses.weaknesses ?? []), ...(defenses.resistances ?? [])]) {
@@ -118,11 +145,12 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   const immunityTrace = effect.components.map(component => {
     if (!Number.isSafeInteger(component.amount) || component.amount < 0) throw new RangeError('Invalid damage amount');
     const options = tokens(component, effect);
-    const immune = (defenses.immunities ?? []).filter(d => matches(d, options)).map(d => d.id);
+    const defenseOptions = mitigationType&&mitigationType!==component.type?tokens({...component,type:mitigationType},effect):undefined;
+    const immune = (defenses.immunities ?? []).filter(d => matches(d, defenseOptions??options)).map(d => d.id);
     if (!immune.length && component.amount > 0) {
       const bucket = buckets.get(component.type) ?? { type: component.type, amount: 0, parts: [] };
       bucket.amount += component.amount;
-      bucket.parts.push({ amount: component.amount, options,ignores:mergeResistanceIgnores(effect.resistanceIgnores,component.resistanceIgnores) });
+      bucket.parts.push({ amount: component.amount, options,defenseOptions,ignores:mergeResistanceIgnores(effect.resistanceIgnores,component.resistanceIgnores) });
       buckets.set(component.type, bucket);
     }
     return { source: component.source, type: component.type, amount: component.amount, immune,
@@ -174,7 +202,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     if (candidates.length > 1) weaknessChoices.push({ id: defense.id, types: candidates.map(c => c.bucket.type),
       chosen: candidate.bucket.type, explicit: chosen !== undefined });
     candidate.bucket.amount += amount;
-    candidate.bucket.parts.push({ amount, options: part.options,ignores:part.ignores });
+    candidate.bucket.parts.push({ amount, options: part.options,defenseOptions:part.defenseOptions,ignores:part.ignores });
     weaknesses.push({ id: defense.id, type: candidate.bucket.type, amount });
   }
   // Find a maximum-weight one-to-one assignment in polynomial time.
@@ -182,7 +210,7 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   const groups = Array.from(buckets.values());
   const allResistances=defenses.resistances??[];
   const ignoreTrace=allResistances.flatMap(d=>{
-    const matching=groups.flatMap(g=>g.parts.filter(p=>matches(d,p.options)));
+    const matching=groups.flatMap(g=>g.parts.filter(p=>matches(d,p.defenseOptions??p.options)));
     const sources=[...new Set(matching.flatMap(p=>matchingResistanceIgnores(d,p.ignores)))].sort();
     return sources.length?[{id:d.id,sources,full:matching.every(p=>matchingResistanceIgnores(d,p.ignores).length>0)}]:[];
   });
@@ -191,9 +219,9 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   const resistances=allResistances.filter(d=>!ignoredResistances.some(i=>i.id===d.id));
   const choices: ResistanceChoice[] = [];
   const reductions = groups.map(bucket => resistances.map(defense => {
-    const eligible = bucket.parts.filter(p => matches(defense, p.options)&&!matchingResistanceIgnores(defense,p.ignores).length);
+    const eligible = bucket.parts.filter(p => matches(defense, p.defenseOptions??p.options)&&!matchingResistanceIgnores(defense,p.ignores).length);
     const eligibleAmount = eligible.reduce((total, p) => total + p.amount, 0);
-    const doubleAmount = eligible.filter(p => valueFor(defense, p.options) > defense.value)
+    const doubleAmount = eligible.filter(p => valueFor(defense, p.defenseOptions??p.options) > defense.value)
       .reduce((total, p) => total + p.amount, 0);
     const amount = Math.min(eligibleAmount, defense.value + Math.min(defense.value, doubleAmount));
     if (amount > 0) choices.push({ id: defense.id, type: bucket.type, amount });
