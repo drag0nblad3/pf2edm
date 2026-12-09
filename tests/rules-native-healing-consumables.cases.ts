@@ -152,5 +152,35 @@ if(consumed.kind==='native'){
  const after=consumed.result.snapshot.state[0];
  assert.equal(changeOrdinaryHeldItem(after,drawId,true),null);
 }
-assert.equal(ordinaryCombatItems({...sheet,consumables:[{...sheet.consumables[0],quantity:2}]}).length,0);
+// Multiple unpacked doses share one stable stock link; drawing never
+// spends stock and consuming one dose does not leave the next one held.
+const stackSheet={...sheet,consumables:[{...sheet.consumables[0],quantity:2}]};
+const stackLinks=ordinaryCombatItems(stackSheet);
+assert.equal(stackLinks.length,1);
+assert.equal(stackLinks[0].drawAllowed,true);
+const stackActor={...fromSheet,consumables:stackSheet.consumables,carriedItems:stackLinks,currentHp:10,maxHp:50};
+const stackGeometry={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry};
+const stackDraw=dispatchCombatAction(initialCombatantSnapshot([stackActor]),equipmentRequest('stack-draw-1',stackActor.id,'basic:draw',{kind:'item',itemId:stackLinks[0].id}),0,stackGeometry,{next:()=>0.5});
+assert.equal(stackDraw.snapshot.receipts.at(-1)?.status,'completed');
+assert.equal(stackDraw.snapshot.state[0].consumables?.[0].usedThisSession,0);
+assert.equal(stackDraw.snapshot.state[0].heldItemHands?.[stackLinks[0].id],1);
+const one=routeNativeHealingConsumable(stackDraw.snapshot,'stack-drink-1',stackActor.id,item.id,geometry,{next:()=>0.5});
+if(one.kind!=='native'||one.result.status!=='completed')throw Error('First dose did not settle');
+const afterOne=one.result.snapshot;
+assert.equal(afterOne.state[0].consumables?.[0].usedThisSession,1);
+assert.equal(afterOne.state[0].heldItemHands?.[stackLinks[0].id],undefined);
+assert.equal(routeNativeHealingConsumable(afterOne,'stack-undrawn',stackActor.id,item.id,geometry,{next:()=>0.5}).kind,'unsupported');
+const drawAgain=dispatchCombatAction(afterOne,equipmentRequest('stack-draw-2',stackActor.id,'basic:draw',{kind:'item',itemId:stackLinks[0].id}),afterOne.revision,stackGeometry,{next:()=>0.5});
+assert.equal(drawAgain.snapshot.receipts.at(-1)?.status,'completed');
+assert.equal(drawAgain.snapshot.state[0].actionsRemaining,0);
+assert.equal(drawAgain.snapshot.state[0].consumables?.[0].usedThisSession,1);
+// Begin a fresh turn without changing stock or the held dose.
+const nextTurn={...drawAgain.snapshot,state:drawAgain.snapshot.state.map(c=>({...c,actionsRemaining:3}))};
+const two=routeNativeHealingConsumable(nextTurn,'stack-drink-2',stackActor.id,item.id,geometry,{next:()=>0.5});
+if(two.kind!=='native'||two.result.status!=='completed')throw Error('Second dose did not settle');
+assert.equal(two.result.snapshot.state[0].consumables?.[0].usedThisSession,2);
+assert.equal(two.result.snapshot.state[0].heldItemHands?.[stackLinks[0].id],undefined);
+assert.equal(changeOrdinaryHeldItem(two.result.snapshot.state[0],stackLinks[0].id,true),null);
+assert.equal(stackActor.consumables[0].usedThisSession,0);
+console.log('Unpacked healing stack: one held dose, fresh Draw after use, exhaustion and original stock preservation');
 assert.equal(ordinaryCombatItems({...sheet,consumables:[{...sheet.consumables[0],category:'scroll'}]}).length,0);

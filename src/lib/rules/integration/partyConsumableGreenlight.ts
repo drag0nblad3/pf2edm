@@ -90,7 +90,9 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    const stock=a.consumables?.find(i=>i.id===item.id),before=start.state.find(c=>c.id===damaged.id)!;
    if(stock?.usedThisSession!==item.usedThisSession+1||stock.quantity!==item.quantity||a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn)issues.push('probe:healing-consumable-debit');
    if(t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
-   if(item.quantity===item.usedThisSession+1&&a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-last-dose-hand');
+   if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
+   const withoutRedraw=routeNativeHealingConsumable(after,'healing-probe:no-redraw',damaged.id,item.id,g,rng,undefined,recipient.id);
+   if(withoutRedraw.kind==='native'&&withoutRedraw.result.status==='completed')issues.push('probe:healing-consumable-redraw-bypass');
    const replay=routeNativeHealingConsumable(after,'healing-probe:activate',damaged.id,item.id,g,{next:()=>{throw Error('Replayed healing rolled again');}},undefined,recipient.id);
    if(replay.kind!=='native'||replay.result.status!=='replayed'||replay.result.snapshot.revision!==after.revision)issues.push('probe:healing-consumable-replay');
   }
