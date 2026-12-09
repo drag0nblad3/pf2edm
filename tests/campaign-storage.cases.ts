@@ -1,3 +1,4 @@
+import './campaign-rest-autosave.cases';
 import {buyExpeditionSupply,refundExpeditionSupply} from '../src/lib/campaigns/sessionCommerce';
 import {merchantCatalog} from '../src/lib/merchantStock';
 import {exactConsumableUse} from '../src/lib/campaigns/sessionConsumables';

@@ -1,3 +1,4 @@
+import {restCheckpointIssue} from './campaigns/restCheckpoint';
 import {validMerchantPurchaseIds} from './campaigns/merchantAccounting';
 import {challengeProgressKey} from './campaigns/storageKeys';
 import {challengeCheckpointValid} from './campaigns/challengeCheckpoint';
@@ -63,6 +64,8 @@ export function buildDeviceBackup(store: CampaignSlotStore, storage: Storage = l
       // Ignore only obsolete schema-version saves, which the app cannot resume either.
       if (record(value) && (value.schemaVersion ?? 0) !== (session.schemaVersion ?? 0)) continue;
       validateProgress(value,session); progress[key] = value;
+      const owner=store.campaigns.find(c=>sessionProgressKey(c.id,session.id)===key)!;
+      if(record(value)&&value.restCheckpoint!==undefined){const issue=restCheckpointIssue(value.restCheckpoint,owner,session);if(issue)fail(issue);}
       const node=session.nodes[(value as {currentNodeId:string}).currentNodeId];
       const child=challengeProgressKey(key,node);
       if(child){const raw=storage.getItem(child);if(raw!==null){const saved:unknown=JSON.parse(raw);if(!challengeCheckpointValid(node,saved,value as SavedSessionProgress))fail('Invalid challenge checkpoint: '+node.id);progress[child]=saved;}}
@@ -94,6 +97,8 @@ export function parseDeviceBackup(raw: string) {
     const value=b.progress[key];
     if(value===undefined)continue;
     validateProgress(value,session);
+    const owner=store.campaigns.find(c=>sessionProgressKey(c.id,session.id)===key)!;
+    if(record(value)&&value.restCheckpoint!==undefined){const issue=restCheckpointIssue(value.restCheckpoint,owner,session);if(issue)fail(issue);}
     const node=session.nodes[(value as {currentNodeId:string}).currentNodeId];
     const child=challengeProgressKey(key,node);
     if(child)challengeAllowed.set(child,{node,parent:value as SavedSessionProgress});

@@ -9,6 +9,7 @@ import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
+import {restoreRestCheckpoint} from './lib/campaigns/restCheckpoint';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
 import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
@@ -74,6 +75,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const settlementBusy=useRef(false);
   const [settling,setSettling]=useState(false);
+  const [expeditionRevision,setExpeditionRevision]=useState(0);
   const [openImportModal, setOpenImportModal] = useState(false);
   const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
   const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
@@ -546,6 +548,22 @@ export default function App() {
     setActiveView('session');
   };
 
+  const handleRestoreRest=async()=>{
+    if(settlementBusy.current||!activeSession)return;
+    settlementBusy.current=true;setSettling(true);
+    try{
+      let restored=store;
+      await replaceCampaignStorage(draft=>{
+        if(draft.getItem(SLOT_KEY)!==JSON.stringify(store))throw Error('Campaign changed during rest restore');
+        const next=restoreRestCheckpoint(campaign,activeSession,draft);
+        restored={...store,campaigns:store.campaigns.map(c=>c.id===next.id?next:c)};
+        persistCampaignStore(restored,draft);
+      });
+      setStore(restored);setExpeditionRevision(n=>n+1);
+    }catch(error){window.alert('Rest autosave was not restored. The current checkpoint is retained. '+String(error));}
+    finally{settlementBusy.current=false;setSettling(false);}
+  };
+
   const handleCompleteSession = async (
     record: CompletedSessionRecord,
     newFlags: string[],
@@ -754,14 +772,14 @@ export default function App() {
           {activeView === 'session' &&
             (activeSession ? (
               <SessionRunner
-                key={`${campaign.id}:${activeSession.id}`}
+                key={`${campaign.id}:${activeSession.id}:${expeditionRevision}`}
                 campaign={campaign}
                 session={activeSession}
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
                 onUpdateCharacter={handleUpdateCharacter}
                 settling={settling} onCompleteSession={handleCompleteSession}
-                onExitToLodge={() => setActiveView('lodge')}
+                onExitToLodge={() => setActiveView('lodge')} onRestoreRest={handleRestoreRest}
               />
             ) : (
               <div className="max-w-xl mx-auto px-4 py-12 text-center space-y-3">

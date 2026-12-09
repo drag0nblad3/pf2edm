@@ -51,6 +51,10 @@ import { sessionProgressKey, legacySessionProgressKey, readSessionProgressRaw, c
 
 export interface SavedSessionProgress {
   schemaVersion?: number;
+  /** Frozen entry/last long-rest autosave; never recursively nested. */
+  restCheckpoint?: import('./restCheckpoint').RestCheckpoint;
+  dailyPrep?: {summary:string[]}|null;
+  showRecoveryBar?:boolean;
   /** Party membership at checkpoint creation; older saves infer it from HP. */
   partyIds?:string[];
   trialActiveMs?: number;
