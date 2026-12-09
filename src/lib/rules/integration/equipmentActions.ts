@@ -144,7 +144,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(selection.kind==='implement'&&id!=='basic:draw'&&id!=='basic:stow')throw Error('Invalid implement action');
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
- if(id===ENEMY_REGRIP){if(!weapon)throw Error('Missing recovery weapon');return state.map(c=>c.id===actor.id?applyEnemyRegrip(c,weapon.id):c);}
+ if(id===ENEMY_REGRIP){if(!weapon||change.source.id!==ENEMY_REGRIP||change.source.kind!=='basic'||change.source.name!=='Pick Up'||change.data.name!==weapon.name)throw Error('Invalid recovery weapon receipt');return state.map(c=>c.id===actor.id?applyEnemyRegrip(c,weapon.id):c);}
  if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(isReloadAction(id)))throw Error('Use the source-owned Reload action');
  if(id===ENEMY_RELOAD_TWO&&actor.side!=='enemy'||actor.side==='enemy'&&isReloadAction(id)&&weapon&&(!ordinaryEnemyReload(weapon)||weapon.reload!==reloadCost(id)))throw Error('Reload cost or weapon mode does not match');
  if(publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))throw Error('Unbound physical NPC equipment');

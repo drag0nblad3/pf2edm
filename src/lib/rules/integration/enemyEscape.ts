@@ -35,13 +35,13 @@ export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combata
   const row=read(state,i.action.context.actorId);if(!row)throw Error('Escape unavailable');
   const {a,choice}=row,natural=dieRollerFromRandom(random)(20),{total,degree}=resultFor(a,choice.dc,natural);
   return {status:'continue',changes:[{id:i.occurrenceId,type:'enemy.escape',entityId:a.id,source,data:{condition:JSON.stringify(choice.condition),dc:choice.dc,natural,total,degree}}],
-   events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:ENEMY_ESCAPE,targetIds:[],data:{degree,natural,total,dc:choice.dc}}],
+   events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:ENEMY_ESCAPE,targetIds:[],data:{degree,natural,total,dc:choice.dc,mayStride:degree==='criticalSuccess'}}],
    trace:[{phase:'effect',ruleId:ENEMY_ESCAPE,outcome:'applied',detail:'Escape against source-backed restraint with MAP',source}]};
  }};
 }
 export function applyEnemyEscapeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const row=nativeEnemyEscapeChoice(state,change.entityId),d=change.data;
- if(!row||change.type!=='enemy.escape'||change.source.id!==ENEMY_ESCAPE||d.condition!==JSON.stringify(row.choice.condition)||d.dc!==row.choice.dc||typeof d.natural!=='number'||!Number.isInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Escape receipt');
+ if(!row||change.type!=='enemy.escape'||change.source.id!==ENEMY_ESCAPE||change.source.kind!==source.kind||change.source.name!==source.name||Object.keys(d).length!==5||d.condition!==JSON.stringify(row.choice.condition)||d.dc!==row.choice.dc||typeof d.natural!=='number'||!Number.isInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Escape receipt');
  const {total,degree}=resultFor(row.a,row.choice.dc,d.natural);
  if(d.total!==total||d.degree!==degree)throw Error('Escape outcome differs from live check');
  return state.map(c=>c.id===row.a.id?{...settleEscapeConditions(c,row.choice.condition,degree),attacksThisTurn:c.attacksThisTurn+1}:c);
