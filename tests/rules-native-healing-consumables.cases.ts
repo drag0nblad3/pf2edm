@@ -92,6 +92,7 @@ assert.equal(allyAfter.state[0].consumables?.[0].usedThisSession,1);
 assert.equal(allyAfter.state[1].currentHp,9);
 assert.equal(allyAfter.state[1].actionsRemaining,1);
 assert.deepEqual(administered.result.receipt.request.targetIds,[patient.id]);
+assert.deepEqual(administered.result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.kind==='healing')?.targetIds,[patient.id]);
 assert.equal(administered.result.receipt.changes.find(c=>c.type==='consumable.heal')?.data.recipientId,patient.id);
 const allyReplay=routeNativeDamageRequest(initialCombatantSnapshot([actor,patient]),administered.result.receipt.request,geometry,{next:()=>0.5});
 assert.equal(allyReplay?.route.kind,'native');
@@ -114,3 +115,72 @@ if(rescue.kind==='native'){
  assert.equal(healed.conditions.find(c=>c.name==='Wounded')?.value,1);
 }
 console.log('Adjacent ally administration, recipient eligibility, recovery and owner-only debit cases');
+
+import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumableGreenlight';
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+const published=searchEquipment({query:'Healing Potion',type:'consumable',maxLevel:1}).find(x=>/healing potion/i.test(x.n));
+assert.ok(published,'Pinned healing potion fixture missing');
+const owned={...actor,sourceCharacterId:'healing-probe',consumables:[{...item,category:'potion' as const,equipmentSourceId:published.id,name:published.n}]};
+const [proof]=probePartyConsumables(owned,geometry.encounter);
+assert.equal(proof.route,'native-healing-consumable');
+assert.equal(proof.activationVerified,true,JSON.stringify(proof));
+assert.ok(proof.issues.includes('bind:published-consumable-activation-not-bound'));
+const [missingLink]=probePartyConsumables({...owned,carriedItems:[]},geometry.encounter);
+assert.equal(missingLink.activationVerified,false);
+const [drawProof]=probePartyConsumables({...owned,heldItemHands:{}},geometry.encounter);
+assert.equal(drawProof.activationVerified,true,JSON.stringify(drawProof));
+
+import type {CharacterSheet} from '../src/types/pf2e';
+import {ordinaryCombatItems,changeOrdinaryHeldItem} from '../src/lib/combatCarriedItems';
+import {dispatchCombatAction,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+const sheet={id:'drink-projection',name:'Probe',equipment:[],weapons:[],consumables:[owned.consumables[0]],inventory:[],wornItemRules:[]} as unknown as CharacterSheet;
+const projected=ordinaryCombatItems(sheet);
+assert.equal(projected.length,1);
+assert.equal(projected[0].consumableId,item.id);
+assert.equal(projected[0].drawAllowed,true);
+const fromSheet={...owned,carriedItems:projected,heldItemHands:{}};
+const [projectedProof]=probePartyConsumables(fromSheet,geometry.encounter);
+assert.equal(projectedProof.activationVerified,true,JSON.stringify(projectedProof));
+const drawId=projected[0].id;
+const draw=dispatchCombatAction(initialCombatantSnapshot([fromSheet]),equipmentRequest('physical-dose-draw',fromSheet.id,'basic:draw',{kind:'item',itemId:drawId}),0,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry},{next:()=>0.5});
+assert.equal(draw.snapshot.receipts.at(-1)?.status,'completed');
+assert.equal(draw.snapshot.state[0].heldItemHands?.[drawId],1);
+const consumed=routeNativeHealingConsumable(draw.snapshot,'physical-dose-use',fromSheet.id,item.id,geometry,{next:()=>0.5});
+assert.equal(consumed.kind,'native');
+if(consumed.kind==='native'){
+ assert.equal(consumed.result.status,'completed');
+ const after=consumed.result.snapshot.state[0];
+ assert.equal(changeOrdinaryHeldItem(after,drawId,true),null);
+}
+// Multiple unpacked doses share one stable stock link; drawing never
+// spends stock and consuming one dose does not leave the next one held.
+const stackSheet={...sheet,consumables:[{...sheet.consumables[0],quantity:2}]};
+const stackLinks=ordinaryCombatItems(stackSheet);
+assert.equal(stackLinks.length,1);
+assert.equal(stackLinks[0].drawAllowed,true);
+const stackActor={...fromSheet,consumables:stackSheet.consumables,carriedItems:stackLinks,currentHp:10,maxHp:50};
+const stackGeometry={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry};
+const stackDraw=dispatchCombatAction(initialCombatantSnapshot([stackActor]),equipmentRequest('stack-draw-1',stackActor.id,'basic:draw',{kind:'item',itemId:stackLinks[0].id}),0,stackGeometry,{next:()=>0.5});
+assert.equal(stackDraw.snapshot.receipts.at(-1)?.status,'completed');
+assert.equal(stackDraw.snapshot.state[0].consumables?.[0].usedThisSession,0);
+assert.equal(stackDraw.snapshot.state[0].heldItemHands?.[stackLinks[0].id],1);
+const one=routeNativeHealingConsumable(stackDraw.snapshot,'stack-drink-1',stackActor.id,item.id,geometry,{next:()=>0.5});
+if(one.kind!=='native'||one.result.status!=='completed')throw Error('First dose did not settle');
+const afterOne=one.result.snapshot;
+assert.equal(afterOne.state[0].consumables?.[0].usedThisSession,1);
+assert.equal(afterOne.state[0].heldItemHands?.[stackLinks[0].id],undefined);
+assert.equal(routeNativeHealingConsumable(afterOne,'stack-undrawn',stackActor.id,item.id,geometry,{next:()=>0.5}).kind,'unsupported');
+const drawAgain=dispatchCombatAction(afterOne,equipmentRequest('stack-draw-2',stackActor.id,'basic:draw',{kind:'item',itemId:stackLinks[0].id}),afterOne.revision,stackGeometry,{next:()=>0.5});
+assert.equal(drawAgain.snapshot.receipts.at(-1)?.status,'completed');
+assert.equal(drawAgain.snapshot.state[0].actionsRemaining,0);
+assert.equal(drawAgain.snapshot.state[0].consumables?.[0].usedThisSession,1);
+// Begin a fresh turn without changing stock or the held dose.
+const nextTurn={...drawAgain.snapshot,state:drawAgain.snapshot.state.map(c=>({...c,actionsRemaining:3}))};
+const two=routeNativeHealingConsumable(nextTurn,'stack-drink-2',stackActor.id,item.id,geometry,{next:()=>0.5});
+if(two.kind!=='native'||two.result.status!=='completed')throw Error('Second dose did not settle');
+assert.equal(two.result.snapshot.state[0].consumables?.[0].usedThisSession,2);
+assert.equal(two.result.snapshot.state[0].heldItemHands?.[stackLinks[0].id],undefined);
+assert.equal(changeOrdinaryHeldItem(two.result.snapshot.state[0],stackLinks[0].id,true),null);
+assert.equal(stackActor.consumables[0].usedThisSession,0);
+console.log('Unpacked healing stack: one held dose, fresh Draw after use, exhaustion and original stock preservation');
+assert.equal(ordinaryCombatItems({...sheet,consumables:[{...sheet.consumables[0],category:'scroll'}]}).length,0);

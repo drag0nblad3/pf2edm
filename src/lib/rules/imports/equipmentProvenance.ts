@@ -19,7 +19,10 @@ export function importedArmorRunes(armor:unknown){
  // record contributes. An absent rune field is not a level-based rune.
  const records=Array.isArray(armor)?armor.filter((x):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)&&x.worn!==false&&!String(x.prof??'').toLowerCase().includes('shield')):[];
  const worn=records.length===1?records[0]:undefined;
- return {worn,potency:worn?explicitRuneTier(worn.pot)??0:0,resilient:worn?resilientTier(worn.res)??0:0,ambiguous:records.length>1};
+ // Compatibility totals can still be estimated for old exports, but an
+ // explicitly invalid field must not establish rune ownership or save provenance.
+ const invalid=!!worn&&((worn.pot!==undefined&&explicitRuneTier(worn.pot)===undefined)||(worn.res!==undefined&&resilientTier(worn.res)===undefined));
+ return {worn,potency:worn?explicitRuneTier(worn.pot)??0:0,resilient:worn?resilientTier(worn.res)??0:0,ambiguous:records.length>1,invalid};
 }
 export const weaponPotency=(w:WeaponAttack):RuneTier=>explicitRuneTier(w.potency)??(Number(w.name.trim().match(/^\+([1-3])\b/)?.[1]??0) as RuneTier);
 export const weaponStriking=(w:WeaponAttack):RuneTier=>explicitRuneTier(w.striking)??(/\bmajor striking\b/i.test(w.name)?3:/\bgreater striking\b/i.test(w.name)?2:/\bstriking\b/i.test(w.name)?1:0);

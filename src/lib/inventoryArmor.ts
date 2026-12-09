@@ -123,7 +123,7 @@ export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:Cha
 export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
  if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return pc;
  const source=importedArmorRunes(raw.armor);
- if(!source.worn||source.ambiguous||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
+ if(!source.worn||source.ambiguous||source.invalid||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
  const name=source.worn.name;
  if(typeof name!=='string'||!name.trim())return pc;
  const items=ensureCharacterInventory(pc),matches=items.filter(i=>i.category==='armor'&&i.quantity===1&&normItemName(stripItemRunes(i.name))===normItemName(stripItemRunes(name)));
