@@ -338,3 +338,36 @@ import {createLevelAdvancementDraft,saveLevelAdvancementDraft} from '../src/lib/
  const blocked=applyAutomaticPf2eLevelUp({...actor,level:20});
  assert.equal(blocked.ok,false);
 }
+
+import {sourceClassRankFloor,sourceClassRankDeltas,sourceWeaponSpecializationLevels} from '../src/lib/sourceClassProgression';
+import {allClassSourceNames} from '../src/lib/characterSourceFacts';
+import {getClassWeaponRank,getStandardSlotsForRankAtLevel} from '../src/lib/pf2eClassProgression';
+import {execFileSync} from 'node:child_process';
+execFileSync(process.execPath,['scripts/build-class-static-ranks.mjs','--check']);
+for(const name of allClassSourceNames()){
+ const first=sourceClassRankFloor(name,1);
+ assert.ok(first,name);
+ for(let level=2;level<=20;level++){
+  const previous=sourceClassRankFloor(name,level-1),next=sourceClassRankFloor(name,level),deltas=sourceClassRankDeltas(name,level-1,level);
+  assert.ok(previous&&next&&deltas,name+' '+level);
+  for(const key of ['simple','martial','advanced','unarmed','unarmored','light','medium','heavy','fortitude','reflex','will','perception','spellcasting','classDC']){
+   assert.ok([0,2,4,6,8].includes(next[key]),name+' '+key+' '+level);
+   assert.equal(deltas[key],next[key]-previous[key]);
+  }
+ }
+}
+for(const name of ['Guardian','Commander','Exemplar','Runesmith']){
+ const profile=getClassProgressionProfile(name);
+ assert.equal(profile.isFullCaster,false);
+ assert.equal(profile.isBoundedCaster,false);
+ assert.equal(getStandardSlotsForRankAtLevel(20,10,profile),0);
+ assert.equal(getClassWeaponRank(name,5,'martial','sword'),4);
+ assert.equal(getClassWeaponRank(name,13,'martial','sword'),6);
+}
+assert.equal(sourceClassRankFloor('Guardian',5)?.heavy,4);
+assert.equal(sourceClassRankFloor('Guardian',5)?.unarmored,2);
+assert.equal(sourceClassRankFloor('Guardian',15)?.heavy,8);
+assert.equal(sourceClassRankFloor('Commander',17)?.heavy,6);
+assert.equal(sourceClassRankFloor('Runesmith',19)?.classDC,8);
+assert.deepEqual(sourceWeaponSpecializationLevels('Summoner'),[13]);
+assert.deepEqual(sourceWeaponSpecializationLevels('Exemplar'),[]);
