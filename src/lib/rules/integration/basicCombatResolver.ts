@@ -1,3 +1,4 @@
+import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {createWeaponParryHandler} from './weaponParryAction';
 import {WEAPON_PARRY} from '../traits/weaponParry';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
@@ -67,6 +68,10 @@ const rangedStart=createRangedStrikeStart(geometry,mutate);
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
+  if(actionId===GUARDIAN_TAUNT){
+   const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
+   return g?.turnOwnerId===actorId&&guardianTauntReady(actor,target,g.tileMap)?[]:[{code:'taunt-unavailable',ruleId:actionId,message:'Owned Taunt and enemy within 30 feet required'}];
+  }
   if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
    const g=geometry?.strike,target=targetId&&actorFor(state,targetId);
    const valid=!!g&&!!actor&&g.turnOwnerId===actorId&&!!target&&
