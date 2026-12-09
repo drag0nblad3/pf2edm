@@ -15,7 +15,7 @@ import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
-export type FeatOwner={id:string;level?:number;side?:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'|'sourceLink'|'publishedFeatSourceId'>[]};
+export type FeatOwner={id:string;level?:number;side?:string;className?:string;feats?:readonly (Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'|'sourceLink'|'publishedFeatSourceId'> & Partial<Pick<ImportedFeat,'category'|'extra'>>)[]};
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;level?:number;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
 const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');

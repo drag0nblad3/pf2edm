@@ -6,8 +6,8 @@ import {createCampaignState} from '../src/data/campaigns/factory';
 import {CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definitions';
 import {reviewCampaignLevelUp,commitCampaignLevelUp,persistCampaignLevelDraft,settleCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
-import {applyPf2eLevelUp,previewPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
-import type {CharacterSheet,CampaignState} from '../src/types/pf2e';
+import {applyPf2eLevelUp,previewPf2eLevelUp,applyPf2eLevelUpDraft} from '../src/lib/campaigns/characterAdvancement';
+import type {CharacterSheet,CampaignState,SaveKey} from '../src/types/pf2e';
 import {createCombinedCampaignCharacter,validateCombinedCampaignAcquisitions} from '../src/lib/rules/integration/combinedCampaignAcquisitions';
 import {advanceCustomSessionCharacter} from '../src/lib/campaigns/sessionLaunch';
 import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.json';
@@ -15,8 +15,10 @@ import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.js
 // Executable readiness census, not a claim that recommended creation drafts
 // are complete RAW builds. Follow real consecutive actors; never manufacture
 // a higher-level sheet to skip a blocked lower-level acquisition.
+import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+
 const TARGET_LEVEL=8;
-const PREVIOUS_VERIFIED_LEVEL=5;
+const PREVIOUS_VERIFIED_LEVEL=6;
 const names=allClassSourceNames();
 assert.equal(names.length,29);
 const results:{className:string;reached:number;verified:number;blockedAt:number|null;reason:string}[]=[];
@@ -87,6 +89,25 @@ for(const className of names){
   }
   assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,timestamp),upgraded,'Stale draft replay');
   assert.equal(JSON.stringify(campaign),original);
+  if(className==='Monk'&&target===7){
+   const sourceId='class-features:1K6m6AVmn3r8XZ9d';
+   const selected=review.draft.classChoices?.find(c=>c.sourceId===sourceId);
+   assert.ok(selected);
+   const save=selected.value as SaveKey;
+   assert.equal(next.sheetDetails?.proficiencies?.saves?.[save],6);
+   assert.equal(next.saves[save],actor.saves[save]+3);
+   assert.equal(inheritedEffectSaveDegree(next,save,'success').degree,'criticalSuccess');
+   assert.equal(inheritedEffectSaveDegree(next,save,'failure').degree,'failure');
+   for(const alternative of ['fortitude','reflex','will'] as const){
+    const manual=applyPf2eLevelUpDraft(actor,{...review.draft,classChoices:[{...selected,value:alternative}]});
+    assert.ok(manual.ok,manual.ok?'':manual.reason);
+    assert.equal(manual.character.sheetDetails?.proficiencies?.saves?.[alternative],6);
+    for(const tested of ['fortitude','reflex','will'] as const)
+     assert.equal(inheritedEffectSaveDegree(manual.character,tested,'success').degree,tested===alternative?'criticalSuccess':'success');
+   }
+   assert.equal(applyPf2eLevelUpDraft(actor,{...review.draft,classChoices:[{...selected,value:'ac'}]}).ok,false);
+   assert.equal(inheritedEffectSaveDegree({...next,feats:next.feats.filter(f=>f.publishedFeatSourceId!==sourceId)},save,'success').degree,'success');
+  }
   if(className==='Wizard'){
    assert.ok(validateCombinedCampaignAcquisitions(upgraded).ok,'Wizard approval and roster must remain consistent');
    assert.deepEqual(upgraded.restrictedSpellJournal,campaign.restrictedSpellJournal);
@@ -102,7 +123,8 @@ assert.equal(results.length,29);
 // blockers remain visible in the table, but established coverage cannot shrink.
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
 assert.equal(supported.length,21);
-for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 5: '+row.reason);
+for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
+for(const row of supported.filter(r=>!['Magus','Thaumaturge'].includes(r.className)))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;

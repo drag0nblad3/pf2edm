@@ -16,6 +16,8 @@ import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
 
+import {classSaveChoiceEdge,settleClassSaveChoice} from '../classSaveChoices';
+
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
 
 /** Serializable player intent. No derived totals, authoritative source objects,
@@ -161,6 +163,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const fork=extra&&kineticistThresholdEdge(grant)?settleKineticistFork(pc,character,extra):undefined;
     const second=extra&&secondImplementEdge(grant)?settleSecondImplement(pc,character,extra):undefined;
     if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets&&!blessing&&!fork&&!second){unresolved.push(grant);continue;}
+    const saveChoice=classSaveChoiceEdge(grant)?extra&&settleClassSaveChoice(pc,character,extra):undefined;
+    if(classSaveChoiceEdge(grant)&&!saveChoice){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
     const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
@@ -180,9 +184,9 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     if(blessing)children.push(blessing.child);
     if(fork)children.push(...fork.children);
     if(second)children.push(...second.children);
-    const updated=addMandatoryFeatures(blessing?.character??fork?.character??second?.character??character,[record,...children]);
+    const updated=addMandatoryFeatures(blessing?.character??fork?.character??second?.character??saveChoice??character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
-    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
+    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):''));
     character=updated;
   }
   return {ok:true as const,character,highlights,unresolved};
