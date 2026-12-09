@@ -27,3 +27,20 @@ assert.equal(classProficiencyDeltas('Cleric',2,3,'Warpriest')?.fortitude,0);
 assert.equal(classProficiencyFloor('Guardian',15)?.heavy,8);
 assert.equal(classProficiencyFloor('Sorcerer',19)?.spellcasting,8);
 console.log('All 29 class source schedules, 551 level transitions and 443 mandatory parent edges checked');
+
+import {classLiteralActionGrantTargets} from '../src/lib/characterSourceFacts';
+const grants=[
+ ['Magus',19,'class-features:VmPIJomEdmgGrCMS','actions:ip3twMLbinlNAl64'],
+ ['Rogue',9,'class-features:9SruVg2lZpNaYLOB','actions:bp0Up04x3dzGK5bB'],
+ ['Rogue',19,'class-features:SUUdWG0t33VKa5q4','actions:Rlp7ND33yYfxiEWi'],
+ ['Kineticist',3,'class-features:jyCEC3eC4B6YaGoy','actions:low5ORd87QeA9Oug'],
+ ['Swashbuckler',3,'class-features:Jtn7IugykXDlIoZq','actions:EfjoIuDmtUn4yiow'],
+ ['Necromancer',3,'class-features:lnWtf7Pm9mfDNbdu','actions:9KkkDjNz5HMtutwA'],
+ ['Thaumaturge',9,'class-features:VdwNvQwq9sHflEwe','actions:HAmGozJwLAal5v82'],
+] as const;
+for(const [name,level,parent,child] of grants){
+ assert.equal(classLiteralActionGrantTargets(name,level,parent)?.[0]?.childId,child);
+ assert.equal(classLiteralActionGrantTargets(name,level-1,parent),undefined);
+}
+assert.equal(classLiteralActionGrantTargets('Gunslinger',9,'class-features:3JLW5vPshsJf3nCY'),undefined);
+assert.equal(classLiteralActionGrantTargets('Ranger',17,'class-features:RVZC4wVy5B5W2OeS'),undefined);
