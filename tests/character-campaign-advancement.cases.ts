@@ -341,3 +341,31 @@ import {advanceCustomSessionCharacter} from '../src/lib/campaigns/sessionLaunch'
  const unsupported={...actor,className:'Unknown class'};
  assert.equal(advanceCustomSessionCharacter(custom,unsupported,3),unsupported);
 }
+
+import {canSyncCampaignBlueprint,syncCampaignBlueprintToLevel} from '../src/lib/campaigns/sessionLaunch';
+import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
+{
+ const raw={name:'Blueprint sync fixture',class:'Fighter',ancestry:'Human',level:3,keyability:'str',
+  proficiencies:{fortitude:4,reflex:2,will:4,perception:4},abilities:{str:18,dex:14,con:14,int:10,wis:12,cha:10},
+  attributes:{ancestryhp:8,classhp:10},feats:[],specials:[],weapons:[],armor:[],equipment:[]};
+ const base=parsePathbuilderJson({build:raw},undefined,undefined,{targetLevel:1,autoSyncLevel:true,auditEquipmentWealth:false});
+ assert.equal(base.level,1);
+ const actor={...base,xp:345,currentHp:base.maxHp-2,tempHp:3};
+ const custom={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null};
+ const before=JSON.stringify(actor);
+ assert.equal(canSyncCampaignBlueprint(custom,actor,3),true);
+ const next=syncCampaignBlueprintToLevel(custom,actor,3);
+ assert.equal(next.level,3);
+ assert.equal(next.xp,345);
+ assert.equal(next.maxHp-next.currentHp,2);
+ assert.equal(next.tempHp,3);
+ assert.equal(JSON.stringify(actor),before);
+ assert.equal(syncCampaignBlueprintToLevel(custom,next,1),next);
+ assert.equal(syncCampaignBlueprintToLevel(custom,actor,4),actor);
+ assert.equal(syncCampaignBlueprintToLevel(custom,actor,2.5),actor);
+ assert.equal(syncCampaignBlueprintToLevel({...custom,activeSessionId:'active'},actor,3),actor);
+ assert.equal(syncCampaignBlueprintToLevel(createCampaignState(),actor,3),actor);
+ const draft=createLevelAdvancementDraft(actor)!;
+ const saved=saveLevelAdvancementDraft(actor,draft);
+ assert.equal(syncCampaignBlueprintToLevel(custom,saved,3),saved);
+}

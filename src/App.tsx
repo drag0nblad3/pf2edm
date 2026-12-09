@@ -1,5 +1,5 @@
 import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
-import {sessionLaunchIssue,partyForSessionLaunch,advanceCustomSessionCharacter} from './lib/campaigns/sessionLaunch';
+import {sessionLaunchIssue,partyForSessionLaunch,advanceCustomSessionCharacter,syncCampaignBlueprintToLevel} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
@@ -10,7 +10,6 @@ import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
-import {usesMilestoneAdvancement,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import {persistCampaignLevelDraft,commitCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
 import type {LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
 import { applyClassSpellRules } from './lib/spellcasting';
@@ -67,7 +66,6 @@ import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
 export default function App() {
   const {dmMode}=useDmMode();
@@ -326,22 +324,10 @@ export default function App() {
 
   const handleSyncPartyBlueprintsToLevel = (targetLevel: number) => {
     if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => ({
+    updateActiveCampaign(prev=>prev.activeSessionId?prev:{
       ...prev,
-      roster: prev.roster.map((c) => {
-        if(usesMilestoneAdvancement(prev))return prev.activePartyIds.includes(c.id)&&c.pathbuilderBlueprint?advanceToCampaignMilestone(prev,c,targetLevel):c;
-        if (
-          prev.activePartyIds.includes(c.id) &&
-          c.pathbuilderBlueprint &&
-          targetLevel >= 1 &&
-          targetLevel <= c.pathbuilderBlueprint.sourceLevel &&
-          c.level !== targetLevel
-        ) {
-          return applyClassSpellRules(sliceCharacterFromBlueprint(c, targetLevel));
-        }
-        return c;
-      }),
-    }));
+      roster:prev.roster.map(c=>prev.activePartyIds.includes(c.id)?syncCampaignBlueprintToLevel(prev,c,targetLevel):c),
+    });
   };
 
   const handleUpdateCharacter = (updated: CharacterSheet) => {
@@ -409,14 +395,7 @@ export default function App() {
     if (targetSession) {
       const targetLevel = targetSession.levelRange.min;
       const syncedParty = partyForSessionLaunch(campaign,activeParty,(pc) => {
-        if (
-          pc.pathbuilderBlueprint?.autoSyncLevel &&
-          pc.level !== targetLevel &&
-          targetLevel >= 1 &&
-          targetLevel <= pc.pathbuilderBlueprint.sourceLevel
-        ) {
-          return sliceCharacterFromBlueprint(pc, targetLevel);
-        }
+        if(pc.pathbuilderBlueprint?.autoSyncLevel)return syncCampaignBlueprintToLevel(campaign,pc,targetLevel);
         return pc;
       });
       const issue=sessionLaunchIssue(campaign,targetSession,syncedParty);
@@ -485,14 +464,7 @@ export default function App() {
     const prevActiveParty = prev.roster.filter((c) => prev.activePartyIds.includes(c.id));
 
     const leveledParty = partyForSessionLaunch(prev,prevActiveParty,(pc) => {
-      if (
-        pc.pathbuilderBlueprint &&
-        targetLevel >= 1 &&
-        targetLevel <= pc.pathbuilderBlueprint.sourceLevel &&
-        pc.level !== targetLevel
-      ) {
-        return applyClassSpellRules(sliceCharacterFromBlueprint(pc, targetLevel));
-      }
+      if(pc.pathbuilderBlueprint&&targetLevel<=pc.pathbuilderBlueprint.sourceLevel)return syncCampaignBlueprintToLevel(prev,pc,targetLevel);
       if (autoAdvanceLevel && pc.level < targetLevel) {
         return advanceCustomSessionCharacter(prev,pc,targetLevel);
       }
