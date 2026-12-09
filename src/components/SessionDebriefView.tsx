@@ -94,7 +94,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                       </div>
                       {d.leveledUp && (
                         <div className="text-[#E5B85C] font-semibold">
-                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Apply automatically in-app or sync via Pathbuilder)
+                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Choose advancement in the Lodge or sync via Pathbuilder)
                         </div>
                       )}
                       <div className="text-[#B4BAC6]">
@@ -223,7 +223,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
                   <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
                   <div className="flex flex-wrap gap-2.5">
-                    {nextSessionInfo && !session.downtimeDays && (
+                    {nextSessionInfo && !session.downtimeDays && session.sessionNumber !== 0 && (
                       <button
                         type="button"
                         onClick={() => {
