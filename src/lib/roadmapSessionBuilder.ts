@@ -35,7 +35,7 @@ export function findNextRoadmapSessionInfo(
       ? afterSessionNumber
       : campaign.completedSessions.length > 0
       ? Math.max(...campaign.completedSessions.map((c) => c.sessionNumber))
-      : 0;
+      : campaign.sessions.some(s => s.sessionNumber === 0) ? -1 : 0;
   const targetNum = baseline + 1;
 
   const existing = campaign.sessions.find((s) => s.sessionNumber === targetNum);
