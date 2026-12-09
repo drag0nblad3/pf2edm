@@ -619,7 +619,7 @@ function useSessionRunnerController({
     const target=session.nodes[targetId];
     if(!target||targetId===currentNodeId)return;
     addFlagsAndSeeds(route.earned,[]);
-    if(route.alternate)awardXp({id:'xp-route-'+route.alternate.requiresFlag,label:route.alternate.label,xp:80,category:'accomplishment'});
+    if(route.alternate){const routeXp=route.alternate.xpReward??80;if(routeXp>0)awardXp({id:'xp-route-'+route.alternate.requiresFlag,label:route.alternate.label,xp:routeXp,category:'accomplishment'});}
 
     awardSessionMilestoneXp(session,currentNodeId,currentNode,targetId,target,awardXp);
 

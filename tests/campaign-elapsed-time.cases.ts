@@ -10,7 +10,8 @@ import {settleDowntimeActivity} from '../src/lib/campaignDowntime';
 export function checkCampaignElapsedTime(original:CampaignState,custom:CampaignState){
  // Campaign game-time history is independent of playtest wall time and save slot.
  {
-  const session=original.sessions[0];
+  const session=original.sessions.find(s=>s.sessionNumber===1)!;
+  assert.ok((session.downtimeDays??0)>=3);
   const record:import('../src/types/pf2e').CompletedSessionRecord={
    sessionId:session.id,sessionNumber:session.sessionNumber,title:session.title,completedAt:'2026-01-01T00:00:00Z',
    partyIds:[],partyNames:[],visitedNodes:[],skippedLeads:[],flagsEarned:[],noticedSeeds:[],missedSeeds:[],

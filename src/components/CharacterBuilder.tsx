@@ -1,4 +1,5 @@
 import { startingGearFundingIssue } from '../lib/startingGearBudget';
+import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
@@ -80,6 +81,7 @@ import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type Restr
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
 
 interface CharacterBuilderProps {
+  startingLevel?: number;
   onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
   restrictedCreationPending?:boolean;
@@ -116,9 +118,9 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
   { id: 5, label: '5. Review' },
 ];
 
-function useCharacterBuilderController({ onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
+function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }: CharacterBuilderProps) {
   const [step, setStep] = useState<BuilderStep>(1);
-  const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
+  const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', startingLevel));
   const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
   const restrictedScope=restrictedSpellSelectionScope(draft);
   useEffect(()=>{setRestrictedSelection(undefined);setDraft(d=>d.clericDomain||d.clericSanctification?{...d,clericDomain:undefined,clericSanctification:undefined}:d);},[restrictedScope]);
@@ -456,26 +458,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
   const { restrictedCreationPending, onCancel, STEPS, step, setStep, featError, handleFinish } = context;
   return (
     <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 md:p-5 space-y-4">
-      {/* Builder Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-white/10">
-        <div>
-          <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">
-            PF2e Remastered Character Builder
-          </h2>
-          <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Build a rules-legal Pathfinder Society agent directly in the Lodge—no Pathbuilder export required.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#B4BAC6] whitespace-nowrap shrink-0"
-        >
-          <X className="w-3.5 h-3.5" />
-          <span>Close Builder</span>
-        </button>
-      </div>
-
+      <CharacterBuilderClassDefaults context={context}/>
       {/* Stepper Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {STEPS.map((s) => (

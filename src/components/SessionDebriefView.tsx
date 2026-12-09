@@ -94,7 +94,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                       </div>
                       {d.leveledUp && (
                         <div className="text-[#E5B85C] font-semibold">
-                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Apply automatically in-app or sync via Pathbuilder)
+                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Choose advancement in the Lodge or sync via Pathbuilder)
                         </div>
                       )}
                       <div className="text-[#B4BAC6]">
@@ -206,6 +206,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
             {/* Continue Directly to Next Session or Return to Lodge */}
             {(() => {
               const nextSessionInfo = findNextRoadmapSessionInfo(campaign, session.sessionNumber);
+              const needsLevelChoices = usesMilestoneAdvancement(campaign) && !!nextSessionInfo && party.some(pc=>pc.level<nextSessionInfo.levelRange.min);
               const finishPayload = () => {
                 // Parent commits the campaign and removes checkpoints in one transaction.
                 return {
@@ -228,7 +229,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
                   <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
                   <div className="flex flex-wrap gap-2.5">
-                    {nextSessionInfo && !session.downtimeDays && (
+                    {nextSessionInfo && !session.downtimeDays && session.sessionNumber!==0 && !needsLevelChoices && (
                       <button
                         type="button"
                         onClick={() => {
@@ -288,7 +289,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                   </div>
                   {nextSessionInfo && (
                     <p className="text-[11px] text-[#9CA3AF]">
-                      {session.downtimeDays ? `The next expedition leaves after ${session.downtimeDays} days of leave. Return to the Lodge to spend them on training, work, preparations or personal projects; you may depart without spending every day.` : `Continuing saves this chronicle and launches Session ${nextSessionInfo.sessionNumber} directly in-app. Return to the Lodge for downtime or the Rune Forge first.`}
+                      {needsLevelChoices ? 'Return to the Lodge to complete the earned level-up choices before departing.' : session.downtimeDays ? `The next expedition leaves after ${session.downtimeDays} days of leave. Return to the Lodge to spend them on training, work, preparations or personal projects; you may depart without spending every day.` : `Continuing saves this chronicle and launches Session ${nextSessionInfo.sessionNumber} directly in-app. Return to the Lodge for downtime or the Rune Forge first.`}
                     </p>
                   )}
                 </div>

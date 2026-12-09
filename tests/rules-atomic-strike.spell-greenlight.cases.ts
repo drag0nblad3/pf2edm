@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
-import {createInitialCampaignState} from '../src/data/campaigns/starstone/initialState';
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {applyPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {probeCasterSpells,missingRoute} from '../src/lib/rules/integration/spellGreenlight';
 import type {CombatEncounterData,SpellEntry} from '../src/types/pf2e';
 
-// Real campaign casters at level 5, projected through production encounter
-// initialization; every castable option is bound and executed natively.
-const campaign=createInitialCampaignState();
-const party=campaign.activePartyIds.map(id=>{let pc=structuredClone(campaign.roster.find(p=>p.id===id)!);while(pc.level<5)pc=applyPf2eLevelUp(pc);return pc;});
+// Stable legacy caster fixtures: verify engine capabilities independently of
+// the actual campaign's current prepared spells and selected feats.
+const party=createStarterRoster(2).filter(pc=>['iconic-valeros','iconic-kyra','iconic-ezren','iconic-merisiel'].includes(pc.id)).map(hero=>{let pc=structuredClone(hero);while(pc.level<5)pc=applyPf2eLevelUp(pc);return pc;});
 const arena={id:'spell-greenlight-test',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3}]} as unknown as CombatEncounterData;
 const probes=initializeCombatants(party,arena,[]).filter(c=>c.side==='pc').flatMap(c=>probeCasterSpells(c));
 const byName=(n:string)=>probes.find(p=>p.name===n);
