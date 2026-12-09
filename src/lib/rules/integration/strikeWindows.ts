@@ -48,7 +48,7 @@ function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:numbe
  * payment, or critical-hit effects are introduced by these windows. */
 function settleSplashQueue(state:readonly Combatant[],input:StrikeInput,followup:StrikeSplashFollowup,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],firstResistance?:number):PhaseResult{
  const a=target(state,input.instance.actorId),t=target(state,followup.primaryId),weapon=a?.weapons.find(v=>v.id===followup.weaponId);
- if(!a||!t||!weapon||input.targetId!==followup.primaryId||input.weaponId!==followup.weaponId)throw Error('Invalid splash queue source');
+ if(!a||!t||!weapon||input.targetId!==followup.primaryId||input.weaponId!==followup.weaponId||new Set(followup.recipientIds).size!==followup.recipientIds.length)throw Error('Invalid splash queue source');
  let working=[...state];const changes=[...priorChanges],events=[...priorEvents];
  for(let i=0;i<followup.recipientIds.length;i++){
   const id=followup.recipientIds[i],victim=target(working,id);
