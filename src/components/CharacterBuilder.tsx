@@ -1,3 +1,4 @@
+import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
@@ -385,6 +386,7 @@ function useCharacterBuilderController({ onCreate, onCreateRestricted, restricte
   };
 
   const handleFinish = () => {
+    if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
     const identityIssue = validateBuilderIdentityAndBoosts(draft);
     if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
