@@ -1,3 +1,4 @@
+import {projectPacketDefenses,resolveDamagePackets} from '../src/lib/damagePackets';
 import {equipmentSaveProjection} from '../src/lib/characterSheetPresentation';
 import { applyFamiliarStats, familiarOwnerStatistics } from '../src/lib/characterCompanionStats';
 import { createFamiliar, rescaleCompanionToLevel } from '../src/lib/pf2eCompanions';
@@ -208,4 +209,23 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  const actor=initializeCombatants([pc],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
  for(const row of rows)assert.equal(row.total,resolveEffectiveSave(actor,row.save).total);
  assert.equal(equipmentSaveProjection({...pc,wornItemRules:[]})?.find(row=>row.save==='will')?.total,pc.saves.will);
+}
+
+ 
+// The inspection list and actual packet resolver use the same merged
+// defense candidates, including live conditions and non-stacking grants.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const encounter:CombatEncounterData={id:'damage-defenses',title:'Defenses',subtitle:'Fixture',description:'Defense projection',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.sourceCharacterId===pc.id)!;
+ const target={...actor,resistances:[{type:'fire',value:2},{type:'Fire',value:5}],weaknesses:[{type:'cold',value:3},{type:'cold',value:1}],immunities:['poison'],hasPrecisionImmunity:true};
+ const before=JSON.stringify(target);
+ const projection=projectPacketDefenses(target);
+ assert.deepEqual(projection.resistances,[{type:'fire',value:5}]);
+ assert.deepEqual(projection.weaknesses,[{type:'cold',value:3}]);
+ assert.ok(projection.immunities.includes('poison')&&projection.immunities.includes('precision'));
+ assert.equal(resolveDamagePackets(target,[{type:'fire',amount:10}]).total,5);
+ assert.equal(resolveDamagePackets(target,[{type:'cold',amount:10}]).total,13);
+ assert.equal(resolveDamagePackets(target,[{type:'poison',amount:10}]).total,0);
+ assert.equal(JSON.stringify(target),before);
 }

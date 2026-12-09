@@ -478,3 +478,29 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.deepEqual(reworn.sheet.saves,next.saves);
  assert.equal(reworn.sheet.ac,next.ac);
 }
+
+ 
+// Swap two independently owned armor carriers; preserve the other rune and
+// exact AC/save deltas across both characters and serialization.
+{
+ const first=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Rune donor',armorId:'half_plate'});
+ const second=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Rune recipient',armorId:'full_plate'});
+ const enchant=(pc:CharacterSheet,potency:1|2,resilient:1|2)=>bindTransferredArmorRunes(pc,{...pc,armorPotency:potency,armorResilient:resilient,ac:pc.ac+potency,saves:{fortitude:pc.saves.fortitude+resilient,reflex:pc.saves.reflex+resilient,will:pc.saves.will+resilient}});
+ const src=enchant(first,2,2),dst=enchant(second,1,1);
+ const state={...createCampaignState(),roster:[src,dst],activePartyIds:[src.id,dst.id],treasuryGp:2000};
+ const request={mode:'armor_to_armor' as const,sourcePcId:src.id,targetPcId:dst.id};
+ const pot=executeFundamentalRuneTransfer(state,{...request,runeKind:'armor_potency'});
+ assert.ok(pot.ok&&pot.updatedCampaign);
+ const [p1,p2]=pot.updatedCampaign.roster;
+ assert.equal(p1.ac,first.ac+1);assert.equal(p2.ac,second.ac+2);
+ assert.deepEqual(p1.saves,src.saves);assert.deepEqual(p2.saves,dst.saves);
+ assert.deepEqual(verifiedWornRuneCarrier(p1)?.armorRunes,{potency:1,resilient:2});
+ assert.deepEqual(verifiedWornRuneCarrier(p2)?.armorRunes,{potency:2,resilient:1});
+ const res=executeFundamentalRuneTransfer(pot.updatedCampaign,{...request,runeKind:'armor_resilient'});
+ assert.ok(res.ok&&res.updatedCampaign);
+ const [r1,r2]=res.updatedCampaign.roster;
+ assert.equal(r1.ac,p1.ac);assert.equal(r2.ac,p2.ac);
+ for(const save of ['fortitude','reflex','will'] as const){assert.equal(r1.saves[save],first.saves[save]+1);assert.equal(r2.saves[save],second.saves[save]+2);}
+ assert.deepEqual(verifiedWornRuneCarrier(JSON.parse(JSON.stringify(r1)))?.armorRunes,{potency:1,resilient:1});
+ assert.deepEqual(verifiedWornRuneCarrier(JSON.parse(JSON.stringify(r2)))?.armorRunes,{potency:2,resilient:2});
+}
