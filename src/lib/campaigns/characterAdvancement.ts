@@ -8,6 +8,7 @@ import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import {sourceClassRankDeltas} from '../sourceClassProgression';
 import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
+import {suggestOracleAccess} from './oracleDivineAccess';
 import {preparedBookRequirements,suggestPreparedBook,settlePreparedBook} from './preparedBookAdvancement';
 import {psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
 import {repertoireRequirements,suggestRepertoire,settleRepertoire} from './repertoireAdvancement';
@@ -77,9 +78,15 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
   const explicitPrepared=draft&&pc.spellcasters.length?fullListAdvancementPool(pc,toLevel):undefined;
   const explicitBook=draft?preparedBookRequirements(pc,toLevel):undefined;
-  const explicitRepertoire=draft?repertoireRequirements(pc,toLevel):undefined;
+  if(draft&&automatic&&pc.className==='Oracle'&&toLevel===11){
+    const oracleAccessChoice=suggestOracleAccess(pc);
+    if(!oracleAccessChoice)return blocked('No reviewed Divine Access deity available');
+    draft={...draft,oracleAccessChoice};
+  }
+  const explicitRepertoire=draft?repertoireRequirements(pc,toLevel,draft.oracleAccessChoice):undefined;
   if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
   if(draft?.preparedBookChoices&&!explicitBook)return blocked('No supported prepared book choices for this level');
+  if(draft?.oracleAccessChoice&&(pc.className!=='Oracle'||toLevel!==11||!explicitRepertoire))return blocked('Invalid Divine Access choice');
   if(draft?.repertoireChoices&&!explicitRepertoire)return blocked('No supported repertoire choices for this level');
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
