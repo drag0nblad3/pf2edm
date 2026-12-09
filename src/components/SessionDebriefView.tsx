@@ -3,6 +3,7 @@ import { ArrowRight, Award, Check, ChevronDown, ChevronRight, BookOpen, Feather,
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import { DmOnly } from '../lib/dmMode';
+import {captureChapterRecovery} from '../lib/campaigns/chapterRecovery';
 import {completeSessionGameTime} from '../lib/campaigns/campaignElapsedTime';
 import { ChoiceChronicle } from './ChoiceChronicle';
 import type { SessionRunnerViewContext } from './SessionRunner';
@@ -12,7 +13,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
   return (<>
       {/* ==================== NODE TYPE: DEBRIEF & PER-CHARACTER CHANGES ==================== */}
       {currentNode.type === 'debrief' && (() => {
-        const record = {...buildCompletedRecord(currentNode),gameTime:completeSessionGameTime(context.restClock)};
+        const record = {...buildCompletedRecord(currentNode),gameTime:completeSessionGameTime(context.restClock),recoveryState:captureChapterRecovery(context.restClock,context.battleMedicineImmunity)};
         const handoffText = buildChatHandoffPacket(
           {
             ...campaign,

@@ -1,4 +1,5 @@
 import type {CharacterSheet,SessionModule} from '../../types/pf2e';
+import {restClockValid} from './chapterRecovery';
 import type {SavedSessionProgress} from './sessionProgress';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -24,6 +25,7 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
  }
  if(Object.values(saved.consumablesUsedByPc).some(v=>!strings(v)))return 'Malformed consumable expenditures';
  if(saved.goldPurseGp!==undefined&&(!Number.isFinite(saved.goldPurseGp)||saved.goldPurseGp<0))return 'Invalid saved purse';
+ if(saved.restClock!==undefined&&!restClockValid(saved.restClock))return 'Invalid saved recovery clock';
  if(!nonnegative(saved.timeSegmentsUsed)||typeof saved.convCompleted!=='boolean')return 'Invalid scene progression';
  return undefined;
 }

@@ -9,6 +9,7 @@ import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
 import { readSessionProgressRaw,sessionProgressKey } from '../lib/campaigns/storageKeys';
+import {chapterEntryRecovery,chapterEntryConditions} from '../lib/campaigns/chapterRecovery';
 import {challengeResumeIssue} from '../lib/campaigns/challengeCheckpoint';
 import { useSessionTrialClock } from './useSessionTrialClock';
 import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
@@ -190,6 +191,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
       const issue=sessionResumeIssue(saved,session,party)??(!saved.sessionFlags.includes('challenge-complete:'+saved.currentNodeId)?challengeResumeIssue(sessionProgressKey(campaign.id,session.id),session.nodes[saved.currentNodeId]):undefined);
       if(issue)return {ok:false as const,reason:issue};
     }
+    try{chapterEntryRecovery(campaign,session,party);}catch{return {ok:false as const,reason:'Invalid committed recovery clock'};}
     const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
     if(!restored.ok)return restored;
     const casters=Object.fromEntries(restored.party.map(p=>{
@@ -277,12 +279,13 @@ function useSessionRunnerController({
     return savedProgress?.partyHeroPoints ? { ...defaults, ...savedProgress.partyHeroPoints } : defaults;
   });
 
+  const entryRecovery=chapterEntryRecovery(campaign,session,party);
   const [partyConditions, setPartyConditions] = useState<Record<string, ConditionInstance[]>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []]));
+    const defaults = chapterEntryConditions(party,entryRecovery.clock);
     return savedProgress?.partyConditions ? { ...defaults, ...savedProgress.partyConditions } : defaults;
   });
   const [battleMedicineImmunity, setBattleMedicineImmunity] = useState<Record<string, string[]>>(
-    () => savedProgress?.battleMedicineImmunity ?? {}
+    () => savedProgress?.battleMedicineImmunity ?? entryRecovery.battleMedicineImmunity
   );
   const [creatureTemplatesByNode, setCreatureTemplatesByNode] = useState<Record<string, Record<string, 'none' | 'weak' | 'elite'>>>(
     () => savedProgress?.creatureTemplatesByNode ?? {}
@@ -293,7 +296,7 @@ function useSessionRunnerController({
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
   });
 
-  const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? initialSessionClock(session));
+  const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? entryRecovery.clock);
   const [shortRestsAtNode, setShortRestsAtNode] = useState<Record<string, number>>(
     () => savedProgress?.shortRestsAtNode ?? {}
   );
@@ -512,13 +515,13 @@ function useSessionRunnerController({
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters(Object.fromEntries(party.map((p) => [p.id, p.spellcasters.map(refreshSlots)])));
     setPartyHeroPoints(Object.fromEntries(party.map((p) => [p.id, 1])));
-    setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
-    setBattleMedicineImmunity({});
+    setPartyConditions(chapterEntryConditions(party,entryRecovery.clock));
+    setBattleMedicineImmunity(entryRecovery.battleMedicineImmunity);
     setPartyDaily(Object.fromEntries(party.map(p=>[p.id,refreshDailyResources(p,p.daily)])));
     setHotspotGmDetails({});
     setRecoveryLog([]);
     setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp])));
-    setRestClock(initialSessionClock(session));
+    setRestClock(entryRecovery.clock);
     setShortRestsAtNode({});
     setDailyPrep(null);
     setHotspotResults({});

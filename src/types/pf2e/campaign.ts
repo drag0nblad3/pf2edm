@@ -33,6 +33,8 @@ export interface KnownNpcRecord {
 export interface CompletedSessionRecord {
   /** Committed game clock, independent of real-world trial timing. */
   gameTime?: { elapsedSeconds: number; downtimeDays: number };
+  /** End-of-chapter recovery authority; local times are rebased at next entry. */
+  recoveryState?: import('../../lib/campaigns/chapterRecovery').ChapterRecoveryState;
   /** Local playtest data; optional for older completed chronicles. */
   trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
   sessionId: string;

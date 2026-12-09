@@ -1,3 +1,5 @@
+import {chapterRecoveryValid} from './chapterRecovery';
+import {completeSessionGameTime} from './campaignElapsedTime';
 import {restrictedSpellSessionAuthority} from '../rules/integration/restrictedSpellSession';
 import {settleNarrativeFlags} from './campaignNarrative';
 import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
@@ -57,6 +59,7 @@ export function settleCompletedSession(
 ): CampaignState {
   // A repeated completion cannot award time, XP, treasure or reputation twice.
   if(prev.completedSessions.some(c=>c.sessionId===record.sessionId))return prev;
+  if(record.recoveryState!==undefined&&(!chapterRecoveryValid(record.recoveryState)||completeSessionGameTime(record.recoveryState.clock)?.elapsedSeconds!==record.gameTime?.elapsedSeconds||!record.gameTime||record.gameTime.downtimeDays!==0))throw Error('Invalid chapter recovery settlement');
   const mergedFlags = Array.from(new Set([...prev.worldFlags, ...newFlags]));
   if(extras?.partyCasters){
     const party=prev.roster.filter(pc=>record.partyIds.includes(pc.id)).map(pc=>({...pc,spellcasters:extras.partyCasters![pc.id]??pc.spellcasters}));
