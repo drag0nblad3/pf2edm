@@ -107,6 +107,19 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveR
   }
  }
  const rootList=[...roots.values()].sort((a,b)=>sorts(a.id,b.id));
+ // Keep exact placement identity and effective (weak/elite-adjusted) levels.
+ const placementsByRoot=new Map(),levels=new Map();
+ for(const p of placements){
+  if(!Number.isInteger(p.level))throw Error('Invalid creature level: '+p.placement);
+  const group=placementsByRoot.get(p.rootId)??[];
+  group.push(p);placementsByRoot.set(p.rootId,group);
+  const bucket=levels.get(p.level)??{level:p.level,placements:0,roots:new Set(),sessions:new Set()};
+  bucket.placements++;bucket.roots.add(p.rootId);bucket.sessions.add(p.session);levels.set(p.level,bucket);
+ }
+ const byLevel=[...levels.values()].sort((a,b)=>a.level-b.level).map(b=>({level:b.level,placements:b.placements,uniqueRoots:b.roots.size,sessions:[...b.sessions].sort((a,b)=>a-b)}));
+ for(const r of rootList){
+  r.levels=[...new Set(placementsByRoot.get(r.id).map(p=>p.level))].sort((a,b)=>a-b);
+ }
  const byDomain=new Map(), statuses={};
  for(const r of rootList)for(const q of r.requirements){
   statuses[q.status]=(statuses[q.status]??0)+1;
@@ -114,14 +127,14 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveR
   bucket.roots.add(r.id);r.placementIds.forEach(p=>bucket.placements.add(p));bucket.occurrences++;byDomain.set(q.domain,bucket);
  }
  const priorities=[...byDomain.values()].map(b=>({domain:b.domain,uniqueRoots:b.roots.size,placements:b.placements.size,occurrences:b.occurrences})).sort((a,b)=>b.uniqueRoots-a.uniqueRoots||sorts(a.domain,b.domain));
- // Prioritize unresolved/manual work by first session, then encounter exposure.
+ // Prioritize actual creature level, then earliest session and exposure.
  const worklist=rootList.map(r=>{
   const unresolved=r.requirements.filter(q=>q.status!=='scoped-native-evidence');
-  return {rootId:r.id,name:r.name,kind:r.kind,firstSession:Math.min(...r.sessions),placements:r.placementIds.length,
+  return {rootId:r.id,name:r.name,kind:r.kind,minLevel:r.levels[0],levels:r.levels,firstSession:Math.min(...r.sessions),placements:r.placementIds.length,
    manual:unresolved.filter(q=>q.status==='manual').length,unresolved:unresolved.length,
    variations:unresolved.filter(q=>q.domain==='placement-variation').length,
    requirements:unresolved.map(q=>({domain:q.domain,occurrence:q.occurrence,name:q.name,status:q.status}))};
- }).sort((a,b)=>a.firstSession-b.firstSession||b.placements-a.placements||b.manual-a.manual||b.unresolved-a.unresolved||sorts(a.rootId,b.rootId));
+ }).sort((a,b)=>a.minLevel-b.minLevel||a.firstSession-b.firstSession||b.placements-a.placements||b.manual-a.manual||b.unresolved-a.unresolved||sorts(a.rootId,b.rootId));
  const archiveCoverage=archive?{publishedRoots:rootList.filter(r=>r.kind==='published').length,matchedRoots:rootList.filter(r=>r.archiveFile).length,archiveRequirements:rootList.reduce((n,r)=>n+r.requirements.filter(q=>q.occurrence.startsWith('archive:')).length,0)}:undefined;
- return {schemaVersion:1,archiveCoverage,worklist,scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
+ return {schemaVersion:1,archiveCoverage,worklist,byLevel,sessionNumbers:[...seenSessions].sort((a,b)=>a-b),scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
 }

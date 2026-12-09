@@ -45,7 +45,7 @@ import {
 import type { CampaignHubViewContext, LodgeTab } from './CampaignHub';
 
 export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}) {
-  const { campaign, activeParty, onStartSession, onContinueToNextSession, onImportNextSession, onGoToRoster, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onRestoreCampaignBackup, onSyncBlueprintsToLevel, lodgeTab, setLodgeTab, setSelectedSessionId, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, treasuryGp, pendingLevelCount, completedSessionNums, nextRoadmapSession, activeSession, gate, tokenStatus, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues } = context;
+  const { campaign, activeParty, onStartSession, onContinueToNextSession, onImportNextSession, onGoToRoster, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onSaveLevelDraft, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onRestoreCampaignBackup, onSyncBlueprintsToLevel, lodgeTab, setLodgeTab, setSelectedSessionId, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, treasuryGp, pendingLevelCount, completedSessionNums, nextRoadmapSession, activeSession, gate, tokenStatus, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues } = context;
   return (<>
       
       <div className="space-y-3.5">
@@ -145,6 +145,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
             onEarnIncome={onEarnIncome}
             onRecordDowntimeProject={onRecordDowntimeProject}
             onLevelUpCharacter={onLevelUpCharacter}
+            onSaveLevelDraft={onSaveLevelDraft}
             onBuyLodgeSupply={onBuyLodgeSupply}
             onSellVaultItem={onSellVaultItem}
             onAssignVaultItem={onAssignVaultItem}

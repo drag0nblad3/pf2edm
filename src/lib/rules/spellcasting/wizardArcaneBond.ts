@@ -28,7 +28,7 @@ export function arcaneBondAvailable(actor:BondActor,sc:SpellcasterProfile,rank:n
     bond.school!==schoolOf(actor)||Boolean(bond.familiarId)!==familiarThesis(actor)||typeof bond.itemName!=='string'||!bond.itemName.trim()||
     !Array.isArray(bond.usedRanks)||bond.usedRanks.some(r=>!Number.isSafeInteger(r)||r<1||r>10)||
     new Set(bond.usedRanks).size!==bond.usedRanks.length||
-    !Number.isSafeInteger(rank)||rank<1||rank>Math.min(10,Math.ceil(actor.level/2))||
+    !Number.isSafeInteger(rank)||rank<1||rank>Math.min(9,Math.ceil(actor.level/2))||
     !sc.preparedSlots?.[rank]||sc.slotsMax[rank]!==sc.preparedSlots[rank].length||
     sc.slotsUsed[rank]!==sc.preparedSlots[rank].filter(s=>s.expended).length)return false;
   return schoolOf(actor)==='School of Unified Magical Theory'?!bond.usedRanks.includes(rank):bond.usedRanks.length===0;

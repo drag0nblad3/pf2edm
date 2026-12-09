@@ -1,3 +1,4 @@
+import {projectPacketDefenses} from '../lib/damagePackets';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Eye, X } from 'lucide-react';
 import { CharacterSheet, Combatant, WeaponAttack } from '../types/pf2e';
@@ -534,6 +535,13 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
   }
 
   const sections: InspectDetail['sections'] = [{heading:'Live defenses & checks (no attacker, geometry or effect context)',body:formatLiveCharacterStatistics(c,allCombatants)}];
+  const defenses=projectPacketDefenses(c);
+  const mitigationLines=[
+    ...defenses.resistances.map(r=>'Resistance: '+r.type+' '+r.value),
+    ...defenses.weaknesses.map(w=>'Weakness: '+w.type+' '+w.value),
+    ...defenses.immunities.map(i=>'Immunity: '+i),
+  ];
+  if(mitigationLines.length)sections.push({heading:'Damage defenses (packet-stage, before event-specific adjustments)',body:mitigationLines.join('\n')});
 
   if (summary.persistentDamages.length > 0 || summary.statBadges.length > 0 || c.conditions.length > 0) {
     const condLines: string[] = [];
