@@ -59,7 +59,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
     };
 
-    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && basePc.source === 'iconic' && basePc.level === 1) {
+    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && !raw.sessions.some(s=>s.sessionNumber===0) && basePc.source === 'iconic' && basePc.level === 1) {
       const upgraded = applyPf2eLevelUp(applyClassSpellRules(basePc));
       return {
         ...upgraded,
