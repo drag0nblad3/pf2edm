@@ -1,3 +1,4 @@
+import {resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality} from '../rules/integration/sessionVitality';
@@ -27,6 +28,7 @@ interface SessionRecoveryContext {
   restClock: RestClock;
   shortRestsAtNode: ByPc<number>;
   partyHp: ByPc<number>;
+  setPartyCompanionHp?:Setter<CompanionHpByOwner>;
   partyFocus: ByPc<number>;
   partyDaily: ByPc<DailyResources>;
   partyConditions: ByPc<ConditionInstance[]>;
@@ -48,7 +50,7 @@ interface SessionRecoveryContext {
 }
 
 /** Session-scoped recovery actions; state remains owned by the session controller. */
-export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
   const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
@@ -331,12 +333,17 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     for (const [id, patch] of Object.entries(patches)) {
       const pc = party.find((p) => p.id === id);
       if (!pc || !onUpdateCharacter) continue;
+      // Resize live HP and committed roster HP independently; do not publish
+      // expedition damage early when only daily preparation choices changed.
+      const companions=patch.companions??pc.companions;
+      if(companions&&setPartyCompanionHp)setPartyCompanionHp(prev=>({...prev,[id]:resizeCompanionVitality(pc,companions,prev[id]??{})}));
+      const prepared={...pc,companions};
+      const persistent=companions?projectCompanionVitality(prepared,resizeCompanionVitality(pc,companions,{})):prepared;
       // Save the preparations (not today's spent slots) so they carry into future days and sessions.
       onUpdateCharacter({
-        ...pc,
+        ...persistent,
         spellcasters: patch.spellcasters.map(refreshSlots),
         feats: patch.feats,
-        companions: patch.companions ?? pc.companions,
         daily: patch.daily ?? pc.daily,
       });
     }

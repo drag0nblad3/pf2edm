@@ -3,7 +3,7 @@ import type {CampaignState,CombatEncounterData,CompanionProfile,SessionCompletio
 import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
-import {companionVitality,companionVitalityIssue,collectCompanionVitality,projectCompanionVitality} from '../src/lib/campaigns/companionVitality';
+import {companionVitality,companionVitalityIssue,collectCompanionVitality,projectCompanionVitality,resizeCompanionVitality} from '../src/lib/campaigns/companionVitality';
 import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
 
 export function checkCompanionVitality(campaign:CampaignState){
@@ -26,6 +26,7 @@ export function checkCompanionVitality(campaign:CampaignState){
  assert.ok(companionVitalityIssue(party,{[owner.id]:{'test-wolf':animal.maxHp+1,'test-familiar':0}}));
  assert.equal(collectCompanionVitality(party,final.filter(c=>c.id!=='comb-comp-test-wolf')).ok,false);
  assert.equal(collectCompanionVitality(party,final.map(c=>c.id==='comb-comp-test-wolf'?{...c,masterCombatantId:'foreign'}:c)).ok,false);
+ assert.deepEqual(resizeCompanionVitality(owner,[{...animal,maxHp:1},{...familiar,maxHp:familiar.maxHp+2},eidolon],hp[owner.id]),{'test-wolf':1,'test-familiar':0});
  const next=projectCompanionVitality(owner,hp[owner.id]);
  const reentered=initializeCombatants([next],encounter,[]);
  assert.equal(reentered.find(c=>c.id==='comb-comp-test-wolf')?.currentHp,2);

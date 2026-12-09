@@ -28,6 +28,11 @@ export function projectCompanionVitality(pc:CharacterSheet,value?:Readonly<Recor
  if(!value||!pc.companions)return pc;
  return {...pc,companions:pc.companions.map(c=>independentCompanion(c)&&Object.hasOwn(value,c.id)?{...c,currentHp:Math.max(0,Math.min(c.maxHp,value[c.id]))}:c)};
 }
+/** Daily preparations can change maximum HP. Preserve the recorded current
+ * HP up to the new maximum, including zero; never manufacture a heal. */
+export function resizeCompanionVitality(pc:CharacterSheet,companions:readonly CompanionProfile[],previous:Readonly<Record<string,number>>):Record<string,number>{
+ return Object.fromEntries(companions.filter(independentCompanion).map(c=>[c.id,Math.max(0,Math.min(c.maxHp,previous[c.id]??companionHp(pc.companions?.find(old=>old.id===c.id)??c)))]));
+}
 /** No name matching, no transfer from summons/eidolons, and no implicit healing
  * when an expected actor is missing. The live encounter has the source owner. */
 export function collectCompanionVitality(party:readonly CharacterSheet[],actors:readonly Combatant[]):
