@@ -32,6 +32,9 @@ export interface SkillFeatSlot extends GeneralFeatSlot {
 }
 const MENTAL_SKILLS=['arcana','crafting','lore','occultism','society','medicine','nature','religion','deception','diplomacy','intimidation','performance','survival'] as const;
 const STYLE_SKILLS:Record<string,string>={braggart:'intimidation',fencer:'deception',gymnast:'athletics',wit:'diplomacy',battledancer:'performance',rascal:'thievery'};
+export function swashbucklerStyleSkill(subclass:string):string|undefined {
+  return STYLE_SKILLS[subclass.trim().toLowerCase()];
+}
 export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
   const slots:SkillFeatSlot[]=[];
   const cls=d.className?.toLowerCase(), sub=d.subclassName?.toLowerCase()??'';
@@ -55,7 +58,7 @@ export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompend
 }
 /** A restricted bonus slot needs a provable associated skill. An unparameterized
  * choice such as Assurance or an ambiguous multi-skill prerequisite is not proof. */
-function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
+export function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
   if(!slot.allowedSkills)return true;
   const pre=feat.pre?.trim().toLowerCase()??'';
   const skill=assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name)??/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
