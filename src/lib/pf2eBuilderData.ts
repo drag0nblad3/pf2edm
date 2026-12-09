@@ -1,3 +1,4 @@
+import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
@@ -579,5 +580,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
-  return { ...sheet, creationRecord, levelHistory, inventory };
+  const built={ ...sheet, creationRecord, levelHistory, inventory };
+  return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }

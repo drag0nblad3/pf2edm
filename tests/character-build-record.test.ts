@@ -1,3 +1,4 @@
+import { auditStartingGear, startingGearFundingIssue, withStartingGearWallet } from '../src/lib/startingGearBudget';
 import assert from 'node:assert/strict';
 import {
   buildCharacterSheetFromDraft,
@@ -214,4 +215,15 @@ console.log('Character build & leveling choice record tests passed');
   assert.ok(validateBuilderIdentityAndBoosts({...draft, backgroundFreeBoost:draft.backgroundFixedBoost}));
   assert.equal(validateBuilderSkillChoices({...draft,trainedSkills:['arcana']},new Set(),2),'Choose 2 free trained skills (1 selected).');
   assert.equal(validateBuilderSkillChoices({...draft,trainedSkills:['arcana','athletics']},new Set(),2),undefined);
+}
+
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',armorId:'unarmored',shieldId:'none'});
+ const audit=auditStartingGear(base);
+ assert.ok(audit.spentCopper>0);
+ assert.equal(audit.remainingCopper,1500-audit.spentCopper);
+ const funded=withStartingGearWallet(base);
+ if(audit.complete&&audit.remainingCopper>=0)assert.ok(funded.sheetDetails?.currency);
+ else assert.equal(funded.sheetDetails?.currency,undefined);
+ assert.ok(startingGearFundingIssue({...base,level:2}));
 }
