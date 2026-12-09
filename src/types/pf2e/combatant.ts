@@ -145,6 +145,9 @@ export interface Combatant {
   hunterHits?: number;
   /** First implement selection and its held equipment identity. */
   thaumaturgeImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeFirstImplement?: import('../../lib/rules/integration/thaumaturge').ImplementKind;
+  thaumaturgeFirstWandType?: 'cold'|'electricity'|'fire';
+  secondImplement?: import('./characters').SecondImplementSelection;
   thaumaturgeImplementWeaponId?: string;
   thaumaturgeWandType?: 'cold'|'electricity'|'fire';
   lanternLit?: boolean;
