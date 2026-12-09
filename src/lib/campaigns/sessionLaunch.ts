@@ -1,9 +1,9 @@
 import type {CampaignState,SessionModule,CharacterSheet} from '../../types/pf2e';
 import {campaignRoadmap} from '../../data/campaigns/definitions';
-import {usesMilestoneAdvancement} from './milestoneAdvancement';
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import {validatePartyForSession} from '../pf2eRules';
 import {applyPf2eLevelUp,applyPf2eLevelUpDraft,planAutomaticPf2eLevelUp} from './characterAdvancement';
-import {hasSavedLevelPlan} from './campaignLevelUp';
+import {hasSavedLevelPlan,settleCampaignLevelUp} from './campaignLevelUp';
 
 /** Chapter launch never settles a Starstone level-up. Only an explicit advancement
  * transaction may change a character. Custom campaigns retain legacy launch sync. */
@@ -53,6 +53,32 @@ export function advanceCustomSessionCharacter(
   }
   if(next.level!==current.level+1)return pc;
   current=next;
+ }
+ return current;
+}
+
+/** Scenario sync is upward-only, limited to the saved plan and never a
+ * substitute for an unearned Starstone milestone. Manual drafts stay inert. */
+export function canSyncCampaignBlueprint(campaign:CampaignState,pc:CharacterSheet,targetLevel:number):boolean{
+ return !campaign.activeSessionId&&!pc.levelAdvancementDraft&&!!pc.pathbuilderBlueprint?.rawBuild&&
+  Number.isSafeInteger(targetLevel)&&targetLevel>pc.level&&targetLevel<=20&&
+  targetLevel<=pc.pathbuilderBlueprint.sourceLevel&&
+  (!usesMilestoneAdvancement(campaign)||targetLevel<=milestoneLevel(campaign));
+}
+export function syncCampaignBlueprintToLevel(campaign:CampaignState,pc:CharacterSheet,targetLevel:number):CharacterSheet{
+ if(!canSyncCampaignBlueprint(campaign,pc,targetLevel))return pc;
+ let current=pc;
+ while(current.level<targetLevel){
+  if(usesMilestoneAdvancement(campaign)){
+   const result=settleCampaignLevelUp(campaign,current);
+   if(!result.ok)return pc;
+   current=result.character;
+  }else{
+   const next=applyPf2eLevelUp(current);
+   if(next.level!==current.level+1)return pc;
+   // Custom scenario alignment historically preserves the campaign XP ledger.
+   current={...next,xp:pc.xp,pendingLevelUp:pc.pendingLevelUp};
+  }
  }
  return current;
 }
