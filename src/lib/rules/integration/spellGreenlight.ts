@@ -7,7 +7,11 @@ import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
-import {magicShieldHardnessFor,consumeMagicShieldBlock} from './magicShieldBlock';
+import {magicShieldHardnessFor} from './magicShieldBlock';
+import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nativeDamageWindows';
+import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {advanceElapsedConditions} from './elapsedConditions';
+import {getEffectiveAC} from '../combat/statistics';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
 import type {StrikeGeometry} from './atomicStrike';
@@ -77,26 +81,50 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
       const snapshot=initialCombatantSnapshot([caster,ally,foe]);
       const random=new SeededRandom(seed);
       try{
-    if(hasSelfConditionSpellSource(resolved)){
-     route='compiled-effect';
-     const request=compiledEffectSpellRequest('greenlight:condition:'+seed,selection,caster.id);
-     const result=executeCompiledEffectSpell(snapshot,request,snapshot.revision,geometry,random,resolved);
-     if(result.status!=='completed'){modeIssues.add('probe:self-condition-'+result.status);continue;}
-     const binding=selfConditionSpellBinding(resolved,caster),after=result.snapshot.state.find(c=>c.id===caster.id)!;
-     if(!binding||magicShieldHardnessFor(after)!==binding.condition.value||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:self-condition-settlement');
-     const end=tickConditionDurations([after],[caster.id],'end').combatants[0];
-     const start=tickConditionDurations([end],[caster.id],'start').combatants[0];
-     if(magicShieldHardnessFor(end)===undefined||magicShieldHardnessFor(start)!==undefined)modeIssues.add('probe:self-condition-expiration');
-     const blocked=consumeMagicShieldBlock({...after,reactionAvailable:true},100);
-     if(!blocked||blocked.reactionAvailable||magicShieldHardnessFor(blocked)!==undefined||!blocked.conditions.some(c=>c.name==='Shield Spell Immunity'&&c.expiresAtSeconds===700))modeIssues.add('probe:magic-shield-block-cooldown');
-     else{
-      const retry=initialCombatantSnapshot([blocked,ally,foe]);
-      const recast=executeCompiledEffectSpell(retry,compiledEffectSpellRequest('greenlight:cooldown:'+seed,selection,caster.id),retry.revision,geometry,random,resolved);
-      if(recast.status!=='rejected')modeIssues.add('probe:magic-shield-cooldown-recast');
-     }
-     modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
-     continue;
-    }
+       if(hasSelfConditionSpellSource(resolved)){
+        route='compiled-effect';
+        const request=compiledEffectSpellRequest('greenlight:condition:'+seed,selection,caster.id);
+        const result=executeCompiledEffectSpell(snapshot,request,snapshot.revision,geometry,random,resolved);
+        if(result.status!=='completed'){modeIssues.add('probe:self-condition-'+result.status);continue;}
+        const binding=selfConditionSpellBinding(resolved,caster),after=result.snapshot.state.find(c=>c.id===caster.id)!;
+        const hardness=magicShieldHardnessFor(after);
+        if(!binding||hardness===undefined||hardness!==binding.condition.value||after.actionsRemaining!==caster.actionsRemaining-cost){modeIssues.add('probe:self-condition-settlement');continue;}
+        const ac=getEffectiveAC(caster,foe,[caster,ally,foe],tileMap).ac;
+        const shieldAC=getEffectiveAC(after,foe,[after,ally,foe],tileMap,{extraCircumstanceAC:1}).ac;
+        const ordinaryCircumstanceAC=getEffectiveAC(caster,foe,[caster,ally,foe],tileMap,{extraCircumstanceAC:1}).ac;
+        if(getEffectiveAC(after,foe,[after,ally,foe],tileMap).ac!==ordinaryCircumstanceAC||shieldAC!==ordinaryCircumstanceAC||ordinaryCircumstanceAC<ac)modeIssues.add('probe:magic-shield-ac-stacking');
+        const end=tickConditionDurations([after],[caster.id],'end').combatants[0];
+        const start=tickConditionDurations([end],[caster.id],'start').combatants[0];
+        if(magicShieldHardnessFor(end)===undefined||magicShieldHardnessFor(start)!==undefined)modeIssues.add('probe:self-condition-expiration');
+        // Feed real post-cast state into the same save damage window and
+        // settlement used by native hostile save effects, not direct marker consumption.
+        const protectedActor={...after,reactionAvailable:true,immunities:[],resistances:[],weaknesses:[],tempHp:0,currentHp:999,maxHp:999};
+        const damageRequest={id:'greenlight:shield-damage:'+seed,actorId:foe.id,actionId:'spell:probe',targetIds:[caster.id]};
+        const settle=(decisions:readonly DamageDecision[])=>{
+         const windows=createDamageWindows(damageRequest,decisions,0,100);
+         const damage=settleSaveOutcome([protectedActor,ally,foe],{packets:[{type:'fire',amount:hardness+2}],conditions:[],persistent:[]},{
+          originId:foe.id,targetId:caster.id,turnOwnerId:foe.id,fallbackDamageType:'fire',criticalDamage:false,magical:true,spell:true,
+          damageSource:{magical:true,ghostTouch:false},protectDamage:(state,packets,die,mitigated)=>windows.protect(state,caster.id,true,packets,'Shield probe',die,mitigated)
+         },()=>{throw Error('Unexpected Shield damage die');});
+         windows.finish();return damage;
+        };
+        let window:NativeDamageWindow|undefined;
+        try{settle([]);}catch(e){if(!(e instanceof NativeDamageWindow))throw e;window=e;}
+        if(!window||window.choice.actionId!=='reaction:magic-shield-block'){modeIssues.add('probe:magic-shield-damage-window');continue;}
+        const declined=settle([{windowId:window.event.id,choiceId:null}]);
+        const accepted=settle([{windowId:window.event.id,choiceId:window.choice.id}]);
+        const blocked=accepted.state.find(c=>c.id===caster.id)!;
+        if(declined.damage!==hardness+2||!declined.state.find(c=>c.id===caster.id)?.reactionAvailable||accepted.damage!==2||blocked.currentHp!==997||blocked.reactionAvailable||magicShieldHardnessFor(blocked)!==undefined||!blocked.conditions.some(c=>c.name==='Shield Spell Immunity'&&c.expiresAtSeconds===700))modeIssues.add('probe:magic-shield-block-cooldown');
+        for(const [now,expected] of [[699,'rejected'],[700,'completed']] as const){
+         const actor={...blocked,actionsRemaining:3,conditions:advanceElapsedConditions(blocked.conditions,now)};
+         const retry=initialCombatantSnapshot([actor,ally,foe]);
+         const recast=executeCompiledEffectSpell(retry,compiledEffectSpellRequest('greenlight:cooldown:'+seed+':'+now,selection,caster.id),retry.revision,{...geometry,nowSeconds:now},random,resolved);
+         if(recast.status!==expected)modeIssues.add('probe:magic-shield-cooldown-recast:'+now);
+         if(recast.status==='rejected'&&recast.snapshot.revision!==retry.revision)modeIssues.add('probe:magic-shield-rejected-recast-mutated');
+        }
+        modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
+        continue;
+       }
        if(resolved.compiledEffect!==undefined){
         route='compiled-effect';
         const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe;
