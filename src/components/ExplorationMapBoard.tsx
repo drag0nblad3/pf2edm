@@ -1,3 +1,4 @@
+import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
 import {inlineDialogueActor,inlineDialogueKey,inlineDialogueSpeakers,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
 import {canParticipate,challengeModifier,bestChallengeActor} from '../lib/campaigns/challengeChecks';
@@ -151,11 +152,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const isMarkerVisible = (m: ExplorationMapMarker): boolean => {
     const lead=hubLeads.find(l=>l.id===m.hubLeadId);
     if(lead&&!hubLeadVisible(lead,sessionFlags))return false;
-    if (!isMarkerSecret(m)) return true;
-    if (discoveredMarkerIds.includes(m.id) || localDiscoveredIds.includes(m.id)) return true;
-    if (m.hiddenUntilAnyFlag && m.hiddenUntilAnyFlag.some((f) => sessionFlags.includes(f))) return true;
-    if (m.hotspotId && hotspotResults[m.hotspotId]) return true;
-    return false;
+    return mapExitVisible(m,sessionFlags,[...discoveredMarkerIds,...localDiscoveredIds],hotspotResults);
   };
 
   const visibleMarkers = useMemo(

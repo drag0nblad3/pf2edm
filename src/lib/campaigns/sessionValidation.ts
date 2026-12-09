@@ -1,3 +1,4 @@
+import {authoredSceneTargets} from './sceneRoutes';
 import {
   AttributeKey,
   CampaignState,
@@ -52,7 +53,11 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     errors.push(`startNodeId "${session.startNodeId}" does not exist in nodes.`);
   }
 
-  for (const route of session.alternateRoutes ?? []) if (!session.nodes[route.fromNodeId]) errors.push(`Unknown alternate route source ${route.fromNodeId}.`);
+  for(const route of session.alternateRoutes??[]){
+    const source=session.nodes[route.fromNodeId];
+    if(!source)errors.push(`Unknown alternate route source ${route.fromNodeId}.`);
+    else if(!authoredSceneTargets(source).includes(route.defaultTargetId))errors.push(`Alternate route from ${route.fromNodeId} has no authored fallback exit: ${route.defaultTargetId}.`);
+  }
   const leadIds=new Set<string>();
   for(const [key,node] of Object.entries(session.nodes)){
     if(key!==node.id)errors.push(`Scene key ${key} does not match id ${node.id}.`);

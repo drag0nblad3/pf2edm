@@ -1,5 +1,6 @@
+import {commitHotspotResult} from '../src/lib/campaignExploration';
 import {sessionLaunchIssue} from '../src/lib/campaigns/sessionLaunch';
-import {resolveSceneRoute,combatCompletionFlag,combatVictoryRecorded} from '../src/lib/campaigns/sceneRoutes';
+import {resolveSceneRoute,combatCompletionFlag,combatVictoryRecorded,authoredSceneTargets,sceneExitIssue} from '../src/lib/campaigns/sceneRoutes';
 import {challengeReward,challengeMinutes,infiltrationMinutes} from '../src/lib/campaigns/challengeRewards';
 import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
 import {inlineDialogueKey,inlineDialogueSpeakers,resolveInlineDialogue} from '../src/lib/campaigns/inlineDialogue';
@@ -11,6 +12,28 @@ export function checkCampaignTraversal(campaign:CampaignState){
   const report=validateSessionModule(session);
   assert.ok(report.stats.debriefFound,session.id+' has no reachable debrief');
   assert.deepEqual(report.errors.filter(e=>e.startsWith('No route to debrief:')),[],session.id);
+  // Exercise actual authored gates with an abstract resolved-attempt state.
+  // This deliberately does not assert that every party can execute every check.
+  for(const node of Object.values(session.nodes)){
+   const state={flags:[],visitedLeadIds:[],discoveredMarkerIds:[],hotspotResults:{}} as import('../src/lib/campaigns/sceneRoutes').SceneExitState;
+   assert.ok(sceneExitIssue(session,node.id,'not-an-authored-node',state),node.id);
+   if(node.type==='exploration'){
+    let attempted:Record<string,string>={};
+    for(const hotspot of node.hotspots)attempted=commitHotspotResult(node,attempted,hotspot,'Failed investigation');
+    if((node.minHotspotsRequired??0)>0||node.requiredAttemptGroups?.length)assert.ok(sceneExitIssue(session,node.id,node.nextNodeId,state),node.id+' required investigation');
+    assert.equal(sceneExitIssue(session,node.id,node.nextNodeId,{...state,hotspotResults:attempted}),undefined,node.id+' resolved approach exit');
+   }else if(node.type==='hub'){
+    if((node.minTimeSegmentsRequired??0)>0)assert.ok(sceneExitIssue(session,node.id,node.climaxNodeId,state),node.id+' locked climax');
+    for(const lead of node.leads){
+     if(lead.targetNodeId===node.climaxNodeId||lead.targetNodeId===node.id)continue;
+     const flags=[lead.requiresFlag,lead.hiddenUntilFlag].filter((f):f is string=>!!f);
+     assert.ok(sceneExitIssue(session,node.id,lead.targetNodeId,{...state,flags}),node.id+' unreserved lead');
+     if(lead.timeCostSegments<=node.maxTimeSegments)assert.equal(sceneExitIssue(session,node.id,lead.targetNodeId,{...state,flags},lead.id),undefined,node.id+' authorized lead');
+    }
+   }else if(node.type==='infiltration'){
+    for(const target of [node.cleanNextNodeId,node.blownNextNodeId])assert.equal(sceneExitIssue(session,node.id,target,state),undefined,node.id+' outcome exit');
+   }
+  }
  }
  const firstChapter=campaign.sessions[0];
  const party=campaign.roster.slice(0,4).map(p=>({...p,level:firstChapter.levelRange.min}));
@@ -92,3 +115,19 @@ const recorded=[{choiceId:'oath-choice',characterId:'one'} as StoryChoiceRecord]
 assert.deepEqual(availableDialogueSpeakers(decision,speakers,['oath'],recorded),[speakers[1]]);
 assert.deepEqual(availableDialogueSpeakers({...decision,choice:{...decision.choice,scope:'party'}},speakers,[],recorded),[]);
 assert.deepEqual(availableDialogueSpeakers({id:'oath'},speakers,['oath'],[]),[]);
+
+const gateModule={nodes:{
+ hub:{id:'hub',type:'hub',minTimeSegmentsRequired:1,maxTimeSegments:2,leads:[{id:'lead',targetNodeId:'search',timeCostSegments:1,requiresFlag:'permission'}],climaxNodeId:'finish'},
+ search:{id:'search',type:'exploration',nextNodeId:'hub',hotspots:[],mapConfig:{markers:[{id:'secret',kind:'exit',targetNodeId:'finish',hiddenUntilAnyFlag:['secret-found']}]}},
+ finish:{id:'finish',type:'debrief'},unrelated:{id:'unrelated',type:'debrief'}
+}} as unknown as SessionModule;
+const gateState={flags:[],visitedLeadIds:[],discoveredMarkerIds:[],hotspotResults:{}};
+assert.ok(sceneExitIssue(gateModule,'hub','finish',gateState));
+assert.ok(sceneExitIssue(gateModule,'hub','search',gateState,'lead'));
+assert.ok(sceneExitIssue(gateModule,'hub','search',{...gateState,flags:['permission']}));
+assert.equal(sceneExitIssue(gateModule,'hub','search',{...gateState,flags:['permission']},'lead'),undefined);
+assert.equal(sceneExitIssue(gateModule,'hub','finish',{...gateState,visitedLeadIds:['lead']}),undefined);
+assert.ok(sceneExitIssue(gateModule,'search','finish',gateState));
+assert.equal(sceneExitIssue(gateModule,'search','finish',{...gateState,flags:['secret-found']}),undefined);
+assert.ok(sceneExitIssue(gateModule,'search','unrelated',gateState));
+assert.deepEqual(authoredSceneTargets(gateModule.nodes.search),['hub','finish']);
