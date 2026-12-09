@@ -154,7 +154,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? mystery ? oracleDefaults(1,spellPool.rank1) : bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind ? Math.min(level, 2) : cls.isBoundedCaster ? 2 : 3) : []),
     selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? mystery ? oracleDefaults(2,spellPool.rank2) : bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind && level === 3 ? 1 : 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
-    selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
+    selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
     companionSubtype: isSummoner ? 'Dragon Eidolon' : 'Wolf',
