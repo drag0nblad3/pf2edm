@@ -7,6 +7,7 @@ import {
 import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
 import { projectExpendedPhysicalCopies } from '../lib/rules/integration/physicalGroundInventory';
 import { occupiedSquareKeys } from '../lib/combatEngine';
+import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
@@ -27,6 +28,8 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   const top = (placement.y + (placement.offsetYRatio ?? 0)) * tilePx;
   const scale = placement.scale ?? 0.92;
   const rotation = placement.rotationDeg ?? 0;
+  // Clip broad spell surfaces to the same authoritative cells as the rules overlay.
+  const clipPath = placement.clipCells ? spriteCellClipPath(placement.clipCells, left, top, tilePx) : undefined;
 
   const blendClass =
     blendMode === 'screen'
@@ -54,6 +57,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
         width,
         height,
         opacity: placement.opacity ?? 1,
+        clipPath,
       }}
     >
       <img
@@ -122,6 +126,7 @@ export function useBattleMapSpritePlacements(
       areas,
       showEffectAreas,
       completedObjectiveIds,
+      round,
       hazardsDisabled,
       mapLayerMode,
       physicalGroundCopies,
@@ -142,6 +147,7 @@ export function useBattleMapSpritePlacements(
     areas,
     showEffectAreas,
     completedObjectiveIds,
+    round,
     hazardsDisabled,
     mapLayerMode,
     physicalGroundCopies,
