@@ -1,3 +1,5 @@
+import {hasIncapacitatingCondition,sessionSkillModifiers} from './campaigns/challengeChecks';
+import {stackModifiers} from './rules/resolution/modifiers';
 import {resolveCheck,evaluateCheckDegree,type DieRoller} from './rules/resolution/checks';
 import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
@@ -23,23 +25,24 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
   for (const actor of actors) {
-    if(actor.currentHp<=0)continue;
+    if(actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
     if(hotspot.animalEmpathy){
       const context=hotspot.animalEmpathy;
       if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy'),dc:hotspot.dc!});
+        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers(sessionSkillModifiers(actor,'diplomacy')).total,dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)) {
       const base=explorationSkillModifier(actor,hotspot.skill);
       if(Number.isSafeInteger(base)){
-        const modifier=hotspot.checkAction?resolveContextualFeatCheck(actor,hotspot.checkAction,hotspot.skill,base).total:base;
+        const modifiers=sessionSkillModifiers(actor,hotspot.skill);
+        const modifier=hotspot.checkAction?resolveContextualFeatCheck(actor,hotspot.checkAction,hotspot.skill,base,modifiers).total:base+stackModifiers(modifiers).total;
         checks.push({actor,label:hotspot.checkAction?'Athletics · Climb':hotspot.skill,modifier,dc:hotspot.dc});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
-      if (lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
+      if (lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers(sessionSkillModifiers(actor,'lore')).total, dc: hotspot.alternateLore.dc });
     }
   }
   return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
@@ -51,7 +54,7 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
  if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
  const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
  for(const actor of party){
-   if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0)continue;
+   if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
    if(hotspot.skill&&validDc(hotspot.dc)){
      const fixedTotal=assuranceResult(actor,hotspot.skill,actor.level,actor.skills?.[hotspot.skill]?.profRank??0);
      if(fixedTotal!==undefined)checks.push({actor,label:hotspot.skill,modifier:0,dc:hotspot.dc,fixedTotal});
@@ -73,7 +76,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
    if(requiresExplorationCheck(hotspot)||fixedTotal!==undefined)return undefined;
    return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined};
  }
- if(check.actor.currentHp<=0||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
+ if(check.actor.currentHp<=0||hasIncapacitatingCondition(check.actor)||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const succeeded=result.degree==='success'||result.degree==='criticalSuccess';

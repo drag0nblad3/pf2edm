@@ -14,7 +14,7 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
+  const { session, party, liveParty, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -33,7 +33,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                 sceneTitle={currentNode.title}
                 location={currentNode.location}
                 mapConfig={currentNode.mapConfig}
-                party={party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp}))}
+                party={liveParty}
                 activePc={activePc}
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
@@ -213,8 +213,8 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               <div className="space-y-2">
                 {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
-                  const check = resolveExplorationCheck(hs, party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})), selectedPcId);
-                  const assurance=resolveExplorationAssurance(hs,party.map(p=>({...p,currentHp:partyHp[p.id]??p.currentHp})),selectedPcId);
+                  const check = resolveExplorationCheck(hs, liveParty, selectedPcId);
+                  const assurance=resolveExplorationAssurance(hs,liveParty,selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
                   return (
@@ -325,7 +325,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
             <OptionalPuzzlePanel
               key={currentNode.optionalPuzzle.id}
               puzzle={currentNode.optionalPuzzle}
-              party={party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp}))}
+              party={liveParty}
               sessionFlags={sessionFlags}
               solved={sessionFlags.includes(currentNode.optionalPuzzle.setsFlagOnSolve)}
               onAttempt={(attemptFlag)=>{

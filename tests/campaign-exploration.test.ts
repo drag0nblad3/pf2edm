@@ -210,3 +210,8 @@ assert.equal(canParticipate({...a,currentHp:0}),false);
 assert.equal(canParticipate({...a,persistentConditions:[{name:'Paralyzed'}]}),false);
 assert.equal(bestChallengeActor([{...b,currentHp:0},{...a,currentHp:10}],'arcana')?.id,a.id);
 assert.equal(resolveChallengeCheck({...a,currentHp:0},'athletics',15,()=>{throw Error('ineligible actor rolled')}),undefined);
+
+const afflicted={...a,currentHp:10,persistentConditions:[{name:'Frightened' as const,value:1},{name:'Sickened' as const,value:2}]};
+assert.equal(resolveExplorationCheck(h,[afflicted],'auto')?.modifier,6);
+assert.equal(resolveChallengeCheck(afflicted,'arcana',18,()=>12)?.degree,'success');
+assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{name:'Paralyzed'}]}],'auto'),undefined);

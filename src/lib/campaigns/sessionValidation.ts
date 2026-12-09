@@ -64,6 +64,8 @@ export function validateSessionModule(session: SessionModule): SessionValidation
   if (session.downtimeDays !== undefined && (!Number.isInteger(session.downtimeDays) || session.downtimeDays < 0 || session.downtimeDays > 14)) errors.push('Invalid chapter downtime days.');
   // BFS graph traversal from startNodeId
   const visited = new Set<string>();
+  const reverseEdges=new Map<string,Set<string>>();
+  let fromId='';
   const queue: string[] = session.nodes[session.startNodeId] ? [session.startNodeId] : [];
   let combatCount = 0;
   let challengeCount = 0;
@@ -77,6 +79,8 @@ export function validateSessionModule(session: SessionModule): SessionValidation
       errors.push(`Broken node reference "${targetId}" in ${fromLabel}.`);
       return;
     }
+    if(!reverseEdges.has(targetId))reverseEdges.set(targetId,new Set());
+    reverseEdges.get(targetId)!.add(fromId);
     if (!visited.has(targetId)) {
       queue.push(targetId);
     }
@@ -86,6 +90,7 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     const id = queue.shift()!;
     if (visited.has(id)) continue;
     visited.add(id);
+    fromId=id;
 
     const node = session.nodes[id];
     if (!node) continue;
@@ -156,6 +161,14 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     }
   }
 
+  // Forward reachability is insufficient: every reachable branch, including
+  // the blown-infiltration route, must have some structural exit to debrief.
+  const exits=[...visited].filter(id=>session.nodes[id]?.type==='debrief');
+  const canFinish=new Set(exits);
+  for(let i=0;i<exits.length;i++)for(const predecessor of reverseEdges.get(exits[i])??[]){
+    if(!canFinish.has(predecessor)){canFinish.add(predecessor);exits.push(predecessor);}
+  }
+  for(const id of visited)if(!canFinish.has(id))errors.push(`No route to debrief: ${id}.`);
   const unreachableCount = nodeIds.length - visited.size;
   if (unreachableCount > 0) {
     warnings.push(`${unreachableCount} scene node(s) are unreachable from "${session.startNodeId}".`);
