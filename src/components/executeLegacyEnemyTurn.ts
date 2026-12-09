@@ -200,6 +200,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (decision.type === 'reload' && decision.weapon) {
       if(isPublishedReloadWeaponId(decision.weapon.id)){const request=publishedReloadRequest('board:finite-reload:'+(++pilotSequence.current),activeCombatant,decision.weapon.id);if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;}
       if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
+      if(decision.weapon.reload===1){if(!dispatchBoardTransaction(equipmentRequest('board:reload:'+(++pilotSequence.current),activeCombatant.id,'basic:reload',{kind:'weapon',weaponId:decision.weapon.id}),boardStrikeGeometry()))handleEndTurn();return;}
       if(strict){handleEndTurn();return;}
       const reloadCost=Math.max(1,decision.weapon.reload);
       spendActions(activeCombatant.id,reloadCost);

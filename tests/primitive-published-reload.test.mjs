@@ -7,6 +7,7 @@ import {classifyReloadStock} from '../scripts/primitive-reload-stock-wiring.mjs'
 import {publishedReloadSources,publishedReloadRequest,publishedReloadCheckpointIssue,publishedReloadHistoryIssue,projectPublishedReloadGrip} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources.ts';
@@ -104,3 +105,26 @@ for(const [id,weaponId,carriedId,ammoId,quantity,hands] of publishedReloadSource
 }
 assert.equal(verified.length,5);
 console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explicit fixture current grip; native Strike/reload/Strike payment and replay, no production acquisition claim'}));
+
+ // Custom campaign crossbows use the existing native equipment action,
+ // not an invented ammunition catalog row or direct board mutation.
+ for(const placementId of ['aspis-sapper','causeway-arbalest']){
+  const encounter=Object.values(INITIAL_SESSION_ONE.nodes).find(n=>n.type==='combat'&&n.encounter?.enemies.some(e=>e.id===placementId)).encounter;
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId===placementId),w=origin.weapons.find(w=>w.name==='Crossbow');
+  assert.equal(w.reload,1);
+  const actor={...origin,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const target={...bodies.find(a=>a.side==='pc'),x:4,y:0,zFt:0,conditions:[],currentHp:1000,maxHp:1000,reactionAvailable:false};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  let snapshot=initialCombatantSnapshot([actor,target]);
+  const reload=equipmentRequest('authored-reload:'+placementId,actor.id,'basic:reload',{kind:'weapon',weaponId:w.id});
+  assert.equal(previewBasicAction(snapshot,reload,geometry).result?.allowed,false);
+  for(const request of [strikeRequest('authored-first:'+placementId,actor.id,target.id,w.id),reload,strikeRequest('authored-second:'+placementId,actor.id,target.id,w.id)]){
+   const result=dispatchCombatAction(snapshot,request,snapshot.revision,geometry,{next:()=>0.01});
+   assert.equal(result.route.route,'resolver',JSON.stringify(result.route));assert.equal(result.route.result.status,'completed');
+   snapshot=result.snapshot;
+  }
+  const done=snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(done.actionsRemaining,0);assert.equal(done.attacksThisTurn,2);assert.equal(done.weapons.find(v=>v.id===w.id).loaded,false);
+  assert.deepEqual(done.abilityResources,actor.abilityResources);
+ }
