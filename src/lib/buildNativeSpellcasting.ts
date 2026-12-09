@@ -120,6 +120,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     }
     spellcasters.push({
       ...(signatureSpells.length?{signatureSpells}:{}),
+      castingSource: 'class',
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
@@ -180,6 +181,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     const mod = mods[sc.ability];
     const prepared = sc.castingType === 'prepared' ? sc.cantrips.slice(0, sc.cantripsPrepared ?? sc.cantrips.length) : undefined;
     spellcasters.push({
+      castingSource: 'archetype',
       name: `${sc.className} Dedication (${sc.tradition[0].toUpperCase()}${sc.tradition.slice(1)})`,
       tradition: sc.tradition,
       castingType: sc.castingType,
@@ -212,7 +214,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
   }
   if (wardenSpells.length) {
-    spellcasters.push({name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+    spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
   if(patron){
     focusSpells.push(resolveSpellEntry(patron.hex,0,patron.tradition,lvl,true));
@@ -223,5 +225,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
 
   const focusPool = (order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
 
-  return {spellcasters,focusSpells,focusPool,atavism};
+  // Remaster: one proficiency for spell attacks/DCs, but each entry retains
+  // its own attribute and spell slots. All of these ranks are native facts.
+  const sharedRank=spellcasters.reduce((rank,sc)=>Math.max(rank,sc.proficiencyRank??0),0) as ProficiencyRank;
+  return {spellcasters:spellcasters.map(sc=>({...sc,proficiencyRank:sharedRank,attackBonus:mods[sc.ability]+lvl+sharedRank,spellDC:10+mods[sc.ability]+lvl+sharedRank})),focusSpells,focusPool,atavism};
 }

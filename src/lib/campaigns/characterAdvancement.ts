@@ -284,10 +284,25 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     ? sorcererBloodline(pc.className, pc.subclass ?? '') : undefined;
   const nativeSorcererPools = nativeBloodline ? pc.spellcasters.filter(sc => sc.castingType === 'spontaneous' && sc.tradition === nativeBloodline.tradition && sc.ability === 'cha') : [];
   const nativeSorcererPool = nativeSorcererPools.length === 1 ? nativeSorcererPools[0] : undefined;
+  // Class slot advancement is source-specific. Legacy native/import entries
+  // use an exact class label; the iconic roster has named, unique class pools.
+  const className=pc.className.trim().toLowerCase();
+  const classPools=pc.spellcasters.filter(sc=>sc.castingType!=='innate'&&(sc.castingSource==='class'||!sc.castingSource&&(
+    sc.name.trim().toLowerCase()===className||sc.name.trim().toLowerCase().startsWith(className+' (')||sc.name.trim().toLowerCase()===className+' spellcasting'||
+    !!iconicPlan&&/^(arcane|divine|occult|primal) (prepared|spontaneous) spells$/i.test(sc.name))));
+  const mainPool=classPools.length===1?classPools[0]:undefined;
+  const classRank=mainPool&&(profile.isFullCaster||profile.isBoundedCaster)?Math.min(8,profile.startProf.spell+2*profile.spellBumpLevels.filter(l=>l<=toLevel).length):0;
+  const verifiedRank=(sc:typeof pc.spellcasters[number])=>advanceVerifiedCasterRank(sc,fromLevel,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],0);
+  const sharedRank=Math.max(classRank,...pc.spellcasters.map(sc=>verifiedRank(sc)??0),pc.spellcasters.some(sc=>sc.castingType==='innate')?(toLevel>=12?4:2):0);
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
-    if(sc.castingType==='innate')return {...sc,proficiencyRank:undefined,attackBonus:sc.attackBonus+1+spellProfBump+castAttrDelta,spellDC:sc.spellDC+1+spellProfBump+castAttrDelta,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,true):sp)};
+    const priorRank=verifiedRank(sc);
+    const bump=priorRank===undefined?(sc===mainPool?spellProfBump:0):Math.max(0,sharedRank-priorRank);
+    const stats={proficiencyRank:advanceVerifiedCasterRank(sc,fromLevel,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],bump),attackBonus:sc.attackBonus+1+bump+castAttrDelta,spellDC:sc.spellDC+1+bump+castAttrDelta};
+    // Never grant main-class slots or repertoire to a dedication, focus-only,
+    // innate or ambiguous entry. Their acquisition-specific rules own those.
+    if(sc!==mainPool)return {...sc,...stats,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,sc.castingType==='innate'||sp.isInnate):sp)};
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
@@ -404,9 +419,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
 
     const ordinary = {
       ...sc,
-      proficiencyRank: advanceVerifiedCasterRank(sc,pc.level,toLevel,pc.attributes[sc.ability],baseAttrs[sc.ability],spellProfBump),
-      attackBonus: sc.attackBonus + 1 + spellProfBump + castAttrDelta,
-      spellDC: sc.spellDC + 1 + spellProfBump + castAttrDelta,
+      ...stats,
       slotsMax: nextSlotsMax,
       slotsUsed: nextSlotsUsed,
       spells: heightenedSpells,
@@ -433,7 +446,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
 
   if (unlockedSpellRankNote) {
     highlights.push(unlockedSpellRankNote);
-  } else if (pc.spellcasters.some(sc=>sc.castingType!=='innate') && toLevel % 2 === 0) {
+  } else if (mainPool && toLevel % 2 === 0) {
     highlights.push(`+1 Rank ${highestUnlockedRank} Spell Slot`);
   }
 

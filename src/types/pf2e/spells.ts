@@ -157,6 +157,8 @@ export interface PreparedSlot {
 }
 
 export interface SpellcasterProfile {
+  /** Slot ownership, distinct from shared remastered spell proficiency. */
+  castingSource?: 'class' | 'archetype' | 'innate' | 'focus';
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
   proficiencyRank?: ProficiencyRank;
   name: string;
