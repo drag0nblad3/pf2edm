@@ -1,4 +1,5 @@
 import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
+import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
@@ -554,7 +555,9 @@ export default function App() {
     extras?: SessionCompletionExtras,
     options?: { continueToNextSession?: boolean }
   ) => {
-    if(settlementBusy.current || campaign.activeSessionId!==record.sessionId || campaign.completedSessions.some(c=>c.sessionId===record.sessionId))return;
+    if(settlementBusy.current)return;
+    const completionIssue=sessionCompletionIssue(campaign,record);
+    if(completionIssue){window.alert(completionIssue);return;}
     settlementBusy.current=true;setSettling(true);
     try {
       const prev=campaign;
