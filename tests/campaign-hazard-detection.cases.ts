@@ -16,3 +16,9 @@ assert.equal(hazardSearchChoices({...pitScene,id:'foreign'},empty,[searcher],{})
 
 const legacyScene={...pitScene,hazardPlacements:pitScene.hazardPlacements?.map(({searchArea,...rest})=>rest)};
 assert.equal(hazardSearchChoices(legacyScene,empty,[searcher],{})?.label,choice.label);
+
+const frightened={...searcher,persistentConditions:[{name:'Frightened' as const,value:2}]};
+const impaired=attemptHazardSearch(pitScene,empty,[frightened],{},frightened.id,()=>12)!;
+assert.equal(impaired.gmCheck?.total,18);
+assert.equal(attemptHazardSearch(pitScene,empty,[searcher],{[searcher.id]:[{name:'Unconscious'}]},searcher.id,()=>{throw Error('ineligible roll');}),undefined);
+assert.equal(attemptHazardSearch(pitScene,empty,[searcher],{[searcher.id]:[{name:'Blinded'}]},searcher.id,()=>{throw Error('unknown sensory modality');}),undefined);
