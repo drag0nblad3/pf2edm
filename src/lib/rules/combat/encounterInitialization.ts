@@ -6,6 +6,7 @@ import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
+import {validSecondImplement} from '../integration/implementActivitySwap';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';

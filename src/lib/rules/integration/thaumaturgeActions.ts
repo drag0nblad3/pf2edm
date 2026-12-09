@@ -1,4 +1,5 @@
 import {roundUseIssue,spendRoundUse} from './abilityResources';
+import {implementForActivity,applyImplementActivitySwap} from './implementActivitySwap';
 export {DRINK_CHALICE,drinkChaliceDefinition,drinkChaliceRequest,chaliceCanDrain,applyChaliceChange,createChaliceHandler} from './chaliceActions';
 import type {Combatant,DegreeOfSuccess,RecallQuestionKey} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent,EventResolution,Json,RandomSource,ReactionDecision} from '../core/contracts';
@@ -137,8 +138,10 @@ export function flingMagicRequest(id:string,actorId:string,targetId:string,boost
  return {id,actorId,actionId:FLING_MAGIC,targetIds:[targetId],choices:{boost}};
 }
 function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:GroundGeometry):string|undefined{
- const context=i.action.context,actor=state.find(c=>c.id===context.actorId),target=state.find(c=>c.id===context.targetIds[0]);
- if(!actor||!isThaumaturge(actor)||actor.thaumaturgeImplement!=='wand'||!implementHeld(actor)||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC))return 'Held attuned wand and class DC required';
+ const context=i.action.context,original=state.find(c=>c.id===context.actorId),target=state.find(c=>c.id===context.targetIds[0]);
+ const actor=original&&implementForActivity(original,'wand');
+ if(!actor||!actor.thaumaturgeWandType||!Number.isFinite(actor.classDC))return 'Held or swappable attuned wand and class DC required';
+ if(actor!==original&&(!geometry||manipulateThreats(state,original!,geometry).length))return 'Free implement swap reaction requires manual settlement';
  if(!geometry?.strike||geometry.strike.turnOwnerId!==actor.id)return 'Acting turn and encounter geometry required';
  if(!target||target.side!=='enemy'||target.defeated||creatureDistanceFt(actor,target)>60||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a hostile creature within 60 feet and line of effect';
  if(typeof context.facts['wand.boost']!=='boolean')return 'Choose normal or boosted Fling Magic';
@@ -148,6 +151,7 @@ function wandIssue(state:readonly Combatant[],i:EffectInvocation,geometry?:Groun
 }
 export function applyWandChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data;
+ if(change.type==='thaumaturge.wand-swap')return applyImplementActivitySwap(state,change,'wand',FLING_MAGIC);
  if(change.type==='thaumaturge.wand-recharge'){
   const actor=state.find(c=>c.id===change.entityId);
   if(!actor||change.source.id!==FLING_MAGIC||actor.thaumaturgeImplement!=='wand'||!isThaumaturge(actor)||typeof d.round!=='number'||!Number.isSafeInteger(d.round)||d.round<1||typeof d.encounterId!=='string'||!wandBoostAvailable(actor,d.round))throw Error('Invalid wand recharge');
@@ -196,8 +200,13 @@ export function createWandHandler(geometry:GroundGeometry|undefined,mutate:Mutat
   begin(state,i,random){
    const context=i.action.context,instance=context.instance;
    if(!instance||issue(state,i))throw Error('Fling Magic unavailable');
+   const actor=state.find(c=>c.id===context.actorId)!;
+   const projected=implementForActivity(actor,'wand')!;
+   const swap:StateChange[]=projected===actor?[]:[{id:i.occurrenceId+':swap',type:'thaumaturge.wand-swap',entityId:actor.id,source:wandSource,data:{implement:'wand',from:actor.thaumaturgeImplement!}}];
    const trigger:RuleEvent={id:i.occurrenceId+':manipulate',type:'action.started',transactionId:instance.rootId,actorId:context.actorId,actionId:FLING_MAGIC,targetIds:context.targetIds,instance,data:{window:'equipment-manipulate'}};
-   return settle(state,i,random,driver.open(state,i.action,trigger,random).resolution as EventResolution,trigger);
+   const working=applyChanges([...state],swap,mutate,new Set());
+   const opened=driver.open(working,i.action,trigger,random).resolution as EventResolution;
+   return settle(state,i,random,{...opened,changes:[...swap,...opened.changes??[]]},trigger);
   },
   resume(state,i,value,decision:ReactionDecision,random){
    const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json;regenerationKey?:string};
