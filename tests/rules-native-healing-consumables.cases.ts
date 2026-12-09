@@ -79,3 +79,38 @@ assert.equal(interrupted.snapshot.state[0].heldItemHands?.['owned-elixir'],1);
 assert.equal(interrupted.snapshot.state[1].reactionAvailable,false);
 assert.ok(interrupted.snapshot.state[0].currentHp<40);
 console.log('Native healing consumable held inventory, atomic debit, replay and Manipulate interruption cases');
+
+const patient:Combatant={...hero,id:'patient',x:1,y:0,currentHp:3,maxHp:20,actionsRemaining:1,conditions:[],consumables:[]};
+const allyRun=(target:Combatant,id:string,healer=actor)=>routeNativeHealingConsumable(initialCombatantSnapshot([healer,target]),id,healer.id,item.id,geometry,{next:()=>0.5},undefined,target.id);
+const administered=allyRun(patient,'administer');
+assert.equal(administered.kind,'native');
+if(administered.kind!=='native'||administered.result.status!=='completed')throw Error('Ally administration failed');
+const allyAfter=administered.result.snapshot;
+assert.equal(allyAfter.state[0].currentHp,actor.currentHp);
+assert.equal(allyAfter.state[0].actionsRemaining,2);
+assert.equal(allyAfter.state[0].consumables?.[0].usedThisSession,1);
+assert.equal(allyAfter.state[1].currentHp,9);
+assert.equal(allyAfter.state[1].actionsRemaining,1);
+assert.deepEqual(administered.result.receipt.request.targetIds,[patient.id]);
+assert.equal(administered.result.receipt.changes.find(c=>c.type==='consumable.heal')?.data.recipientId,patient.id);
+const allyReplay=routeNativeDamageRequest(initialCombatantSnapshot([actor,patient]),administered.result.receipt.request,geometry,{next:()=>0.5});
+assert.equal(allyReplay?.route.kind,'native');
+if(allyReplay?.route.kind==='native')assert.deepEqual(allyReplay.route.result.snapshot,allyAfter);
+for(const bad of [
+ {...patient,x:5},
+ {...patient,side:'enemy' as const},
+ {...patient,defeated:true},
+ {...patient,voidHealing:true},
+ {...patient,conditions:[{name:'Sickened' as const,value:1}]}
+])assert.equal(allyRun(bad,'bad-recipient').kind,'unsupported');
+const dying={...patient,currentHp:0,conditions:[{name:'Dying' as const,value:1},{name:'Unconscious' as const}]};
+const rescue=allyRun(dying,'rescue');
+assert.equal(rescue.kind,'native');
+if(rescue.kind==='native'){
+ assert.equal(rescue.result.status,'completed');
+ const healed=rescue.result.snapshot.state[1];
+ assert.equal(healed.currentHp,6);
+ assert.ok(!healed.conditions.some(c=>c.name==='Dying'||c.name==='Unconscious'));
+ assert.equal(healed.conditions.find(c=>c.name==='Wounded')?.value,1);
+}
+console.log('Adjacent ally administration, recipient eligibility, recovery and owner-only debit cases');
