@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -74,7 +75,7 @@ interface SavedInfluenceState {
 function loadSavedInfluence(storageKey?: string): SavedInfluenceState | null {
   if (!storageKey) return null;
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = campaignStorage.getItem(storageKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedInfluenceState;
     if (parsed && typeof parsed.round === 'number' && parsed.pointsByNpc) {
@@ -158,7 +159,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         logs,
         finished,
       };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
+      campaignStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // ignore storage quota errors
     }
@@ -357,7 +358,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
 
     if (storageKey) {
       try {
-        localStorage.removeItem(storageKey);
+        campaignStorage.removeItem(storageKey);
       } catch {
         // ignore storage errors
       }

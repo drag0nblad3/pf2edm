@@ -1,3 +1,4 @@
+import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -80,7 +81,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   const restored = useMemo<PersistedInfilState | null>(() => {
     if (!storageKey) return null;
     try {
-      const raw = localStorage.getItem(storageKey);
+      const raw = campaignStorage.getItem(storageKey);
       if (!raw) return null;
       return JSON.parse(raw) as PersistedInfilState;
     } catch {
@@ -125,7 +126,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
         outcome,
         logs,
       };
-      localStorage.setItem(storageKey, JSON.stringify(payload));
+      campaignStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
@@ -331,7 +332,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   const handleFinish = () => {
     if (storageKey) {
       try {
-        localStorage.removeItem(storageKey);
+        campaignStorage.removeItem(storageKey);
       } catch {
         // Ignore
       }

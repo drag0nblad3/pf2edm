@@ -1,3 +1,4 @@
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import type { CampaignState, CharacterSheet, CharacterNote, CompletedSessionRecord, ConsumableItem, DebriefScene, HubScene, PerCharacterSessionDelta, SessionModule, StoryChoiceRecord } from '../../types/pf2e';
 import { starstoneSessionNpcTies } from '../../data/campaigns/starstone/sessionNpcTies';
 import type { ResolvedReflection } from '../storyChoices';
@@ -48,12 +49,13 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
     const allSeedIds = session.foreshadowingSeeds.map((s) => s.id);
     const missedSeeds = allSeedIds.filter((id) => !noticedSeeds.includes(id));
 
-    const earnedXpFinal = session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
+    const milestone = usesMilestoneAdvancement(campaign);
+    const earnedXpFinal = milestone ? totalEarnedXp : session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
 
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
-      const leveledUp = nextXp >= 1000;
-      const newLevel = leveledUp ? pc.level + 1 : pc.level;
+      const newLevel = milestone ? Math.max(pc.level,milestoneLevel(campaign,session.sessionNumber)) : Math.min(20,pc.level + (nextXp >= 1000 ? 1 : 0));
+      const leveledUp = newLevel > pc.level;
       const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
       const used = consumablesUsedByPc[pc.id] ?? [];

@@ -1,3 +1,4 @@
+import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -43,7 +44,7 @@ export function settleCompletedSession(
 
   // 1. Update NPCs based on earned world flags
   const updatedNpcs = prev.knownNpcs.map((n) => ({ ...n }));
-  for (const flag of newFlags) {
+  for (const flag of newFlags.filter(flag=>!prev.worldFlags.includes(flag))) {
     const meta = campaignFlagMetadata(prev, flag);
     if (!meta?.npcUpdates) continue;
     for (const upd of meta.npcUpdates) {
@@ -67,6 +68,7 @@ export function settleCompletedSession(
     const delta = record.perCharacterDeltas.find((d) => d.characterId === pc.id);
     if (!delta) return pc;
 
+    const milestone = usesMilestoneAdvancement(prev);
     const totalXp = pc.xp + delta.xpGained;
     const reachedLevelUp = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
     const finalXp = reachedLevelUp ? totalXp - 1000 : totalXp;
@@ -93,8 +95,8 @@ export function settleCompletedSession(
 
     return {
       ...pc,
-      xp: finalXp,
-      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
+      xp: milestone ? 0 : finalXp,
+      pendingLevelUp: milestone ? pc.level < milestoneLevel(prev,record.sessionNumber) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
       currentHp: survivingHp[pc.id] ?? pc.maxHp,
       focusPointsCurrent: pc.focusPointsMax,
       consumables: combinedConsumables,
@@ -119,7 +121,7 @@ export function settleCompletedSession(
       // Skip pure coin pouches already converted into goldPurseGp during combat
       const isPureCoin = /^\d+\s*gp\b/i.test(drop.name.trim()) || /\bcoin(s| pouch)?\b/i.test(drop.name);
       if (isPureCoin && !drop.equipmentSourceId) continue;
-      if (existingVault.some((v) => v.id === drop.id)) continue;
+      if ([...existingVault,...newVaultItems].some((v) => v.id === drop.id)) continue;
       const matchedConsumable = drop.equipmentSourceId ? null : matchLootToConsumable(drop.name, drop.id);
       newVaultItems.push({
         id: drop.id,

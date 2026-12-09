@@ -1,3 +1,4 @@
+import {usesMilestoneAdvancement} from '../lib/campaigns/milestoneAdvancement';
 
 import type { SessionRunnerViewContext } from './SessionRunner';
 
@@ -17,12 +18,12 @@ export function SessionXpLedger({context}: {context:SessionRunnerViewContext}) {
               </p>
             </div>
             <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-              {totalEarnedXp} / {session.advancementXp ?? 500} XP
+              {totalEarnedXp}{usesMilestoneAdvancement(context.campaign) ? ' XP · informational' : ` / ${session.advancementXp ?? 500} XP`}
             </span>
           </div>
           {xpLedger.length === 0 ? (
             <p className="text-[#9CA3AF]">
-              No XP logged yet—complete briefings, combats, Absalom leads, and discoveries to earn XP toward your Confirmation.
+              No XP logged yet—complete briefings, combats, Absalom leads, and discoveries to record accomplishment XP.
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">

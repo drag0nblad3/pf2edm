@@ -1,8 +1,11 @@
 import { rebaseSavedAssets } from './lib/assetPaths';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
-import {campaignStorage} from './lib/campaigns/indexedSaveStorage';
+import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
+import {persistCampaignStore} from './lib/campaigns/storageKeys';
+import {clearSessionProgress} from './lib/campaigns/sessionProgress';
+import {usesMilestoneAdvancement,campaignLevelReady,milestoneLevel} from './lib/campaigns/milestoneAdvancement';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -463,11 +466,11 @@ export default function App() {
         pc.pathbuilderBlueprint &&
         targetLevel >= 1 &&
         targetLevel <= pc.pathbuilderBlueprint.sourceLevel &&
-        pc.level !== targetLevel
+        pc.level !== targetLevel && (!usesMilestoneAdvancement(prev)||pc.level<targetLevel)
       ) {
         return applyClassSpellRules(sliceCharacterFromBlueprint(pc, targetLevel));
       }
-      if (autoAdvanceLevel && pc.level < targetLevel) {
+      if (autoAdvanceLevel && pc.level < targetLevel && (!usesMilestoneAdvancement(prev)||targetLevel<=milestoneLevel(prev))) {
         let cur = pc;
         while (cur.level < targetLevel) {
           cur = applyPf2eLevelUp(cur);
@@ -516,7 +519,8 @@ export default function App() {
     setActiveView('session');
   };
 
-  const handleCompleteSession = (
+  const settlementBusy = useRef(false);
+  const handleCompleteSession = async (
     record: CompletedSessionRecord,
     newFlags: string[],
     noticedSeedIds: string[],
@@ -525,11 +529,10 @@ export default function App() {
     extras?: SessionCompletionExtras,
     options?: { continueToNextSession?: boolean }
   ) => {
-    const plannedNext = options?.continueToNextSession
-      ? findNextRoadmapSessionInfo(campaign, record.sessionNumber)
-      : null;
-
-    updateActiveCampaign((prev) => {
+    if(settlementBusy.current || campaign.activeSessionId!==record.sessionId || campaign.completedSessions.some(c=>c.sessionId===record.sessionId))return;
+    settlementBusy.current=true;
+    try {
+      const prev=campaign;
       const settled = settleCompletedSession(
         prev,
         record,
@@ -552,16 +555,20 @@ export default function App() {
         }),
       };
 
-      if (options?.continueToNextSession) {
-        const nextInfo = findNextRoadmapSessionInfo(withSeeds, record.sessionNumber);
-        if (nextInfo) {
-          return prepareAndLaunchSessionOnState(withSeeds, nextInfo.sessionNumber, true);
-        }
-      }
-      return withSeeds;
-    });
-
-    setActiveView(plannedNext ? 'session' : 'lodge');
+      const nextInfo=options?.continueToNextSession ? findNextRoadmapSessionInfo(withSeeds,record.sessionNumber) : null;
+      const next=nextInfo ? prepareAndLaunchSessionOnState(withSeeds,nextInfo.sessionNumber,true) : withSeeds;
+      if(!validateRestrictedSpellCampaign(next).ok)throw Error('Campaign resource validation rejected session settlement');
+      const finalized={...next,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),lastPlayedAt:new Date().toISOString()};
+      const nextStore={...store,campaigns:store.campaigns.map(slot=>slot.id===campaign.id?finalized:slot)};
+      await replaceCampaignStorage(draft=>{
+        persistCampaignStore(nextStore,draft);
+        clearSessionProgress(campaign.id,record.sessionId,draft);
+      });
+      setStore(nextStore);
+      setActiveView(nextInfo && finalized.activeSessionId ? 'session' : 'lodge');
+    } catch(error){
+      window.alert('Session settlement was not completed. Your checkpoint is retained. '+String(error));
+    } finally {settlementBusy.current=false;}
   };
 
   // ---------- Downtime, Advancement & Vault Handlers ----------
@@ -603,8 +610,9 @@ export default function App() {
   const handleLevelUpCharacter = (pcId: string) => {
     updateActiveCampaign((prev) => {
       const target = prev.roster.find((c) => c.id === pcId);
-      if (!target) return prev;
-      const upgraded = applyPf2eLevelUp(target);
+      if (!target || !campaignLevelReady(prev,target)) return prev;
+      const result = applyPf2eLevelUp(target);
+      const upgraded = usesMilestoneAdvancement(prev) ? {...result,xp:0,pendingLevelUp:result.level<milestoneLevel(prev)} : result;
       const entry: DowntimeActivityRecord = {
         id: `dt-lvl-${Date.now()}`,
         timestamp: new Date().toISOString(),

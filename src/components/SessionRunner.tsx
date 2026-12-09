@@ -561,6 +561,9 @@ function useSessionRunnerController({
     setPartyHeroPoints(Object.fromEntries(party.map((p) => [p.id, 1])));
     setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
     setBattleMedicineImmunity({});
+    setPartyDaily(Object.fromEntries(party.map(p=>[p.id,ensureDailyResources(p)])));
+    setHotspotGmDetails({});
+    setRecoveryLog([]);
     setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.maxHp])));
     setRestClock(initialSessionClock(session));
     setShortRestsAtNode({});
@@ -661,6 +664,7 @@ function useSessionRunnerController({
     }
     const target = session.nodes[targetId];
     if (!target || targetId===currentNodeId) return;
+    if(currentNode?.type==='hub'&&targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
     if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
       if (explorationLock(currentNode, hotspotResults, squeezeProgress)) return;
       const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
@@ -833,7 +837,7 @@ function useSessionRunnerController({
     const spec = hs.utilitySpell;
     if (!spec || (spec.maxTargets !== undefined && party.length > spec.maxTargets)) return [];
     return party.flatMap(pc => buildCastOptions(utilityActor(pc)).flatMap(option => {
-      if (!option.usable || !spec.names.some(name => name.toLowerCase() === option.spell.name.toLowerCase()) ||
+      if ((partyHp[pc.id]??pc.currentHp)<=0 || !option.usable || !spec.names.some(name => name.toLowerCase() === option.spell.name.toLowerCase()) ||
         (option.kind === 'innate' && option.spell.innateUsesPerDay === undefined)) return [];
       const rank = option.defaultRank ?? option.spell.rank;
       if (rank < spec.minRank) return [];
