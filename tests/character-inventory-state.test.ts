@@ -1,3 +1,4 @@
+import { availableHands } from '../src/lib/playerEquipmentRules';
 import assert from 'node:assert/strict';
 import {
   buildCharacterSheetFromDraft,
@@ -267,4 +268,15 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   assert.ok(item);
   assert.equal(setInventoryItemCarryState(pc,item.id,'held',1).ok,false);
   assert.equal(setInventoryItemCarryState(pc,item.id,'held',0).ok,false);
+}
+
+// An explicitly held nonweapon reserves a hand during encounter projection.
+{
+  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
+  const added=addInventoryItem(base,{name:'Audit Lantern',category:'held',carryState:'held',hands:1});
+  assert.ok(added.ok);
+  const held=initialHeldEquipmentFromSheet(added.sheet,added.sheet.weapons);
+  assert.equal(held.freeHands,0);
+  assert.equal(Object.values(held.heldItemHands??{}).reduce((a,b)=>a+b,0),1);
+  assert.equal(availableHands(held),0);
 }

@@ -227,6 +227,8 @@ export interface Combatant {
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
   damageSourceIdsSinceTurnEnd?: string[];
   heldWeaponHands?:Record<string,number>;
+  /** Occupied hands of nonweapon inventory instances at encounter start. */
+  heldItemHands?:Record<string,number>;
   shieldHeld?:boolean;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */

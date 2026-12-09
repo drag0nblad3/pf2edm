@@ -5,7 +5,7 @@ import {
   resolveEquipmentReference,
   type EquipmentRecord,
 } from './equipmentCompendium';
-import { initialHeldEquipment, isShieldAttachment, weaponHands } from './playerEquipmentRules';
+import { initialHeldEquipment, isShieldAttachment, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import { ownedWornItemSources } from './rules/imports/wornItemModifiers';
 import type {
   CharacterSheet,
@@ -310,11 +310,12 @@ export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: 
 export function initialHeldEquipmentFromSheet(
   pc: CharacterSheet,
   playerWeapons: readonly WeaponAttack[]
-): { heldWeaponHands: Record<string, number>; shieldHeld: boolean; freeHands: number } {
-  if (!pc.inventory?.some((i) => i.linkedWeaponId || i.linkedShield)) {
+): { heldWeaponHands: Record<string, number>; heldItemHands?: Record<string, number>; shieldHeld: boolean; freeHands: number } {
+  if (!pc.inventory?.some((i) => i.linkedWeaponId || i.linkedShield || i.carryState === 'held')) {
     return initialHeldEquipment(playerWeapons, Boolean(pc.shield));
   }
   const heldWeaponHands: Record<string, number> = {};
+  const heldItemHands: Record<string, number> = {};
   let used = 0;
   const shieldEntry = pc.inventory.find((i) => i.linkedShield);
   const shieldHeld = Boolean(pc.shield && shieldEntry?.carryState === 'held');
@@ -324,11 +325,18 @@ export function initialHeldEquipmentFromSheet(
     if (!item.linkedWeaponId || item.carryState !== 'held') continue;
     const w = playerWeapons.find((wpn) => wpn.id === item.linkedWeaponId);
     if (!w || weaponHands(w) === 0 || (shieldHeld && isShieldAttachment(w))) continue;
-    const needed = item.hands && item.hands > 0 ? item.hands : weaponHands(w);
+    const minimum = weaponHands(w), grip = weaponGripTraits(w);
+    const needed = minimum===1 && item.hands===2 && (grip.twoHand || grip.fatalAim) ? 2 : minimum;
     if (used + needed > MAX_HELD_HANDS) continue;
     heldWeaponHands[w.id] = needed;
     used += needed;
   }
 
-  return { heldWeaponHands, shieldHeld, freeHands: Math.max(0, MAX_HELD_HANDS - used) };
+  for (const item of pc.inventory) {
+    if (item.linkedWeaponId || item.linkedShield || item.carryState !== 'held' || item.quantity <= 0) continue;
+    const hands = item.hands === 2 ? 2 : 1;
+    if (used + hands > MAX_HELD_HANDS) continue;
+    heldItemHands[item.id] = hands; used += hands;
+  }
+  return { heldWeaponHands, ...(Object.keys(heldItemHands).length ? {heldItemHands} : {}), shieldHeld, freeHands: Math.max(0, MAX_HELD_HANDS - used) };
 }
