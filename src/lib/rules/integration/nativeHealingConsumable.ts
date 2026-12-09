@@ -37,6 +37,13 @@ export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item 
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
 }
+/** Shared physical-readiness check for board controls and the native resolver. */
+export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{
+ if(item.infused||item.quickAlchemyExpiry)return {held:true};
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ const link=links.length===1?links[0]:undefined;
+ return {link,held:!!link&&actor.heldItemHands?.[link.id]===link.hands&&(!link.initialContainerId||!!actor.unpackedItemIds?.includes(link.id))};
+}
 function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
  const item=items.length===1?items[0]:undefined;
@@ -57,10 +64,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
   if(!item)return 'Healing consumable unavailable or unsupported';
-  if(!item.infused&&!item.quickAlchemyExpiry){
-   const links=a.carriedItems?.filter(i=>i.consumableId===itemId)??[];
-   if(links.length!==1||a.heldItemHands?.[links[0].id]!==links[0].hands||links[0].initialContainerId&&!a.unpackedItemIds?.includes(links[0].id))return 'Draw the owned healing consumable before drinking it';
-  }
+  if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
    combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
   if(g.regeneration?.grants.some(grant=>grant.recipientId===recipientId||grant.recipientId===sharedHpPartner(state,recipient)?.id))return 'Healing consumable regeneration scope not migrated';
