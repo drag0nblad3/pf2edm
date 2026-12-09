@@ -18,6 +18,12 @@ import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
 import {astralPounceRequest} from './astralPounce';
 import {astralBlinkRequest} from './astralBlink';
+import {clockworkDefenseRequest} from './clockworkSoldier';
+import {packSeekRequest} from './packAnimalSeek';
+import {heftCrateRequest} from './dockhandHeftCrate';
+import {bosunCommandRequest} from './bosunCommand';
+import {pairedActivityRequest} from './basicCombatActions';
+import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
 
 /** The native request the board dispatches for a tactical AI decision that
  * needs no further board-side planning, or undefined when the decision still
@@ -30,6 +36,15 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'stand':return standRequest(id,actor.id);
   case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
+  case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
+  case 'pack-seek':return packSeekRequest(id,actor.id);
+  case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
+  case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;
+  case 'pike':return t&&d.weapon?pairedActivityRequest(id,'pike-and-strike',actor.id,t,[d.weapon.id,...(d.followupWeaponId?[d.followupWeaponId]:[])]):undefined;
+  case 'followup':{
+   const w=actor.weapons.find(w=>w.id===actor.lastStrikeHit?.weaponId);
+   return t&&d.followup==='knockdown'&&w&&reviewedWolfJaws(actor,w)?wolfKnockdownRequest(id,actor.id,t):undefined;
+  }
   case 'swig':return dockhandSwigRequest(id,actor.id);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;

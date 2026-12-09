@@ -7,9 +7,10 @@ import {classifyReloadStock} from '../scripts/primitive-reload-stock-wiring.mjs'
 import {publishedReloadSources,publishedReloadRequest,publishedReloadCheckpointIssue,publishedReloadHistoryIssue,projectPublishedReloadGrip} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {guardRootId,reviewedGuardCrossbow,guardBoltIssue} from '../src/lib/rules/integration/guardWeapons.ts';
-import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight.ts';
+import {nativeEnemyDecisionRequest,enemyTurnIssues} from '../src/lib/rules/integration/enemyGreenlight.ts';
 import {canEnemyReload} from '../src/lib/rules/integration/equipmentActions.ts';
 import {npcCombatInventory,npcStockKey} from '../src/lib/rules/integration/npcCombatInventory.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
@@ -198,4 +199,18 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   assert.notEqual(previewBasicAction(result.snapshot,{...request,id:'already-loaded'},geometry).result?.allowed,true);
   assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
   console.log('NPC_RELOAD_TWO_EXECUTION paid two actions, no stock, no player bypass');
+ }
+
+ // Run the complete campaign AI and persistence path in focused CI, not only
+ // the broad atomic-strike suite (which can be blocked by unrelated tests).
+ {
+  const encounter=INITIAL_SESSION_ONE.nodes['node-cairnlands-road-combat'].encounter;
+  const bodies=[];
+  spawnEncounterEnemies(bodies,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+  const arbalest=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest');
+  assert.ok(arbalest);
+  assert.deepEqual(enemyTurnIssues(arbalest,encounter),{ai:[],persistence:[]});
+  assert.equal(nativeEnemyDecisionRequest('unbound',arbalest,{type:'ability',abilityIndex:0}),undefined);
+  for(const type of ['heft-crate','command','pike','followup'])assert.equal(nativeEnemyDecisionRequest('missing',arbalest,{type}),undefined,type);
+  console.log('CAMPAIGN_ARBALEST_AI_CHECKPOINT native decisions and checkpoint replay');
  }
