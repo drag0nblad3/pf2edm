@@ -132,10 +132,10 @@ export function isBattleMapSpriteId(value: unknown): value is BattleMapSpriteId 
   return typeof value==='string' && Object.hasOwn(BATTLE_MAP_SPRITES,value);
 }
 export function getSpriteBlendMode(spriteId: BattleMapSpriteId): SpriteBlendMode {
-  const ref: BattleMapSpriteRef | undefined = BATTLE_MAP_SPRITES[spriteId];
+  const ref: BattleMapSpriteRef | undefined = isBattleMapSpriteId(spriteId) ? BATTLE_MAP_SPRITES[spriteId] : undefined;
   return ref ? ref.blendMode ?? BATTLE_MAP_SHEET_METADATA[ref.sheetId].blendMode : 'cutout';
 }
 export function getSpriteLayer(spriteId: BattleMapSpriteId): SpriteLayer {
-  const ref: BattleMapSpriteRef | undefined = BATTLE_MAP_SPRITES[spriteId];
+  const ref: BattleMapSpriteRef | undefined = isBattleMapSpriteId(spriteId) ? BATTLE_MAP_SPRITES[spriteId] : undefined;
   return ref ? ref.layer ?? BATTLE_MAP_SHEET_METADATA[ref.sheetId].defaultLayer : 'object';
 }
