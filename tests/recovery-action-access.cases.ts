@@ -37,3 +37,21 @@ test('Recovery candidates and Repair use the same modifier and actual rank as th
  assert.equal(repairMinutes(clever),10);
  assert.equal(repairCheck({...clever,skills:{} as CharacterSheet['skills']},15,false,20),undefined);
 });
+
+import {partyRecoveryToolkit} from '../src/lib/campaigns/recoveryToolkits';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+test('Expedition recovery tools come from actual carried equipment and can be shared',()=>{
+ const party=createStarterRoster(1);
+ const healer=party.find(p=>p.id==='iconic-kyra')!,fighter=party.find(p=>p.id==='iconic-valeros')!,ranger=party.find(p=>p.id==='iconic-harsk')!;
+ assert.equal(partyRecoveryToolkit([fighter],'healing'),undefined);
+ assert.equal(partyRecoveryToolkit([fighter,healer],'healing')?.ownerId,healer.id);
+ assert.equal(partyRecoveryToolkit([fighter,ranger],'repair')?.ownerId,ranger.id);
+ const inventory=ensureCharacterInventory(healer);
+ const kit=inventory.find(i=>i.equipmentSourceId==='equipment:s1vB3HdXjMigYAnY')!;
+ assert.ok(kit);
+ const changed=(carryState:'stowed'|'dropped',sourceId=kit.equipmentSourceId)=>({...healer,inventory:inventory.map(i=>i.id===kit.id?{...i,carryState,equipmentSourceId:sourceId}:i)});
+ assert.ok(partyRecoveryToolkit([changed('stowed')],'healing'));
+ assert.equal(partyRecoveryToolkit([changed('dropped')],'healing'),undefined);
+ assert.equal(partyRecoveryToolkit([changed('stowed','equipment:fake')],'healing'),undefined);
+});
