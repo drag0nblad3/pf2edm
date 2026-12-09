@@ -1,3 +1,4 @@
+import giftSchedules from '../../../data/compendium/sorcerer-gift-schedules.json';
 import type { SkillKey, SpellEntry } from '../../../types/pf2e';
 
 type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
@@ -67,6 +68,11 @@ export function sorcererBloodline(className: string, subclass: string): Sorcerer
     key(b.label.split(' (')[0]) === simple);
 }
 
+/** Full source schedule for the existing selectable bloodline variants. */
+export function sorcererGiftName(bloodline:SorcererBloodline,rank:number):string|undefined{
+ return (giftSchedules as Record<string,{sourceId:string;gifts:Record<number,string>}>)[bloodline.label]?.gifts[rank];
+}
+
 /** Number of freely selected spells, excluding the compulsory gift. */
 export function sorcererGiftChoiceLimit(level: number, rank: number, extraCantrips = 0): number {
   if (rank === 0) return 4 + extraCantrips;
@@ -75,10 +81,10 @@ export function sorcererGiftChoiceLimit(level: number, rank: number, extraCantri
 }
 
 export function sorcererFreeChoices(
-  bloodline: SorcererBloodline, rank: 0 | 1 | 2, level: number,
+  bloodline: SorcererBloodline, rank: number, level: number,
   selected: readonly string[], extraCantrips = 0,
 ): string[] {
-  const gift = key(bloodline.gifts[rank]);
+  const gift = key(sorcererGiftName(bloodline,rank)??'');
   const unique = new Map<string, string>();
   for (const name of selected) {
     const id = key(name);
@@ -88,11 +94,12 @@ export function sorcererFreeChoices(
 }
 
 export function sorcererGiftRepertoire(
-  bloodline: SorcererBloodline, rank: 0 | 1 | 2, level: number,
+  bloodline: SorcererBloodline, rank: number, level: number,
   selected: readonly string[], extraCantrips = 0,
 ): string[] {
   if (rank > Math.ceil(level / 2)) return [];
-  return [bloodline.gifts[rank], ...sorcererFreeChoices(bloodline, rank, level, selected, extraCantrips)];
+  const gift=sorcererGiftName(bloodline,rank);
+  return [...(gift?[gift]:[]), ...sorcererFreeChoices(bloodline, rank, level, selected, extraCantrips)];
 }
 
 /** Explicit signature selection from the acquired repertoire, never arbitrary spells. */

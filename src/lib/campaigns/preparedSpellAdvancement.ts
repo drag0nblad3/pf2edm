@@ -15,12 +15,11 @@ export function ordinaryFullListCapacity(level:number):Record<number,number>{
 }
 
 /** Native single-pool Cleric/Druid advancement, with explicit expenditure and
- * preparation provenance. Cleric rank 10 needs separate restricted-font
- * confirmation before admission; ordinary Druid rank 10 is supported here. */
+ * preparation provenance. At level 19 the published Cleric table marks rank 10 with both
+ * Font and Miraculous Spell footnotes: one ordinary slot plus restricted Font. */
 export function fullListAdvancementPool(pc:CharacterSheet,toLevel:number):SpellcasterProfile|undefined{
  if(pc.source!=='builder'||toLevel!==pc.level+1||!Number.isSafeInteger(toLevel)||toLevel<2||toLevel>20||
-   !['Cleric','Druid'].includes(pc.className)||pc.spellcasters.length!==1||
-   pc.className==='Cleric'&&toLevel>18)return;
+   !['Cleric','Druid'].includes(pc.className)||pc.spellcasters.length!==1)return;
  const sc=pc.spellcasters[0];
  if(sc.castingType!=='prepared'||sc.ability!=='wis'||sc.curriculum||sc.batterySlotRank||
    sc.archetypeDedicationSourceId||sc.castingSource&&sc.castingSource!=='class'||
@@ -52,7 +51,6 @@ export function settleFullListPreparedAdvance(previous:SpellcasterProfile,projec
  const top=Math.ceil(toLevel/2),ordinaryMax=ordinaryFullListCapacity(toLevel);
  const previousFont=previous.fontSlots??0,font=previousFont?divineFontCount(toLevel):0;
  if(!Object.keys(ordinaryMax).length||!previous.preparedSlots||
-   previousFont&&toLevel>18||
    projected.name!==previous.name||projected.tradition!==previous.tradition||
    slotRanks(projected).join(',')!==Object.keys(ordinaryMax).join(',')||
    (projected.fontSlots??0)!==font||previous.fontSpell!==projected.fontSpell)return;
