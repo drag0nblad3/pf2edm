@@ -1,3 +1,4 @@
+import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
 import {campaignLevelReady} from '../lib/campaigns/milestoneAdvancement';
 import { AUTHORED_CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import { groupCampaignSaves } from '../data/campaigns/library';
@@ -88,7 +89,7 @@ interface CampaignHubProps {
   onGoToRoster: () => void;
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number,useAssurance?:boolean) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
-  onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[]) => void;
+  onLevelUpCharacter: (pcId: string, boosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
