@@ -26,8 +26,8 @@ export function RosterCharacterFacts({character: pc}: {character: CharacterSheet
       <Fact label="Hero points" value={pc.heroPoints}/>
       <Fact label="Sanctification" value={pc.sanctification}/>
       <Fact label="Exploration activity" value={pc.explorationActivity}/>
-      <Fact label="Languages" value={pc.languages?.join(', ') || 'None recorded'}/>
-      <Fact label="Ancestry traits" value={pc.ancestryTraits?.join(', ') || 'None recorded'}/>
+      <Fact label="Languages" value={sheetListText(pc.languages, s => s)}/>
+      <Fact label="Ancestry traits" value={sheetListText(pc.ancestryTraits, s => s)}/>
     </div>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {pc.fighterWeaponGroup && <Fact label="Weapon mastery group" value={pc.fighterWeaponGroup}/>}
@@ -42,7 +42,7 @@ export function RosterCharacterFacts({character: pc}: {character: CharacterSheet
       {pc.daily?.folio && <Fact label="Tactics folio" value={pc.daily.folio.join(", ") || "None recorded"}/>}
       {pc.daily?.preparedTactics && <Fact label="Prepared tactics" value={pc.daily.preparedTactics.join(", ") || "None prepared"}/>}
     </div>
-    <Fact label="Persistent conditions" value={pc.persistentConditions?.map(c => c.name + (c.value === undefined ? '' : ' ' + c.value)).join(', ') || 'None recorded'}/>
+    <Fact label="Persistent conditions" value={sheetListText(pc.persistentConditions, c => c.name + (c.value === undefined ? '' : ' ' + c.value))}/>
     <ActorSheetFields details={pc.sheetDetails} landSpeed={pc.speedFt} vision={pc.vision} character={pc}/>
     <p className="text-[11px] text-[#9CA3AF]">These are stored character facts. Temporary encounter conditions, contextual defenses and situational bonuses are shown in combat.</p>
   </section>;
@@ -55,7 +55,7 @@ export function RosterLores({character: pc}: {character: CharacterSheet}) {
       {pc.lores.map((lore, index) => <div key={index} className="flex items-center justify-between gap-2 rounded bg-[#11141B] border border-white/5 px-2.5 py-1.5">
         <span>{lore.name}</span><span className="font-mono text-[#E5B85C]">{formatMod(lore.modifier)} <span className="text-[#9CA3AF]">{profRankLabel(lore.profRank)}</span></span>
       </div>)}
-    </div> : <p className="text-[#9CA3AF]">No Lore skills recorded.</p>}
+    </div> : <p className="text-[#9CA3AF]">{pc.lores === undefined ? 'Not recorded' : 'None'}</p>}
   </div>;
 }
 
@@ -118,12 +118,12 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
       </div>
     </details>
     <details className="rounded border border-white/10 p-2 space-y-2">
-      <summary className="font-semibold text-[#E5B85C] cursor-pointer">Live statistics & modifier breakdown</summary>
-      <p className="text-[#9CA3AF]">Awaiting authoritative rule-engine projection; stored totals are shown elsewhere on the sheet.</p>
+      <summary className="font-semibold text-[#E5B85C] cursor-pointer">Recorded statistics & modifier breakdown</summary>
+      <p className="text-[#9CA3AF]">Recorded snapshots are informational and may be stale. Current encounter defenses and checks are available in the combat inspector.</p>
       {[...statSelectors,...new Set(otherStats)].map(selector => {
         const row = details?.statistics?.find(s => s.selector === selector);
         return <div key={selector} className="grid grid-cols-2 gap-1.5 border-b border-white/5 pb-1">
-          <Fact label={selector + ' live total'} value={row?.total === undefined ? undefined : selector === 'ac' || selector === 'class-dc' ? row.total : formatMod(row.total)}/>
+          <Fact label={selector + ' recorded total'} value={row?.total === undefined ? undefined : ['ac', 'class-dc', 'perception-dc', 'spell-dc'].includes(selector.toLowerCase()) ? row.total : formatMod(row.total)}/>
           <Fact label="Modifier sources" value={sheetListText(row?.modifiers, m => m.label + ' ' + formatMod(m.value) + (m.type ? ' ' + m.type : '') + (m.applied === false ? ' (not applied)' : m.applied === undefined ? ' (application not recorded)' : ''))}/>
         </div>;
       })}
@@ -135,6 +135,9 @@ export function CompanionSheetFields({companion: comp}: {companion: CompanionPro
   return <details className="rounded border border-white/10 p-2 space-y-2">
     <summary className="cursor-pointer font-semibold text-[#E5B85C]">Companion statistics</summary>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <Fact label="Maximum HP" value={sheetQuantityText(comp.maxHp)}/>
+      <Fact label="AC (stored)" value={sheetQuantityText(comp.ac)}/>
+      <Fact label="Size" value={comp.size}/>
       <Fact label="Perception" value={formatMod(comp.perception)}/>
       {(['fortitude','reflex','will'] as const).map(save => <Fact key={save} label={save} value={formatMod(comp.saves[save])}/>)}
     </div>
