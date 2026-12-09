@@ -1,3 +1,4 @@
+import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
@@ -32,10 +33,12 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const kickback=kickbackAdmissionTraits(a,w,encounter);
  if(normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='kickback')&&kickback===w.traits)return 'Kickback source ownership unavailable';
  const concussive=concussiveAdmissionTraits(a,w);
- let admitted=kickback.filter(t=>concussive.includes(t));
+ const parry=wieldedParryWeapon(a,w.id);
+ let admitted=kickback.filter(t=>concussive.includes(t)&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized')));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isPublishedPhysicalThrowId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
   if(stock==='finite')return 'Explicit NPC attack stock requires finite settlement';
+  if(stock==='unverified')return 'Unsupported weapon trait';
   if(stock==='unlimited'){
    if(!validNpcThrownRange(w))return 'Invalid NPC thrown range';
    admitted=admitted.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='thrown'));
