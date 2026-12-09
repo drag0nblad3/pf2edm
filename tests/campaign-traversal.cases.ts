@@ -25,6 +25,11 @@ export function checkCampaignTraversal(campaign:CampaignState){
     for(const hotspot of node.hotspots)attempted=commitHotspotResult(node,attempted,hotspot,'Failed investigation');
     if((node.minHotspotsRequired??0)>0||node.requiredAttemptGroups?.length)assert.ok(sceneExitIssue(session,node.id,node.nextNodeId,state),node.id+' required investigation');
     assert.equal(sceneExitIssue(session,node.id,node.nextNodeId,{...state,hotspotResults:attempted}),undefined,node.id+' resolved approach exit');
+   }else if(node.type==='combat'){
+    assert.ok(sceneExitIssue(session,node.id,node.nextNodeId,state),node.id+' uncleared combat');
+    assert.ok(sceneExitIssue(session,node.id,node.nextNodeId,{...state,flags:[node.victoryFlag]}),node.id+' shared story flag');
+    assert.equal(sceneExitIssue(session,node.id,node.nextNodeId,{...state,flags:[combatCompletionFlag(session.id,node.id)]}),undefined);
+    assert.equal(sceneExitIssue(session,node.id,node.nextNodeId,{...state,xpLedger:[{id:'xp-combat-'+node.id,category:'combat'}]}),undefined);
    }else if(node.type==='hub'){
     if((node.minTimeSegmentsRequired??0)>0)assert.ok(sceneExitIssue(session,node.id,node.climaxNodeId,state),node.id+' locked climax');
     for(const lead of node.leads){

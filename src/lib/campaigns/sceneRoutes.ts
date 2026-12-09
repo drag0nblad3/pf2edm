@@ -55,12 +55,13 @@ export function mapExitVisible(marker:ExplorationMapMarker,flags:readonly string
 }
 export interface SceneExitState{
  flags:readonly string[];visitedLeadIds:readonly string[];discoveredMarkerIds:readonly string[];
- hotspotResults:Record<string,string>;squeezeProgress?:Record<string,SqueezeProgress>;simpleHazardStates?:Record<string,SimpleHazardState>;
+ hotspotResults:Record<string,string>;squeezeProgress?:Record<string,SqueezeProgress>;simpleHazardStates?:Record<string,SimpleHazardState>;xpLedger?:readonly {id:string;category?:string}[];
 }
 export function sceneExitIssue(session:SessionModule,fromId:string,targetId:string,state:SceneExitState,authorizedLeadId?:string):string|undefined{
  const node=session.nodes[fromId];
  if(!node||!session.nodes[targetId]||fromId===targetId||!authoredSceneTargets(node).includes(targetId))return 'This is not an authored exit.';
  const pending=pendingHazardIssue(state.simpleHazardStates);if(pending)return pending;
+ if(node.type==='combat'&&!combatVictoryRecorded(session.id,node.id,state.flags,state.xpLedger??[]))return 'Win this encounter before continuing the expedition.';
  const challengeIssue=challengeExitIssue(node,targetId,state.flags);
  if(challengeIssue)return challengeIssue;
  if(node.type==='hub'){

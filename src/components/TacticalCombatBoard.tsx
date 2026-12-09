@@ -847,7 +847,7 @@ function useTacticalBoardController({
   };
 
   const handleFinishEncounter = () => {
-    if(checkpointBlocked||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current)return;
+    if(battleOutcome==='active'||checkpointBlocked||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current)return;
     const result = settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes });
     if (!result.ok) { setCheckpointWarning('Encounter settlement rejected: ' + result.reason); return; }
     onComplete(result.payload);
