@@ -8,7 +8,7 @@ const trainingEncounter: CombatEncounterData = {
   id: 'enc-s0-training-yard',
   title: 'First Steps in the Training Yard',
   subtitle: 'One practice opponent · Trivial threat for four level 1 agents',
-  severity: 'Trivial',
+  severity: 'Low',
   xpReward: 30,
   description: 'Marcos activates one padded training automaton. Select a hero, preview a Stride and confirm it, then choose a Strike or spell and confirm its target. Each turn has three actions; moving, attacking and casting spend actions. A second attack usually takes a multiple attack penalty. Use cover, flank with allies, or spend your last action on defense. End your turn when ready.',
   pcSpawns: [{ x: 10, y: 20 }, { x: 12, y: 20 }, { x: 9, y: 18 }, { x: 13, y: 18 }],
