@@ -5,6 +5,7 @@ import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance,TurnWeaponAttempt} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {validateStrikePhysicalDefenseReceipt} from './strikePhysicalDefense';
 import type {BoneArmorPlan} from './ruggedTravel';
 import {spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
@@ -168,6 +169,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===FORCED_STEP_EFFECT)return applyPikeForcedStep(state,change);
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
  if(change.type==='strike.damage'){
+   validateStrikePhysicalDefenseReceipt(state,String(d.attackerId),change.entityId,d.packets as unknown as DamagePacket[],d.damageSource as unknown as DamageSourceContext|undefined);
    const authority=directRegenerationDamageAuthority(regeneration,change.entityId,d.boneArmor!==undefined);
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
