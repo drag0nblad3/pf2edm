@@ -5,12 +5,12 @@ import {strikeWeaponNativeIssues} from './strikeWeaponCapability';
 
 /** Automatic greenlight by execution. A placed Strike is turned on only when
  * it passes every static native gate AND a real native Strike settles through
- * the resolver from the production-spawned actor, for several seeds covering
+ * the resolver from the production-projected actor, for several seeds covering
  * different d20 outcomes. No per-item human review. The probe target is a
- * plain, reaction-free PC so the result reflects the attacker's Strike only. */
+ * plain, reaction-free hostile target so the result reflects the attacker's Strike only. */
 export const GREENLIGHT_SEEDS=[1,7,42,1337] as const;
 const probeTarget=(actor:Combatant,x:number):Combatant=>({
- id:'greenlight-probe',name:'Greenlight probe',side:'pc',x,y:actor.y,zFt:actor.zFt??0,level:actor.level,
+ id:'greenlight-probe',name:'Greenlight probe',side:actor.side==='enemy'?'pc':'enemy',x,y:actor.y,zFt:actor.zFt??0,level:actor.level,
  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
  reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1,
 } as unknown as Combatant);
@@ -21,7 +21,7 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  const staticIssues=strikeWeaponNativeIssues(actor,weapon,encounter);
  if(staticIssues.length)return staticIssues;
  // Adjacent for melee; one square further for ranged (within first increment).
- const attacker={...actor,x:0,y:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]} as Combatant;
+ const attacker={...actor,x:0,y:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],...(actor.side==='pc'?{heroPoints:0}: {})} as Combatant;
  const target=probeTarget(attacker,weapon.isRanged?2:1);
  const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map();
