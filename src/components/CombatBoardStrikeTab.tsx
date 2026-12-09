@@ -1,3 +1,5 @@
+import {wieldedParryWeapon,weaponParryAC} from '../lib/rules/traits/weaponParry';
+import {previewBasicAction,weaponParryRequest} from '../lib/rules/integration/basicCombatActions';
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
 import {weaponRangeLabel} from '../lib/rules/combat/weaponRange';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
@@ -101,7 +103,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, storedCombatants, setCombatants, pilotSequence, round, nonlethalStrikes, setNonlethalStrikes, setMoveMode, setReloadMoveChoice, actionTab, turnOwner, activeCombatant, canPay, selectedTarget, pushLog, canRaiseShield, raiseShield, boardStrikeGeometry, dispatchBoardTransaction, spendActions, triggerReactiveStrikes, executeStrike, dispatchEquipment, changeHeldEquipment } = context;
+  const { longPressProps, storedCombatants, setCombatants, pilotSequence, round, nonlethalStrikes, setNonlethalStrikes, setMoveMode, setReloadMoveChoice, actionTab, turnOwner, activeCombatant, canPay, selectedTarget, pushLog, canRaiseShield, raiseShield, combatantSnapshot, boardStrikeGeometry, dispatchBoardTransaction, spendActions, triggerReactiveStrikes, executeStrike, dispatchEquipment, changeHeldEquipment } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Strikes */}
@@ -132,6 +134,9 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
                               const gripAction=grip===1?'basic:grip-two':gripTraits.fatalAim?'basic:grip-one':'basic:release-grip';
+                              const parryWeapon=wieldedParryWeapon(activeCombatant,w.id);
+                              const parryPreview=parryWeapon?previewBasicAction(combatantSnapshot,weaponParryRequest('preview:parry:'+w.id,activeCombatant.id,w.id),boardStrikeGeometry()):undefined;
+                              const parryReady=parryPreview?.route==='resolver'&&parryPreview.result.allowed;
                               const wLp = longPressProps(() =>
                                 buildWeaponInspect(w, atkInfo.bonus, atkInfo.breakdown)
                               );
@@ -156,6 +161,8 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       {formatMod(atkInfo.bonus)}
                                     </span>
                                   </button>
+                                  {parryWeapon&&<button type="button" title="+1 circumstance AC until the start of your next turn" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
+                                    disabled={!parryReady||!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(weaponParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id,w.id),boardStrikeGeometry())}>Parry (1◆)</button>}
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&!isShieldAttachment(w)&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
@@ -201,6 +208,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                 </div>
                               );
                             })}
+                            {weaponParryAC(activeCombatant).length>0&&<p className="text-xs text-[#E5B85C]">Parrying · +1 circumstance AC until your next turn.</p>}
                             {activeCombatant.shield&&activeCombatant.heldWeaponHands&&<button type="button" disabled={!canPay(activeCombatant,1)||!activeCombatant.shieldHeld&&availableHands(activeCombatant)<1} onClick={()=>changeHeldEquipment(null,!activeCombatant.shieldHeld)} className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40">{activeCombatant.shieldHeld?'Stow':'Draw'} {activeCombatant.shield.name} (1◆)</button>}
                             {activeCombatant.shield && (
                               <button

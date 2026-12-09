@@ -1,4 +1,5 @@
 import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
+import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
@@ -123,7 +124,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
    if(c.temporaryHpTurnDuration!==undefined&&(!isValidEffectDuration(c.temporaryHpTurnDuration)||
      c.temporaryHpTurnDuration.kind!=='turns'||Object.keys(c.temporaryHpTurnDuration).length!==4||
      !string(c.temporaryHpSource)||c.tempHp<=0))throw Error('Malformed temporary HP duration');
-   if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id);if(issue)throw Error(issue);}
+   if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id)??weaponParryIssue(c);if(issue)throw Error(issue);}
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;
