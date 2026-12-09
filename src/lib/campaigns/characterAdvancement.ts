@@ -8,6 +8,7 @@ import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import {sourceClassRankDeltas} from '../sourceClassProgression';
 import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
+import {psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
 import {repertoireRequirements,suggestRepertoire,settleRepertoire} from './repertoireAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
@@ -367,6 +368,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     spellcasters: updatedSpellcasters,
     ...(!draft && nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
+    focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?psychicFocusCapacity(toLevel):pc.focusPointsMax,
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
   };
