@@ -1,3 +1,4 @@
+import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
@@ -44,7 +45,6 @@ import {
   formatGpAmount,
   migrateCampaignState,
   runEarnIncomeCheck,
-  vaultResaleGp,
   incomeSkillData,
   type IncomeSkill,
   settleCompletedSession,
@@ -656,29 +656,7 @@ export default function App() {
 
   const handleSellVaultItem = (itemId: string) => {
     if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => {
-      const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
-      if (!item) return prev;
-      const saleGp = vaultResaleGp(item);
-      const entry: DowntimeActivityRecord = {
-        id: `dt-sell-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        afterSessionNumber: prev.completedSessions.length,
-        characterId: 'party',
-        characterName: 'Party Vault',
-        activityType: 'vault_sale',
-        summary: `Sold ${item.name} from the Party Vault for ${formatGpAmount(saleGp)}.`,
-        goldDeltaGp: saleGp,
-      };
-      return {
-        ...prev,
-        treasuryGp: Math.round(((prev.treasuryGp ?? 24) + saleGp) * 100) / 100,
-        vaultItems: (prev.vaultItems ?? []).map((v) =>
-          v.id === itemId ? { ...v, sold: true } : v
-        ),
-        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
-      };
-    });
+    updateActiveCampaign(prev=>sellCampaignVaultItem(prev,itemId));
   };
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
