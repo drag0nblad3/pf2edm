@@ -232,6 +232,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     }
     if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
       if(dispatchGroundMove(activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
+      if(decision.moveMode==='swim'){handleEndTurn();return;}
       const route=computeReachableCells(activeCombatant,encounter,tileMap,combatants,decision.moveMode??'stride').get(tileKey(decision.destX,decision.destY));
       if(!route){handleEndTurn();return;}
       const nz = getTileElevationFt(decision.destX, decision.destY, tileMap);

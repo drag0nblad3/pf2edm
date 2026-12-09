@@ -1,3 +1,5 @@
+import {reviewedSwimSpeed,waterFootprint} from './waterMovement';
+export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
@@ -65,19 +67,21 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
   }
   return 0;
 }
-export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'crawl'|'sneak';
+export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'swim'|'crawl'|'sneak';
 /** Shared effective movement allowance; legality is checked separately. */
 export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number):number{
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const baseSpeed = customSpeedFt ?? actor.speedFt;
+  const alternate=mode==='swim'?reviewedSwimSpeed(actor):customSpeedFt;
+  if(mode==='swim'&&alternate===undefined)return 0;
+  const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
-    customSpeedFt===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
-    customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
-    customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
+    alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
+    alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    + (alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return 0;
   const maxCost =
@@ -98,7 +102,7 @@ export function computeReachableCells(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
-  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sneak' = 'stride',
+  mode: ReachableMovementMode = 'stride',
   customSpeedFt?: number,
   horizontalFlightOnly=false,
   exactPath?:readonly string[]
@@ -107,6 +111,7 @@ export function computeReachableCells(
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
+  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode);
   const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
