@@ -42,7 +42,7 @@ function pendingSplashIssue(tx:PendingTransaction<Combatant[]>,instance:string,a
  * damage events and paid response evidence. Historical locations are not
  * inferred from final positions. A pending action still has its pre-action
  * state, so its exact geometric projection is independently reproducible. */
-export function strikeSplashHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,enc:CombatEncounterData|undefined,round:number):string|undefined{
+export function strikeSplashHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,enc:CombatEncounterData|undefined,round:number,pendingOnly=false):string|undefined{
  function validate(tx:Tx,pending:boolean):string|undefined{
   const r=tx.request,marks=tx.changes.filter(c=>c.type==='strike.splash'),checks=tx.changes.filter(c=>c.type==='strike.check'&&c.entityId===r.actorId);
   const manifests=checks.filter(c=>c.data.splashRecipients!==undefined);
@@ -94,6 +94,6 @@ export function strikeSplashHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,enc:
    }else if(md.orcFerocity!==undefined||ferocityPaid.length||ferocityAccepted.length)return 'Invalid splash Ferocity receipt';
   }
  }
- for(const receipt of snapshot.receipts){const issue=validate(receipt,false);if(issue)return issue;}
+ if(!pendingOnly)for(const receipt of snapshot.receipts){const issue=validate(receipt,false);if(issue)return issue;}
  if(snapshot.pending)return validate(snapshot.pending,true);
 }
