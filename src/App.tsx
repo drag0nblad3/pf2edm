@@ -133,7 +133,10 @@ export default function App() {
       nextRoster = options.includeReserveIconics ? allIconics : [];
       nextActiveIds = [];
     } else {
-      // clone_roster: copy current slot's heroes reset for a fresh Session 1 chronicle
+      if(fresh.sessions.some(s=>s.sessionNumber===0)&&campaign.roster.some(pc=>pc.level!==1)){
+        window.alert('A fresh Starstone playthrough requires level-one characters. Choose new iconics or import level-one builds instead.');return;
+      }
+      // Clone only eligible builds; reset their campaign history.
       nextRoster = campaign.roster.map((pc) => ({
         ...pc,
         currentHp: pc.maxHp,

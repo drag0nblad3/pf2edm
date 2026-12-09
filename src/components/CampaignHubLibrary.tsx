@@ -104,7 +104,7 @@ export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) 
                   {
                     id: 'clone_roster',
                     title: 'Reuse Current Slot’s Heroes',
-                    desc: 'Start a fresh Session 1 history using copies of your current save slot’s roster.',
+                    desc: 'Reuse your current roster. Fresh Starstone runs require every copied hero to be level 1.',
                   },
                 ] as Array<{ id: NewCampaignSlotOptions['mode']; title: string; desc: string }>
               ).map((opt) => {
