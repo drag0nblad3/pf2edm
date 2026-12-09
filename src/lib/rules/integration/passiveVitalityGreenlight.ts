@@ -1,9 +1,12 @@
 import type {Combatant,CombatEncounterData,EnemyAbility} from '../../../types/pf2e';
 import {lookupCreature} from '../../bestiary';
-import {monsterAbilityRuleKey} from '../../monsterRules';
+import {monsterAbilityRuleKey,publishedBravery} from '../../monsterRules';
 import {vitalSpellMode,receivesVoidHealing,isLiving} from '../../spellEffects';
 import {applyCombatDamage} from './combatDamage';
 import {applyCombatHealing} from './combatHealing';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {getConditionValue,tickConditionDurations} from '../combat/conditionState';
+import {applyCombatConditionGrants} from './combatConditionGrants';
 
 /** Probe exact passive source acquisition and actual shared HP transitions.
  * The vitality eligibility table is not itself evidence that every healing
@@ -48,5 +51,40 @@ export function passiveVitalityGreenlightIssues(actor:Combatant,ability:EnemyAbi
  // Heal/Harm still use the board legacy route, and the general healing
  // primitive requires the caller to establish eligibility. Do not promote.
  issues.add('Native vitality and void healing effect admission unverified');
+ return [...issues];
+}
+
+/** Both clauses of the source are exercised with the existing shared
+ * effect-save and condition grant paths; no new condition or resolver. */
+export function braveryGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ const source=placements.length===1&&placements[0].compendiumId?lookupCreature(placements[0].compendiumId):undefined;
+ if(actor.side!=='enemy'||ability.type!=='passive'||ability.actions!=='free'||!publishedBravery(actor.abilities??[],source)||
+   actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description&&a.type===ability.type&&a.actions===ability.actions).length!==1)return ['Exact Bravery occurrence unavailable'];
+ if(!actor.hasBravery)return ['Bravery not projected from published source'];
+ const a={...actor,conditions:[],defeated:false},control={...a,hasBravery:false,abilities:a.abilities?.filter(x=>monsterAbilityRuleKey(x)!=='bravery')};
+ const issues=new Set<string>();
+ try{
+  for(const save of ['will','fortitude','reflex'] as const)for(const traits of [[],['mental'],['fear'],['fear','mental']]){
+   const total=resolveRolledEffectSave(a,save,10,10,traits).rollTotal;
+   for(const offset of [10,1,0,-10]){
+    const dc=total+offset,result=resolveRolledEffectSave(a,save,10,dc,traits),other=resolveRolledEffectSave(control,save,10,dc,traits);
+    const expected=save==='will'&&traits.includes('fear')&&result.rawDegree==='success'?'criticalSuccess':result.rawDegree;
+    if(result.degree!==expected||other.degree!==other.rawDegree||result.rollTotal!==other.rollTotal)issues.add('Bravery save adjustment differs: '+save+' '+traits.join(',')+' '+result.rawDegree);
+   }
+  }
+  for(const value of [undefined,1,2,3,4]){
+   const grant={name:'Frightened' as const,...(value===undefined?{}:{value})};
+   const adjusted=applyCombatConditionGrants(a,[grant]),normal=applyCombatConditionGrants(control,[grant]);
+   if(getConditionValue(adjusted,'Frightened')!==Math.max(0,(value??1)-1)||getConditionValue(normal,'Frightened')!==(value??1))issues.add('Bravery acquisition reduction differs');
+  }
+  const granted=applyCombatConditionGrants(a,[{name:'Frightened',value:3}],{sourceId:'probe',applicationId:'fear'});
+  const repeated=applyCombatConditionGrants(granted,[{name:'Frightened',value:1}],{sourceId:'probe',applicationId:'fear'});
+  if(getConditionValue(repeated,'Frightened')!==2)issues.add('Bravery incorrectly reduced an existing condition');
+  const after=tickConditionDurations([granted],[a.id],'end').combatants[0];
+  if(getConditionValue(after,'Frightened')!==1)issues.add('Bravery doubled ordinary end-turn recovery');
+  if(getConditionValue(applyCombatConditionGrants(a,[{name:'Sickened',value:2}]),'Sickened')!==2)issues.add('Bravery affected unrelated condition');
+  if(publishedBravery(control.abilities??[],source)||publishedBravery([...(a.abilities??[]),ability],source)||publishedBravery((a.abilities??[]).map(x=>x.name===ability.name?{...x,description:x.description+' altered'}:x),source))issues.add('Bravery source gate accepted absent, duplicate or altered occurrence');
+ }catch(e){issues.add('Bravery probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return [...issues];
 }
