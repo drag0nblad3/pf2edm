@@ -266,3 +266,29 @@ test('party weapon probes require the exact owner, instance, archive source and 
  assert.ok(run({p:[successful]},{archiveSources:[{...archiveSources[0],system:{rules:[{key:'GrantItem'}]}}]}).every(e=>e.status==='manual'));
  assert.ok(run({p:[successful]},{archiveSources:[{...archiveSources[0],name:'Different Sword'}]}).every(e=>e.status==='manual'));
 });
+
+test('defense probes bind exact acquired reactions and shields without name-only promotion',()=>{
+ const feat={name:'Shield Block',id:'feats:block'};
+ const pc={id:'p',name:'Hero',level:2,feats:[feat,{...feat,id:'feats:other'}],equipment:['Steel Shield'],weapons:[],spellcasters:[],
+  shield:{name:'Steel Shield',equipmentSourceId:'equipment:shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}};
+ const archiveSources=[{id:'feats:block',name:'Shield Block',type:'feat',pack:'feats',system:{rules:[]}},
+  {id:'feats:other',name:'Shield Block',type:'feat',pack:'feats',system:{rules:[]}},
+  {id:'equipment:shield',name:'Steel Shield',type:'shield',pack:'equipment',system:{rules:[]}}];
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const reaction={sourceId:'feats:block',route:'reaction:shield-block',issues:[]};
+ const shield={sourceId:'equipment:shield',issues:[]};
+ const run=(defenseProbes,overrides={},character=pc)=>buildCampaignCensus({...base,...overrides,parties:[{session:1,level:2,characters:[character],defenseProbes}]}).entries;
+ const rows=run({p:{reactions:[reaction],shield}});
+ assert.equal(rows.find(e=>e.sourceId==='feats:block').status,'automated');
+ assert.equal(rows.find(e=>e.sourceId==='feats:block').actionRoute,'reaction:shield-block');
+ assert.equal(rows.find(e=>e.sourceId==='feats:other').status,'manual');
+ assert.equal(rows.find(e=>e.kind==='item').status,'automated');
+ assert.equal(rows.find(e=>e.kind==='item').equipmentRoute,'shield-defense');
+ assert.equal(run({p:{reactions:[reaction],shield}}, {}, {...pc,equipment:[]}).find(e=>e.kind==='item').occurrence,'shield');
+ assert.ok(run({other:{reactions:[reaction],shield}}).every(e=>e.status==='manual'));
+ assert.ok(run({p:{reactions:[reaction,reaction],shield:{...shield,sourceId:'equipment:other'}}}).every(e=>e.status==='manual'));
+ assert.ok(run({p:{reactions:[{...reaction,issues:['reaction-debit-failed']}],shield:{...shield,issues:['hardness-failed']}}}).every(e=>e.status==='manual'));
+ assert.ok(run({p:{reactions:[reaction],shield}},{archiveSources:[]}).every(e=>e.status==='manual'));
+ const additional=run({p:{reactions:[reaction],shield}},{archiveSources:archiveSources.map(s=>({...s,system:{rules:[{key:'GrantItem'}]}}))});
+ assert.ok(additional.every(e=>e.status==='manual'));
+});
