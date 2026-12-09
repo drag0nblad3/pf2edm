@@ -77,3 +77,30 @@ test('armor AC evidence remains partial and requires exact owner and source',()=
  for(const defense of [{other:{armor:[probe]}},{p:{armor:[probe,probe]}},{p:{armor:[{...probe,sourceId:'equipment:other'}]}},{p:{armor:[{...probe,acVerified:false,issues:['probe:armor-removal:baseline unknown']}]}}])
   assert.equal(run(defense).status,'manual');
 });
+
+test('movement-only reaction proof remains partial; missing scopes cannot greenlight a source',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[{id:'feats:reactive',name:'Reactive Strike'}]};
+ const archiveSources=[{id:'feats:reactive',name:'Reactive Strike',pack:'feats',type:'feat',system:{rules:[]}}];
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const probe={sourceId:'feats:reactive',route:'reaction:reactive-strike',verified:true,issues:['bind:reactive-strike-manipulate-and-ranged-triggers-unverified']};
+ const run=actions=>buildCampaignCensus({...base,parties:[{session:1,level:2,characters:[pc],defenseProbes:{p:{actions}}}]}).entries[0];
+ assert.equal(run([probe]).status,'partial');
+ assert.equal(run([probe]).actionScopeVerified,true);
+ assert.equal(run([{...probe,verified:false}]).status,'manual');
+ assert.equal(run([probe,probe]).status,'manual');
+ assert.equal(run([{...probe,sourceId:'feats:other'}]).status,'manual');
+});
+
+test('native consumable activation records scope but cannot certify a published scroll or bomb',()=>{
+ const item={id:'scroll',name:'Scroll',equipmentSourceId:'equipment:scroll',quantity:1};
+ const pc={id:'p',name:'Hero',level:2,feats:[],consumables:[item]};
+ const archiveSources=[{id:item.equipmentSourceId,name:item.name,pack:'equipment',type:'consumable',system:{rules:[]}}];
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const probe={itemId:item.id,sourceId:item.equipmentSourceId,route:'native-authored-damage-item',activationVerified:true,issues:['bind:published-consumable-activation-not-bound']};
+ const run=defenseProbes=>buildCampaignCensus({...base,parties:[{session:1,level:2,characters:[pc],defenseProbes}]}).entries[0];
+ const row=run({p:{consumables:[probe]}});
+ assert.equal(row.status,'partial');assert.equal(row.activationVerified,true);
+ assert.ok(row.blockers.includes('bind:published-consumable-activation-not-fully-verified'));
+ for(const defense of [{p:{consumables:[probe,probe]}},{other:{consumables:[probe]}},{p:{consumables:[{...probe,sourceId:'equipment:other'}]}},{p:{consumables:[{...probe,activationVerified:false,issues:['bind:no-native-route:consumable-healing']}]}}])
+  assert.equal(run(defense).status,'manual');
+});
