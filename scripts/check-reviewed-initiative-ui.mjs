@@ -35,8 +35,16 @@ try{
  await page.getByRole('button',{name:'5. Review',exact:true}).click();
  await page.getByRole('button',{name:'Create Agent & Add to Lodge',exact:true}).click();
  const readCampaign=()=>page.evaluate(readCommittedCampaign,{key});
- try { await page.waitForFunction(readCommittedCampaign,{key,name},{timeout:20000}); } catch(e) { throw new Error('Builder did not persist character; page errors: '+errors.join('; ')+'\n'+(await page.locator('body').innerText()),{cause:e}); }
- const saved=await readCampaign();
+ // Poll the actual resolved IndexedDB snapshot in Node, rather than treating
+ // an asynchronous browser predicate as a synchronous truthy observation.
+ let saved;
+ const deadline=Date.now()+20000;
+ while(Date.now()<deadline){
+  const candidate=await readCampaign();
+  if(candidate?.roster?.some(c=>c.name===name)){saved=candidate;break;}
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ if(!saved)throw new Error('Builder did not persist character; page errors: '+errors.join('; ')+'\n'+(await page.locator('body').innerText()));
  const sheet=saved.roster.find(c=>c.name===name);
  assert.ok(sheet);assert.equal(sheet.source,'builder');assert.equal(sheet.level,3);
  const feat=sheet.feats.find(f=>f.name==='Incredible Initiative');
