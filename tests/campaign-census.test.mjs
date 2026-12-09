@@ -246,3 +246,23 @@ test('foundry shape follows linked effect items and inline roll macros',async()=
  assert.ok(ghost.linkedEffects.some(e=>e.name==='Effect: Ghost Wrangler'&&e.ruleKeys.length>0));
  assert.ok(foundryShape(get('Polished Distraction'),index).inline.includes('Check'));
 });
+
+test('party weapon probes require the exact owner, instance, archive source and successful execution',()=>{
+ const weapon={id:'held',name:'Sword',damageDie:8,equipmentSourceId:'equipment:sword'};
+ const pc={id:'p',name:'Hero',level:2,weapons:[weapon,{...weapon,id:'spare'}],equipment:['Sword'],feats:[],spellcasters:[],consumables:[{id:'potion',name:'Potion',equipmentSourceId:'equipment:potion'}]};
+ const archiveSources=[{id:'equipment:sword',name:'Sword',pack:'equipment',type:'weapon',parentId:null,system:{rules:[]}},{id:'equipment:potion',name:'Potion',pack:'equipment',type:'consumable',parentId:null,system:{rules:[]}}];
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources};
+ const run=(weaponProbes,overrides={})=>buildCampaignCensus({...base,...overrides,parties:[{session:1,level:2,characters:[pc],weaponProbes}]}).entries;
+ const successful={weaponId:'held',sourceId:'equipment:sword',issues:[]};
+ const rows=run({p:[successful,{weaponId:'spare',sourceId:'equipment:sword',issues:['probe:weapon-strike:not held']},{weaponId:'potion',sourceId:'equipment:potion',issues:[]}]});
+ assert.equal(rows.find(e=>e.occurrence==='structured:0').status,'automated');
+ assert.equal(rows.find(e=>e.occurrence==='structured:0').equipmentRoute,'weapon-strike');
+ assert.deepEqual(rows.find(e=>e.occurrence==='structured:1').blockers,['probe:weapon-strike:not held']);
+ assert.equal(rows.find(e=>e.occurrence==='structured:2').status,'manual');
+ for(const probes of [undefined,{other:[successful]},{p:[{...successful,sourceId:'equipment:wrong'}]},{p:[successful,successful]}]){
+  assert.ok(run(probes).every(e=>e.status==='manual'));
+ }
+ assert.ok(run({p:[successful]},{archiveSources:[]}).every(e=>e.status==='manual'));
+ assert.ok(run({p:[successful]},{archiveSources:[{...archiveSources[0],system:{rules:[{key:'GrantItem'}]}}]}).every(e=>e.status==='manual'));
+ assert.ok(run({p:[successful]},{archiveSources:[{...archiveSources[0],name:'Different Sword'}]}).every(e=>e.status==='manual'));
+});
