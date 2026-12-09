@@ -30,4 +30,4 @@ const profile={...w,damageType:'piercing',damageDice:1,damageDie:6,damageBonus:0
 const wielder={...a,weapons:[profile]};
 assert.equal(strikeWeaponTraitIssue(wielder,profile,encounter),undefined);
 assert.equal(strikeWeaponTraitIssue({...wielder,heldWeaponHands:undefined},profile,encounter),'Unsupported weapon trait');
-assert.equal(strikeWeaponTraitIssue({...wielder,weapons:[{...profile,traits:['parry','splash']}]},{...profile,traits:['parry','splash']},encounter),'Unsupported weapon trait');
+assert.equal(strikeWeaponTraitIssue({...wielder,weapons:[{...profile,traits:['parry','splash']}]},{...profile,traits:['parry','splash']},encounter),'Splash requires an owned ranged enemy Strike');
