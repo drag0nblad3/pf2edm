@@ -101,3 +101,25 @@ assert.equal(mitigateAlternativePhysicalDefense({...hit,resistanceIgnores:[{sour
 assert.throws(()=>mitigateAlternativePhysicalDefense({components:[...hit.components,{source:'rider',type:'fire',amount:3}]},{},'bludgeoning'),/scope/);
 assert.throws(()=>mitigateAlternativePhysicalDefense(hit,{},'fire'),/scope/);
 assert.equal(mitigateDamage(hit,{immunities:[piercing]}).total,0,'ordinary damage unchanged');
+
+
+// Packet adapters must use the same source-bound alternative in ordinary IWR
+// and exact reviewed monster IWR, including the forced-weakness second pass.
+const altSource:DamageSourceContext={physicalDefenseAlternative:'bludgeoning'};
+const typedHit=[{type:'piercing',amount:10}];
+const typedDefenses={immunities:['piercing'],weaknesses:[{type:'piercing',value:2},{type:'bludgeoning',value:9}]};
+assert.equal(resolveDamagePackets(typedDefenses,typedHit).total,0);
+const typedAlternative=resolveDamagePackets(typedDefenses,typedHit,undefined,altSource);
+assert.equal(typedAlternative.total,12);
+assert.deepEqual(typedAlternative.mitigatedPackets,[{type:'piercing',amount:12}]);
+assert.equal(resolveDamagePackets(typedDefenses,typedHit,{mode:'personal',type:'personal',amount:3},altSource).total,15);
+assert.equal(resolveDamagePackets(typedDefenses,[],undefined,altSource).total,0);
+assert.throws(()=>resolveDamagePackets(typedDefenses,[{type:'piercing',amount:10,precision:2}],undefined,altSource),/scope/);
+assert.throws(()=>resolveDamagePackets(typedDefenses,[{type:'fire',amount:10}],undefined,altSource),/pair/);
+const reviewedTarget={...typedDefenses,id:'clockwork-probe',side:'enemy' as const,sourceEnemyId:'clockwork-placement',
+ monsterSaveRoot:{parentId:'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',actorId:'clockwork-probe',placementId:'clockwork-placement'}};
+const reviewedAlt=resolveDamagePackets(reviewedTarget,typedHit,undefined,{...altSource,materials:[]});
+assert.equal(reviewedAlt.total,7,'reviewed physical resistance still applies');
+assert.deepEqual(reviewedAlt.mitigatedPackets,[{type:'piercing',amount:7}]);
+assert.equal(resolveDamagePackets(reviewedTarget,typedHit,undefined,{...altSource,materials:['adamantine']}).total,12);
+assert.equal(resolveDamagePackets(reviewedTarget,typedHit,{mode:'personal',type:'personal',amount:3},{...altSource,materials:[]}).total,10);
