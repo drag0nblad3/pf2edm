@@ -1,3 +1,4 @@
+import './character-inventory-rune.cases';
 import './character-inventory-combat.cases';
 import { inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
 import { containerCapacityIssue } from '../src/lib/inventoryContainers';
@@ -417,4 +418,6 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(computeBulkTotals([pouch,{...cargo,bulk:25}],0).totalBulk,1);
  assert.equal(computeBulkTotals([pouch,{...cargo,bulk:26}],0).totalBulk,27);
 }
+
+
 
