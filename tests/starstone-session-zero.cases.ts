@@ -59,3 +59,72 @@ if(first.type==='conversation'){
   assert.equal(tutorial.nodes[route!.targetNodeId].type,'debrief');
 }
 assert.equal(tutorial.advancementXp,0);
+
+import {createCampaignState} from '../src/data/campaigns/factory';
+import {resolveSceneRoute,sceneExitIssue} from '../src/lib/campaigns/sceneRoutes';
+import {buildCompletedSessionRecord} from '../src/lib/campaigns/sessionDebrief';
+import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
+import {campaignLevelReady,milestoneLevel} from '../src/lib/campaigns/milestoneAdvancement';
+import {sessionLaunchIssue} from '../src/lib/campaigns/sessionLaunch';
+import {findNextRoadmapSessionInfo} from '../src/lib/roadmapSessionBuilder';
+import {migrateCampaignState} from '../src/lib/campaigns/stateMigration';
+import type {XpLedgerEntry} from '../src/lib/campaigns/sessionProgress';
+
+// Exercise the production routing/debrief/settlement boundary for both tutorial
+// routes. Combat victory is an explicit fixture, not a simulated engine test.
+for(const skipped of [true,false]){
+ const fresh=createCampaignState();
+ const party=fresh.roster.filter(pc=>fresh.activePartyIds.includes(pc.id));
+ const session=fresh.sessions.find(s=>s.sessionNumber===0)!;
+ const next=fresh.sessions.find(s=>s.sessionNumber===1)!;
+ assert.equal(party.length,4);
+ assert.equal(sessionLaunchIssue({...fresh,activeSessionId:null},session,party),undefined);
+ const active={...fresh,activeSessionId:session.id};
+ const initial=session.nodes[session.startNodeId];
+ if(initial.type!=='conversation')throw Error('Missing tutorial opening');
+ const routeFlags=skipped?['s0_orientation_skipped']:[];
+ const exit={flags:routeFlags,visitedLeadIds:[],discoveredMarkerIds:[],hotspotResults:{}};
+ assert.equal(sceneExitIssue(session,initial.id,initial.nextNodeId!,exit),undefined);
+ const selected=resolveSceneRoute(session,initial.id,initial.nextNodeId!,routeFlags);
+ const debrief=session.nodes['node-s0-debrief'];
+ if(debrief.type!=='debrief')throw Error('Missing tutorial debrief');
+ const visited=[initial.id,selected.targetId];
+ const ledger:XpLedgerEntry[]=[];
+ if(skipped){
+  assert.equal(selected.targetId,debrief.id);
+  assert.equal(selected.alternate?.xpReward,0);
+ }else{
+  assert.equal(selected.targetId,'node-s0-arrival');
+  let id=selected.targetId;
+  for(let i=0;i<Object.keys(session.nodes).length&&id!==debrief.id;i++){
+   const node=session.nodes[id];
+   if(node.type==='debrief'||node.type==='hub'||node.type==='infiltration')throw Error('Unexpected tutorial route');
+   if(node.type==='combat'){
+    ledger.push({id:'xp-combat-'+node.id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
+    routeFlags.push('s0_training_complete');
+   }
+   const target=node.nextNodeId!;
+   assert.equal(sceneExitIssue(session,id,target,exit),undefined);
+   id=resolveSceneRoute(session,id,target,routeFlags).targetId;
+   visited.push(id);
+  }
+  assert.equal(id,debrief.id);
+  assert.equal(ledger.length,1);
+ }
+ const earned=ledger.reduce((sum,item)=>sum+item.xp,0);
+ const record=buildCompletedSessionRecord({campaign:active,session,party,visitedLeadIds:[],noticedSeeds:[],totalEarnedXp:earned,lootFound:[],purchasedConsumablesByPc:{},consumablesUsedByPc:{},sessionFlags:routeFlags,trialActiveMs:0,trialTimingPartial:false,xpLedger:ledger,visitedNodes:visited,adjudicationNotes:[],storyChoices:[],reflection:{id:'tutorial',question:'What did you learn?',reason:'fixture'}},debrief);
+ assert.ok(record.perCharacterDeltas.every(d=>d.previousLevel===1&&d.newLevel===2&&d.leveledUp&&d.xpGained===earned));
+ const hp=Object.fromEntries(party.map(pc=>[pc.id,skipped?pc.currentHp:Math.max(1,pc.currentHp-1)]));
+ const gain={faction:debrief.factionAffected,amount:debrief.reputationAward};
+ const settled=settleCompletedSession(active,record,routeFlags,[],gain,hp);
+ const settledParty=settled.roster.filter(pc=>settled.activePartyIds.includes(pc.id));
+ assert.equal(settled.activeSessionId,null);
+ assert.equal(settled.completedSessions.length,1);
+ assert.equal(milestoneLevel(settled),2);
+ assert.ok(settledParty.every(pc=>pc.level===1&&pc.currentHp===hp[pc.id]&&campaignLevelReady(settled,pc)));
+ assert.equal(settleCompletedSession(settled,record,routeFlags,[],gain,hp),settled);
+ assert.match(sessionLaunchIssue(settled,next,settledParty)??'',/required level-up/);
+ const restored=migrateCampaignState(JSON.parse(JSON.stringify(settled)));
+ assert.equal(findNextRoadmapSessionInfo(restored)?.sessionNumber,1);
+ assert.ok(restored.roster.filter(pc=>restored.activePartyIds.includes(pc.id)).every(pc=>pc.level===1&&pc.pendingLevelUp));
+}
