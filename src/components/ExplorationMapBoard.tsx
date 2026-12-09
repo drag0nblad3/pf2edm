@@ -1,3 +1,5 @@
+import {inlineDialogueActor,inlineDialogueKey,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
+import {canParticipate,challengeModifier,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
 import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
@@ -35,13 +37,8 @@ import {
 import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
 import { isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
 import {
-  degreeLabel,
-  evaluateDegreeOfSuccess,
   formatMod,
-  getBestPcForSkill,
   rollD20,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { playSfx } from '../lib/sfx';
@@ -65,11 +62,14 @@ interface ExplorationMapBoardProps {
   /** Raw secret-check details per hotspot, shown only in DM Mode */
   hotspotGmDetails?: Record<string, string>;
   onInspectHotspot?: (hsId: string,useAssurance?:boolean) => void;
+  inlineOptionResults: InlineDialogueResults;
+  setInlineOptionResults: React.Dispatch<React.SetStateAction<InlineDialogueResults>>;
   // Inline events & mini-conversations
   onGrantFlagsSeedsLoot: (payload: {
     flags?: string[];
     seeds?: string[];
     loot?: { name: string; gpValue: number; description: string; assignedToPcId: string };
+    rewardId?:string;
   }) => void;
   resolveNpcPortrait: (npcId?: string, speakerName?: string) => string | null;
   // Hub leads (optional, used when rendering a Hub map)
@@ -109,7 +109,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   hotspotResults = {},
   hotspotGmDetails = {},
   onInspectHotspot,
-  onGrantFlagsSeedsLoot,
+  onGrantFlagsSeedsLoot,inlineOptionResults,setInlineOptionResults,
   resolveNpcPortrait,
   hubLeads = [],
   visitedLeadIds = [],
@@ -133,10 +133,6 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const [prevPos, setPrevPos] = useState<{ x: number; y: number } | null>(null);
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [visitedMarkerIds, setVisitedMarkerIds] = useState<string[]>([]);
-  const [inlineOptionResults, setInlineOptionResults] = useState<
-    Record<string, { speaker: string; question: string; pcName: string; text: string; isSecret?: boolean; gmDetail?: string }>
-  >({});
-  const [inlineDialogueOrder, setInlineDialogueOrder] = useState<Record<string, string[]>>({});
   const [showDirectory, setShowDirectory] = useState(false);
   const [localDiscoveredIds, setLocalDiscoveredIds] = useState<string[]>([]);
   const [discoveryToast, setDiscoveryToast] = useState<{
@@ -320,16 +316,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
       </div>
     );
 
-  /** Character-scoped choices can be answered once per PC, so their results are keyed per speaker. */
-  const inlineResultKey = (opt: ExplorationInlineDialogueOption, actor: CharacterSheet) =>
-    opt.choice?.scope === 'character' ? `${opt.id}:${actor.id}` : opt.id;
-
-  const isInlineOptionAvailable = (opt: ExplorationInlineDialogueOption): boolean => {
-    const actor = resolveSkillActor(opt.skill);
-    if (inlineOptionResults[inlineResultKey(opt, actor)]) return false;
-    if (!meetsFlagGate(opt, sessionFlags)) return false;
-    if (opt.choice && isChoiceDecided(opt.choice, storyChoices, actor.id)) return false;
-    return true;
+  const isInlineOptionAvailable = (marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption):boolean=>{
+    const actor=inlineDialogueActor(opt,party,selectedPcId);
+    if(!actor||inlineOptionResults[inlineDialogueKey(sceneId,marker.id,opt,actor)]||!meetsFlagGate(opt,sessionFlags))return false;
+    return !opt.choice||!isChoiceDecided(opt.choice,storyChoices,actor.id);
   };
 
   const isMarkerResolved = (m: ExplorationMapMarker): boolean => {
@@ -338,93 +328,30 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     if (m.kind === 'event' && visitedMarkerIds.includes(m.id) && !m.inlineDialogue) return true;
     if (m.inlineDialogue) {
       const opts = m.inlineDialogue.options;
-      if (opts.length > 0 && opts.every((o) => !isInlineOptionAvailable(o))) return true;
+      if (opts.length > 0 && opts.every(o=>!isInlineOptionAvailable(m,o))) return true;
     }
     return false;
   };
 
   const isAutoBest = selectedPcId === 'auto';
 
-  const resolveSkillActor = (skill?: SkillKey): CharacterSheet => {
-    if (isAutoBest && skill) {
-      return getBestPcForSkill(party, skill) ?? activePc;
-    }
-    return activePc;
-  };
-
-  const handleInlineDialogueOption = (
-    marker: ExplorationMapMarker,
-    opt: ExplorationInlineDialogueOption
-  ) => {
-    const actor = resolveSkillActor(opt.skill);
-    const resultKey = inlineResultKey(opt, actor);
-    if (inlineOptionResults[resultKey]) return;
+  const resolveSkillActor=(skill?:SkillKey):CharacterSheet=>
+    (isAutoBest?(skill?bestChallengeActor(party,skill):party.find(canParticipate)):party.find(p=>p.id===selectedPcId&&canParticipate(p)))??activePc;
+  const handledInline=useRef(new Set<string>());
+  const handleInlineDialogueOption=(marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption)=>{
+    if(!isInlineOptionAvailable(marker,opt))return;
+    const actor=inlineDialogueActor(opt,party,selectedPcId);
+    if(!actor)return;
+    const key=inlineDialogueKey(sceneId,marker.id,opt,actor);
+    if(handledInline.current.has(key))return;
+    const result=resolveInlineDialogue(opt,party,selectedPcId,rollD20);
+    if(!result)return;
+    handledInline.current.add(key);
     onAdvanceTime?.(dialogueMinutes(opt),`Conversation: ${marker.npcName||marker.label}`);
-    let text = opt.outcomes.success;
-    let succeeded = true;
-    let gmDetail: string | undefined;
-
-    if (opt.skill && opt.dc) {
-      const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
-      if (opt.isSecret) {
-        const secretRoll = rollSecretCheck(mod, opt.dc);
-        const { degree } = secretRoll;
-        gmDetail = `${actor.name} · ${opt.skill}: ${formatSecretRollText(secretRoll)}${
-          degree === 'criticalFailure' ? ' (impression may be misleading)' : ''
-        }`;
-        succeeded = degree === 'success' || degree === 'criticalSuccess';
-        text =
-          (degree === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
-          (degree === 'success' && opt.outcomes.success) ||
-          (degree === 'criticalFailure' && opt.outcomes.criticalFailure) ||
-          opt.outcomes.failure ||
-          opt.outcomes.success;
-      } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, opt.dc);
-        succeeded = deg === 'success' || deg === 'criticalSuccess';
-        const narrative =
-          (deg === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
-          (deg === 'success' && opt.outcomes.success) ||
-          (deg === 'criticalFailure' && opt.outcomes.criticalFailure) ||
-          opt.outcomes.failure ||
-          opt.outcomes.success;
-        text = `[${actor.name}: ${opt.skill} ${nat + mod} vs DC ${opt.dc} → ${degreeLabel(deg)}] ${narrative}`;
-      }
-    }
-
-    if (opt.choice) {
-      onRecordChoice?.(opt.choice, actor, marker.npcName || marker.label);
-    }
-
-    if (succeeded) {
-      playSfx('hit');
-      onGrantFlagsSeedsLoot({
-        flags: opt.setsFlag ? [opt.setsFlag] : undefined,
-        seeds: opt.noticesSeedId ? [opt.noticesSeedId] : undefined,
-        loot: opt.lootFound ? { ...opt.lootFound, assignedToPcId: actor.id } : undefined,
-      });
-    } else {
-      playSfx('miss');
-    }
-
-    setInlineOptionResults((prev) => ({
-      ...prev,
-      [resultKey]: {
-        speaker: opt.isSecret ? 'Impression' : marker.npcName || marker.label,
-        question: opt.label,
-        pcName: actor.name,
-        text,
-        isSecret: opt.isSecret,
-        gmDetail,
-      },
-    }));
-    setInlineDialogueOrder((prev) => ({
-      ...prev,
-      [marker.id]: prev[marker.id]?.includes(resultKey)
-        ? prev[marker.id]
-        : [...(prev[marker.id] ?? []), resultKey],
-    }));
+    if(opt.choice)onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);
+    if(result.succeeded)onGrantFlagsSeedsLoot({rewardId:key,flags:opt.setsFlag?[opt.setsFlag]:undefined,seeds:opt.noticesSeedId?[opt.noticesSeedId]:undefined,loot:opt.lootFound?{...opt.lootFound,assignedToPcId:actor.id}:undefined});
+    if(!result.secret)playSfx(result.succeeded?'hit':'miss');
+    setInlineOptionResults(prev=>({...prev,[key]:{sceneId,markerId:marker.id,speaker:result.secret?'Impression':marker.npcName||marker.label,question:opt.label,pcName:actor.name,text:result.text,isSecret:result.secret,gmDetail:result.gmDetail}}));
   };
 
   const activeMarker = useMemo(
@@ -891,8 +818,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
             {/* Case 2: Unified Inline Multi-Topic Chat Log + Remaining Choices */}
             {activeMarker.inlineDialogue && (() => {
-              const askedIds = inlineDialogueOrder[activeMarker.id] ?? [];
-              const remainingOptions = activeMarker.inlineDialogue.options.filter(isInlineOptionAvailable);
+              const askedIds=Object.keys(inlineOptionResults).filter(key=>inlineOptionResults[key].sceneId===sceneId&&inlineOptionResults[key].markerId===activeMarker.id);
+              const remainingOptions=activeMarker.inlineDialogue.options.filter(opt=>isInlineOptionAvailable(activeMarker,opt));
               return (
                 <div className="space-y-2 pt-0.5">
                   <div className="rounded-lg bg-[#1A1F2B] border border-white/10 p-2.5 space-y-2 max-h-60 overflow-y-auto">
@@ -934,8 +861,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   {remainingOptions.length > 0 && (
                     <div className="space-y-1.5">
                       {remainingOptions.map((opt) => {
-                        const actor = resolveSkillActor(opt.skill);
-                        const mod = opt.skill ? actor.skills?.[opt.skill]?.modifier ?? 0 : 0;
+                        const actor=inlineDialogueActor(opt,party,selectedPcId);
+                        if(!actor)return null;
+                        const mod=opt.skill?challengeModifier(actor,opt.skill):0;
                         return (
                           <button
                             key={opt.id}
