@@ -109,7 +109,9 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  return changed?hands:state;
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
-  return conditions.filter((c) => c.name !== name);
+  // Affliction-owned conditions end at their source lifecycle boundary,
+  // not by ordinary recovery or HP healing.
+  return conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction);
 }
 
 /** Remove a single declared grant without deleting another actor's contribution. */
