@@ -17,7 +17,7 @@ export function getIconicPlan(pc: CharacterSheet): IconicPlan | undefined {
 
 type Slot = 'class' | 'skill' | 'general' | 'ancestry';
 export function iconicSlots(pc: CharacterSheet, level: number): Slot[] {
-  if (level < 3 || level > ICONIC_LEVEL_CAP) return [];
+  if (level < 2 || level > ICONIC_LEVEL_CAP) return [];
   const slots: Slot[] = [];
   if (level % 2 === 0) slots.push('class');
   if (level % 2 === 0 || /^(rogue|investigator)$/i.test(pc.className)) slots.push('skill');
