@@ -5,7 +5,7 @@ import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
 import {slotRanks} from '../spellcasting';
 import {ordinaryFullListCapacity,settleFullListPreparedAdvance} from './preparedSpellAdvancement';
 import {witchPatron} from '../rules/integration/witchPatrons';
-import {curriculumProgressionValid,advanceReviewedCurriculum} from '../rules/integration/curriculumResources';
+import {curriculumProgressionValid,advanceReviewedCurriculum,REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL} from '../rules/integration/curriculumResources';
 import catalog from '../../data/compendium/reviewed-restricted-spell-sources.json';
 
 export interface PreparedBookChoices {ordinarySourceIds:string[];curriculumSourceId?:string}
@@ -26,7 +26,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
   // Other theses have distinct acquisition/resource obligations.
   if(pc.wizardThesis!=='Spell Substitution'&&pc.wizardThesis!=='Experimental Spellshaping')return;
   if(sc.curriculum){
-   if(toLevel>5||sc.curriculum.ownerId!==pc.id||!curriculumProgressionValid(sc,pc.level))return;
+   if(toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||sc.curriculum.ownerId!==pc.id||!curriculumProgressionValid(sc,pc.level))return;
   }else if(pc.subclass!=='School of Unified Magical Theory')return;
  }else if(magus){
   if(toLevel>6||sc.curriculum)return; // Studious Spells requires its own restricted resource.
