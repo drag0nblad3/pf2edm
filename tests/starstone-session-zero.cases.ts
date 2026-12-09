@@ -97,13 +97,13 @@ for(const skipped of [true,false]){
   assert.equal(selected.targetId,'node-s0-arrival');
   let id=selected.targetId;
   for(let i=0;i<Object.keys(session.nodes).length&&id!==debrief.id;i++){
-   const node=session.nodes[id];
+   const node: (typeof session.nodes)[string]=session.nodes[id];
    if(node.type==='debrief'||node.type==='hub'||node.type==='infiltration')throw Error('Unexpected tutorial route');
    if(node.type==='combat'){
     ledger.push({id:'xp-combat-'+node.id,label:node.title,xp:node.encounter.xpReward??0,category:'combat'});
     routeFlags.push('s0_training_complete');
    }
-   const target=node.nextNodeId!;
+   const target:string=node.nextNodeId!;
    assert.equal(sceneExitIssue(session,id,target,exit),undefined);
    id=resolveSceneRoute(session,id,target,routeFlags).targetId;
    visited.push(id);
