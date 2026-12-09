@@ -1,3 +1,4 @@
+import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
 export {isOffGuardAgainst,creatureCoverBonus,isFlankedBy,surpriseAttackApplies,callowMayOffGuard} from './defensiveGeometry';
@@ -5,6 +6,7 @@ import { heldImplementBonus } from '../integration/thaumaturge';
 import { stanceAcModifiers, stanceFortitudeBonus } from '../../earlyClassFeatures';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {normalizeTraits} from '../traits/traitRegistry';
+import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
@@ -208,6 +210,7 @@ export function getEffectiveAC(
     {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
     {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
     {source:'Scamper',type:'circumstance',value:hasCondition(target,'Scamper')?2:0},
+    ...weaponParryAC(target),
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     {source:'Twin Parry',type:'circumstance',value:twinParryBonus(target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
@@ -274,12 +277,14 @@ export function getEffectiveAttackBonus(
   const alternate=opts?.baseStatistic;
   if(alternate&&(!alternate.sourceId||!Number.isSafeInteger(alternate.total)||!['str','dex','con','int','wis','cha'].includes(alternate.attribute)))throw Error('Invalid alternate Strike statistic');
   if(alternate&&opts?.attackAttributeOverride&&opts.attackAttributeOverride!==alternate.attribute)throw Error('Conflicting Strike statistic attribute');
-  const base=alternate?.total??weapon.attackBonus;
+  const kickback=publishedKickbackModifiers(attacker,weapon);
+  const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment);
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
   const owned=ownedCombatFlatModifiers(attacker,'attack');
   const candidates:NumericModifier[]=[
     ...owned.candidates,
+    ...kickback.attack,
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},

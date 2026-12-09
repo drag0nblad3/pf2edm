@@ -11,6 +11,7 @@ import {collectOwnedWeaponSteps} from './weaponStepRules';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
+import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {dockhandSwigModifiers} from './combatConditionModifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
@@ -81,6 +82,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
+      ...publishedKickbackModifiers(attacker,weapon).damage,
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},

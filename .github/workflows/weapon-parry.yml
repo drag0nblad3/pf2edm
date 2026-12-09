@@ -6,6 +6,9 @@ on:
       - 'src/lib/rules/effects/sourceScopedEffects.ts'
       - 'src/lib/rules/effects/durations.ts'
       - 'tests/weapon-parry.test.ts'
+      - 'tests/weapon-parry-native.test.ts'
+      - 'src/lib/rules/integration/**'
+      - 'src/lib/rules/combat/statistics.ts'
       - '.github/workflows/weapon-parry.yml'
   workflow_dispatch:
 permissions:
@@ -18,3 +21,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/weapon-parry.test.ts
+      - run: bun install --frozen-lockfile
+      - run: bun tests/weapon-parry-native.test.ts
