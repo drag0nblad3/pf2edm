@@ -1,4 +1,5 @@
 import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {routeNativeHealingConsumable,USE_HEALING_CONSUMABLE} from './nativeHealingConsumable';
 import {routeNativeAuthoredDamageFeat} from './nativeAuthoredDamageFeat';
 import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
 import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAuthoredDamageItem';
@@ -23,6 +24,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    if(!c||!['held','quick'].includes(c.kind))throw Error('Invalid pending bomb choice');
    if(c.kind==='held')itemId=c.itemId;
    route=routeNativeBomb(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===USE_HEALING_CONSUMABLE){
+   itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
+   if(!itemId||targetIds.length!==1||typeof targetId!=='string')throw Error('Invalid healing consumable request');
+   route=routeNativeHealingConsumable(snapshot,id,actorId,itemId,g,random,decision,targetId);
  }else if(actionId===USE_AUTHORED_DAMAGE_ITEM){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId)throw Error('Invalid pending damage item');

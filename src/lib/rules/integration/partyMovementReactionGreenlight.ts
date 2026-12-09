@@ -1,0 +1,81 @@
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,resumeCombatAction,equipmentRequest} from './basicCombatActions';
+import {collectActionGrants} from '../imports/actionGrants';
+import type {OwnedReactionProbe} from './partyDefenseGreenlight';
+
+const REACTION='reaction:reactive-strike';
+const rng={next:()=>0.999999};
+import {sourceRecords} from '../imports/runtimeModifiers';
+import catalog from '../../../data/compendium/runtime-feat-rules.json';
+/** Native movement and equipment Manipulate are separate trigger families.
+ * Ranged attacks and other Manipulate consumers still need native ownership.
+ * This probe never grants the reaction or fabricates a weapon for its owner. */
+export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
+ if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
+ const grant=collectActionGrants(actorIn).find(g=>g.actionId===REACTION);
+ if(!grant)return [];
+ const issues:string[]=[];
+ const result={sourceId:grant.source.id,route:REACTION,issues,verified:false};
+ if(grant.provenance==='legacy-capability'||grant.provenance==='acquired-feat'&&!actorIn.feats?.some(f=>sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===grant.source.id)&&f.level<=actorIn.level)){
+  issues.push('bind:reactive-strike-exact-source-not-owned');return [result];
+ }
+ const reactor={...actorIn,x:0,y:0,zFt:0,conditions:[],heroPoints:0,reactionAvailable:true,reserveReactiveStrike:false,attacksThisTurn:2,actionsRemaining:0} as Combatant;
+ const mover={id:'movement-reaction-probe',name:'Probe mover',side:'enemy',x:1,y:0,zFt:0,level:reactor.level,
+  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
+  reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const tileMap=new Map();
+ const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:mover.id,defensiveWindows:true,outcomeWindows:true}};
+ function run(mode:'stride'|'step',accept:boolean,available:boolean){
+  const req=moveRequest('reaction-probe',mover.id,mode,2,0,['1,0','2,0']);
+  let next=dispatchCombatAction(initialCombatantSnapshot([{...reactor,reactionAvailable:available},mover]),req,0,g,rng);
+  let offered=false;
+  for(let i=0;next.snapshot.pending&&i<20;i++){
+   const p=next.snapshot.pending,choice=p.choices.find(c=>c.reactorId===reactor.id&&c.actionId===REACTION);
+   if(choice)offered=true;
+   next=resumeCombatAction(next.snapshot,{id:req.id+':decision:'+i,transactionId:req.id,windowId:p.windowId,choiceId:choice&&accept?choice.id:null},next.snapshot.revision,g,rng);
+  }
+  if(next.route.route!=='resolver'||next.route.result.status!=='completed'||next.snapshot.pending)throw Error('Native movement transaction did not settle');
+  const a=next.snapshot.state.find(c=>c.id===reactor.id)!,t=next.snapshot.state.find(c=>c.id===mover.id)!;
+  if(t.x!==2||t.y!==0||t.actionsRemaining!==2)throw Error('Movement position or action debit mismatch');
+  if(a.actionsRemaining!==0||a.attacksThisTurn!==2)throw Error('Reaction modified action pool or MAP');
+  return {offered,lost:mover.currentHp-t.currentHp,available:a.reactionAvailable};
+ }
+ try{
+  const declined=run('stride',false,true),accepted=run('stride',true,true),step=run('step',true,true),spent=run('stride',true,false);
+  if(!declined.offered||!accepted.offered||declined.lost!==0||declined.available!==true||accepted.lost<=0||accepted.available!==false)
+   issues.push('probe:reactive-strike-outcome-or-debit');
+  if(step.offered||step.lost!==0||step.available!==true)issues.push('probe:reactive-strike-offered-on-step');
+  if(spent.offered||spent.lost!==0||spent.available!==false)issues.push('probe:reactive-strike-offered-without-reaction');
+  result.verified=issues.length===0;
+ }catch(e){issues.push('probe:reactive-strike:'+ (e instanceof Error?e.message:String(e)));}
+ // A separate real Interact path proves the equipment Manipulate window.
+ // Only the triggering opponent is synthetic; the actual owner's weapons,
+ // acquired action, and reaction resources are retained.
+ try{
+  const weapon:WeaponAttack={id:'probe-draw-weapon',name:'Probe dagger',group:'knife',weaponCategory:'simple',attackBonus:0,
+    attackAttribute:'str',damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',propertyRunes:[],traits:[],isRanged:false,reachFt:5,reload:0,handsRequired:1,attackHands:1};
+  const draw=(accept:boolean,available:boolean)=>{
+   const actor={...mover,weapons:[weapon],heldWeaponHands:{},shieldHeld:false,freeHands:2};
+   const request=equipmentRequest('reactive-interact-probe',actor.id,'basic:draw',{kind:'weapon',weaponId:weapon.id});
+   let next=dispatchCombatAction(initialCombatantSnapshot([{...reactor,reactionAvailable:available},actor]),request,0,g,rng);
+   let offered=false;
+   for(let i=0;next.snapshot.pending&&i<20;i++){
+    const p=next.snapshot.pending,choice=p.choices.find(c=>c.reactorId===reactor.id&&c.actionId===REACTION);
+    if(choice)offered=true;
+    next=resumeCombatAction(next.snapshot,{id:request.id+':decision:'+i,transactionId:request.id,windowId:p.windowId,choiceId:choice&&accept?choice.id:null},next.snapshot.revision,g,rng);
+   }
+   if(next.route.route!=='resolver'||!['completed','disrupted'].includes(next.route.result.status)||next.snapshot.pending)throw Error('Native Draw did not settle');
+   const a=next.snapshot.state.find(c=>c.id===reactor.id)!,t=next.snapshot.state.find(c=>c.id===actor.id)!;
+   if(t.actionsRemaining!==2||a.actionsRemaining!==0||a.attacksThisTurn!==2)throw Error('Interact reaction action or MAP debit mismatch');
+   return {offered,status:next.route.result.status,held:!!t.heldWeaponHands?.[weapon.id],lost:actor.currentHp-t.currentHp,available:a.reactionAvailable};
+  };
+  const declined=draw(false,true),accepted=draw(true,true),spent=draw(true,false);
+  if(!declined.offered||declined.status!=='completed'||!declined.held||declined.lost!==0||!declined.available)issues.push('probe:reactive-strike-manipulate-decline');
+  if(!accepted.offered||accepted.status!=='disrupted'||accepted.held||accepted.lost<=0||accepted.available)issues.push('probe:reactive-strike-manipulate-critical-disruption');
+  if(spent.offered||spent.status!=='completed'||!spent.held||spent.lost!==0||spent.available)issues.push('probe:reactive-strike-manipulate-spent');
+ }catch(e){issues.push('probe:reactive-strike-manipulate:'+ (e instanceof Error?e.message:String(e)));}
+ result.verified=result.verified||!issues.some(i=>i.startsWith('probe:reactive-strike-manipulate'));
+ if(issues.some(i=>i.startsWith('probe:reactive-strike-manipulate')))issues.push('bind:reactive-strike-equipment-manipulate-unverified');
+ issues.push('bind:reactive-strike-other-manipulate-and-ranged-triggers-unverified');
+ return [result];
+}
