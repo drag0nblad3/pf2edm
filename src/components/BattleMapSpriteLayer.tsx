@@ -39,7 +39,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
 
   const zClass =
     placement.renderBand === 'overlay'
-      ? 'z-[11]'
+      ? 'z-[40]'
       : placement.layer === 'object'
       ? 'z-[5]'
       : 'z-[4]';
@@ -47,7 +47,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   return (
     <div
       aria-hidden="true"
-      className={`absolute pointer-events-none select-none flex items-center justify-center ${zClass}`}
+      className={`absolute pointer-events-none select-none flex items-center justify-center ${zClass} ${blendClass}`}
       style={{
         left,
         top,
@@ -61,7 +61,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
         alt=""
         draggable={false}
         referrerPolicy="no-referrer"
-        className={`w-full h-full object-contain ${blendClass}`}
+        className="w-full h-full object-contain"
         style={{
           transform:
             rotation !== 0
@@ -87,6 +87,7 @@ export function useBattleMapSpritePlacements(
     mapLayerMode,
     combatantSnapshot,
     storedCombatants,
+    dmMode,
     round,
   } = context;
 
@@ -107,11 +108,17 @@ export function useBattleMapSpritePlacements(
     return keys;
   }, [storedCombatants]);
 
+  const positionedLights = useMemo(() => lightSources.flatMap(light => {
+    if (!light.attachedToCombatantId) return [light];
+    const actor = storedCombatants.find(c => c.id === light.attachedToCombatantId && !c.defeated);
+    return actor ? [{ ...light, x: actor.x, y: actor.y }] : [];
+  }), [lightSources, storedCombatants]);
+
   return useMemo(() => {
     const all = collectBattleMapSpritePlacements({
       encounter,
       visibleTiles: visibleTileMap.values(),
-      lightSources,
+      lightSources: positionedLights,
       areas,
       showEffectAreas,
       completedObjectiveIds,
@@ -119,6 +126,7 @@ export function useBattleMapSpritePlacements(
       mapLayerMode,
       physicalGroundCopies,
       occupiedTileKeys,
+      summonedUnits: storedCombatants.filter(actor => actor.isSummoned && !actor.defeated && (dmMode || actor.side !== 'enemy')),
     });
     const underlay: BattleMapSpritePlacement[] = [];
     const overlay: BattleMapSpritePlacement[] = [];
@@ -130,7 +138,7 @@ export function useBattleMapSpritePlacements(
   }, [
     encounter,
     visibleTileMap,
-    lightSources,
+    positionedLights,
     areas,
     showEffectAreas,
     completedObjectiveIds,
@@ -138,6 +146,8 @@ export function useBattleMapSpritePlacements(
     mapLayerMode,
     physicalGroundCopies,
     occupiedTileKeys,
+    storedCombatants,
+    dmMode,
   ]);
 }
 
