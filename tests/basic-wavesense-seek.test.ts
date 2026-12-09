@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
+import {hasReviewedWavesense,waterSenseReaches} from '../src/lib/rules/integration/impreciseWaterSense';
+import {packSeekRequest} from '../src/lib/rules/integration/packAnimalSeek';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {unseenStateFor} from '../src/lib/rules/combat/conditionState';
+const a={id:'scout',sourceEnemyId:'placed',side:'enemy',name:'Scout',x:0,y:0,zFt:0,size:'Medium',level:2,currentHp:30,maxHp:30,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,defeated:false,perception:12,vision:'darkvision',ac:16,skills:{},saves:{fortitude:8,reflex:8,will:6},weapons:[],conditions:[{name:'Blinded'}],monsterSaveRoot:{parentId:'pathfinder-monster-core:qRUezfNovWdrZtdt',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',actorId:'scout',placementId:'placed'},abilities:[{name:'Wavesense (Imprecise) 30 feet',ruleSlug:'wavesense',type:'passive',actions:'free',traits:[],description:'Published rule (manual unless separately automated): [Reference: Wavesense]'}]} as unknown as Combatant;
+const t={...a,id:'pc',sourceEnemyId:undefined,monsterSaveRoot:undefined,abilities:[],side:'pc',x:2,conditions:[{name:'Undetected',vsId:a.id}],skills:{stealth:0}} as Combatant;
+const tiles=new Map<string,GridTile>([0,1,2].map(x=>[x+',0',{x,y:0,terrain:'water'} as GridTile]));
+assert.equal(hasReviewedWavesense(a),true);
+assert.equal(hasReviewedWavesense({...a,abilities:[]}),false);
+assert.equal(waterSenseReaches(a,t,tiles),true);
+const encounter={id:'water-seek',gridWidth:6,gridHeight:6,ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
+const run=(map:Map<string,GridTile>,observer=a,target=t)=>{
+ const start=initialCombatantSnapshot([observer,target]);
+ return dispatchCombatAction(start,packSeekRequest('water-seek',observer.id),0,{encounter,tileMap:map,strike:{encounter,tileMap:map,lightSources:[],darknessZones:[],round:1,turnOwnerId:observer.id,defensiveWindows:true,outcomeWindows:true}},{next:()=>0.999999});
+};
+const done=run(tiles);
+assert.equal(done.route.route,'resolver');
+assert.equal(done.snapshot.state[0].actionsRemaining,2);
+assert.equal(unseenStateFor(done.snapshot.state[1],a),'hidden','even critical success is imprecise');
+const gap=new Map(tiles);gap.delete('1,0');
+assert.equal(waterSenseReaches(a,t,gap),false);
+assert.equal(unseenStateFor(run(gap).snapshot.state[1],a),'undetected');
+console.log('Ordinary native Wavesense Seek passed');
