@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,ConditionInstance,GridTile,WeaponAttack} from '../src/types/pf2e';
+import {projectBoardDisplayLights,projectBoardSummonAnchors} from '../src/lib/rules/integration/boardVisualState';
 import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {planAuraSustain} from '../src/lib/rules/integration/combatSustain';
@@ -69,3 +70,14 @@ assert.equal(projectedAreas([{...champion,x:7},marshal]).find(a=>a.id==='champio
 assert.equal(projectedAreas([{...champion,side:'enemy'}]).length,0);
 assert.equal(buildBoardEffectAreas([{...champion,side:'enemy'}],encounter,empty,[],true).length,1);
 console.log('derived Marshal and Champion aura presentation follows runtime ownership and suppression');
+
+const fixture={id:'fixed',x:0,y:0,brightRadiusFt:10,dimRadiusFt:20};
+const carried={...fixture,id:'held',attachedToCombatantId:champion.id};
+assert.deepEqual(projectBoardDisplayLights([fixture,carried],[champion]).map(l=>[l.id,l.x,l.y]),[['fixed',0,0],['held',2,2]]);
+assert.deepEqual(projectBoardDisplayLights([fixture,carried],[{...champion,x:6,y:5}]).map(l=>[l.id,l.x,l.y]),[['fixed',0,0],['held',6,5]]);
+assert.deepEqual(projectBoardDisplayLights([fixture,carried],[{...champion,defeated:true}]),[fixture]);
+assert.equal(carried.x,0,'display projection does not mutate light source');
+const largeSummon={...champion,isSummoned:true,size:'Large' as const};
+assert.deepEqual(projectBoardSummonAnchors([largeSummon],false),[{id:champion.id,x:2,y:2,span:2}]);
+assert.equal(projectBoardSummonAnchors([{...largeSummon,side:'enemy'}],false).length,0);
+assert.equal(projectBoardSummonAnchors([{...largeSummon,defeated:true}],true).length,0);
