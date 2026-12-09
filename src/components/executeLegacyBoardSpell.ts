@@ -11,6 +11,7 @@ import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDice
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloadSpell} from '../lib/rules/integration/atomicDirectSpell';
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
@@ -206,6 +207,19 @@ export function executeLegacyBoardSpell(ports:Ports,
       const request=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
+    }
+    // Direct attack, projectile and vitality payloads use the same native
+    // transaction boundary as save/effect casts. Unmigrated windows retain
+    // the existing route, with no native resource payment before fallback.
+    if(castChoice&&castPlan?.ok&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.lingering){
+      const geometry=boardStrikeGeometry().strike;
+      const chosenIds=projectileRule?selection?.targetIds??[]:['heal','harm'].includes(lowerSpellName)&&cost===3?[]:chosenTarget?[chosenTarget.id]:[];
+      const request=geometry&&directPayloadSpellRequest('board:spell-payload:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenIds,combatantSnapshot.state,spell,geometry);
+      if(request&&geometry&&canRouteDirectPayloadSpell(combatantSnapshot,request,geometry,spell)){
+        ++pilotSequence.current;
+        const expected=combatantSnapshot.revision;
+        publishAtomic(executeDirectPayloadSpell(combatantSnapshot,request,expected,geometry,atomicRandom()),expected);return;
+      }
     }
     // Preflight before costs; unsupported circumstances keep the existing route.
     if(castChoice&&castPlan?.ok&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){

@@ -14,6 +14,8 @@ import {advanceElapsedConditions} from './elapsedConditions';
 import {getEffectiveAC} from '../combat/statistics';
 import {tickConditionDurations} from '../combat/conditionState';
 import {directSaveSpellRequest,areaSaveSpellRequest,canRouteDirectSaveSpell,executeDirectSaveSpell} from './atomicSpellSave';
+import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloadSpell} from './atomicDirectSpell';
+import {nativeDirectSpellProfile,nativeDirectSpellCoverageIssues} from './nativeDirectSpellProfiles';
 import type {StrikeGeometry} from './atomicStrike';
 
 /** Automatic greenlight for spells: bind each castable option to a native
@@ -23,7 +25,7 @@ import type {StrikeGeometry} from './atomicStrike';
  * resolution); this adds proof by execution and an exact reason when a spell
  * has no native route. No per-spell review. */
 export const SPELL_GREENLIGHT_SEEDS=[3,11,42,2024] as const;
-export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
+export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save'|'direct-payload';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save'|'direct-payload';issues:string[]}
 
 const probe=(id:string,side:'pc'|'enemy',x:number,level:number):Combatant=>({
  id,name:id,side,x,y:0,zFt:0,level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],
@@ -52,7 +54,7 @@ export function missingRoute(spell:SpellEntry):string{
  * combatant projected from its sheet (resources and spellcasters included). */
 export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
  const caster={...casterIn,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[],heroPoints:0,reactionAvailable:false} as Combatant;
- const foe=probe('greenlight-foe','enemy',2,caster.level),ally=probe('greenlight-ally','pc',1,caster.level);
+ const foe=probe('greenlight-foe','enemy',2,caster.level),ally={...probe('greenlight-ally','pc',1,caster.level),currentHp:900};
  const encounter=arena();
  const tileMap=new Map();
  const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
@@ -81,6 +83,19 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
       const snapshot=initialCombatantSnapshot([caster,ally,foe]);
       const random=new SeededRandom(seed);
       try{
+       const directProfile=nativeDirectSpellProfile(resolved,caster,cost);
+       if(directProfile){
+        route='direct-payload';
+        const p=directProfile.payload;
+        const ids=directProfile.area?[]:p.kind==='projectile'?Array.from({length:p.count},()=>foe.id):[p.kind==='healing'||p.kind==='vital'&&p.mode==='heal'?ally.id:foe.id];
+        const request=directPayloadSpellRequest('greenlight:payload:'+seed,selection,ids,snapshot.state,resolved,geometry);
+        if(!request||!canRouteDirectPayloadSpell(snapshot,request,geometry,resolved)){modeIssues.add('bind:direct-payload-rejected');continue;}
+        const result=executeDirectPayloadSpell(snapshot,request,snapshot.revision,geometry,random);
+        if(result.status!=='completed')modeIssues.add('probe:direct-payload-'+result.status);
+        else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        for(const issue of nativeDirectSpellCoverageIssues(directProfile))modeIssues.add(issue);
+        continue;
+       }
        if(hasSelfConditionSpellSource(resolved)){
         route='compiled-effect';
         const request=compiledEffectSpellRequest('greenlight:condition:'+seed,selection,caster.id);
