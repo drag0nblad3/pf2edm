@@ -4,6 +4,7 @@ import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
 import {splashRecipients} from '../src/lib/rules/combat/splashTargets';
 import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
 import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
+import {strikeSplashHistoryIssue} from '../src/lib/rules/integration/strikeSplashHistory';
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
 import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
@@ -91,6 +92,13 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   assert.equal(resolved.snapshot.state.find(v=>v.id===caster.id)?.attacksThisTurn,1);
   const replay=dispatchCombatAction(resolved.snapshot,request,resolved.snapshot.revision,geometry,{next:()=>{throw Error('splash replay rolled');}});
   assert.deepEqual(replay.snapshot.state,resolved.snapshot.state);
+  assert.equal(strikeSplashHistoryIssue(resolved.snapshot,sprayArena,1),undefined);
+  if(splashLoss){
+   const forged=structuredClone(resolved.snapshot);
+   const receipt=forged.receipts[0];
+   const tampered={...receipt,changes:receipt.changes.filter(v=>v.type!=='strike.splash'||v.entityId!==near.id)};
+   assert.ok(strikeSplashHistoryIssue({...forged,receipts:[tampered]},sprayArena,1));
+  }
  }
  // A secondary familiar gets an independent damage response. The primary
  // damage is settled once before the window, and declining preserves focus.
@@ -102,6 +110,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const pending=dispatchCombatAction(protectedSnap,req,0,defensive,rng(0.99,0.5));
  const prompt=pendingCombatPrompt(pending.snapshot);
  assert.ok(prompt&&prompt.reactorId===witch.id);
+ assert.equal(strikeSplashHistoryIssue(pending.snapshot,sprayArena,1),undefined);
  assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
  const accepted=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,prompt.choices[0].id),pending.snapshot.revision,defensive,rng(0.5));
  const declined=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,defensive,rng(0.5));
@@ -112,6 +121,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  assert.equal(accepted.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,0);
  assert.equal(declined.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,1);
  for(const result of [accepted,declined]){
+  assert.equal(strikeSplashHistoryIssue(result.snapshot,sprayArena,1),undefined);
   assert.equal(result.snapshot.state.find(c=>c.id===primary.id)?.currentHp,47);
   assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining,2);
   assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.currentHp,58);
