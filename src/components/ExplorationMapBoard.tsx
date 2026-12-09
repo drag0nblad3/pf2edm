@@ -1,5 +1,5 @@
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
-import {inlineDialogueActor,inlineDialogueKey,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
+import {inlineDialogueActor,inlineDialogueKey,inlineDialogueSpeakers,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
 import {canParticipate,challengeModifier,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
@@ -36,7 +36,7 @@ import {
   StoryChoiceSpec,
 } from '../types/pf2e';
 import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
-import { isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
+import { meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
   rollD20,
@@ -321,11 +321,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
       </div>
     );
 
-  const isInlineOptionAvailable = (marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption):boolean=>{
-    const actor=inlineDialogueActor(opt,party,selectedPcId);
-    if(!actor||inlineOptionResults[inlineDialogueKey(sceneId,marker.id,opt,actor)]||!meetsFlagGate(opt,sessionFlags))return false;
-    return !opt.choice||!isChoiceDecided(opt.choice,storyChoices,actor.id);
-  };
+  const inlineSpeakers=(marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption)=>inlineDialogueSpeakers(sceneId,marker.id,opt,party,inlineOptionResults,storyChoices);
+  const isInlineOptionAvailable=(marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption)=>meetsFlagGate(opt,sessionFlags)&&!!inlineDialogueActor(opt,inlineSpeakers(marker,opt),selectedPcId);
 
   const isMarkerResolved = (m: ExplorationMapMarker): boolean => {
     if (m.hotspotId && hotspotResults[m.hotspotId]) return true;
@@ -333,7 +330,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     if (m.kind === 'event' && visitedMarkerIds.includes(m.id) && !m.inlineDialogue) return true;
     if (m.inlineDialogue) {
       const opts = m.inlineDialogue.options;
-      if (opts.length > 0 && opts.every(o=>!isInlineOptionAvailable(m,o))) return true;
+      if (opts.length > 0 && opts.every(o=>!meetsFlagGate(o,sessionFlags)||!inlineDialogueActor(o,inlineSpeakers(m,o),'auto'))) return true;
     }
     return false;
   };
@@ -345,11 +342,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const handledInline=useRef(new Set<string>());
   const handleInlineDialogueOption=(marker:ExplorationMapMarker,opt:ExplorationInlineDialogueOption)=>{
     if(!isInlineOptionAvailable(marker,opt))return;
-    const actor=inlineDialogueActor(opt,party,selectedPcId);
+    const eligible=inlineSpeakers(marker,opt),actor=inlineDialogueActor(opt,eligible,selectedPcId);
     if(!actor)return;
     const key=inlineDialogueKey(sceneId,marker.id,opt,actor);
     if(handledInline.current.has(key))return;
-    const result=resolveInlineDialogue(opt,party,selectedPcId,rollD20);
+    const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20);
     if(!result)return;
     handledInline.current.add(key);
     onAdvanceTime?.(dialogueMinutes(opt),`Conversation: ${marker.npcName||marker.label}`);
@@ -866,7 +863,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   {remainingOptions.length > 0 && (
                     <div className="space-y-1.5">
                       {remainingOptions.map((opt) => {
-                        const actor=inlineDialogueActor(opt,party,selectedPcId);
+                        const actor=inlineDialogueActor(opt,inlineSpeakers(activeMarker,opt),selectedPcId);
                         if(!actor)return null;
                         const mod=opt.skill?challengeModifier(actor,opt.skill):0;
                         return (
