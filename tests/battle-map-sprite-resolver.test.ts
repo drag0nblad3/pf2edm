@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
   collectBattleMapSpritePlacements,
   resolveDroppedItemSpriteId,
@@ -208,4 +209,28 @@ test('broad effect sprites only paint rules-projected cells, including irregular
  assert.equal(spriteCellClipPath(['2,2','3,2','2,2'],40,40,20),'path("M0 0h20v20h-20z M20 0h20v20h-20z")');
  assert.equal(spriteCellClipPath([],0,0,20),'path("M0 0z")');
  assert.deepEqual(resolveEffectAreaSpritePlacement({...area,kind:'aura',label:'Obscuring Mist'})?.clipCells,area.cells);
+});
+
+
+test('atlas metadata has exactly one sprite per cell and safe defaults for invalid legacy IDs', () => {
+ const occupied = new Set<string>();
+ for (const [id,ref] of Object.entries(BATTLE_MAP_SPRITES)) {
+  assert.ok(isBattleMapSpriteId(id));
+  const sheet = BATTLE_MAP_SHEET_METADATA[ref.sheetId];
+  assert.ok(ref.col >= 0 && ref.col < sheet.cols && ref.row >= 0 && ref.row < sheet.rows);
+  const key = ref.sheetId+':'+ref.col+','+ref.row;
+  assert.ok(!occupied.has(key),key);
+  occupied.add(key);
+ }
+ assert.equal(occupied.size,80);
+ assert.equal(getSpriteLayer('wall_fire_segment'),'emissive');
+ assert.equal(getSpriteBlendMode('patch_darkness_void'),'multiply');
+ assert.equal(getSpriteLayer('light_lantern'),'object');
+ assert.equal(getSpriteBlendMode('vfx_light_orb'),'screen');
+ for (const invalid of ['obsolete','__proto__','constructor']) {
+  assert.equal(isBattleMapSpriteId(invalid),false);
+  assert.equal(getSpriteBlendMode(invalid as BattleMapSpriteId),'cutout');
+  assert.equal(getSpriteLayer(invalid as BattleMapSpriteId),'object');
+  assert.equal(resolveHazardSpriteId({x:1,y:1,terrain:'hazard',label:'Molten lava',spriteId:invalid as BattleMapSpriteId},false),'patch_lava_embers');
+ }
 });
