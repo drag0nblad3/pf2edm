@@ -15,7 +15,7 @@ import { advanceReviewedCurriculum } from '../rules/integration/curriculumResour
 import { recommendedWizardLevelSpells,addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 
 /** Advance source-owned spell entries without duplicating actor-wide rank progression. */
-export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[]){
+export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[],explicitFullList=false){
  const fromLevel=pc.level;
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
   const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
@@ -151,7 +151,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
       heightenedSpells.push(...added);
       if(added.length)highlights.push(`New spellbook spells: ${added.map(s=>s.name).join(', ')}`);
-    } else if (!iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
+    } else if (!explicitFullList && !iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
       for (const sp of newlyUnlocked) {
