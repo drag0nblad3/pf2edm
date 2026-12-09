@@ -1,6 +1,7 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
-import {chooseEnemyPickup} from '../integration/enemyPhysicalPickup';
+import {chooseEnemyPickup,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
+import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
 import {strikeRangeIncrement} from '../../playerRules';
@@ -62,6 +63,7 @@ export interface EnemyDecision {
   destY?: number;
   weapon?: WeaponAttack;
   groundItemId?:string;
+  groundLanding?:PhysicalGroundCell;
   shield?:true;
   abilityIndex?: number;
   followupWeaponId?:string;
@@ -135,8 +137,7 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
-  // Cognition (Int, mindless, instinct) and GM pressure decide how many
-  // attacks to make and which target to pick. Never by PC HP, AC or saves.
+  // Cognition guides attacks and targets, not hidden PC statistics.
   const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
   const canAttack=enemy.attacksThisTurn<profile.attackLimit;
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
@@ -301,7 +302,7 @@ export function decideEnemyAction(
     if(target&&!carriedThrowStockIssue(enemy,clock,bottle.id)){
       const pair=publishedPhysicalThrowBinding(enemy,bottle.id);
       if(pair){
-        if(nativeGeometry?.strike&&physicalModeReady(enemy,pair,bottle)&&!strikePilotIssues(allCombatants,enemy.id,target.id,bottle.id,nativeGeometry.strike,'ordinary',1).length)return {type:'strike',targetId:target.id,weapon:bottle};
+        if(nativeGeometry?.strike&&physicalModeReady(enemy,pair,bottle)&&!strikePilotIssues(allCombatants,enemy.id,target.id,bottle.id,nativeGeometry.strike,'ordinary',1).length)return {type:'strike',targetId:target.id,weapon:bottle,groundLanding:enemyPhysicalLanding(enemy,bottle,target,nativeGeometry)};
         const canonical=enemy.weapons.find(w=>w.id===physicalGripKey(pair));
         if(canonical&&nativeGeometry&&(enemy.heldWeaponHands?.[canonical.id]??0)===0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:canonical.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:canonical};
       }else{
@@ -316,7 +317,7 @@ export function decideEnemyAction(
     return { type: 'reload', weapon: rangedWeapon };
   }
 
-  // Move to close distance (or set up a flank on the 24x30 Flip-Mat!)
+  // Close distance or flank.
   const flight=reviewedFlySpeed(enemy)!==undefined;
   const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);

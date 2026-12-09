@@ -355,6 +355,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       const target = combatants.find((c) => c.id === decision.targetId);
       if (target) {
         enemyStepDelayRef.current = 880;
+        if(decision.groundLanding){if(!dispatchDecision('physical-throw'))handleEndTurn();return;}
         const acted = executeStrike(activeCombatant, target, decision.weapon);
         if (acted) return;
       }

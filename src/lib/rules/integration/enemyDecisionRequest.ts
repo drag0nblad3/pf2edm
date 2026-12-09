@@ -28,7 +28,7 @@ import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
 export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDecision):ActionRequest|undefined{
  const t=d.targetId;
  switch(d.type){
-  case 'strike':return t&&d.weapon?strikeRequest(id,actor.id,t,d.weapon.id):undefined;
+  case 'strike':{if(!t||!d.weapon)return;const request=strikeRequest(id,actor.id,t,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id);
   case 'retch':return enemyRetchRequest(id,actor.id);
