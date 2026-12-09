@@ -8,6 +8,8 @@ import type { CombatEncounterData } from '../src/types/pf2e';
 
 const counts = { encounters: 0, terrainVariants: 0, hazardTiles: 0, hiddenTraps: 0, crates: 0, objectives: 0, lights: 0, placements: 0 };
 const used = new Map<string, number>();
+const pressurePlateLabels = new Map<string, number>();
+const inactiveArt = new Set<string>();
 function checkEncounter(encounter: CombatEncounterData) {
  const map = buildTileMap(encounter.terrainTiles);
  const input = { encounter, lightSources: encounter.lightSources ?? [], areas: [], showEffectAreas: true, completedObjectiveIds: [], hazardsDisabled: false, mapLayerMode: 'art_rules' as const, round: 1 };
@@ -19,6 +21,10 @@ function checkEncounter(encounter: CombatEncounterData) {
   assert.ok(isBattleMapSpriteId(p.spriteId),encounter.id+' unknown sprite '+p.spriteId);
   assert.equal(p.layer,getSpriteLayer(p.spriteId),encounter.id+' layer mismatch '+p.spriteId);
   used.set(p.spriteId,(used.get(p.spriteId)??0)+1);
+  if(p.spriteId==='trap_pressure_plate'){
+   const label=p.label??'Unlabelled hazard';
+   pressurePlateLabels.set(label,(pressurePlateLabels.get(label)??0)+1);
+  }
  }
  counts.placements+=all.length;
  for(const [key,tile] of map){
@@ -34,6 +40,8 @@ function checkEncounter(encounter: CombatEncounterData) {
    assert.ok(allKeys.has('prop:'+key),encounter.id+' crate '+key);
   }else if(tile.spriteId){
    assert.ok(allKeys.has('prop:'+key)||allKeys.has('patch:'+key),encounter.id+' authored sprite '+key);
+  }else if(tile.label&&(tile.terrain==='wall'||tile.terrain==='cover'||tile.terrain==='difficult'||tile.terrain==='greater_difficult')&&!allKeys.has('prop:'+key)&&!allKeys.has('patch:'+key)){
+   inactiveArt.add(tile.terrain+': '+tile.label);
   }
  }
  for(const objective of encounter.objectives??[]){
@@ -67,3 +75,5 @@ for(const session of createCampaignState().sessions){
 assert.ok(counts.encounters>0&&counts.hazardTiles>0&&counts.objectives>0&&counts.lights>0);
 console.log('Starstone battlefield sprite projection coverage:', JSON.stringify(counts));
 console.log('Sprite IDs exercised by authored encounters/variants:',JSON.stringify([...used.entries()].sort()));
+console.log('Pressure plate visual labels (classification review, not rules inference):',JSON.stringify([...pressurePlateLabels.entries()].sort((a,b)=>b[1]-a[1])));
+console.log('Distinct labelled walls, cover and rough terrain without extra scatter (often baked art):',inactiveArt.size,JSON.stringify([...inactiveArt].sort()));
