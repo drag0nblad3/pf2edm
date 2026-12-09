@@ -63,3 +63,17 @@ test('owned sequential activity evidence is isolated by source and cannot bypass
  assert.ok(run([action,action]).every(e=>e.status==='manual'));
  assert.ok(run([action],{archiveSources:archiveSources.map(s=>({...s,system:{rules:[{key:'GrantItem'}]}}))}).every(e=>e.status==='manual'));
 });
+
+test('armor AC evidence remains partial and requires exact owner and source',()=>{
+ const pc={id:'p',name:'Hero',level:2,feats:[],equipment:['Chain Mail'],equipmentSourceIds:{'Chain Mail':'equipment:mail'}};
+ const source={id:'equipment:mail',name:'Chain Mail',type:'armor',pack:'equipment',publication:{license:'ORC'},system:{rules:[]}};
+ const probe={sourceId:source.id,name:source.name,itemId:'inv-mail',acVerified:true,issues:[]};
+ const base={sessions:[{sessionNumber:1,nodes:{}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources:[source]};
+ const run=(defenseProbes)=>buildCampaignCensus({...base,parties:[{session:1,level:2,characters:[pc],defenseProbes}]}).entries[0];
+ const row=run({p:{armor:[probe]}});
+ assert.equal(row.status,'partial');assert.equal(row.equipmentRoute,'armor-ac');
+ assert.equal(row.armorAcVerified,true);
+ assert.ok(row.blockers.includes('bind:armor-speed-skill-and-traits-verification-required'));
+ for(const defense of [{other:{armor:[probe]}},{p:{armor:[probe,probe]}},{p:{armor:[{...probe,sourceId:'equipment:other'}]}},{p:{armor:[{...probe,acVerified:false,issues:['probe:armor-removal:baseline unknown']}]}}])
+  assert.equal(run(defense).status,'manual');
+});
