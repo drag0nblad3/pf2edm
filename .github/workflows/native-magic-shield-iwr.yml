@@ -1,0 +1,19 @@
+name: Native magical Shield Block regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/lib/damagePackets.ts'
+      - 'tests/native-magic-shield-iwr.test.ts'
+      - '.github/workflows/native-magic-shield-iwr.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shield-iwr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun tests/native-magic-shield-iwr.test.ts
