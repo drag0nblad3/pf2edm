@@ -29,6 +29,7 @@ import {
   removeInventoryItem,
   setInventoryItemCarryState,
   setInventoryItemInvested,
+  setInventoryWornSource,
 } from '../src/lib/inventoryState';
 import { resolveWornItemModifier } from '../src/lib/rules/imports/wornItemModifiers';
 import type { CharacterSheet, InventoryItemEntry } from '../src/types/pf2e';
@@ -209,6 +210,23 @@ import type { CharacterSheet, InventoryItemEntry } from '../src/types/pf2e';
   pc = stowed.sheet;
   assert.equal(pc.wornItemRules?.length ?? 0, 0);
   assert.equal(resolveWornItemModifier(pc, 'survival', baseSurvival).total, baseSurvival);
+
+  // Both overview and inventory source checkboxes use the physical transaction.
+  const source=cloak.wornRuleSourceId!;
+  const dropped=setInventoryItemCarryState(pc,cloak.id,'dropped');assert.ok(dropped.ok);
+  assert.equal(setInventoryWornSource(dropped.sheet,source,true).ok,false);
+  const recovered=setInventoryItemCarryState(dropped.sheet,cloak.id,'stowed');assert.ok(recovered.ok);
+  const confirmed=setInventoryWornSource(recovered.sheet,source,true);assert.ok(confirmed.ok);
+  const item=ensureCharacterInventory(confirmed.sheet).find(i=>i.id===cloak.id)!;
+  assert.equal(item.carryState,'worn');assert.equal(item.invested,true);
+  assert.equal(computeInventorySummary(confirmed.sheet).investmentsUsed,2);
+  assert.equal(resolveWornItemModifier(confirmed.sheet,'survival',baseSurvival).total,baseSurvival+1);
+  const disabled=setInventoryWornSource(confirmed.sheet,source,false);assert.ok(disabled.ok);
+  assert.equal(resolveWornItemModifier(disabled.sheet,'survival',baseSurvival).total,baseSurvival);
+  assert.equal(computeInventorySummary(disabled.sheet).investmentsUsed,2);
+  assert.equal(setInventoryWornSource({...disabled.sheet,daily:{...disabled.sheet.daily,investmentsUsed:10}},source,true).ok,false);
+  const ambiguous={...disabled.sheet,inventory:ensureCharacterInventory(disabled.sheet).map(i=>i.id===cloak.id?{...i,quantity:2}:i)};
+  assert.equal(setInventoryWornSource(ambiguous,source,true).ok,false);
 }
 
 // 4. PF2e Bulk math (10L = 1 Bulk, dropped excluded, Encumbered = 5+STR, Max = 10+STR)
