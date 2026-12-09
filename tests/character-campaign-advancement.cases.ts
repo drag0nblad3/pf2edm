@@ -320,3 +320,24 @@ import {advancementFeatSlots,applyOwnedDedicationSkillFloors} from '../src/lib/a
  assert.equal(fixed,result.character,'dedication rank projection is idempotent');
  assert.equal(settleCampaignLevelUp(variant,result.character,undefined,auto.draft).ok,false);
 }
+
+import {advanceCustomSessionCharacter} from '../src/lib/campaigns/sessionLaunch';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const actor:CharacterSheet={...base,feats:[],specials:[],spellcasters:[],xp:0,pendingLevelUp:false};
+ const custom=createCampaignState(CUSTOM_CAMPAIGN_ID);
+ const snapshot=JSON.stringify(actor);
+ const next=advanceCustomSessionCharacter(custom,actor,3);
+ assert.equal(next.level,3);
+ assert.ok(next.feats.some(f=>f.name==='Bravery'));
+ assert.ok(next.feats.some(f=>f.level===3&&f.category!=='Feature'),'automatic alignment settles elective entitlement');
+ assert.equal(JSON.stringify(actor),snapshot);
+ assert.equal(advanceCustomSessionCharacter(createCampaignState(),actor,3),actor);
+ assert.equal(advanceCustomSessionCharacter(custom,actor,1),actor);
+ assert.equal(advanceCustomSessionCharacter(custom,actor,21),actor);
+ const draft=createLevelAdvancementDraft(actor)!;
+ const saved=saveLevelAdvancementDraft(actor,draft);
+ assert.equal(advanceCustomSessionCharacter(custom,saved,3),saved);
+ const unsupported={...actor,className:'Unknown class'};
+ assert.equal(advanceCustomSessionCharacter(custom,unsupported,3),unsupported);
+}
