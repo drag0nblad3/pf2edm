@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import type {Combatant,ConsumableItem,GridTile} from '../src/types/pf2e';
+import type {Combatant,ConsumableItem,GridTile,CombatEncounterData} from '../src/types/pf2e';
 import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
 import {splashRecipients} from '../src/lib/rules/combat/splashTargets';
+import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 
-export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Combatant,fire:ConsumableItem,tiles:Map<string,GridTile>,foe:(over?:Partial<Combatant>)=>Combatant){
+export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Combatant,fire:ConsumableItem,tiles:Map<string,GridTile>,foe:(over?:Partial<Combatant>)=>Combatant,encounter:CombatEncounterData){
  const rng=(...values:number[])=>{let i=0;return {next:()=>values[Math.min(i++,values.length-1)]};};
 // Splash targets use closest footprint squares and include the thrower.
 {
@@ -18,6 +20,23 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const ordinary=adjacent.map(c=>c.id===fum.id?{...c,playerSubclass:'Chirurgeon',playerSpecials:[]}:c);
  const forged=planBombStrike([...ordinary,ally],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:true});
  assert.ok(forged.ok&&forged.plan.damage.some(d=>d.targetId===fum.id&&d.splash)&&forged.plan.damage.some(d=>d.targetId==='ally'&&d.splash),'non-Bomber cannot request selective splash');
+ const safeOrdinary=ordinary.map(c=>c.id===fum.id?{...c,tempHp:0,immunities:[],weaknesses:[],resistances:[]}:c);
+ const snapshot=initialCombatantSnapshot([...safeOrdinary,ally]);
+ const geometry={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:fum.id};
+ const choice={kind:'held' as const,itemId:'af'};
+ const native=routeNativeBomb(snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,rng(0.99,0.5));
+ assert.ok(native.kind==='native'&&native.result.status==='completed',JSON.stringify(native));
+ const after=native.result.snapshot.state;
+ const beforeActor=snapshot.state.find(c=>c.id===fum.id)!;
+ const afterActor=after.find(c=>c.id===fum.id)!;
+ assert.equal(afterActor.currentHp,beforeActor.currentHp-fire.splashDamage!,'native thrower takes undoubled splash');
+ assert.equal(afterActor.actionsRemaining,beforeActor.actionsRemaining-1);
+ assert.equal(afterActor.attacksThisTurn,beforeActor.attacksThisTurn+1);
+ assert.equal(afterActor.consumables?.find(i=>i.id==='af')?.usedThisSession,1);
+ assert.equal(after.find(c=>c.id==='ally')?.currentHp,ally.currentHp-fire.splashDamage!);
+ const replay=routeNativeBomb(native.result.snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,{next:()=>{throw Error('replayed splash rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ assert.deepEqual(replay.result.snapshot.state,after);
  const selective=planBombStrike([...adjacent,ally],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:true});
  assert.ok(selective.ok&&selective.plan.damage.length===1,'owned Bomber choice still works');
 }
@@ -33,4 +52,6 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   assert.deepEqual(splashRecipients(actors,primary,degree,false).map(a=>a.id),['large','corner']);
  assert.deepEqual(splashRecipients(actors,primary,'failure',true).map(a=>a.id),['large']);
  assert.deepEqual(splashRecipients(actors,primary,'criticalFailure',false),[]);
+ const blocked=new Map<string,GridTile>([['3,3',{x:3,y:3,terrain:'wall'} as GridTile]]);
+ assert.deepEqual(splashRecipients(actors,primary,'success',false,blocked).map(a=>a.id),['large']);
 }
