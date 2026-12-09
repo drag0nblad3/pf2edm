@@ -134,7 +134,7 @@ export function divineFontCount(level: number): number {
 
 /** Standard slots at the highest rank for a full caster (2 at odd levels, when that rank is new). */
 function standardTopSlots(level: number): number {
-  return level % 2 === 1 && level < 19 ? 2 : 3;
+  return level >=19 ? 1 : level % 2 === 1 ? 2 : 3;
 }
 
 /**
@@ -272,6 +272,12 @@ export function signatureMinimumRank(spell:SpellEntry):number{
 }
 
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
+ const result=heightenSpellDisplay(spell,rank);
+ // Rank projection cannot turn an acquisition with unresolved casting
+ // restrictions into an executable ordinary spell.
+ return spell.manualOnly?{...result,manualOnly:true}:result;
+}
+function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,rank);
   if(rank<spell.rank&&!spell.isCantrip&&rank>=signatureMinimumRank(spell)){
     // Re-resolve instead of relabeling a higher-rank damage/effect payload.

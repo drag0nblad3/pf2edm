@@ -1,12 +1,12 @@
 import type {SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
-import {psychicMind} from '../../../data/characterBuilder/classes';
-type Owner={className?:string;subclass?:string;playerSubclass?:string};
+import {psychicPsiNames} from './psychicAcquisition';
+type Owner={className?:string;subclass?:string;playerSubclass?:string;level?:number};
 const norm=(s:string)=>s.trim().toLowerCase();
 export function isPsychicMainCaster(owner:Owner,sc:SpellcasterProfile):boolean{
  return norm(owner.className??'')==='psychic'&&sc.tradition==='occult'&&sc.castingType==='spontaneous'&&/^psychic(?:\s*\(occult\)|\s+spellcasting)?$/i.test(sc.name.trim());
 }
 export function ownsPsiCantrip(owner:Owner,sc:SpellcasterProfile,spell:SpellEntry):boolean{
- return isPsychicMainCaster(owner,sc)&&spell.isCantrip===true&&!!psychicMind(owner.playerSubclass??owner.subclass??'')?.psi.some(n=>norm(n)===norm(spell.name));
+ return isPsychicMainCaster(owner,sc)&&spell.isCantrip===true&&psychicPsiNames(owner.playerSubclass??owner.subclass??'',owner.level??1).some(n=>norm(n)===norm(spell.name));
 }
 const ranges:Record<string,number>={'telekinetic projectile':60,daze:120,guidance:120};
 const amps:Record<string,string>={
