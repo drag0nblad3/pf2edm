@@ -106,7 +106,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   }
  }
  // Secondary Ferocity triggers on mitigated damage, not the raw splash.
- const orc=foe({id:'comb-pc-orc-probe',sourceCharacterId:'orc-probe',side:'pc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{id:'orc-ferocity-probe',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage'}],x:4,y:1,currentHp:2,weaknesses:[],resistances:[],reactionAvailable:true});
+ const orc=foe({id:'comb-pc-orc-probe',sourceCharacterId:'orc-probe',side:'pc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{id:'orc-ferocity-probe',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage',ruleStatus:'automated'}],x:4,y:1,currentHp:2,weaknesses:[],resistances:[],reactionAvailable:true});
  assert.ok(ownsAncestryAbility(orc,'Orc Ferocity'));
  const orcGeometry={...geometry,strike:{...geometry.strike,defensiveWindows:true,outcomeWindows:true}};
  const orcRequest=strikeRequest('splash-ferocity',caster.id,primary.id,spray.id);
