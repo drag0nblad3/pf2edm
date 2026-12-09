@@ -153,3 +153,41 @@ import type {Combatant} from '../src/types/pf2e';
  assert.equal(bindStrikePhysicalDefense(actor,w,typedHit,undefined,'reaction','basic:strike'),undefined);
  assert.equal(bindStrikePhysicalDefense({...actor,weapons:[]},w,typedHit,undefined,'ordinary','basic:strike'),undefined);
 }
+
+
+// Native end-to-end settlement against actual target defenses, not merely
+// a gate or plain-target greenlight. Fixed RNG holds the roll constant.
+import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+{
+ const encounter=Object.values(INITIAL_SESSION_THREE.nodes).flatMap(n=>n.type==='combat'?[n.encounter]:[]).find(e=>e.enemies.some(a=>a.id==='s3-overseer-vexen'))!;
+ const actors:Combatant[]=[];
+ spawnEncounterEnemies(actors,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+ const spawned=actors.find(a=>a.sourceEnemyId==='s3-overseer-vexen')!;
+ const actor={...spawned,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const weapon=actor.weapons.find(w=>w.name==='Runed Repeating Musket')!;
+ const target={id:'concussive-target',name:'Test defender',side:'pc',x:2,y:0,zFt:0,level:3,
+  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
+  reactionAvailable:false,defeated:false,heroPoints:0,ac:20,speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const arena={...encounter,ambientLight:'bright' as const};
+ const tileMap=new Map();
+ const g={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
+ const run=(a:Combatant,t:Combatant)=>{
+  const done=dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeRequest('concussive-test',a.id,t.id,weapon.id),0,g as never,{next:()=>0.5});
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  assert.equal(done.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+  return t.currentHp-done.snapshot.state.find(c=>c.id===t.id)!.currentHp;
+ };
+ const unmodified=run(actor,target);
+ assert.ok(unmodified>3);
+ assert.equal(run(actor,{...target,immunities:['piercing']}),unmodified);
+ assert.equal(run(actor,{...target,immunities:['piercing','bludgeoning']}),0);
+ assert.equal(run(actor,{...target,resistances:[{type:'piercing',value:8},{type:'bludgeoning',value:3}]}),unmodified-3);
+ assert.equal(run(actor,{...target,weaknesses:[{type:'piercing',value:2},{type:'bludgeoning',value:9}]}),unmodified+2);
+ const standard={...actor,weapons:actor.weapons.map(w=>w.id===weapon.id?{...w,traits:['Range Increment 60']}:w)};
+ assert.equal(run(standard,{...target,immunities:['piercing']}),0);
+ const mixed={...weapon,damageComponents:[{formula:'1d10+5',type:'piercing'},{formula:'1',type:'fire'}]};
+ assert.ok(strikeWeaponTraitIssue({...actor,weapons:[mixed]},mixed,arena));
+ const pc={...actor,side:'pc' as const};
+ assert.ok(strikeWeaponTraitIssue(pc,weapon,arena));
+}
