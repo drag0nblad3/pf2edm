@@ -257,3 +257,19 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
 }
 
 
+
+import {reviewCampaignLevelUp,settleCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
+import {createLevelAdvancementDraft} from '../src/lib/campaigns/levelAdvancementDraft';
+import {milestoneLevel} from '../src/lib/campaigns/milestoneAdvancement';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const campaign=createCampaignState();
+ const level=Math.max(1,milestoneLevel(campaign)-1);
+ const actor:CharacterSheet={...base,level,feats:[],specials:[],spellcasters:[],xp:1000,pendingLevelUp:true};
+ const snapshot=JSON.stringify(actor);
+ assert.equal(reviewCampaignLevelUp({...campaign,activeSessionId:'in-progress'},actor).ok,false);
+ assert.equal(settleCampaignLevelUp({...campaign,activeSessionId:'in-progress'},actor).ok,false);
+ const draft=createLevelAdvancementDraft(actor)!;
+ assert.equal(settleCampaignLevelUp(campaign,actor,undefined,{...draft,actorId:'another-character'}).ok,false);
+ assert.equal(JSON.stringify(actor),snapshot);
+}
