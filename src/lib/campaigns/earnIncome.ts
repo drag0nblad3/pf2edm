@@ -16,6 +16,8 @@ import {
 } from '../../types/pf2e';
 import { getLevelDC, rollD20 } from '../pf2eRules';
 import { resolveEarnIncomeTask } from '../rules/exploration/earnIncome';
+import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
+import {explorationSkillModifier,explorationLoreModifier} from '../rules/exploration/untrainedImprovisation';
 export { earnIncomeDailyGp } from '../rules/exploration/earnIncome';
 
 /** Player Core: items sell for half their price, rounded down to the copper.
@@ -44,25 +46,26 @@ export function formatGpAmount(gp: number): string {
 /** Earn Income is a Crafting, Lore or Performance action (Player Core).
  * A Lore is addressed by its index in the sheet's lores. */
 export type IncomeSkill = 'crafting' | 'performance' | `lore:${number}`;
-export interface IncomeSkillOption { key: IncomeSkill; label: string; modifier: number; profRank: ProficiencyRank }
+export interface IncomeSkillOption { key: IncomeSkill; label: string; modifier: number; profRank: ProficiencyRank; eligible:boolean }
 
 export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeSkillOption | undefined {
   if (skill.startsWith('lore:')) {
     const index = Number(skill.slice(5));
     const lore = Number.isSafeInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
-    return lore ? { key: skill, label: lore.name, modifier: lore.modifier, profRank: lore.profRank } : undefined;
+    return lore ? { key: skill, label: lore.name, modifier: explorationLoreModifier(pc,lore), profRank: lore.profRank, eligible:canAttemptSkillAction(pc,lore.profRank,2) } : undefined;
   }
   if (skill !== 'crafting' && skill !== 'performance') return undefined;
   const entry = pc.skills[skill];
-  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: entry.modifier, profRank: entry.profRank } : undefined;
+  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: explorationSkillModifier(pc,skill), profRank: entry.profRank, eligible:canAttemptSkillAction(pc,entry.profRank,2) } : undefined;
 }
 
-/** Trained Crafting, Performance and Lore options, best modifier first. */
+/** Eligible Crafting, Performance and known Lore options, best modifier first.
+ * Keep the existing exported name for callers. */
 export function trainedIncomeSkills(pc: CharacterSheet): IncomeSkillOption[] {
   const keys: IncomeSkill[] = ['crafting', 'performance', ...(pc.lores ?? []).map((_, i): IncomeSkill => `lore:${i}`)];
   return keys.flatMap((key) => {
     const data = incomeSkillData(pc, key);
-    return data && data.profRank >= 2 ? [data] : [];
+    return data?.eligible ? [data] : [];
   }).sort((a, b) => b.modifier - a.modifier);
 }
 
@@ -81,7 +84,7 @@ export function runEarnIncomeCheck(
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
   const modifier = skillData?.modifier ?? 0;
   const dc = getLevelDC(clampedLevel);
-  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays},()=>rollD20());
+  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,...(prof===0&&skillData?.eligible?{untrainedActionPermission:true as const}:{})},()=>rollD20());
   const {total,degree,dailyGp,totalGp,daysSpent}=resolved;
   const naturalRoll=resolved.natural??0;
   const degreeText =
