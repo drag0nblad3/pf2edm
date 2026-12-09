@@ -4,7 +4,7 @@ import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './clas
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
-import { advanceAcquiredWeapon } from '../inventoryWeapon';
+import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
@@ -268,17 +268,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     const choiceDelta=fighterRankTransition?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
     const nativeProfDelta=choiceDelta?.attack??(oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump);
     const nativeSpecDelta=choiceDelta?.damage??(oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump);
-    const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
-    const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
-    const dmgAbilityDelta = w.isRanged
-      ? w.traits.some((t) => t.toLowerCase().includes('propulsive') || t.toLowerCase().includes('thrown'))
-        ? attrDeltas.str
-        : 0
-      : attrDeltas.str;
+    const attribute=weaponAttributeAdvancement(pc,w,baseAttrs);
     return {
       ...w,
-      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??nativeProfDelta) + atkAbilityDelta,
-      damageBonus: w.damageBonus + dmgAbilityDelta + nativeSpecDelta,
+      attackAttribute:attribute.attackAttribute,
+      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??nativeProfDelta) + attribute.attack,
+      damageBonus: w.damageBonus + attribute.damage + nativeSpecDelta,
     };
   });
 
