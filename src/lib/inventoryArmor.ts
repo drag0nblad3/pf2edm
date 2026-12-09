@@ -1,0 +1,126 @@
+import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
+import { reviewedClassArmorRanks } from './reviewedArmorRanks';
+import { classArmorCategories } from './archetypeDedications';
+import { getClassProgressionProfile } from './pf2eClassProgression';
+import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
+import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
+import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
+import { resolveEquipmentReference } from './equipmentCompendium';
+
+type ArmorCategory = 'unarmored'|'light'|'medium'|'heavy';
+const worn = (items: readonly InventoryItemEntry[]) => items.filter(i => i.category==='armor' && i.carryState==='worn' && i.quantity>0);
+function catalogArmor(item: InventoryItemEntry|undefined) {
+  if (!item) return ARMOR_CATALOG.find(a=>a.id==='unarmored');
+  if (item.quantity!==1 || normItemName(item.name)!==normItemName(stripItemRunes(item.name))) return undefined;
+  return ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(item.name));
+}
+function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):number|undefined {
+  const armor=catalogArmor(item);
+  if (!armor) return;
+  const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
+  if (rank===undefined || ![0,2,4,6,8].includes(rank)) return;
+  return 10+Math.min(pc.attributes.dex,armor.dexCap)+armor.acBonus+(rank>0?pc.level+rank:0);
+}
+
+type ArmorRunes=NonNullable<InventoryItemEntry['armorRunes']>;
+const emptyRunes:ArmorRunes={potency:0,resilient:0};
+function itemRunes(item:InventoryItemEntry|undefined):ArmorRunes|undefined {
+ if(!item)return emptyRunes;
+ const r=item.armorRunes;
+ if(!r||explicitRuneTier(r.potency)===undefined||explicitRuneTier(r.resilient)===undefined)return;
+ return r;
+}
+export function verifiedWornRuneCarrier(pc:CharacterSheet):InventoryItemEntry|undefined {
+ const entries=worn(ensureCharacterInventory(pc));
+ if(entries.length!==1||!catalogArmor(entries[0]))return;
+ const item=entries[0],r=itemRunes(item);
+ if(!r||r.potency!==pc.armorPotency||r.resilient!==pc.armorResilient)return;
+ return item;
+}
+/** Record a successful existing transfer on its exact worn instance. */
+export function bindTransferredArmorRunes(previous:CharacterSheet,next:CharacterSheet):CharacterSheet {
+ const carrier=verifiedWornRuneCarrier(previous),potency=explicitRuneTier(next.armorPotency),resilient=explicitRuneTier(next.armorResilient);
+ if(!carrier||potency===undefined||resilient===undefined)return previous;
+ return {...next,inventory:ensureCharacterInventory(previous).map(i=>i.id===carrier.id?{...i,armorRunes:{potency,resilient},investable:!!(potency||resilient)||i.investable}:i)};
+}
+/** Reproject armor only from verified item-owned tiers and a known AC baseline. */
+export function reconcileWornArmor(previous:CharacterSheet,next:CharacterSheet):{ok:true;sheet:CharacterSheet}|{ok:false;reason:string} {
+ const before=worn(ensureCharacterInventory(previous)),after=worn(ensureCharacterInventory(next));
+ if(before.length===after.length&&before.every((item,i)=>item.id===after[i].id&&item.name===after[i].name&&item.quantity===after[i].quantity))return {ok:true,sheet:next};
+ if(before.length>1||after.length>1)return {ok:false,reason:'Resolve multiple worn armor records before changing armor.'};
+ const oldRunes=itemRunes(before[0]),newRunes=itemRunes(after[0]);
+ if(!oldRunes||!newRunes||oldRunes.potency!==previous.armorPotency||oldRunes.resilient!==previous.armorResilient)return {ok:false,reason:'Armor rune ownership is not verified for this change.'};
+ const oldAC=knownArmorAC(previous,before[0]),newAC=knownArmorAC(next,after[0]);
+ if(oldAC===undefined||newAC===undefined||previous.ac!==oldAC+oldRunes.potency)return {ok:false,reason:'Armor or proficiency baseline is not verified for this change.'};
+ const delta=newRunes.resilient-oldRunes.resilient;
+ return {ok:true,sheet:{...next,ac:newAC+newRunes.potency,armorPotency:newRunes.potency,armorResilient:newRunes.resilient,saves:{fortitude:next.saves.fortitude+delta,reflex:next.saves.reflex+delta,will:next.saves.will+delta}}};
+}
+
+/** Explicit carry state outranks legacy ownership labels for armor-dependent rules. */
+export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
+  const categories:ArmorCategory[]=[];
+  for(const item of worn(ensureCharacterInventory(pc))){
+    const name=stripItemRunes(item.name);
+    const catalog=ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(name));
+    const category=catalog?.category??resolveEquipmentReference(item.equipmentSourceId,[name],'armor')?.category;
+    if(category==='unarmored'||category==='light'||category==='medium'||category==='heavy')categories.push(category);
+  }
+  return categories;
+}
+
+const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
+function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number):ProficiencyRank|undefined {
+ const trained=classArmorCategories(pc.className);
+ const reviewed=reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats);
+ if(reviewed)return reviewed[category];
+ if(!trained||category!=='unarmored'&&!trained.includes(category))return;
+ const profile=getClassProgressionProfile(pc.className);
+ return Math.min(8,profile.startProf.armor+2*profile.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank;
+}
+/** Advance verified mundane AC using the actual worn armor's cap and rank. */
+export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number){
+ const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
+ const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
+ if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
+ const ranks={...prior};
+ if(rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)){
+  for(const category of categories){
+   const oldRank=nativeArmorRank(pc,category,pc.level),newRank=nativeArmorRank(pc,category,level);
+   if(oldRank!==undefined&&prior[category]===oldRank)ranks[category]=newRank;
+   else if(rankBump!==0&&prior[category]!==0)delete ranks[category];
+  }
+ }
+ const next={...pc,level,attributes,sheetDetails:{...pc.sheetDetails,proficiencies:{...pc.sheetDetails?.proficiencies,armor:ranks}}};
+ const ac=knownArmorAC(next,items[0]);
+ if(ac===undefined)return;
+ return {ac:ac+runes.potency,ranks};
+}
+
+/** For an opaque total, preserve the existing residual and advance only
+ * independently established level, class rank and actual armor-cap deltas. */
+export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number):number|undefined {
+ const items=worn(ensureCharacterInventory(pc));
+ if(items.length>1)return;
+ const armor=items.length===0?catalogArmor(undefined):items[0].quantity===1?ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(stripItemRunes(items[0].name))):undefined;
+ if(!armor)return;
+ const category=armor.category,prior=pc.sheetDetails?.proficiencies?.armor?.[category];
+ const classBefore=nativeArmorRank(pc,category,pc.level),classAfter=nativeArmorRank(pc,category,level);
+ const rank=prior??classBefore;
+ if(rank===undefined||rankBump!==0&&rank>0&&(rank!==classBefore||classAfter===undefined))return;
+ const deltaRank=rank>0&&classBefore===rank&&classAfter!==undefined?classAfter-rank:0;
+ const deltaDex=Math.min(attributes.dex,armor.dexCap)-Math.min(pc.attributes.dex,armor.dexCap);
+ return pc.ac+(rank>0?level-pc.level+deltaRank:0)+deltaDex;
+}
+
+/** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.
+ * Ambiguous, reset and down-sliced exports retain their existing opaque totals. */
+export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
+ if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return pc;
+ const source=importedArmorRunes(raw.armor);
+ if(!source.worn||source.ambiguous||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
+ const name=source.worn.name;
+ if(typeof name!=='string'||!name.trim())return pc;
+ const items=ensureCharacterInventory(pc),matches=items.filter(i=>i.category==='armor'&&i.quantity===1&&normItemName(stripItemRunes(i.name))===normItemName(stripItemRunes(name)));
+ if(matches.length!==1||worn(items).length!==1||worn(items)[0].id!==matches[0].id)return pc;
+ return {...pc,inventory:items.map(i=>i.id===matches[0].id?{...i,armorRunes:{potency:source.potency,resilient:source.resilient},investable:!!(source.potency||source.resilient)||i.investable}:i)};
+}

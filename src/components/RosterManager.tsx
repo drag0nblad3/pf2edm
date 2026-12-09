@@ -1,6 +1,8 @@
 import { RosterCharacterHeader, useRosterPortraitStudio } from './RosterCharacterHeader';
 import {RosterOverview} from './RosterOverview';
-import { RosterInventory, RosterVitalStrip } from './RosterCharacterFacts';
+import { RosterVitalStrip } from './RosterCharacterFacts';
+import { RosterInventoryPanel } from './RosterInventoryPanel';
+import { RosterBuildHistoryPanel } from './RosterBuildHistoryPanel';
 import { RosterRulesInspector, useRosterRulesInspector } from './RosterRulesInspector';
 import { RosterCompanionsPanel, useRosterCompanions } from './RosterCompanionsPanel';
 import { useRosterPathbuilder } from './useRosterPathbuilder';
@@ -71,7 +73,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   choiceLog = [],
 }) => {
   const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
-  const [sheetTab, setSheetTab] = useState<'overview' | 'inventory' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
+  const [sheetTab, setSheetTab] = useState<'overview' | 'inventory' | 'companions' | 'spells' | 'feats' | 'build' | 'bio'>('overview');
   const { longPressProps } = useInspect();
 
   // New Character Builder, Iconic Recruiter & Import Drawers
@@ -533,6 +535,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               {[
                 { id: 'overview', label: 'Combat & Skills' },
                 { id: 'inventory', label: 'Inventory' },
+                { id: 'build', label: 'Build & Advancement' },
                 { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})` },
                 { id: 'spells', label: `Spellcasting (${allSpells.length})` },
                 { id: 'feats', label: `All Feats (${selected.feats.length})` },
@@ -574,7 +577,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Tab 1: Overview */}
             {sheetTab === 'overview' && <RosterOverview selected={selected} onUpdateCharacter={onUpdateCharacter} showStrikesSection={showStrikesSection} setShowStrikesSection={setShowStrikesSection} showSkillsSection={showSkillsSection} setShowSkillsSection={setShowSkillsSection} longPressProps={longPressProps}/>}
 
-            {sheetTab === 'inventory' && <RosterInventory character={selected} />}
+            {sheetTab === 'inventory' && <RosterInventoryPanel key={selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
+            {sheetTab === 'build' && <RosterBuildHistoryPanel key={selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
 
             {/* Tab 1B: Companions, Eidolons & Familiars */}
             {sheetTab === 'companions' && <RosterCompanionsPanel selected={selected} workflow={companions} />}

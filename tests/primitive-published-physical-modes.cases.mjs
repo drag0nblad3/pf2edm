@@ -9,9 +9,9 @@ import {ownsPhysicalRoot,physicalModeKey,physicalModeGripIssue,physicalModeReady
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies,physicalPickupGeometryIssue} from '../src/lib/rules/integration/physicalGroundInventory.ts';
 import {instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants,decideEnemyAction} from '../src/lib/combatEngine.ts';
-import {chooseEnemyPickup,enemyPickupGeometry,enemyPhysicalLanding} from '../src/lib/rules/integration/enemyPhysicalPickup.ts';
+import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPickupGeometry,enemyPhysicalLanding} from '../src/lib/rules/integration/enemyPhysicalPickup.ts';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
-import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest,moveRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 
 export function verifyPhysicalModes(roots,strikeCounts,sheet){
  const verified=[];
@@ -193,6 +193,31 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
    assert.equal(chooseEnemyPickup(exhausted,snapshot.state,geometry),undefined);
    const distant={...exhausted,x:12,y:12};
    assert.equal(chooseEnemyPickup(distant,snapshot.state.map(a=>a.id===distant.id?distant:a),projected),undefined);
+   // Isolated recovery approach from a square outside reach.
+   const approaching={...exhausted,x:4,y:1};
+   const approachSnapshot={...snapshot,state:snapshot.state.map(a=>a.id===approaching.id?approaching:a)};
+   const approachGeometry=enemyPickupGeometry(approachSnapshot,approaching,geometry);
+   assert.equal(chooseEnemyPickup(approaching,approachSnapshot.state,approachGeometry),undefined);
+   const approach=chooseEnemyPickupApproach(approaching,approachSnapshot.state,approachGeometry);
+   assert.equal(approach?.type,'move',parentId);
+   assert.equal(chooseEnemyPickupApproach(approaching,approachSnapshot.state,geometry),undefined);
+   const immobilized={...approaching,conditions:[{name:'Immobilized',spellDC:15}]};
+   assert.equal(chooseEnemyPickupApproach(immobilized,approachSnapshot.state.map(a=>a.id===immobilized.id?immobilized:a),approachGeometry),undefined);
+   const move=decideEnemyAction(approaching,approachSnapshot.state,encounter,tileMap,1,[],[],approachGeometry);
+   assert.deepEqual(move,approach);
+   const stepped=dispatchCombatAction(approachSnapshot,moveRequest('recover-approach:'+parentId,actor.id,'stride',move.destX,move.destY),approachSnapshot.revision,geometry,{next:()=>0.5});
+   assert.equal(stepped.route.route,'resolver');assert.equal(stepped.route.result.status,'completed',JSON.stringify(stepped.route));
+   const moved=stepped.snapshot.state.find(a=>a.id===actor.id);
+   assert.equal(moved.actionsRemaining,2);
+   const movedGeometry=enemyPickupGeometry(stepped.snapshot,moved,geometry);
+   assert.equal(movedGeometry.physicalGroundCopies.length,beforeGround.length);
+   const collect=decideEnemyAction(moved,stepped.snapshot.state,encounter,tileMap,1,[],[],movedGeometry);
+   assert.equal(collect.type,'pickup');
+   const collected=dispatchCombatAction(stepped.snapshot,nativeEnemyDecisionRequest('recover-after-approach:'+parentId,moved,collect),stepped.snapshot.revision,geometry,{next:()=>0.5});
+   assert.equal(collected.route.route,'resolver');assert.equal(collected.route.result.status,'completed',JSON.stringify(collected.route));
+   assert.equal(collected.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,1);
+   assert.equal(projectExpendedPhysicalCopies(collected.snapshot,encounter,1).length,beforeGround.length-1);
+   assert.equal(publishedReloadHistoryIssue(collected.snapshot,encounter,1),undefined);
    const decision=decideEnemyAction(exhausted,snapshot.state,encounter,tileMap,1,[],[],projected);
    assert.equal(decision.type,'pickup',parentId);
    const pickup=nativeEnemyDecisionRequest('pickup:'+parentId,exhausted,decision);

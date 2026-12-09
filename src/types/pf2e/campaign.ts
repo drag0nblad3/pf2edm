@@ -12,6 +12,8 @@ export interface PerCharacterSessionDelta {
   goldGained: number;
   lootClaimed: string[];
   consumablesUsed: string[];
+  /** Versioned exact expenditure receipts; names remain human-readable. */
+  consumableExpenditures?:string[];
   reputationChange: string;
   newNpcTies: string[];
 }
@@ -86,6 +88,9 @@ export interface CampaignVaultItem {
   originSession: number;
   assignedToPcId?: string;
   sold?: boolean;
+  /** Claimed items leave the shared vault without a sale credit. */
+  claimedByPcId?: string;
+  quantity?: number;
   isConsumable?: boolean;
 }
 
@@ -99,6 +104,7 @@ export interface DowntimeActivityRecord {
   daysSpent?: number;
   summary: string;
   goldDeltaGp?: number;
+  personalGoldDeltaGp?:number;
 }
 
 export interface WorldFlagMetadata {
@@ -134,6 +140,7 @@ export interface SessionCompletionExtras {
   debriefGoldAwardPerPc: number;
   lootFound: Array<{
     equipmentSourceId?: string;
+    quantity?:number;
     id: string;
     name: string;
     gpValue: number;

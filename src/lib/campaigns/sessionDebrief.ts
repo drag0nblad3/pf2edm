@@ -1,4 +1,5 @@
 import type { CampaignState, CharacterSheet, CharacterNote, CompletedSessionRecord, ConsumableItem, DebriefScene, HubScene, PerCharacterSessionDelta, SessionModule, StoryChoiceRecord } from '../../types/pf2e';
+import {consumableUseLabel} from './sessionConsumables';
 import { starstoneSessionNpcTies } from '../../data/campaigns/starstone/sessionNpcTies';
 import type { ResolvedReflection } from '../storyChoices';
 import type { XpLedgerEntry, SavedSessionProgress } from './sessionProgress';
@@ -68,7 +69,8 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
         xpGained: earnedXpFinal,
         goldGained: debrief.goldAwardPerPc,
         lootClaimed: [...claimed, ...bought],
-        consumablesUsed: used,
+        consumablesUsed: used.map(consumableUseLabel),
+        consumableExpenditures:[...used],
         reputationChange: `+${debrief.reputationAward} ${debrief.factionAffected}`,
         newNpcTies: ties,
       };
