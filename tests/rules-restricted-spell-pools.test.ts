@@ -1,4 +1,5 @@
 import './wizard-curriculum-advancement.cases';
+import {checkFreshRestrictedSession} from './restricted-session-entry.cases';
 import assert from 'node:assert/strict';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {applyClassSpellRules,buildCastOptions,ensurePreparedSlots,refreshSlots,slotRanks} from '../src/lib/spellcasting';
@@ -485,9 +486,7 @@ assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],und
 assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],sessionSaved,'new-session').ok,false);
 assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{[member.id]:[{...dailyProfile,spellDC:999}]},'resume').ok,false);
 assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{[member.id]:[dailyProfile,dailyProfile]},'resume').ok,false);
-const freshSession=restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],undefined,'new-session');
-assert.ok(freshSession.ok);
-assert.equal(freshSession.party[0].spellcasters[0].slotsUsed[1],0);
+checkFreshRestrictedSession(sessionCampaign,sessionWizard,sessionSaved[member.id]);
 const unrelated=legacyRoster.spellcasters[0]??{...dailyProfile,curriculum:undefined,preparedSlots:undefined};
 const sessionWithOther={...sessionParty[0],spellcasters:[dailyProfile,unrelated]};
 const finalActor={...sessionActor,spellcasters:[sessionCast.resources.spellcasters[0],{...unrelated,spellDC:999}]};

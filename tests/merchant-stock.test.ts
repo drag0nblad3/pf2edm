@@ -1,3 +1,4 @@
+import {sellCampaignVaultItem,assignCampaignVaultItem} from '../src/lib/campaigns/vaultSale';
 import assert from 'node:assert/strict';
 import {merchantCatalog,merchantStock,selectMerchantStock,filterMerchantStock,defaultMerchantFilters,merchantLevelCap, type MerchantOffer} from '../src/lib/merchantStock';
 const catalog=merchantCatalog();
@@ -58,4 +59,20 @@ import type { CampaignState } from '../src/types/pf2e';
  assert.equal(claimed.campaign.vaultItems?.[0].claimedByPcId,pc.id);
  assert.ok(ensureCharacterInventory(claimed.campaign.roster[0]).some(i=>i.equipmentSourceId===mundane.id));
  assert.equal(claimCampaignVaultItem(claimed.campaign,'vault',pc.id).ok,false);
+ const spent={...personal.campaign,downtimeLog:[],roster:personal.campaign.roster.map(p=>({...p,consumables:pc.consumables}))};
+ assert.equal(buyCampaignMerchantItem(JSON.parse(JSON.stringify(spent)),supply.id,pc.id,'personal','personal','2026-01-01').ok,false);
+ assert.equal(buyCampaignMerchantItem(campaign,supply.id,pc.id,'treasury','','2026-01-01').ok,false);
+ assert.equal(buyCampaignMerchantItem({...campaign,treasuryGp:1000000.001},supply.id,pc.id,'treasury','fraction','2026-01-01').ok,false);
+ const sale=sellCampaignVaultItem(bought.campaign,'vault');
+ assert.notEqual(sale,bought.campaign);
+ assert.equal(sellCampaignVaultItem(sale,'vault'),sale);
+ assert.equal(sellCampaignVaultItem(claimed.campaign,'vault'),claimed.campaign);
+ const active={...bought.campaign,activeSessionId:'active'};
+ assert.equal(sellCampaignVaultItem(active,'vault'),active);
+ assert.equal(assignCampaignVaultItem(active,'vault',''),active);
+ assert.equal(assignCampaignVaultItem(bought.campaign,'vault','foreign'),bought.campaign);
+ assert.equal(assignCampaignVaultItem(claimed.campaign,'vault',''),claimed.campaign);
+ const duplicate={...bought.campaign,vaultItems:[...bought.campaign.vaultItems!,...bought.campaign.vaultItems!]};
+ assert.equal(sellCampaignVaultItem(duplicate,'vault'),duplicate);
+ assert.equal(claimCampaignVaultItem(duplicate,'vault',pc.id).ok,false);
 }
