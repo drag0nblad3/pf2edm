@@ -29,6 +29,7 @@ export function bardRepertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1)
  if(slotRanks(sc).join(',')!==ranks.join(',')||Object.keys(sc.slotsMax).some(k=>!ranks.includes(k))||
   Object.entries(sc.slotsUsed).some(([k,n])=>!Number.isSafeInteger(n)||n<0||n>(before[Number(k)]??0)))return;
  const known=ranked(sc),names=known.map(s=>norm(s.name));
+ if(sc.spells.some(s=>s.isFocus||s.isInnate))return;
  // Existing signature storage identifies a name, not a rank. A repeated
  // name learned at different ranks needs a separate migration, not guessing.
  if(new Set(names).size!==names.length||known.some(s=>{
@@ -86,7 +87,7 @@ export function settleBardRepertoire(req:Requirement,projected:SpellcasterProfil
  const added=learned(req,choices.learnedSourceIds,level);
  if(!added)return failure('Repertoire spell source, access or rank is invalid');
  const options=repertoireSignatureOptions(req,choices.learnedSourceIds,level);
- if(choices.signatures.length!==options.length||new Set(choices.signatures.map(s=>s.rank)).size!==options.length)return failure('Choose one new signature spell for each required rank');
+ if(choices.signatures.some(s=>!s||typeof s.sourceId!=='string'||!Number.isSafeInteger(s.rank))||choices.signatures.length!==options.length||new Set(choices.signatures.map(s=>s.rank)).size!==options.length)return failure('Choose one new signature spell for each required rank');
  const names:string[]=[];
  for(const row of options){
   const selected=choices.signatures.find(s=>s.rank===row.rank);
