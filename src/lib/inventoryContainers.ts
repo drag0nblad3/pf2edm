@@ -43,3 +43,9 @@ export function containerCapacityIssue(items:readonly InventoryItemEntry[],id:st
  if(load.light>rule.capacity)return 'Container capacity exceeded ('+load.light/10+' / '+rule.capacity/10+' Bulk).';
  if(item.equipmentSourceId==='equipment:DujblC14ytJEZMaz'&&item.carryState==='worn'&&load.light>20)return 'A worn sack cannot contain more than 2 Bulk.';
 }
+
+/** Only ordinary single items currently have native Draw/Stow operations.
+ * Linked weapons, shields and consumable stacks have distinct action paths. */
+export function ordinaryItemDrawable(i:InventoryItemEntry){
+ return i.quantity===1&&!i.invested&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category);
+}

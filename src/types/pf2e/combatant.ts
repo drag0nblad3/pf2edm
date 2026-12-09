@@ -231,6 +231,8 @@ export interface Combatant {
   heldWeaponHands?:Record<string,number>;
   /** Occupied hands of nonweapon inventory instances at encounter start. */
   heldItemHands?:Record<string,number>;
+  /** Exact initially packed items retrieved during this encounter. Stow does not repack. */
+  unpackedItemIds?:string[];
   carriedItems?:import('../../lib/combatCarriedItems').CombatCarriedItem[];
   /** Verified immutable inventory facts for supported live quantity changes. */
   combatBulkBasis?:import('../../lib/inventoryEncumbrance').CombatBulkBasis;
