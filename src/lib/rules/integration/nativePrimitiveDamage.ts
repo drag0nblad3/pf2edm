@@ -5,7 +5,7 @@ import type {MutationPort} from '../core/transactions';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
-import {scaleBasicPackets} from '../../spellEffects';
+import {addSpellStatusDamage,scaleSpellDamagePackets,scaleBasicPackets} from '../../spellEffects';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
@@ -29,13 +29,14 @@ export interface NativeDamageAuthority {
   * reaction windows, shared pools and event observers. */
  readonly ordinarySettlementAuthorized:true;
  readonly turnOwnerId:string;
+ readonly spellDamageBonus?:{amount:number;rank:number};
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 function policy(v:unknown){
- if(!exact(v,['recipient','formula','damageType','magical','degree'])||v.recipient!=='recipient'||!literal(v.formula)||
+ if(!exact(v,['recipient','formula','damageType','magical','degree',...(isRecord(v)&&Object.hasOwn(v,'multiplier')?['multiplier']:[])])||v.recipient!=='recipient'||!literal(v.formula)||
   !damageTypes.includes(String(v.damageType))||typeof v.magical!=='boolean'||
-  !(v.degree===null||degrees.includes(v.degree as DegreeOfSuccess)))return;
- return {formula:v.formula,damageType:v.damageType as string,magical:v.magical,degree:v.degree as DegreeOfSuccess|null};
+  !(v.degree===null||degrees.includes(v.degree as DegreeOfSuccess))||v.multiplier!==undefined&&(v.multiplier!==2||v.degree!==null))return;
+ return {formula:v.formula,damageType:v.damageType as string,magical:v.magical,degree:v.degree as DegreeOfSuccess|null,multiplier:v.multiplier===2?2 as const:1 as const};
 }
 /** One native damage effect, using the existing roll, IWR, vitality and
  * mitigation settlement. The generic registry expands finite degree inputs
@@ -69,12 +70,14 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
   const raw=rollReviewedFormula(data.formula,recorded);
   if(!Number.isSafeInteger(raw)||raw<0)throw Error('Invalid rolled damage');
-  const base=[{amount:raw,type:data.damageType}];
-  const packets=data.degree===null?base.filter(p=>p.amount>0):scaleBasicPackets(base,data.degree);
+  const origin=state.find(a=>a.id===originId)!;
+  const bonus=authority.spellDamageBonus;
+  const base=bonus?addSpellStatusDamage([{amount:raw,type:data.damageType}],bonus.amount,origin,bonus.rank):[{amount:raw,type:data.damageType}];
+  const packets=data.degree===null?scaleSpellDamagePackets(base,data.multiplier):scaleBasicPackets(base,data.degree);
   const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent:[]},{
    originId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
-   criticalDamage:data.degree==='criticalFailure',magical:data.magical,spell:action.source.kind==='spell',
+   criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,magical:data.magical,spell:action.source.kind==='spell',
    damageSource:{magical:data.magical,ghostTouch:false}},recorded);
   return {...result,raw,scaled,dice};
  }
@@ -102,8 +105,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
     (review.action.target.min!==1||review.action.target.max!==1)&&review.targetFanout!=='independent'||op.scope!=='target'||d.recipient!=='recipient'||
     !literal(d.formula)||!damageTypes.includes(String(d.type)))return {ok:false,reason:'Only independently reviewed individual ordinary damage packets supported'};
    if(prior?(!exact(d,['recipient','formula','type','scale','producerId'])||d.scale!=='basic-save-degree'||d.producerId!==prior.producer.id||prior.producer.data.basic!==true||!degrees.includes(prior.outcome as DegreeOfSuccess)):
-    !exact(d,['recipient','formula','type']))return {ok:false,reason:'Unsupported damage scale or packet binding'};
-   const data={recipient:'recipient',formula:d.formula,damageType:d.type,magical:authority.magical,degree:prior?prior.outcome:null};
+    !exact(d,['recipient','formula','type',...(Object.hasOwn(d,'multiplier')?['multiplier']:[])])||d.multiplier!==undefined&&d.multiplier!==2)return {ok:false,reason:'Unsupported damage scale or packet binding'};
+   const data={recipient:'recipient',formula:d.formula,damageType:d.type,magical:authority.magical,degree:prior?prior.outcome:null,...(d.multiplier===2?{multiplier:2}:{})};
    if(!policy(data))return {ok:false,reason:'Invalid native damage policy'};
    return {ok:true,data};
   }

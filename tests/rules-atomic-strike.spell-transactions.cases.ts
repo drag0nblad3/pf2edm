@@ -199,56 +199,36 @@ assert.equal(selfResult.status,'completed',JSON.stringify(selfResult));
 assert.equal(selfResult.snapshot.state[0].compiledEffects?.groups.length,1);
 console.log('Atomic reviewed effect casts: ranked binding, exact debit, self/ally targeting, disruption, replay and rejection passed.');
 
-import {resolveSpellEntry as resolveDirectPayloadContent} from '../src/lib/pf2eCompendium';
-import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloadSpell} from '../src/lib/rules/integration/atomicDirectSpell';
-{
- for(const [name,rank,tradition,cost,ids] of [
-  ['Heal',1,'divine',1,['ally']],['Heal',1,'divine',2,['ally']],['Heal',1,'divine',3,[]],
-  ['Harm',1,'divine',2,['enemy']],['Soothe',1,'occult',2,['ally']],
-  ['Force Barrage',1,'arcane',3,['enemy','enemy','second']],['Divine Lance',0,'divine',2,['enemy']],
-  ['Ignition',0,'arcane',2,['enemy']],
- ] as const){
-  const spell=resolveDirectPayloadContent(name,rank,tradition,1);
-  const caster={...spellHero,spellcasters:[{...directCaster,tradition,slotsMax:rank?{1:1}:{} as Record<number,number>,slotsUsed:{},spells:[spell]}]};
-  const ally={...saveEnemy,id:'ally',side:'pc' as const,x:0,y:1,currentHp:5};
-  const second={...saveEnemy,id:'second',x:2,y:1};
-  const state=initialCombatantSnapshot([caster,ally,saveEnemy,second]);
-  const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
-  const sel={actorId:caster.id,optionKey:option.key,rank,actionCost:cost};
-  const req=directPayloadSpellRequest('payload:'+name+':'+cost,sel,ids,state.state,option.spell,spellGeometry);
-  assert.ok(req,name);
-  assert.ok(canRouteDirectPayloadSpell(state,req,spellGeometry,option.spell),name);
-  const result=executeDirectPayloadSpell(state,req,0,spellGeometry,{next:()=>name==='Harm'?.05:.95});
-  assert.equal(result.status,'completed',JSON.stringify(result));
-  assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
-  if(rank)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1,name);
-  if(name==='Heal'||name==='Soothe')assert.ok(result.snapshot.state[1].currentHp>5,name);
-  if(name==='Harm')assert.ok(result.snapshot.state[2].currentHp<20);
-  if(name==='Soothe')assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Soothe'));
-  if(name==='Force Barrage'){assert.equal(result.snapshot.state[2].currentHp,10);assert.equal(result.snapshot.state[3].currentHp,15);}
-  if(name==='Divine Lance'||name==='Ignition'){assert.equal(result.snapshot.state[0].attacksThisTurn,1);assert.ok(result.snapshot.state[2].currentHp<20);}
-  assert.equal(state.state[0].actionsRemaining,3);
-  const denied=executeDirectPayloadSpell(state,{...req,targetIds:['missing']},0,spellGeometry,{next:()=>{throw Error('Invalid target must not roll');}});
-  assert.equal(denied.status,'rejected');assert.equal(denied.snapshot,state);
- }
+import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import primitiveSpellData from '../src/data/compendium/primitive-spell-actions.json';
+import {readFileSync as readPrimitiveArchive} from 'node:fs';
+import {createHash as primitiveSourceHash} from 'node:crypto';
+const archiveById=new Map(readPrimitiveArchive(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row];}));
+for(const row of primitiveSpellData.records){
+ const original=archiveById.get(row.sourceId);assert.ok(original,row.name);
+ assert.equal(primitiveSourceHash('sha256').update(JSON.stringify(original)).digest('hex'),row.sourceFingerprint,row.name);
 }
-console.log('Native direct spell payloads: healing, allocated projectiles and spell attacks pay once and settle through shared primitives.');
-
-// Shared attack payload riders: positive circumstance AC only; ordinary
-// hit/critical-hit conditions use the existing source-owned grant settlement.
-for(const [name,rank,tradition] of [['Phase Bolt',0,'arcane'],['Murder of Crows',2,'occult']] as const){
- const spell=resolveDirectPayloadContent(name,rank,tradition,3);
- const caster={...spellHero,level:3,spellcasters:[{...directCaster,tradition,slotsMax:rank?{[rank]:1}:{} as Record<number,number>,slotsUsed:{},spells:[spell]}]};
+for(const [name,rank,tradition,focus,cost] of [['Force Bolt',1,'focus',true,1],['Divine Lance',0,'divine',false,2],['Phase Bolt',0,'arcane',false,2],['Murder of Crows',2,'occult',false,2]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,3,focus);
+ const caster={...spellHero,level:3,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'arcane' as const:tradition,slotsMax:rank&&!focus?{[rank]:1}:{} as Record<number,number>,slotsUsed:{},spells:focus?[]:[spell]}]};
  const target={...saveEnemy,currentHp:100,maxHp:100,conditions:name==='Phase Bolt'?[{name:'Shield Raised' as const}]:[]};
- const state=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
- const sel={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
- const req=directPayloadSpellRequest('payload:rider:'+name,sel,[target.id],state.state,option.spell,spellGeometry);
- assert.ok(req,name);assert.ok(canRouteDirectPayloadSpell(state,req,spellGeometry,option.spell),name);
- const result=executeDirectPayloadSpell(state,req,0,spellGeometry,{next:()=>name==='Phase Bolt'?.35:.95});
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const actualRank=option.defaultRank??option.spell.rank;
+ assert.ok(primitiveSpellRow(option.spell,caster,cost),name);
+ const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost};
+ const request=compiledEffectSpellRequest('primitive-spell:'+name,selection,target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,JSON.stringify(previewCompiledEffectSpell(initial,request,spellGeometry)));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.95});
  assert.equal(result.status,'completed',JSON.stringify(result));
- assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
  assert.ok(result.snapshot.state[1].currentHp<100,name);
- if(name==='Phase Bolt')assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.data.kind==='attack')?.data.dc,15);
- else assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Blinded'));
+ assert.equal(result.snapshot.state[0].attacksThisTurn,focus?0:1,name);
+ if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ else if(rank)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ if(name==='Murder of Crows')assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Blinded'));
+ assert.ok(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='primitive.native-damage'),name);
+ assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
 }
-console.log('Phase Bolt and Murder of Crows: native AC bonus reduction and degree-dependent condition riders.');
+console.log('Published spell primitive programs use the existing compiled cast transaction, native check/damage/condition contracts and EffectRegistry branches.');

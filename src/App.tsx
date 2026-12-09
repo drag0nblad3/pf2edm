@@ -1,4 +1,4 @@
-import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
+import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
@@ -9,6 +9,7 @@ import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
+import {restoreExpeditionRest} from './lib/campaigns/restCheckpoint';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
 import {usesMilestoneAdvancement,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import {persistCampaignLevelDraft,commitCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
@@ -75,6 +76,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const settlementBusy=useRef(false);
   const [settling,setSettling]=useState(false);
+  const [expeditionRevision,setExpeditionRevision]=useState(0);
   const [openImportModal, setOpenImportModal] = useState(false);
   const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
   const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
@@ -547,6 +549,8 @@ export default function App() {
     setActiveView('session');
   };
 
+  const handleRestoreRest=()=>restoreExpeditionRest({store,campaign,session:activeSession,busy:settlementBusy,setSettling,onRestored:next=>{setStore(next);setExpeditionRevision(n=>n+1);}});
+
   const handleCompleteSession = async (
     record: CompletedSessionRecord,
     newFlags: string[],
@@ -642,12 +646,7 @@ export default function App() {
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
     if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      vaultItems: (prev.vaultItems ?? []).map((v) =>
-        v.id === itemId ? { ...v, assignedToPcId: pcId || undefined } : v
-      ),
-    }));
+    updateActiveCampaign(prev=>assignCampaignVaultItem(prev,itemId,pcId));
   };
 
   const handlePackVaultConsumable = (itemId:string,pcId:string) => {
@@ -741,14 +740,14 @@ export default function App() {
           {activeView === 'session' &&
             (activeSession ? (
               <SessionRunner
-                key={`${campaign.id}:${activeSession.id}`}
+                key={`${campaign.id}:${activeSession.id}:${expeditionRevision}`}
                 campaign={campaign}
                 session={activeSession}
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
                 onUpdateCharacter={handleUpdateCharacter}
                 settling={settling} onCompleteSession={handleCompleteSession}
-                onExitToLodge={() => setActiveView('lodge')}
+                onExitToLodge={() => setActiveView('lodge')} onRestoreRest={handleRestoreRest}
               />
             ) : (
               <div className="max-w-xl mx-auto px-4 py-12 text-center space-y-3">
