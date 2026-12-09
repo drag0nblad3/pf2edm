@@ -11,6 +11,7 @@ export type AdvancementFeatEntitlement=ClassAdvancementEntitlements['featSlots']
 export interface AdvancementFeatCandidate {
   feat:CompendiumFeat;
   status:'eligible'|'choice-required'|'access-required'|'prerequisite-unresolved'|'identity-unresolved';
+  parameterChoices?:{options:string[];allowNewLore:boolean};
 }
 
 /** This conservative detector only gates known extra-choice shapes; it is not
@@ -51,8 +52,10 @@ export function advancementFeatCandidates(
   const identities=new Map<string,number>();
   for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
   return pool.flatMap(feat=>{
-    const parameter=advancementParameterOptions(pc,feat);
-    const fits=parameter?parameter.options.some(extra=>fitsSlot(pc,slot,feat,extra))||parameter.allowNewLore&&fitsSlot(pc,slot,feat,'Architecture Lore'):fitsSlot(pc,slot,feat);
+    const offered=advancementParameterOptions(pc,feat);
+    const parameter=offered?{options:offered.options.filter(extra=>fitsSlot(pc,slot,feat,extra)),
+      allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;
+    const fits=parameter?parameter.options.length>0||parameter.allowNewLore:fitsSlot(pc,slot,feat);
     if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n)))return [];
     const result=checkFeatEligibility(feat,ctx,{slotLevel:pc.level});
     if(result.status==='blocked')return [];
@@ -60,7 +63,7 @@ export function advancementFeatCandidates(
       identities.get(feat.sourceId)!==1?'identity-unresolved':
       feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
       (parameter||featNeedsSelection(feat))?'choice-required':'eligible';
-    return [{feat,status}];
+    return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
 }
 
@@ -112,7 +115,8 @@ export function settleAdvancementFeatChoices(
     if(!Number.isSafeInteger(pick.slotIndex)||!slots[pick.slotIndex]||!pick.sourceId)
       return {ok:false,reason:'Invalid advancement feat slot or source'};
     const slot=slots[pick.slotIndex];
-    const candidate=advancementFeatCandidates(character,pick.slotIndex).find(c=>c.feat.sourceId===pick.sourceId);
+    const candidates=advancementFeatCandidates(character,pick.slotIndex).filter(c=>c.feat.sourceId===pick.sourceId);
+    const candidate=candidates.length===1?candidates[0]:undefined;
     const parameter=candidate&&advancementParameterKind(candidate.feat);
     let feat:CompendiumFeat,extra:string|undefined,choiceIdentity:string|undefined;
     if(parameter&&candidate?.status==='choice-required'){
