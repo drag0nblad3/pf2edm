@@ -7,8 +7,8 @@ import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
 import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
 
-export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, className:string, lvl:number, mods:Record<AttributeKey,number>, weaponProf:ProficiencyRank, isThief:boolean, options:{fistDie?:number;ironFists?:boolean;lethalUnarmed?:boolean}={}):WeaponAttack {
-  const {fistDie,ironFists,lethalUnarmed}=options;
+export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, className:string, lvl:number, mods:Record<AttributeKey,number>, weaponProf:ProficiencyRank, isThief:boolean, options:{fistDie?:number;traits?:string[];lethalUnarmed?:boolean}={}):WeaponAttack {
+  const {fistDie,traits,lethalUnarmed}=options;
   const weaponSpecBonus = getWeaponSpecializationBonus(className, lvl, weaponProf);
   const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
   const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
@@ -52,8 +52,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
     // represents a lethal Powerful Fist strike without a penalty; the
     // explicit attack-mode selector is a separate implementation.
     // Iron Fists (orc): fists lose nonlethal and gain shove.
-    traits: item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:
-      item.id==='fist'&&className!=='Monk'&&!lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
+    traits: traits ?? (item.id==='fist'&&className!=='Monk'&&!lethalUnarmed?[...item.traits,'Nonlethal']:item.traits),
   };
 }
 

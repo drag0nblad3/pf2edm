@@ -41,3 +41,16 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
   }
   return categories;
 }
+
+/** Advance verified mundane AC using the actual worn armor's cap and rank. */
+export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number){
+ const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
+ if(!prior||items.length>1||pc.armorPotency!==0||pc.armorResilient!==0||knownArmorAC(pc,items[0])!==pc.ac)return;
+ // Class armor mastery advances trained categories, never untrained ones.
+ // When a bump is due, category-specific and feat-granted ranks require review.
+ if(rankBump!==0)return;
+ const next={...pc,level,attributes};
+ const ac=knownArmorAC(next,items[0]);
+ if(ac===undefined)return;
+ return {ac,ranks:prior};
+}
