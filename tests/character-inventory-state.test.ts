@@ -1,3 +1,4 @@
+import { ordinaryCombatItems,changeOrdinaryHeldItem,expectedCarriedItems,carriedItemCheckpointIssue,combatCarrySettlement,applyCombatCarrySettlement } from '../src/lib/combatCarriedItems';
 import { inventoryEncumbrance, INVENTORY_BULK_SOURCE } from '../src/lib/inventoryEncumbrance';
 import { movementAllowanceFt } from '../src/lib/rules/combat/reachability';
 import { combatStatusPenalty } from '../src/lib/rules/integration/combatConditionModifiers';
@@ -420,4 +421,19 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(combatStatusPenalty(actor,'skill-dex'),1);
  assert.equal(inventoryEncumbrance({...pc,inventory:pc.inventory!.map(i=>({...i,carryState:'dropped'}))}),undefined);
  assert.equal(inventoryEncumbrance({...pc,inventory:pc.inventory!.map(i=>({...i,bulkVerified:false}))}),undefined);
+}
+
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
+ const added=addInventoryItem(base,{name:'Audit Torch',category:'held',carryState:'stowed',hands:1,bulk:0.1});assert.ok(added.ok);
+ const pc=added.sheet,items=ordinaryCombatItems(pc),torch=items.find(i=>i.name==='Audit Torch');assert.ok(torch);
+ const held=initialHeldEquipmentFromSheet(pc,pc.weapons);
+ const actor={id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,side:'pc',weapons:pc.weapons,...held,carriedItems:items} as import('../src/types/pf2e').Combatant;
+ assert.equal(carriedItemCheckpointIssue([actor],expectedCarriedItems([pc])),undefined);
+ assert.ok(carriedItemCheckpointIssue([{...actor,heldItemHands:{unknown:1}}],expectedCarriedItems([pc])));
+ const drawn=changeOrdinaryHeldItem(actor,torch.id,true);assert.ok(drawn);assert.equal(drawn.freeHands,0);
+ const next=applyCombatCarrySettlement(pc,combatCarrySettlement({...actor,...drawn})!);
+ assert.equal(ensureCharacterInventory(next).find(i=>i.id===torch.id)?.carryState,'held');
+ const stowed=changeOrdinaryHeldItem({...actor,...drawn},torch.id,false);assert.ok(stowed);assert.equal(stowed.freeHands,1);
+ assert.equal(changeOrdinaryHeldItem(actor,'unknown',true),null);
 }

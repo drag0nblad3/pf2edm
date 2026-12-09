@@ -1,4 +1,4 @@
-import { applyOrdinaryCarrySettlement } from '../lib/combatCarriedItems';
+import { applyCombatCarrySettlement } from '../lib/combatCarriedItems';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
@@ -115,7 +115,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             worldFlags={sessionFlags}
             subtierTemplate={subtierTemplate}
             onComplete={(payload: CombatCompletionPayload) => {
-              if(payload.ordinaryCarryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.ordinaryCarryByPc[pc.id];if(changes?.length)onUpdateCharacter(applyOrdinaryCarrySettlement(pc,changes));}
+              if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
