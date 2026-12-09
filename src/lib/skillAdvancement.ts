@@ -142,3 +142,33 @@ export function advanceCharacterSkillChoices(
   const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
   return resolveChoices(pc.className,pc.skills,lores,pc.level,toLevel,attributeDeltas,pc.attributes.int+attributeDeltas.int,choices,style);
 }
+
+export interface IntelligenceTrainingResult {
+  ok:true;
+  character:CharacterSheet;
+  trained:SkillIncreaseRecord|LoreIncreaseRecord;
+}
+
+/** Train on the old-level base, before normal elective increases. This makes
+ * the new trained skill eligible for a same-level expert increase without
+ * counting the new level or Intelligence modifier twice. */
+export function trainIntelligenceSkill(pc:CharacterSheet,choice:SkillAdvancementChoice):IntelligenceTrainingResult|Failure {
+  if(choice.kind==='skill'){
+    const skill=choice.skill;
+    if(!ALL_SKILLS.some(s=>s.key===skill)||pc.skills[skill]?.profRank!==0)
+      return {ok:false,reason:'Intelligence training requires an untrained skill'};
+    const value=pc.skills[skill];
+    return {ok:true,character:{...pc,skills:{...pc.skills,[skill]:{...value,profRank:2,modifier:value.modifier+pc.level+2}}},
+      trained:{skill,fromRank:0,toRank:2}};
+  }
+  if(choice.kind!=='lore')return {ok:false,reason:'Invalid Intelligence skill choice'};
+  const id=additionalLoreChoice('Additional Lore',choice.name);
+  if(!id)return {ok:false,reason:'Choose a specific Lore category'};
+  const matches=pc.lores.filter(l=>loreIdentity(l.name)===id);
+  if(matches.length>1||matches.some(l=>l.profRank!==0))return {ok:false,reason:'Intelligence training requires an untrained, unambiguous Lore'};
+  const existing=matches[0];
+  const name=existing?.name??id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
+  const trained={name,profRank:2 as const,modifier:(existing?.modifier??pc.attributes.int)+pc.level+2};
+  return {ok:true,character:{...pc,lores:existing?pc.lores.map(l=>l===existing?{...l,...trained}:l):[...pc.lores,trained]},
+    trained:{lore:name,fromRank:0,toRank:2}};
+}

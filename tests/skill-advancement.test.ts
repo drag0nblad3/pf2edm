@@ -106,3 +106,29 @@ assert.equal(stageLevelSkillChoices(levelFour,selected,nextAttributes).ok,true);
 assert.equal(stageLevelSkillChoices(levelFour,selected,{...nextAttributes,str:5}).ok,false);
 assert.equal(stageLevelSkillChoices({...levelFour,iconicPartialBoosts:['str']},selected,{...nextAttributes,str:5}).ok,true);
 assert.equal(stageLevelSkillChoices(levelFour,{...selected,boosts:['str','str','con','wis']},nextAttributes).ok,false);
+
+const intelligent={...levelFour,ancestry:'Human',heritage:'Versatile Human',languages:['Common'],attributes:{...levelFour.attributes,int:2}};
+const intDraft={...createLevelAdvancementDraft(intelligent)!,boosts:['int','dex','con','wis'] as const};
+const intChoices={...intDraft,boosts:[...intDraft.boosts],skillChoices:[{kind:'skill' as const,skill:'athletics' as const}]};
+const intAttributes={...intelligent.attributes,int:3,dex:2,con:3,wis:1};
+assert.equal(levelAdvancementRequirements(intelligent,intChoices)?.intelligenceGrant,true);
+assert.equal(stageLevelSkillChoices(intelligent,intChoices,intAttributes).ok,false);
+const learned={...intChoices,intelligenceTraining:{kind:'skill' as const,skill:'athletics' as const},intelligenceLanguage:'dwarven'};
+const gained=stageLevelSkillChoices(intelligent,learned,intAttributes);
+assert.equal(gained.ok,true);
+if(gained.ok){
+ assert.deepEqual(gained.skills.athletics,{profRank:4,modifier:11});
+ assert.deepEqual(gained.languages,['Common','Dwarven']);
+ assert.equal(gained.increases.length,2);
+}
+assert.equal(intelligent.skills.athletics.profRank,0);
+assert.equal(stageLevelSkillChoices(intelligent,{...learned,intelligenceLanguage:'Common'},intAttributes).ok,false);
+assert.equal(stageLevelSkillChoices(intelligent,{...learned,intelligenceLanguage:'Invented Language'},intAttributes).ok,false);
+assert.equal(stageLevelSkillChoices(intelligent,{...learned,intelligenceTraining:{kind:'skill',skill:'arcana'}},intAttributes).ok,false);
+const loreTraining=stageLevelSkillChoices(intelligent,{...learned,intelligenceTraining:{kind:'lore',name:'Architecture'}},intAttributes);
+assert.equal(loreTraining.ok,true);
+if(loreTraining.ok)assert.deepEqual(loreTraining.lores.find(l=>l.name==='Architecture Lore'),{name:'Architecture Lore',profRank:2,modifier:10});
+const partialInt={...intelligent,attributes:{...intelligent.attributes,int:4}};
+assert.equal(levelAdvancementRequirements(partialInt,intChoices)?.intelligenceGrant,false);
+assert.equal(stageLevelSkillChoices(partialInt,learned,{...intAttributes,int:4}).ok,false);
+assert.equal(stageLevelSkillChoices(partialInt,intChoices,{...intAttributes,int:4}).ok,true);
