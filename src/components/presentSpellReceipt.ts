@@ -38,6 +38,46 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
         showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:applied?'hit':'info'});
         return true;
       }
+      if(receipt.request.actionId.startsWith('spell:direct-payload:')){
+        const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
+        const notes:string[]=[];
+        let healed=false,hit=false;
+        for(const id of receipt.request.targetIds){
+          const target=actors.find(c=>c.id===id);
+          if(!target||receipt.status==='disrupted')continue;
+          const events=receipt.events.filter(e=>e.actionId===receipt.request.actionId&&e.targetIds.includes(id));
+          const heal=events.find(e=>e.type==='effect.outcome'&&typeof e.data.healing==='number');
+          const damage=events.find(e=>e.type==='damage.after');
+          const check=events.find(e=>e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack');
+          const degree=check?.data.degree as DegreeOfSuccess|undefined;
+          const immune=events.some(e=>e.data.immune===true);
+          const conditions=events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
+          if(immune){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+' immune');continue;}
+          if(heal){
+            const amount=Number(heal.data.healing);
+            spawnFloat(target.x,target.y,'+'+amount+' HP','heal');
+            notes.push(target.name+' restored '+amount+' HP');healed=true;
+          }
+          if(damage){
+            const amount=Number(damage.data.amount),type=String(damage.data.damageType??'force'),col=vfxColorForDamageType(type);
+            const defenses=defenseOverlayItemsFromEventData(damage.data),blocked=defenses.some(d=>d.kind==='immunity')&&amount===0;
+            const crit=degree==='criticalSuccess'&&check?.data.kind==='attack'||degree==='criticalFailure'&&check?.type==='check.degree';
+            spawnFloat(target.x,target.y,blocked?'IMMUNE':'-'+amount,blocked?'miss':crit?'crit':'hit');
+            spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:crit,diceCount:effectiveVfxDiceCount(2,crit)},760);
+            if(defenses.length)spawnDefenseOverlay(target,defenses);
+            notes.push(target.name+' takes '+amount+' '+type+' damage');hit=hit||amount>0;
+          }
+          if(check?.type==='check.degree'&&degree)spawnSaveOverlay(target,degree);
+          if(!heal&&!damage&&!conditions.length){spawnFloat(target.x,target.y,'MISS','miss');notes.push(target.name+': '+(degree?degreeLabel(degree):'targeting check failed'));}
+          for(const condition of conditions){spawnFloat(target.x,target.y,condition,'condition');notes.push(target.name+' gains '+condition);}
+        }
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':notes.join(' · ')||'No eligible targets.';
+        if(receipt.request.targetIds.length)focusActionAndReturn([actor,...actors.filter(a=>receipt.request.targetIds.includes(a.id))],900);
+        playSfx(healed?'heal':hit?'hit':'miss');
+        pushLog({actorName:actor.name,side:actor.side,action:name,detail});
+        showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':name+' resolved',detail,tone:healed?'heal':hit?'hit':'info'});
+        return true;
+      }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
         if(!receipt.request.targetIds.length){

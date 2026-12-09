@@ -1,4 +1,4 @@
-import type {Combatant,SpellEntry,DamagePacket,ConditionInstance,DamageComponent,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,SpellEntry,DamagePacket,ConditionInstance,DamageComponent} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,RuleSource,StateChange,RuleEvent,Json} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
@@ -16,7 +16,7 @@ import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {saveResponsePossible} from './nativeSaveResponses';
 import {combatLightsForState} from './wispAbilities';
-import {getEffectiveAC,getTargetVisibilityState,checkLineAndCover,addOrUpdateCondition} from '../../combatEngine';
+import {getEffectiveAC,getTargetVisibilityState,checkLineAndCover} from '../../combatEngine';
 import {resolveSpellAttackRoll,resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {rollFormula} from '../../pf2eRules';
@@ -57,7 +57,8 @@ function targetsFor(state:readonly Combatant[],caster:Combatant,profile:DirectSp
   });
  }
  if(payload.kind==='projectile'){
-  const allocation=planProjectileAllocation(payload,caster,ids,state,rangeFt,g.encounter,g.tileMap);
+  if(payload.fixedTarget&&ids.length!==1)return;
+  const allocation=planProjectileAllocation(payload,caster,payload.fixedTarget?Array.from({length:payload.count},()=>ids[0]):ids,state,rangeFt,g.encounter,g.tileMap);
   return allocation.ok?allocation.allocations.map(a=>({id:a.target.id,count:a.count,mode:'damage'})):undefined;
  }
  if(ids.length!==1)return;
@@ -123,7 +124,10 @@ function createResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest
  const attackMap=(state:readonly Combatant[],targetId:string)=>{
   const debit=planCombatActionDebit(state,request.actorId,0,1,'ordinary');
   if(!debit)throw Error('Spell attack MAP owner unavailable');
-  return applyCombatActionDebit(state,debit).map(a=>a.id===request.actorId?{...consumeFeintAttackEffects(a,targetId,false),conditions:consumeMonsterHunterReward(consumeFeintAttackEffects(a,targetId,false).conditions,'Monster Hunter',targetId)}:a.id===targetId?consumeOverextendingFeint(a,request.actorId):a);
+  return applyCombatActionDebit(state,debit).map(a=>{
+   if(a.id===request.actorId){const used=consumeFeintAttackEffects(a,targetId,false);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Hunter',targetId)};}
+   return a.id===targetId?consumeOverextendingFeint(a,request.actorId):a;
+  });
  };
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:effective?{action:spellActionTraits(effective).map(id=>({id}))}:{},options:[],facts:{}}),

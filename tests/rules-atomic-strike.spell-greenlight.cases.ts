@@ -16,7 +16,8 @@ for(const [name,route] of [['Fear','direct-save'],['Fireball','area-save'],['Lig
  assert.equal(byName(name)?.route,route,name);
 }
 // Spells without a native route report the exact route family they need.
-assert.deepEqual(byName('Heal')?.issues,['bind:no-native-route:healing']);
+assert.equal(byName('Heal')?.route,'direct-payload');
+assert.deepEqual(byName('Heal')?.issues,['bind:opposing-vitality-and-area-save-responses-unverified']);
 assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');

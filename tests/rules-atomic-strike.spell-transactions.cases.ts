@@ -218,11 +218,12 @@ import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloa
   const req=directPayloadSpellRequest('payload:'+name+':'+cost,sel,ids,state.state,option.spell,spellGeometry);
   assert.ok(req,name);
   assert.ok(canRouteDirectPayloadSpell(state,req,spellGeometry,option.spell),name);
-  const result=executeDirectPayloadSpell(state,req,0,spellGeometry,{next:()=>.95});
+  const result=executeDirectPayloadSpell(state,req,0,spellGeometry,{next:()=>name==='Harm'?.05:.95});
   assert.equal(result.status,'completed',JSON.stringify(result));
   assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
   if(rank)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1,name);
   if(name==='Heal'||name==='Soothe')assert.ok(result.snapshot.state[1].currentHp>5,name);
+  if(name==='Harm')assert.ok(result.snapshot.state[2].currentHp<20);
   if(name==='Soothe')assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Soothe'));
   if(name==='Force Barrage'){assert.equal(result.snapshot.state[2].currentHp,10);assert.equal(result.snapshot.state[3].currentHp,15);}
   if(name==='Divine Lance'||name==='Ignition'){assert.equal(result.snapshot.state[0].attacksThisTurn,1);assert.ok(result.snapshot.state[2].currentHp<20);}
