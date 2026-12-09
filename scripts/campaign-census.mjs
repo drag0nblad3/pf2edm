@@ -8,6 +8,7 @@ const sort = (a,b) => a.localeCompare(b,'en');
 import {createCampaignSourceReview,nameKey} from './campaign-census-source-review.mjs';
 export {createCampaignSourceReview};
 import {noteCovered,foundryAction,isAbilityRequirement,abilityRequirementGreen} from './campaign-census-enemy.mjs';
+import {addPartyEquipment} from './campaign-census-equipment.mjs';
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
@@ -154,48 +155,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         }
         for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,-1));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
-        // Prefer structured inventory records. The equipment array is a display
-        // inventory; retain unmatched labels without pretending they have IDs.
-        const structured=[...arr(pc.weapons).filter(w=>w.weaponCategory!=='unarmed'&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack),...arr(pc.consumables)];
-        const structuredNames=new Set(structured.map(i=>i.name));
-        for (const [i,item] of structured.entries()) {
-          const isWeapon=typeof item.damageDie==='number';
-          const source=equipmentSources.get(item.equipmentSourceId);
-          const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
-          const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
-          // A passing Strike alone cannot certify an unrelated or activated
-          // item. Match the exact archive weapon and reject extra rule/link
-          // mechanics rather than silently ignoring them.
-          const sourceIssues=probe?[
-            ...(!item.equipmentSourceId||source?.type!=='weapon'||nameKey(source.name)!==nameKey(item.name)?['bind:weapon-source-not-exact']:[]),
-            ...(arr(source?.system?.rules).length||/@(?:UUID|Check|Damage|Template)\[|<hr\b/i.test(source?.system?.description?.value??'')?['bind:additional-equipment-mechanics-unverified']:[]),
-          ]:[];
-          const blockers=probe?[...probe.issues,...sourceIssues]:
-            [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'];
-          add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':'manual',blockers,
-            {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues}:{})});
-          for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
-        }
-        function shieldEvidence(sourceId,label){
-          const probe=defense?.shield;
-          if(!probe||!sourceId||probe.sourceId!==sourceId||pc.shield?.equipmentSourceId!==sourceId||pc.shield?.name!==label)return undefined;
-          const source=equipmentSources.get(sourceId);
-          const issues=[...probe.issues,
-            ...(!source||!(source.type==='shield'||source.type==='armor'&&source.system?.category==='shield')||nameKey(source.name)!==nameKey(label)?['bind:shield-source-not-exact']:[]),
-            ...(arr(source?.system?.rules).length||/@(?:UUID|Check|Damage|Template)\[|<hr\b/i.test(source?.system?.description?.value??'')?['bind:additional-equipment-mechanics-unverified']:[])];
-          return {issues};
-        }
-        for (const [i,name] of arr(pc.equipment).entries()) {
-          const label=name.replace(/\s*\(×\d+\)\s*$/,'');
-          const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??identity.equipment(pc,label);
-          const proof=shieldEvidence(exactSource,label);
-          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length?'automated':'manual',proof?proof.issues:[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
-            {...(exactSource?{}:{sourceReview:sourceReview('item',{name:label})}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:{})});
-        }
-        if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) {
-          const sourceId=pc.shield.equipmentSourceId,proof=shieldEvidence(sourceId,pc.shield.name);
-          add(where,'item','shield',pc.shield.name,sourceId??null,proof&&!proof.issues.length?'automated':'manual',proof?proof.issues:[sourceId?'equipment-runtime-verification-required':'missing-exact-source-identity'],{...(sourceId?{}:{sourceReview:sourceReview('item',pc.shield,'shield')}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:{})});
-        }
+        addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add});
       }
     }
     for (const [nodeId,node] of Object.entries(session.nodes)) {
