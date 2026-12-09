@@ -1,4 +1,4 @@
-import {sessionLaunchIssue} from './lib/campaigns/sessionLaunch';
+import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
@@ -402,8 +402,7 @@ export default function App() {
     if(campaign.activeSessionId){window.alert('Resume the active expedition first.');return;}
     if (targetSession) {
       const targetLevel = targetSession.levelRange.min;
-      const syncedParty = activeParty.map((pc) => {
-        if(usesMilestoneAdvancement(campaign))return advanceToCampaignMilestone(campaign,pc,targetLevel);
+      const syncedParty = partyForSessionLaunch(campaign,activeParty,(pc) => {
         if (
           pc.pathbuilderBlueprint?.autoSyncLevel &&
           pc.level !== targetLevel &&
@@ -479,8 +478,7 @@ export default function App() {
     const targetLevel = targetSession.levelRange.min;
     const prevActiveParty = prev.roster.filter((c) => prev.activePartyIds.includes(c.id));
 
-    const leveledParty = prevActiveParty.map((pc) => {
-      if(usesMilestoneAdvancement(prev))return advanceToCampaignMilestone(prev,pc,targetLevel);
+    const leveledParty = partyForSessionLaunch(prev,prevActiveParty,(pc) => {
       if (
         pc.pathbuilderBlueprint &&
         targetLevel >= 1 &&

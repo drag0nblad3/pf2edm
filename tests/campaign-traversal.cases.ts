@@ -1,5 +1,7 @@
 import {commitHotspotResult} from '../src/lib/campaignExploration';
-import {sessionLaunchIssue} from '../src/lib/campaigns/sessionLaunch';
+import {sessionLaunchIssue,partyForSessionLaunch} from '../src/lib/campaigns/sessionLaunch';
+import {usesMilestoneAdvancement} from '../src/lib/campaigns/milestoneAdvancement';
+import {campaignRoadmap} from '../src/data/campaigns/definitions';
 import {resolveSceneRoute,combatCompletionFlag,combatVictoryRecorded,authoredSceneTargets,sceneExitIssue} from '../src/lib/campaigns/sceneRoutes';
 import {challengeReward,challengeMinutes,infiltrationMinutes} from '../src/lib/campaigns/challengeRewards';
 import {hubSegmentsSpent,hubLeadAvailable} from '../src/lib/campaigns/hubProgress';
@@ -42,6 +44,24 @@ export function checkCampaignTraversal(campaign:CampaignState){
  assert.ok(sessionLaunchIssue({...open,activeSessionId:'other'},firstChapter,party));
  assert.ok(sessionLaunchIssue(open,firstChapter,[]));
  assert.ok(sessionLaunchIssue({...open,completedSessions:[{sessionId:firstChapter.id,sessionNumber:firstChapter.sessionNumber} as CampaignState['completedSessions'][number]]},firstChapter,party));
+ if(usesMilestoneAdvancement(open)){
+  // Launch, including the post-debrief continue path, must not even call the
+  // legacy auto-advance function. It receives the actual character records.
+  const lower=party.map(p=>({...p,level:firstChapter.levelRange.min-1,pendingLevelUp:true}));
+  const result=partyForSessionLaunch(open,lower,()=>{throw Error('Implicit level-up');});
+  assert.deepEqual(result,lower);
+  assert.equal(result[0],lower[0]);
+  assert.match(sessionLaunchIssue(open,firstChapter,result)??'',/required level-up/);
+  assert.equal(sessionLaunchIssue(open,firstChapter,party),undefined);
+  const numbers=[...new Set([...campaignRoadmap(open).flatMap(a=>a.chapters.map(c=>c.sessionNumber)),...open.sessions.map(s=>s.sessionNumber)])];
+  const finished={...open,completedSessions:numbers.map(sessionNumber=>({sessionId:'complete-'+sessionNumber,sessionNumber} as CampaignState['completedSessions'][number]))};
+  const imaginary={...firstChapter,id:'after-finale',sessionNumber:Math.max(...numbers)+1};
+  assert.match(sessionLaunchIssue(finished,imaginary,party)??'',/campaign is complete/);
+ }else{
+  let calls=0;
+  assert.deepEqual(partyForSessionLaunch(open,party,p=>{calls++;return p;}),party);
+  assert.equal(calls,party.length);
+ }
  const actor=campaign.roster[0];
  const opt={id:'topic',label:'Question',outcomes:{success:'Answer'}};
  assert.notEqual(inlineDialogueKey('a','m',opt,actor),inlineDialogueKey('b','m',opt,actor));
