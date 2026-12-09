@@ -1,6 +1,6 @@
 import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
-import {ordinaryItemDrawable,packedDrinkItem,containerRule,containerCapacityIssue} from './inventoryContainers';
+import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,containerCapacityIssue} from './inventoryContainers';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
 export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true}
@@ -8,17 +8,14 @@ export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:
  * unit; the remaining units stay stowed. A packed stack retains its original
  * container when a single dose is held, consumed, or returned. */
 function drinkDoseDrawable(pc:CharacterSheet,i:InventoryItemEntry){
- if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested||i.hands!==1||i.containerId&&!packedDrinkItem(i))return false;
- const matches=pc.consumables.filter(c=>c.id===i.linkedConsumableId),c=matches[0];
- return matches.length===1&&(c.category==='potion'||c.category==='elixir')&&!c.infused&&!c.quickAlchemyExpiry&&
-  Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
+ return i.hands===1&&(!i.containerId||packedDrinkItem(i))&&ownedDrinkStack(pc,i);
 }
 export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  const inventory=ensureCharacterInventory(pc);
  const packedDrinkAccessible=(i:InventoryItemEntry)=>{
   if(!i.containerId)return true;
   const containers=inventory.filter(c=>c.id===i.containerId),parent=containers[0];
-  return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory,parent.id);
+  return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory.map(x=>x.id===i.id?{...x,carryState:'stowed' as const}:x),parent.id);
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
  return inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
