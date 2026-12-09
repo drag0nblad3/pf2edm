@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "cb838cdfed7ae55d0279377d09259d742ddaed54",
+  "sourceCommit": "dc4f16694262bf1d2b890d8ce9f90066326fe786",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -2286,9 +2286,9 @@
       "rank-3:automated": 48,
       "rank-1:reviewed-atomic-direct-save": 5,
       "rank-1:save-outcomes": 23,
-      "rank-2:reviewed-atomic-direct-save": 9,
+      "rank-2:reviewed-atomic-direct-save": 10,
       "rank-2:save-outcomes": 29,
-      "rank-3:reviewed-atomic-direct-save": 14,
+      "rank-3:reviewed-atomic-direct-save": 15,
       "rank-3:save-outcomes": 36,
       "scoped-spell-evidence": 36
     }
@@ -82551,11 +82551,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "56d5d6edd7696048607402239890c0857bfe5a2ab76283760d4870b91c827d76",
-        "direct": "db6cc6d65f9666b0d5b4e26201d1cd3e73ff377236214aac028ededd000d297d",
-        "shared": "188617b76e4e4e589eb81fb3cb836734fcf0e0798b45b7c070db7193ca669163",
+        "direct": "a36e21779d6bfafa7094763e68842ab801145b13c366ed72471489764cedb611",
+        "shared": "d29ea0a5015746c8cd73dd58c3e6e74971aeabd667389a156587acefa4fe80dc",
         "day": "2026-12-09",
         "outcome": "failed",
         "checks": [
@@ -89637,7 +89637,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "043f9fcf15dca30a13734a181517f1a258c311071fd83ecfb3187aa553222a31",
         "direct": "b11c71171fada0454069af4fbb25b4c941f6dde2edf100299d314b8c55088c8b",
@@ -130533,19 +130533,21 @@
         "rank-1:reviewed-atomic-direct-save",
         "rank-1:save-outcomes",
         "rank-2:resolved",
+        "rank-2:reviewed-atomic-direct-save",
         "rank-2:save-outcomes",
         "rank-3:resolved",
+        "rank-3:reviewed-atomic-direct-save",
         "rank-3:save-outcomes",
         "scoped-spell-evidence"
       ],
       "status": "partial",
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "6925e49c1ec1c95aa4d67513fb69d7d41873a6e62d3a6d8c5e7fdc5029a5d5ac",
-        "direct": "9b7e49e7c4abf392daeedfb3495a7c25ce52579bea128d65073ff8b41735f2bd",
-        "shared": "4e2362aa5bf07bc372a4953268f831c4d600b0736cb91aaeda5e68ae962b9823",
-        "day": "2026-12-08",
+        "direct": "270c490752169fd91ce785c3393ab7b947cbc874eb85021593652fa4872b78ed",
+        "shared": "d29ea0a5015746c8cd73dd58c3e6e74971aeabd667389a156587acefa4fe80dc",
+        "day": "2026-12-09",
         "outcome": "baseline-pass-needs-case",
         "checks": [
           "catalog-exact-archive-identity",
@@ -131946,7 +131948,7 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a6682995df187cfefece2892a94475fda04b76a61cebfdaf2357d260249dfcd8",
         "direct": "b3c614a4221c6d2ea61e454dd900892a872bf35804e42724969d075efc7c0fbe",
@@ -141473,7 +141475,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "83730743b42429ff5441d51fa578e26e2a1423a21f6aeec8efb2886bfef5feb5",
         "direct": "aff9fd0f085420b5ec8893e85d2da69326e88db5e8fc5652b772eec1721a8e78",
@@ -142241,7 +142243,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "cc7185b5095c8a8041912f70dac438c1b0679602503d9cce94b3e958bdfaf1a2",
         "direct": "462ba68e19b56ae2b9886b6b3e896c032da8fa5697d9e460335e1ee373efdb76",
@@ -158166,7 +158168,7 @@
       ],
       "status": "unverified",
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "78c5226787f796f298a86134b014a45e33b601cbd635d0dee59413b7cd964d6b",
         "direct": "a81ca87d2f92a3591f1c00b75762967afdff3e147084bf4fa9dff48fcd0e6c1f",
@@ -160344,7 +160346,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4317a920895f4a57bc190311fe1052ff38a7668c1fbe06e3381beb42e717b59b",
         "direct": "0a3a7162cbfb095bfb91ebc028dfc89a403c4a64033cbf15a03820270870a361",
@@ -163360,7 +163362,7 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "4cb5d14cac7f0f93a856a1ab4fb4ee1a618447b3e2826184b0a814d7e1e594b6",
         "direct": "4f5ed998140ca863e17296e632fdb94b4486eda71eed2cc15279d670a281842d",
@@ -163410,7 +163412,7 @@
         "note": "Explicit manual druid order spell path; resource acquisition alone is not effect automation."
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "ee92799676b34fc4c58ff2f3f1e44b295210e1abe740f9c2994bf31cfdaec13d",
         "direct": "4a524271ea2de945cd0aa8e2f48e1ee07b792495ec5f66d39b62d5111d4a2312",
@@ -166217,17 +166219,17 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "550493c0b149d10900feb1d938ab15994e9f41b8457c65ec879b36fe2d8414c5",
+    "sharedFingerprint": "d29ea0a5015746c8cd73dd58c3e6e74971aeabd667389a156587acefa4fe80dc",
     "counts": {
       "never": 905,
-      "stale": 3696,
-      "fresh": 8
+      "stale": 3702,
+      "fresh": 2
     },
     "outcomes": {
       "never": 905,
-      "stale": 3696,
-      "failed": 2,
-      "baseline-pass-needs-case": 6
+      "stale": 3702,
+      "failed": 1,
+      "baseline-pass-needs-case": 1
     },
     "byScope": {
       "archive": {
@@ -166236,12 +166238,12 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3518,
-        "failed": 2,
-        "baseline-pass-needs-case": 6
+        "stale": 3524,
+        "failed": 1,
+        "baseline-pass-needs-case": 1
       }
     },
-    "selected": 8,
+    "selected": 2,
     "suites": [],
     "pendingDirect": 0
   }
