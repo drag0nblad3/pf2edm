@@ -1,3 +1,4 @@
+import {exactConsumableUse} from '../src/lib/campaigns/sessionConsumables';
 import {emergencyOptions,planEmergencyRound} from '../src/lib/campaigns/emergencyRecovery';
 import assert from 'node:assert/strict';
 import type {CampaignState,CombatEncounterData,CompanionProfile,SessionCompletionExtras,CompletedSessionRecord} from '../src/types/pf2e';
@@ -47,6 +48,19 @@ export function checkCompanionVitality(campaign:CampaignState){
  const absent={...emergency,party:[owner,{...helper,equipment:[]}]};
  assert.equal(emergencyOptions(absent).length,0);
  assert.equal(planEmergencyRound(absent,[{actorId:helper.id,targetId:owner.id,kind:'first-aid'}],[],()=>{throw Error('invalid action must not roll')}),undefined);
+ const firstAid={actorId:helper.id,targetId:owner.id,kind:'first-aid' as const};
+ assert.ok(emergencyOptions(emergency).some(o=>o.action.kind==='first-aid'));
+ const saved=planEmergencyRound(emergency,[firstAid],[],sides=>{assert.equal(sides,20);return 20;})!;
+ assert.equal(saved.hp[owner.id],0);assert.equal(saved.conditions[owner.id].some(c=>c.name==='Dying'),false);assert.ok(saved.conditions[owner.id].some(c=>c.name==='Wounded'&&c.value===1));
+ assert.equal(planEmergencyRound(emergency,[firstAid,firstAid],[],()=>{throw Error('duplicate must not roll')}),undefined);
+ const dose={id:'emergency-dose',name:'Minor Healing Potion',category:'potion' as const,healFormula:'1d8',quantity:1,usedThisSession:0};
+ const withDose={...emergency,party:[owner,{...helper,consumables:[dose]}]};
+ const drink={actorId:helper.id,targetId:owner.id,kind:'dose' as const,itemId:dose.id};
+ assert.ok(emergencyOptions(withDose).some(o=>o.action.kind==='dose'&&o.action.itemId===dose.id));
+ const healed=planEmergencyRound(withDose,[drink],[],sides=>{assert.equal(sides,8);return 4;})!;
+ assert.equal(healed.hp[owner.id],Math.min(4,owner.maxHp));assert.ok(healed.conditions[owner.id].some(c=>c.name==='Wounded'&&c.value===1));
+ assert.deepEqual(healed.used[helper.id],[exactConsumableUse(dose)]);
+ assert.equal(planEmergencyRound({...withDose,used:healed.used},[drink],[],()=>{throw Error('spent dose must not roll')}),undefined);
  const hp=JSON.parse(JSON.stringify(settled.payload.companionHpByPc));
  assert.deepEqual(hp,{[owner.id]:{'test-wolf':2,'test-familiar':0}});
  assert.equal(companionVitalityIssue(party,hp),undefined);
