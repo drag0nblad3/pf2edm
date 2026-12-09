@@ -45,4 +45,4 @@ The 2026-12-08 plan's figures (2,567 feats with rule elements, ~1,000 more unloc
 | 6 | GrantItem from packs (satisfied when the granted item is owned and itself runs) plus ChoiceSet from recorded builder choices | 58 (28 GrantItem-only) | |
 | 7 | Turn whole-enemy `*:review` flags into execution checks (senses 44, inventory 40, archive rules 37, movement 26, defenses 23) | 81 enemies | Each enemy also needs its abilities above |
 
-Items 1, 2 and 7 are mostly measurement: they prove or disprove routes that may already run, and they make every later engine change countable. Do them first, then 3–6 in census order.
+Items 1, 2 and 7 are mostly measurement: they prove or disprove routes that may already run, and they make every later engine change countable. Tyler chose (2026-12-09) to do them first, then 3–6; the order is in AGENTS.md.
