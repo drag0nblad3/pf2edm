@@ -3,6 +3,7 @@ import {nightlyRestHp,nightlyConditionReduction} from './restTracking';
 import {settleNightlyVitality} from './rules/integration/sessionVitality';
 import {refreshDailyResources} from './dailyResources';
 import {refreshSlots} from './spellcasting';
+import {recordChapterDowntimeRecovery} from './campaigns/chapterRecovery';
 import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 
@@ -47,7 +48,7 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  const recovered=record.activityType==='downtime_project'&&record.projectKind==='Recovery'?recoverDuringDowntime(actor,days):actor;
  if(record.projectKind==='Recovery'&&recovered===actor)return campaign;
  return {...campaign,treasuryGp:Math.round(((campaign.treasuryGp??24)+gold)*100)/100,
-   completedSessions:recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),
+   completedSessions:record.projectKind==='Recovery'?recordChapterDowntimeRecovery(recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),budget.sessionNumber,actor.id,used):recordDowntimeGameTime(campaign.completedSessions,budget.sessionNumber,used),
    roster:campaign.roster.map(c=>c.id===actor.id?{...recovered,downtimeUsage:{sessionNumber:budget.sessionNumber,days:used},downtimeCompletedSession:used===budget.total?budget.sessionNumber:undefined}:c),
    downtimeLog:[record,...(campaign.downtimeLog??[])].slice(0,40)};
 }

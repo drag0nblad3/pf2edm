@@ -56,29 +56,21 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const shortRestCheck = canTakeShortRestNow(shortRestsHere, currentRestRules);
   const dailyRestCheck = canTakeDailyRestNow(restClock, currentRestRules);
 
+  /** Apply only the actors' own crossed fatigue thresholds. */
+  const applyAwakeFatigue=(before:RestClock,after:RestClock)=>{
+    const affected=party.filter(p=>!isFatiguedFromAwakeTime(before,p.id)&&isFatiguedFromAwakeTime(after,p.id));
+    if(!affected.length)return;
+    setPartyConditions(prev=>{const next={...prev};for(const p of affected){const cur=prev[p.id]??[];if(!cur.some(c=>c.name==='Fatigued'))next[p.id]=[...cur,{name:'Fatigued'}];}return next;});
+    setRecoveryLog(prev=>[affected.map(p=>p.name).join(', ')+' reached 16 hours awake and became Fatigued.',...prev.slice(0,12)]);
+  };
   /** Advance the session clock and apply PF2e 16-hour Fatigue if the party pushes past a full day without rest. */
   let clockCursor=restClock;
   const advanceClockWithFatigue = (minutes: number, note?: string) => {
     if (minutes <= 0) return;
-    const wasFatigued = isFatiguedFromAwakeTime(clockCursor);
-    const updated = advanceMinutes(clockCursor, minutes, note);
-    clockCursor=updated;
-    const nowFatigued = isFatiguedFromAwakeTime(updated);
-    setRestClock(previous=>advanceMinutes(previous,minutes,!wasFatigued&&nowFatigued?`${note ? `${note} ` : ''}16+ hours awake without rest — party becomes Fatigued!`:note));
-    if (!wasFatigued && nowFatigued) {
-      setPartyConditions((prev) => {
-        const next: Record<string, ConditionInstance[]> = {};
-        for (const p of party) {
-          const cur = prev[p.id] ?? [];
-          next[p.id] = cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }];
-        }
-        return next;
-      });
-      setRecoveryLog((prev) => [
-        '16 hours without an 8-hour rest: the squad becomes Fatigued until resting for the night.',
-        ...prev.slice(0, 12),
-      ]);
-    }
+    const before=clockCursor;
+    clockCursor=advanceMinutes(before,minutes,note);
+    setRestClock(previous=>advanceMinutes(previous,minutes,note));
+    applyAwakeFatigue(before,clockCursor);
   };
 
   /** Parallel PF2e 10-minute exploration recovery for party members not busy with Medicine/Crafting. */
@@ -193,17 +185,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       (success?', wounded removed':'')+'. Immunity '+immunity+' min from activity start.'+
       (parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
-    const wasFatigued=isFatiguedFromAwakeTime(restClock);
     let nextClock=takeShortRest(restClock,practitioner.name+' spends 10 minutes treating '+names+'.');
     for(const {patient} of results)nextClock=logTreatWounds(nextClock,patient.id,line,restClock.totalMinutes,immunity);
     setRestClock(nextClock);
-    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
-    if(!wasFatigued&&isFatiguedFromAwakeTime(nextClock)){
-      setPartyConditions(prev=>Object.fromEntries(party.map(p=>{
-        const cur=prev[p.id]??[];
-        return [p.id,cur.some(c=>c.name==='Fatigued')?cur:[...cur,{name:'Fatigued'}]];
-      })));
-    }
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
@@ -231,14 +217,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       ' (Crafting '+(fixed?'Assurance ':'')+check.total+' vs DC '+dc+' → '+degreeLabel(check.degree)+', '+minutes+' min): '+
       (delta>=0?'+':'')+delta+' HP ('+next+'/'+shield.maxHp+').'+(parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
-    const wasFatigued=isFatiguedFromAwakeTime(restClock);
     const nextClock=takeShortRest(restClock,line,minutes);
     setRestClock(nextClock);
-    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
-    if(!wasFatigued&&isFatiguedFromAwakeTime(nextClock))setPartyConditions(prev=>Object.fromEntries(party.map(p=>{
-      const cur=prev[p.id]??[];
-      return [p.id,cur.some(c=>c.name==='Fatigued')?cur:[...cur,{name:'Fatigued'}]];
-    })));
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
@@ -249,20 +231,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     playSfx('heal');
     const line = parallelNotes.length ? `10-minute rest: ${parallelNotes.join('; ')}.` : '10-minute rest (clock +10 min).';
     setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
-    const wasFatigued = isFatiguedFromAwakeTime(restClock);
     const nextClock = takeShortRest(restClock, line);
     setRestClock(nextClock);
-    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock))])));
-    if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
-      setPartyConditions((prev) =>
-        Object.fromEntries(
-          party.map((p) => {
-            const cur = prev[p.id] ?? [];
-            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
-          })
-        )
-      );
-    }
+    setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
+    applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 

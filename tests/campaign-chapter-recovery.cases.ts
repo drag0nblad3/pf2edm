@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {chapterEntryRecovery,captureChapterRecovery,restClockValid,chapterEntryConditions} from '../src/lib/campaigns/chapterRecovery';
-import {newRestClock,advanceMinutes,logTreatWounds,takeDailyRest,treatWoundsCooldown,battleMedicineEncounterRounds,battleMedicineActive} from '../src/lib/restTracking';
+import {chapterEntryRecovery,captureChapterRecovery,restClockValid,chapterEntryConditions,recordChapterDowntimeRecovery} from '../src/lib/campaigns/chapterRecovery';
+import {newRestClock,advanceMinutes,logTreatWounds,takeDailyRest,treatWoundsCooldown,battleMedicineEncounterRounds,battleMedicineActive,isFatiguedFromAwakeTime} from '../src/lib/restTracking';
 import {campaignElapsedSeconds,completeSessionGameTime} from '../src/lib/campaigns/campaignElapsedTime';
 import type {CampaignState,CompletedSessionRecord,SessionModule} from '../src/types/pf2e';
 export function checkChapterRecovery(campaign:CampaignState){
@@ -28,6 +28,16 @@ export function checkChapterRecovery(campaign:CampaignState){
  assert.equal(treatWoundsCooldown(next.clock,patient),0);
  assert.deepEqual(battleMedicineEncounterRounds(next.clock,patient),{});
  assert.equal(next.clock.minutesSinceDailyPrep,960); // downtime is not a daily-preparation receipt
+ const recoveredRecords=recordChapterDowntimeRecovery([{...record,gameTime:{...record.gameTime!,downtimeDays:1}}],1,patient,1);
+ const mixed=chapterEntryRecovery({...prior,completedSessions:JSON.parse(JSON.stringify(recoveredRecords))},session,party);
+ assert.equal(mixed.clock.awakeMinutesByPc?.[patient],10);
+ assert.equal(mixed.clock.awakeMinutesByPc?.[medic],960);
+ assert.equal(isFatiguedFromAwakeTime(mixed.clock,patient),false);
+ assert.equal(isFatiguedFromAwakeTime(mixed.clock,medic),true);
+ assert.ok(!chapterEntryConditions(party.map(pc=>({...pc,persistentConditions:[]})),mixed.clock)[patient].some(c=>c.name==='Fatigued'));
+ assert.equal(isFatiguedFromAwakeTime(advanceMinutes(mixed.clock,950),patient),true);
+ assert.equal(isFatiguedFromAwakeTime(takeDailyRest(mixed.clock,'rest'),medic),false);
+ assert.equal(recordChapterDowntimeRecovery(recoveredRecords,1,medic,2)[0],recoveredRecords[0]);
  assert.equal(restClockValid({...entry.clock,totalMinutes:-1}),false);
  assert.throws(()=>chapterEntryRecovery({...prior,completedSessions:[{...record,recoveryState:{...record.recoveryState!,clock:{...old,day:0}}}]},session,party),/Invalid committed/);
 }
