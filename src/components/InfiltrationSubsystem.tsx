@@ -101,21 +101,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(restored?.pendingReroll??null);
 
   useEffect(() => {
-    saveChallengeCheckpoint<PersistedInfilState>(storageKey,{
-        vectorId,
-        beat,
-        awareness,
-        infiltrationPoints,
-        obstacleProgress,
-        clearedObstacleIds,
-        actedIds,
-        flagsEarned,
-        lootEarned,
-        heroPoints,
-        outcome,
-        logs,
-        pendingReroll,
-    });
+    saveChallengeCheckpoint<PersistedInfilState>(storageKey,{vectorId,beat,awareness,infiltrationPoints,obstacleProgress,clearedObstacleIds,actedIds,flagsEarned,lootEarned,heroPoints,outcome,logs,pendingReroll,});
   }, [
     storageKey,
     vectorId,
@@ -134,7 +120,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   ]);
 
   useEffect(()=>{if(outcome==='active'&&!party.some(canParticipate)){setPendingReroll(null);setOutcome('blown');}},[outcome,party]);
-  const unactedParty = useMemo(() => party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id)), [party, actedIds]);
+  const unactedParty=party.filter(p=>canParticipate(p)&&!actedIds.includes(p.id));
   const isAutoBest = selectedPcId === 'AUTO_BEST';
   const activeObstacle = scene.obstacles.find((o) => o.id === activeObstacleId) ?? scene.obstacles[0];
 
@@ -317,7 +303,6 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   };
 
   const handleFinish = () => {
-    // Parent checkpoint transition owns child checkpoint cleanup.
     const mins = Math.max(10, beat * (scene.beatMinutes ?? 10));
     onComplete({
       clean: outcome === 'clean',
@@ -335,7 +320,6 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
 
   return (
     <div className="rounded-2xl bg-[#161B26] border border-[#D4A24C]/35 overflow-hidden shadow-2xl">
-      {/* Header Banner */}
       <div className="relative p-5 border-b border-white/10 bg-gradient-to-r from-[#121722] via-[#182032] to-[#121722]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
