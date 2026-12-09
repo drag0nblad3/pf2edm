@@ -26,7 +26,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
-export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string|undefined{
+export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter'],finiteRuntime=false):string|undefined{
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
   return 'issue' in splash?splash.issue:strikeSplashAdmissionIssue(w,splash.packets);
@@ -38,9 +38,9 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  let admitted=kickback.filter(t=>concussive.includes(t)&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized')));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
-  if(stock==='finite')return 'Explicit NPC attack stock requires finite settlement';
+  if(stock==='finite'&&!finiteRuntime)return 'Explicit NPC attack stock requires finite settlement';
   if(stock==='unverified')return 'Unsupported weapon trait';
-  if(stock==='unlimited'){
+  if(stock==='unlimited'||stock==='finite'){
    if(!validNpcThrownRange(w))return 'Invalid NPC thrown range';
    admitted=admitted.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='thrown'));
   }

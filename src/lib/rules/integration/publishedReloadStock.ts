@@ -6,6 +6,7 @@ import {availableHands,weaponGripTraits} from '../../playerEquipmentRules';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {ownsPhysicalRoot,isPublishedPhysicalThrowId,isPublishedPhysicalMeleeId,publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue,physicalModeReady,physicalModeHasStock,standalonePhysicalBinding,projectStandalonePhysicalGrip,physicalGripKey,ownsStandalonePhysicalRoot,standaloneExtraPhysicalItem,standaloneExtraPhysicalId} from './physicalWeaponModes';
 import {publishedPhysicalThrowHistoryIssue} from './physicalGroundInventory';
+import {authoredNpcStockHistoryIssue} from './npcAttackStock';
 import type {AbilityClock} from './abilityResources';
 import {enemyAmmoHistoryIssue,recordEnemyAmmoHistory} from './npcCombatInventory';
 import {WEAPON_READY_EFFECT,weaponReadyEffect} from './weaponReadiness';
@@ -180,6 +181,7 @@ export function publishedReloadCheckpointIssue(a:Combatant):string|undefined{
  * placement and the existing resource ledger. This is a consistency check,
  * not an independent replay of every check, roll, or action payment. */
 export function publishedReloadHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,encounter:CombatEncounterData|undefined,round:number):string|undefined{
+ const authored=authoredNpcStockHistoryIssue(snapshot,encounter,round);if(authored)return authored;
  type Txn=TransactionReceipt|PendingTransaction<Combatant[]>;
  const marker=(c:Txn['changes'][number])=>c.type==='strike.carried-ammo'||c.type===WEAPON_READY_EFFECT&&(byAction.has(c.source.id)||typeof c.data.actionId==='string'&&byAction.has(c.data.actionId));
  const history:readonly Txn[]=snapshot.receipts;
