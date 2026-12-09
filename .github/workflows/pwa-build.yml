@@ -47,6 +47,8 @@ jobs:
           bun tests/campaign-exploration.test.ts
           bun tests/standalone.test.ts
           bun tests/iconic-level-plans.test.ts
+          bun tests/skill-advancement.test.ts
+          bun tests/level-advancement-transaction.test.ts
           bun tests/low-level-rules.test.ts
           bun tests/early-class-features.test.ts
           bun tests/level4-class-feats.test.ts

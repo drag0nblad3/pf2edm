@@ -1,3 +1,4 @@
+import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
@@ -54,14 +55,19 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[]): { updated: CharacterSheet; preview: LevelUpPreview } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft): { updated: CharacterSheet; preview: LevelUpPreview } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
+  const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
+  if(draft&&!levelDraftMatchesActor(pc,draft))return blocked('Stale or mismatched advancement draft');
+  if(!draft&&pc.levelAdvancementDraft)return blocked('Complete or discard the saved advancement draft first');
   if (fromLevel >= ICONIC_LEVEL_CAP) {
     const highlights = ['Maximum level reached'];
     return { updated: { ...pc, pendingLevelUp: false }, preview: { fromLevel, toLevel: fromLevel, hpGain: 0, newMaxHp: pc.maxHp, newAc: pc.ac, newPerception: pc.perception, newClassDc: pc.classDC, proficiencyNote: highlights[0], highlights } };
   }
   const iconicPlan = getIconicPlan(pc);
+  if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
+  if(draft&&pc.spellcasters.length)return blocked('Explicit spell advancement choices are not yet supported');
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
@@ -137,12 +143,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
       pc.weapons.some(w=>w.isRanged || w.traits.some(t=>t.toLowerCase().includes('finesse'))) ? 'dex' : 'str',
       'wis','dex','cha','int','str',
     ]));
-    const choices = iconicPlan?.boosts ?? selectedBoosts ?? priorityOrder.slice(0,4);
+    const choices = draft?.boosts ?? iconicPlan?.boosts ?? selectedBoosts ?? priorityOrder.slice(0,4);
     if (choices.length!==4 || new Set(choices).size!==4 || choices.some(k=>!Object.prototype.hasOwnProperty.call(baseAttrs,k))) {
       const reason='Choose four distinct valid attributes for this level';
       return {updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}};
     }
-    if (!iconicPlan && !selectedBoosts) highlights.push('Default attribute boost choices');
+    if (!draft && !iconicPlan && !selectedBoosts) highlights.push('Default attribute boost choices');
     for (const key of choices) {
       if (baseAttrs[key]>=4 && !iconicPartialBoosts.has(key)) {
         iconicPartialBoosts.add(key);
@@ -203,26 +209,33 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     will: pc.saves.will + 1 + willProfBump + attrDeltas.wis,
   };
 
-  // 5. Skill Increases (L3, 5, 7, 9... or every level L2+ for Rogue/Investigator)
-  const shouldGrantSkillIncrease =
-    profile.skillIncreaseEveryLevel ? toLevel >= 2 : toLevel >= 3 && toLevel % 2 === 1;
-  const { skills: updatedSkills, promotedSkill: promotedSkillKey, increase } = advanceSkills(
-    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease, iconicPlan?.skills,
-  );
-  if (promotedSkillKey) {
-    const rankName = ({ 0: 'Untrained', 2: 'Trained', 4: 'Expert', 6: 'Master', 8: 'Legendary' })[updatedSkills[promotedSkillKey].profRank];
-    const label = promotedSkillKey.charAt(0).toUpperCase() + promotedSkillKey.slice(1);
-    highlights.push(`${label} → ${rankName} (+${increase})`);
-  }
-
-  // Additional Lore raises its chosen Lore at 3rd, 7th and 15th.
-  const advancedLores = advanceAdditionalLores(pc,toLevel,attrDeltas.int);
-  // Skilled Human becomes expert in the recorded chosen skill at 5th.
-  if(pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5){
-    const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
-    if(skill&&updatedSkills[skill]?.profRank===2)updatedSkills[skill]={...updatedSkills[skill],profRank:4,modifier:updatedSkills[skill].modifier+2};
+  // 5. Elective skills and Lore: draft choices replace, not replay, the legacy heuristic.
+  const skilledHuman=pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5
+    ? pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined:undefined;
+  const mandatorySkill=skilledHuman&&pc.skills[skilledHuman]?.profRank===2?skilledHuman:undefined;
+  const skillBase=draft&&mandatorySkill?{...pc,skills:{...pc.skills,[mandatorySkill]:{...pc.skills[mandatorySkill],profRank:4 as const,modifier:pc.skills[mandatorySkill].modifier+2}}}:pc;
+  let updatedSkills:CharacterSheet['skills'];
+  let advancedLores:CharacterSheet['lores'];
+  let languages=pc.languages;
+  if(draft){
+    const chosen=stageLevelSkillChoices(skillBase,draft,baseAttrs);
+    if(!chosen.ok)return blocked(chosen.reason);
+    updatedSkills=chosen.skills;
+    advancedLores=chosen.lores;
+    languages=chosen.languages;
+    for(const increase of chosen.increases)highlights.push(('skill' in increase?increase.skill:increase.lore)+' proficiency '+increase.fromRank+' → '+increase.toRank);
+    if(languages.length>pc.languages.length)highlights.push('Learned language: '+languages[languages.length-1]);
+  }else{
+    const shouldGrantSkillIncrease=profile.skillIncreaseEveryLevel?toLevel>=2:toLevel>=3&&toLevel%2===1;
+    const chosen=advanceSkills(pc.skills,pc.keyAbility,fromLevel,toLevel,attrDeltas,shouldGrantSkillIncrease,iconicPlan?.skills);
+    updatedSkills=chosen.skills;
+    if(chosen.promotedSkill)highlights.push(chosen.promotedSkill+' proficiency increased (+ '+chosen.increase+')');
+    advancedLores=advanceAdditionalLores(pc,toLevel,attrDeltas.int);
+    if(mandatorySkill&&updatedSkills[mandatorySkill].profRank===2)updatedSkills[mandatorySkill]={...updatedSkills[mandatorySkill],profRank:4,modifier:updatedSkills[mandatorySkill].modifier+2};
   }
   const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
+  if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
+    return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
   // 6. Weapons (level, proficiency, ability and specialization only)
   const updatedWeapons = pc.weapons.map((w) => {
@@ -308,6 +321,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     saves: newSaves,
     skills: updatedSkills,
     lores: updatedLores,
+    languages,
+    ...(draft?{levelAdvancementDraft:undefined}:{}),
     weapons: updatedWeapons,
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
@@ -317,7 +332,15 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
   };
-  const planned = applyIconicFeatPlan(leveled);
+  let planned:{character:CharacterSheet;highlights:string[]};
+  if(draft){
+    const mandatory=stageDirectClassFeatures(pc,leveled);
+    if(!mandatory.ok)return blocked(mandatory.reason);
+    if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
+    const chosen=stageLevelFeatChoices(pc,draft,mandatory.character);
+    if(!chosen.ok)return blocked(chosen.reason);
+    planned={character:chosen.character,highlights:[...mandatory.highlights,...chosen.highlights]};
+  }else planned=applyIconicFeatPlan(leveled);
   // A new HP grant also changes the shared eidolon pool.
   if(planned.character.maxHp!==newMaxHp&&planned.character.companions?.some(c=>c.kind==='eidolon'))
     planned.character={...planned.character,companions:planned.character.companions.map(c=>c.kind==='eidolon'?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc):c)};
@@ -357,6 +380,7 @@ export function previewIconicLevelPlan(pc: CharacterSheet): LevelUpPreview[] {
   while (current.level < ICONIC_LEVEL_CAP) {
     const next = computeLevelUpDelta(current);
     result.push(next.preview);
+    if(next.updated.level<=current.level)break;
     current = next.updated;
   }
   return result;
@@ -381,4 +405,17 @@ export function applyPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly A
   const {updated,preview}=computeLevelUpDelta(pc,selectedBoosts);
   if(updated.level<=pc.level)return updated;
   return withLevelUpRecord(pc,updated,pc.pathbuilderBlueprint?'blueprint-slice':getIconicPlan(pc)?'iconic-plan':'level-up',preview.highlights,preview.hpGain);
+}
+
+
+/** Explicit draft preview and commit use the same shared progression path.
+ * Campaign authorization (milestone/XP) belongs to the caller. */
+export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):LevelUpPreview {
+  return computeLevelUpDelta(pc,undefined,draft).preview;
+}
+export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):
+ {ok:true;character:CharacterSheet;preview:LevelUpPreview}|{ok:false;character:CharacterSheet;reason:string} {
+  const {updated,preview}=computeLevelUpDelta(pc,undefined,draft);
+  if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
+  return {ok:true,character:withLevelUpRecord(pc,updated,'level-up',preview.highlights,preview.hpGain),preview};
 }
