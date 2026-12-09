@@ -1,5 +1,5 @@
 import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
-import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
+import {sessionLaunchIssue,partyForSessionLaunch,advanceCustomSessionCharacter} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
@@ -41,7 +41,6 @@ import { sanitizeAndMigrateSlot, clearCampaignScopedSessionStorage } from './lib
 import type { MerchantOffer } from './lib/merchantStock';
 import { buyCampaignMerchantItem, claimCampaignVaultItem, type MerchantFunding } from './lib/campaignMerchantTransactions';
 import {
-  applyPf2eLevelUp,
   EarnIncomeResult,
   formatGpAmount,
   migrateCampaignState,
@@ -495,13 +494,7 @@ export default function App() {
         return applyClassSpellRules(sliceCharacterFromBlueprint(pc, targetLevel));
       }
       if (autoAdvanceLevel && pc.level < targetLevel) {
-        let cur = pc;
-        while (cur.level < targetLevel) {
-          const next=applyPf2eLevelUp(cur);
-          if(next.level!==cur.level+1)break;
-          cur=next;
-        }
-        return cur;
+        return advanceCustomSessionCharacter(prev,pc,targetLevel);
       }
       return pc;
     });
