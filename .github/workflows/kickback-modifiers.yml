@@ -35,8 +35,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/kickback-modifiers.test.ts
-      - run: bun install --frozen-lockfile
-      - run: bun tests/kickback-enemy-attributes.test.ts
-      - run: bun tests/damage-packets.test.ts
-      - run: bun tests/rules-strike-descriptor-traits.cases.ts
-      - run: bun tests/combined-weapon-traits.test.ts
+      - id: dependencies
+        run: bun install --frozen-lockfile
+      - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: bun tests/kickback-enemy-attributes.test.ts
+      - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: bun tests/damage-packets.test.ts
+      - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: bun tests/rules-strike-descriptor-traits.cases.ts
+      - if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: bun tests/combined-weapon-traits.test.ts
