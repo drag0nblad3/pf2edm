@@ -20,6 +20,8 @@ import type {DegreeOfSuccess} from '../../../types/pf2e';
  * must already be greenlit, and a native Strike with the rider's predicate
  * satisfied must deal exactly the rider's extra dice more than the same
  * Strike with the predicate unsatisfied. */
+import {ruggedTravelGreenlightIssues} from './ruggedTravelGreenlight';
+
 const PREFIX=/^Published rule \(manual unless separately automated\):\s*/i;
 const RIDER_FAMILY=new Set(['sneak-attack','pack-attack']);
 
@@ -129,6 +131,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const key=monsterAbilityRuleKey(ability);
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
+ if(key==='rugged-travel')return ruggedTravelGreenlightIssues(actor,ability,encounter);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(ability.type==='manual'&&placed?.compendiumId&&bindPublishedMonsterSave(actor,PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug,arena(encounter).strike))
   return saveIssues(actor,ability,encounter,placed.compendiumId);
