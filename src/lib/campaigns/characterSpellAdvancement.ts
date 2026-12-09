@@ -16,7 +16,7 @@ import { ordinaryFullListCapacity } from './preparedSpellAdvancement';
 import { recommendedWizardLevelSpells,addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 
 /** Advance source-owned spell entries without duplicating actor-wide rank progression. */
-export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[],explicitFullList=false){
+export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[],explicitFullList=false,explicitCapacity?:Record<number,number>){
  const fromLevel=pc.level;
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
   const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
@@ -70,7 +70,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       !sc.curriculum && !iconicPlan;
     const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
     if(explicitFullList){
-      const capacity=ordinaryFullListCapacity(toLevel);
+      const capacity=explicitCapacity??ordinaryFullListCapacity(toLevel);
       Object.keys(nextSlotsMax).forEach(k=>delete nextSlotsMax[Number(k)]);
       Object.assign(nextSlotsMax,capacity);
       for(const rank of Object.keys(capacity).map(Number))if(!(rank in sc.slotsMax))nextSlotsUsed[rank]=0;
@@ -117,7 +117,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
     // rank, then gains ordinary repertoire choices up to the slot entitlement.
     // The existing campaign auto-level policy may choose for iconics; player
     // builds retain their known spells and leave elective choices explicit.
-    if (nativeBloodline && sc === nativeSorcererPool) {
+    if (!explicitCapacity && nativeBloodline && sc === nativeSorcererPool) {
       const rank = highestUnlockedRank as 1 | 2;
       const gift = nativeBloodline.gifts[rank];
       if (gift && !heightenedSpells.some(s => s.rank === rank && normalizeRulesName(s.name) === normalizeRulesName(gift))) {
