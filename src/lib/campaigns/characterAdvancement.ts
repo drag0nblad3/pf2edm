@@ -1,3 +1,5 @@
+import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
+import { suggestAdvancementFeatChoices } from '../advancementFeatChoices';
 import { classProficiencyDeltas } from '../characterSourceFacts';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
@@ -58,7 +60,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft): { updated: CharacterSheet; preview: LevelUpPreview } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
@@ -231,6 +233,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   let advancedLores:CharacterSheet['lores'];
   let languages=pc.languages;
   if(draft){
+    if(automatic){
+      const suggested=suggestAutomaticSkillDraft(skillBase,draft,baseAttrs);
+      if(!suggested.ok)return blocked(suggested.reason);
+      draft=suggested.draft;
+    }
     const chosen=stageLevelSkillChoices(skillBase,draft,baseAttrs);
     if(!chosen.ok)return blocked(chosen.reason);
     updatedSkills=chosen.skills;
@@ -353,6 +360,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     const mandatory=stageDirectClassFeatures(pc,leveled,draft);
     if(!mandatory.ok)return blocked(mandatory.reason);
     if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
+    if(automatic){
+      const suggested=suggestAdvancementFeatChoices(mandatory.character);
+      if(!suggested.ok)return blocked(suggested.reason);
+      draft={...draft,featChoices:suggested.picks};
+    }
     const chosen=stageLevelFeatChoices(pc,draft,mandatory.character);
     if(!chosen.ok)return blocked(chosen.reason);
     planned={character:chosen.character,highlights:[...mandatory.highlights,...chosen.highlights]};
@@ -384,7 +396,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     highlights,
   };
 
-  return { updated, preview };
+  return { updated, preview, ...(automatic&&draft?{automaticDraft:draft}:{}) };
 }
 
 /** Read-only future advancement forecast using exactly the same level-up path.
@@ -434,4 +446,21 @@ export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDr
   const {updated,preview}=computeLevelUpDelta(pc,undefined,draft);
   if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
   return {ok:true,character:withLevelUpRecord(pc,updated,'level-up',preview.highlights,preview.hpGain),preview};
+}
+
+/** Automatic selection is a producer of the very same serializable draft
+ * consumed by manual settlement. It never publishes an incomplete actor. */
+export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[]):
+ {ok:true;draft:LevelAdvancementDraft;preview:LevelUpPreview}|{ok:false;reason:string}{
+ const draft=seedAutomaticLevelDraft(pc,selectedBoosts);
+ if(!draft)return {ok:false,reason:'No automatic advancement draft available; finish or discard any saved draft'};
+ const result=computeLevelUpDelta(pc,undefined,draft,true);
+ if(result.updated.level!==pc.level+1||!result.automaticDraft)return {ok:false,reason:result.preview.proficiencyNote};
+ return {ok:true,draft:result.automaticDraft,preview:result.preview};
+}
+export function applyAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[]):
+ ReturnType<typeof applyPf2eLevelUpDraft>{
+ const plan=planAutomaticPf2eLevelUp(pc,selectedBoosts);
+ if(!plan.ok)return {ok:false,character:pc,reason:plan.reason};
+ return applyPf2eLevelUpDraft(pc,plan.draft);
 }
