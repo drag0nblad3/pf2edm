@@ -342,6 +342,18 @@ export function getWeaponSpecializationBonus(
   return level >= greaterSpecLvl ? base * 2 : base;
 }
 
+/** Pinned Secrets of Magic bounded class pool, excluding separately acquired
+ * restricted slots. Do not use the newer Impossible Magic progression until
+ * the class source revision changes and its acquisition model is reviewed. */
+export function pinnedBoundedSlotCapacity(level:number):Record<number,number>{
+ if(!Number.isInteger(level)||level<1||level>20)return {};
+ if(level===1)return {1:1};
+ if(level===2)return {1:2};
+ if(level===3)return {1:2,2:1};
+ const top=Math.min(9,Math.ceil(level/2));
+ return {[top-1]:2,[top]:2};
+}
+
 /**
  * Standard PF2e Remastered spell slots per day for a specific spell rank at `level`.
  */
@@ -351,18 +363,10 @@ export function getStandardSlotsForRankAtLevel(
   profile: ClassProgressionProfile
 ): number {
   if ((!profile.isFullCaster&&!profile.isBoundedCaster)||rank <= 0 || rank > 10) return 0;
+  if(profile.isBoundedCaster)return pinnedBoundedSlotCapacity(level)[rank]??0;
   const maxRank = Math.min(10, Math.ceil(level / 2));
   if (rank > maxRank) return 0;
   if (rank === 10) return level >= 19 ? 1 : 0;
-
-  if (profile.isBoundedCaster) {
-    // Bounded casters (Summoner, Magus) keep only their top 2 ranks (2 slots each, or 1 at L1)
-    const minRank = Math.max(1, maxRank - 1);
-    if (rank < minRank) return 0;
-    if (level === 1 && rank === 1) return 1;
-    if (level === 3 && rank === 1) return 1;
-    return 2;
-  }
 
   // Full caster standard slots: 2 slots when rank first unlocks (odd level), 3 slots one level later (even level)
   const unlockLevel = rank * 2 - 1;
