@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
+import { characterAncestryResistances } from '../lib/ancestryHeritageRules';
 import { formatMod, profRankLabel } from '../lib/pf2eRules';
 import { SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../lib/characterSheetPresentation';
 
@@ -101,6 +102,7 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
       <summary className="font-semibold text-[#E5B85C] cursor-pointer">Defenses & senses</summary>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         <Fact label="Resistances" value={sheetListText(details?.resistances, defense)}/>
+        {character && <Fact label="Ancestry / heritage resistances" value={sheetListText(characterAncestryResistances(character), defense)}/>}
         <Fact label="Weaknesses" value={sheetListText(details?.weaknesses, defense)}/>
         <Fact label="Immunities" value={sheetListText(details?.immunities, s => s)}/>
         <Fact label="Vision" value={vision}/>

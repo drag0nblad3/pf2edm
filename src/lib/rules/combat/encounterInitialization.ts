@@ -1,10 +1,10 @@
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
-import {resolveVersatileChoices,draconicResistance} from '../../versatileHeritageChoices';
+import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
 import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, selectedWandType, esotericLore } from '../integration/thaumaturge';
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
-import { ancestryHeritageResistances } from '../../ancestryHeritageRules';
+import { characterAncestryResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import { resolveChampionCause } from '../progression/champion';
@@ -319,7 +319,7 @@ export function initializeEncounterWithExploration(
       tempHp: pc.tempHp,
       ac: pc.ac,
       speedFt: pc.speedFt,
-      resistances: [...ancestryHeritageResistances(pc),...([draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level)].filter((r):r is {type:string;value:number}=>!!r))],
+      resistances: characterAncestryResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
