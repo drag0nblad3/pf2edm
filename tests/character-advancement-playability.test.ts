@@ -15,6 +15,7 @@ import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.js
 // Executable readiness census, not a claim that recommended creation drafts
 // are complete RAW builds. Follow real consecutive actors; never manufacture
 // a higher-level sheet to skip a blocked lower-level acquisition.
+import {magusStudiousBookGrants,remasteredMagusSlotCapacity} from '../src/lib/rules/spellcasting/magusSpellcasting';
 import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 
 const TARGET_LEVEL=8;
@@ -89,6 +90,17 @@ for(const className of names){
   }
   assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,timestamp),upgraded,'Stale draft replay');
   assert.equal(JSON.stringify(campaign),original);
+  if(className==='Magus'){
+   const pool=next.spellcasters[0];
+   assert.equal(pool.magusSlotModel,'impossible-magic');
+   assert.deepEqual(pool.slotsMax,remasteredMagusSlotCapacity(target));
+   if(target>=7){
+    const grants=magusStudiousBookGrants(next.subclass,target);
+    assert.ok(grants&&grants.length===2);
+    for(const grant of grants)assert.equal(pool.spells.filter(s=>s.publishedSpellSourceId===grant.publishedSpellSourceId).length,1);
+    assert.ok(next.feats.some(f=>f.publishedFeatSourceId==='class-features:6HCI2iHyBZAr7a4P'));
+   }
+  }
   if(className==='Monk'&&target===7){
    const sourceId='class-features:1K6m6AVmn3r8XZ9d';
    const selected=review.draft.classChoices?.find(c=>c.sourceId===sourceId);
@@ -124,7 +136,7 @@ assert.equal(results.length,29);
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
 assert.equal(supported.length,21);
 for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
-for(const row of supported.filter(r=>!['Magus','Thaumaturge'].includes(r.className)))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
+for(const row of supported.filter(r=>r.className!=='Thaumaturge'))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;

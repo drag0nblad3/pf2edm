@@ -261,6 +261,7 @@ import {buildCastOptions,expendSlot} from '../src/lib/rules/spellcasting/castOpt
  assert.equal(expendSlot([pool],capstone,10)[0].slotsUsed[10],1);
 }
 
+import {remasteredMagusSlotCapacity} from '../src/lib/rules/spellcasting/magusSpellcasting';
 import {pinnedBoundedSlotCapacity,getStandardSlotsForRankAtLevel,getClassProgressionProfile} from '../src/lib/pf2eClassProgression';
 for(const cls of ['Magus','Summoner']){
  const profile=getClassProgressionProfile(cls);
@@ -273,7 +274,11 @@ for(const cls of ['Magus','Summoner']){
   const actor=buildCharacterSheetFromDraft(createRecommendedDraft(cls,level));
   const pool=actor.spellcasters.find(s=>s.castingSource==='class');
   assert.ok(pool);
-  assert.deepEqual(pool.slotsMax,slots);
+  assert.deepEqual(pool.slotsMax,cls==='Magus'?remasteredMagusSlotCapacity(level):slots);
+  if(cls==='Magus'){
+   assert.equal(pool.magusSlotModel,'impossible-magic');
+   assert.equal(Object.values(pool.slotsMax).reduce((a,b)=>a+b,0),Math.min(level,18));
+  }
  }
 }
 

@@ -1,6 +1,7 @@
 import type { AttributeKey,CharacterSheet,SpellEntry } from '../../types/pf2e';
 import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity} from '../rules/spellcasting/archetypeSlots';
 import { advanceVerifiedCasterRank } from '../characterSheetPresentation';
+import {remasteredMagusSlotCapacity} from '../rules/spellcasting/magusSpellcasting';
 import { pinnedBoundedSlotCapacity,type ClassProgressionProfile } from '../pf2eClassProgression';
 import { psychicMind } from '../../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools';
@@ -99,7 +100,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
         }
       }
     } else if (profile.isBoundedCaster) {
-      const capacity=pinnedBoundedSlotCapacity(toLevel);
+      const capacity=sc.magusSlotModel==='impossible-magic'?remasteredMagusSlotCapacity(toLevel):pinnedBoundedSlotCapacity(toLevel);
       for(const k of Object.keys(nextSlotsMax))delete nextSlotsMax[Number(k)];
       Object.assign(nextSlotsMax,capacity);
       for(const k of Object.keys(nextSlotsUsed))if(!capacity[Number(k)])delete nextSlotsUsed[Number(k)];

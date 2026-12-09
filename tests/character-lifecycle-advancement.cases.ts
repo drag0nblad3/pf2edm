@@ -125,7 +125,8 @@ for(const className of ['Wizard','Witch','Magus'] as const){
  let actor=buildCharacterSheetFromDraft({...draft,...(className==='Wizard'?{subclassName:'School of Unified Magical Theory' as const,wizardThesis:'Spell Substitution' as const}:{}),selectedFeats:[]});
  // Recommended Unified Theory is distinct from a curriculum school: ensure
  // its additional known rank-one spell is included in the creation fixture.
- const initial=ensurePreparedSlots(actor.spellcasters[0]);
+ // Retain the pre-Impossible-Magic compatibility fixture: missing marker is legacy.
+ const initial=ensurePreparedSlots(className==='Magus'?{...actor.spellcasters[0],magusSlotModel:undefined}:actor.spellcasters[0]);
  const known=initial.spells;
  const knownNames=new Set(known.map(s=>s.name));
  if(className==='Wizard'&&known.filter(s=>s.rank===1).length<6){
