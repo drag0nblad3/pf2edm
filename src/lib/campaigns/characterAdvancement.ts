@@ -539,6 +539,12 @@ export function previewIconicLevelPlan(pc: CharacterSheet): LevelUpPreview[] {
   return result;
 }
 
+/** Manual level-up controls require explicit boosts unless a saved plan owns them. */
+export function requiresLevelBoostChoices(pc:CharacterSheet):boolean {
+ const next=pc.level+1;
+ return next<=ICONIC_LEVEL_CAP&&next%5===0&&!getIconicPlan(pc)&&!(pc.pathbuilderBlueprint&&next<=pc.pathbuilderBlueprint.sourceLevel);
+}
+
 export function previewPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[]): LevelUpPreview {
   return computeLevelUpDelta(pc,selectedBoosts).preview;
 }
