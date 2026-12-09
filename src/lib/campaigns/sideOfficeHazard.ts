@@ -1,0 +1,77 @@
+import type {CharacterSheet,Combatant,ExplorationScene} from '../../types/pf2e';
+import type {SavedSessionProgress} from './sessionProgress';
+import type {HazardActorProjector} from './hazardInteraction';
+import {hazardSearchArea,prepareHazardDisable} from './hazardSearch';
+import {getEffectiveAC} from '../combatEngine';
+import {characterAncestryResistances} from '../ancestryHeritageRules';
+import {ancestrySourceFacts} from '../characterSourceFacts';
+import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
+import {availableEncounterWeapons,availableEncounterShield} from '../combatCarriedItems';
+import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
+import {resolveEquipmentReference} from '../equipmentCompendium';
+import {sessionDeathMaximum} from '../rules/integration/sessionVitality';
+import {wornArmorCategories} from '../inventoryArmor';
+import {canParticipate} from './challengeChecks';
+import {conditionRestrictions} from '../rules/effects/conditions';
+import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
+
+/** The optional side office is a separate authored exploration location,
+ * reached by a single selected agent. The socket can be reached from the
+ * safe side; entering the threshold applies pressure to the trapped tile.
+ * No arbitrary overworld-map coordinate or implicit party-wide movement. */
+export const sideOfficeSceneId='node-s2-townhouse-entry';
+const placementId='hazard-s2-vaelen-spear';
+const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frightened','Clumsy','Enfeebled','Sickened','Stupefied','Off-Guard','Encumbered']);
+/** Bounded ordinary projection. The player must explicitly decline optional
+ * defensive responses for this single approach. Unsupported shared pools,
+ * life-cycle effects and special death thresholds are not approximated. */
+export const ordinarySideOfficeProjection:HazardActorProjector=(progress,hazard,pc)=>{
+ if(progress.currentNodeId!==sideOfficeSceneId||hazard.placementId!==placementId||!progress.restClock)return;
+ const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
+ if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
+    pc.companions?.some(c=>c.kind==='eidolon')||pc.hasChampionsReaction||sessionDeathMaximum(pc)!==4||
+    pc.explorationActivity==='Repeat a Spell'||pc.explorationActivity==='Defend'||
+    conditions.some(c=>!basicConditions.has(c.name)||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined))return;
+ if(!canParticipate({...pc,currentHp:hp,persistentConditions:conditions})||
+    conditionRestrictions(projectCombatConditions({conditions}),{id:'stride',traits:['move']}).length)return;
+ const weapons=availableEncounterWeapons(pc),held=initialHeldEquipmentFromSheet(pc,weapons);
+ const armor=wornArmorCategories(pc);
+ const shield=availableEncounterShield(pc)&&pc.shield?{...pc.shield,currentHp:progress.partyShieldHp?.[pc.id]??pc.shield.currentHp}:undefined;
+ const actor:Combatant={
+  id:pc.id,sourceCharacterId:pc.id,name:pc.name,side:'pc',level:pc.level,vision:pc.vision,x:0,y:0,zFt:0,
+  maxHp:pc.maxHp,currentHp:hp,tempHp:0,ac:pc.ac,speedFt:pc.speedFt,perception:pc.perception,initiative:0,
+  saves:{...pc.saves},skills:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.modifier])),
+  weapons,...held,shield,conditions:structuredClone(conditions),defeated:false,
+  hasReactiveStrike:pc.hasReactiveStrike,hasShieldBlock:pc.hasShieldBlock,hasNimbleDodge:pc.hasNimbleDodge,hasChampionsReaction:false,
+  hasBattleMedicine:pc.hasBattleMedicine,hasGangUp:pc.hasGangUp,hasCatFall:pc.hasCatFall,hasBravery:pc.hasBravery,
+  battleMedicineUsedOn:[],sneakAttackDice:pc.sneakAttackDice,actionsRemaining:3,reactionAvailable:false,attacksThisTurn:0,
+  heroPoints:progress.partyHeroPoints?.[pc.id]??0,tokenColor:pc.portraitColor,subtitle:pc.className,
+  className:pc.className,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,playerAttributes:pc.attributes,
+  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),
+  traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
+  voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
+  resistances:characterAncestryResistances(pc),daily:progress.partyDaily?.[pc.id]??pc.daily,conMod:pc.attributes.con,
+ };
+ // No cover at the authored pressure tile/socket; use the native trap AC
+ // calculation including condition and owned trap-specific modifiers.
+ const effectiveAc=getEffectiveAC({...actor,id:'comb-pc-'+pc.id},null,[],new Map(),{ranged:true,trapAttack:true}).ac;
+ if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
+ return {actor,authority:{targetId:pc.id,turnOwnerId:pc.id,effectiveAc,ordinarySettlementAuthorized:true}};
+};
+export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
+ const area=hazardSearchArea(scene);
+ if(scene.id!==sideOfficeSceneId||area?.placementId!==placementId||Object.values(progress.squeezeProgress??{}).some(s=>s.stuck))return [];
+ const phase=progress.simpleHazardStates?.[placementId]?.phase??'hidden';
+ if(!['hidden','discovered'].includes(phase))return [];
+ return party.flatMap(pc=>{
+  const native=ordinarySideOfficeProjection(progress,area.hazard,pc);
+  if(!native)return [];
+  const live={...pc,currentHp:progress.partyHp[pc.id],persistentConditions:progress.partyConditions?.[pc.id]??[]};
+  const held=initialHeldEquipmentFromSheet(pc,availableEncounterWeapons(pc));
+  const toolkit=ensureCharacterInventory(pc).some(item=>item.quantity===1&&!item.containerId&&
+    resolveEquipmentReference(item.equipmentSourceId,[item.name],'equipment')?.id==='equipment:zvLyCVD8g2PdHJAc'&&
+    (item.carryState==='worn'&&held.freeHands>=1||item.carryState==='held'&&(held.heldItemHands?.[item.id]??0)>=2));
+  const disable=toolkit&&!!prepareHazardDisable(scene,{states:progress.simpleHazardStates??{},flags:progress.sessionFlags},live,progress.partyConditions??{},{accessAndToolkitReady:true,triggerSettlementReady:true});
+  return [{id:pc.id,name:pc.name,disable}];
+ });
+}
