@@ -39,7 +39,7 @@ import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCond
 import { availableHands,canOfferReaction,consumeGuidance,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
 import {strikeLethality} from '../combat/statistics';
 import { validateStrike,rollStrikeCheck,type StrikeCheckContributions } from './strikeCheck';
-import { planStrikeDamage,type StrikeDamageOptions } from './strikeDamage';
+import { planStrikeDamage } from './strikeDamage';
 import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
 import { applyCombatDamage,type RegenerationDamageAuthority } from './combatDamage';
 import {directRegenerationDamageAuthority,nativeRegenerationIssue} from './nativeRegenerationAuthority';
@@ -354,7 +354,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
- append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction'});
+ append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
