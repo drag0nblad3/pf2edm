@@ -34,7 +34,7 @@ export function pendingHazardIssue(states:Readonly<Record<string,SimpleHazardSta
  * a reserved trigger. This validates the persisted envelope, not damage math. */
 export function explorationCheckpointIssue(session:SessionModule,saved:Pick<SavedSessionProgress,'currentNodeId'|'hotspotResults'|'squeezeProgress'|'simpleHazardStates'|'simpleHazardReceipts'>,partyIds:readonly string[]):string|undefined{
  const scenes=Object.values(session.nodes).filter((n):n is ExplorationScene=>n.type==='exploration');
- const hotspots=scenes.flatMap(scene=>scene.hotspots.map(h=>({scene,h})));
+ const hotspots=scenes.flatMap(scene=>(scene.hotspots??[]).map(h=>({scene,h})));
  if(!object(saved.hotspotResults)||Object.entries(saved.hotspotResults).some(([id,result])=>typeof result!=='string'||!result||!hotspots.some(row=>row.h.id===id)))return 'Invalid exploration result';
  if(saved.squeezeProgress!==undefined){
   if(!object(saved.squeezeProgress))return 'Invalid squeeze checkpoint';
