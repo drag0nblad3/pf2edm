@@ -16048,5 +16048,163 @@
         }
       ]
     }
+  ],
+  "subclassGrantFlags": [
+    {
+      "ownerId": "class-features:0Aocw3igLwna9cjp",
+      "ownerName": "Warpriest",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.fifthDoctrine}",
+      "childId": "class-features:kmimy4VOaoEOgOiQ",
+      "childName": "Fifth Doctrine (Warpriest)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 15,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:0Aocw3igLwna9cjp",
+      "ownerName": "Warpriest",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.finalDoctrine}",
+      "childId": "class-features:N1ugDqZlslxbp3Uy",
+      "childName": "Final Doctrine (Warpriest)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 19,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:0Aocw3igLwna9cjp",
+      "ownerName": "Warpriest",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.firstDoctrine}",
+      "childId": "class-features:xxkszluN9icAiTO4",
+      "childName": "First Doctrine (Warpriest)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 1,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": true
+    },
+    {
+      "ownerId": "class-features:0Aocw3igLwna9cjp",
+      "ownerName": "Warpriest",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.fourthDoctrine}",
+      "childId": "class-features:px3gVYp7zlEQIpcl",
+      "childName": "Fourth Doctrine (Warpriest)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 11,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:0Aocw3igLwna9cjp",
+      "ownerName": "Warpriest",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.secondDoctrine}",
+      "childId": "class-features:D34mPo29r1J3DPaX",
+      "childName": "Second Doctrine (Warpriest)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 3,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:0Aocw3igLwna9cjp",
+      "ownerName": "Warpriest",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.thirdDoctrine}",
+      "childId": "class-features:Zp81uTBItG1xlH4O",
+      "childName": "Third Doctrine (Warpriest)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 7,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:ZZzLMOUAtBVgV1DF",
+      "ownerName": "Cloistered Cleric",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.fifthDoctrine}",
+      "childId": "class-features:n9W8MjjRgPpUTvWf",
+      "childName": "Fifth Doctrine (Cloistered Cleric)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 15,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:ZZzLMOUAtBVgV1DF",
+      "ownerName": "Cloistered Cleric",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.finalDoctrine}",
+      "childId": "class-features:DgGefatQ4v6xT6f9",
+      "childName": "Final Doctrine (Cloistered Cleric)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 19,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:ZZzLMOUAtBVgV1DF",
+      "ownerName": "Cloistered Cleric",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.firstDoctrine}",
+      "childId": "class-features:aiwxBj5MjnafCMyn",
+      "childName": "First Doctrine (Cloistered Cleric)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 1,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": true
+    },
+    {
+      "ownerId": "class-features:ZZzLMOUAtBVgV1DF",
+      "ownerName": "Cloistered Cleric",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.fourthDoctrine}",
+      "childId": "class-features:vxOf4LXZcqUG3P7a",
+      "childName": "Fourth Doctrine (Cloistered Cleric)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 11,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:ZZzLMOUAtBVgV1DF",
+      "ownerName": "Cloistered Cleric",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.secondDoctrine}",
+      "childId": "class-features:sa7BWfnyCswAvBVa",
+      "childName": "Second Doctrine (Cloistered Cleric)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 3,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    },
+    {
+      "ownerId": "class-features:ZZzLMOUAtBVgV1DF",
+      "ownerName": "Cloistered Cleric",
+      "ruleIndex": 0,
+      "uuid": "{actor|flags.system.cleric.thirdDoctrine}",
+      "childId": "class-features:s8WEmc4GGZSHSC7q",
+      "childName": "Third Doctrine (Cloistered Cleric)",
+      "childBook": "Pathfinder Player Core",
+      "childLevel": 7,
+      "actionType": "passive",
+      "hasChoices": false,
+      "hasGrants": false
+    }
   ]
 }

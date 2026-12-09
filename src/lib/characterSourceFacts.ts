@@ -91,3 +91,18 @@ export function classLevelFeatureRequirements(className:string,level:number){
    identityResolved:g.acquisition!==null,
  }));
 }
+
+/** Literal archived subclass flag references, scoped to the owning class and
+ * the exact mandatory progression edge. No arbitrary actor flag evaluation. */
+export function classSubclassGrantTargets(className:string,subclass:string,level:number,parentId:string){
+ if(key(className)!=='cleric')return undefined;
+ const parent=classLevelFeatureRequirements(className,level)?.find(g=>g.sourceId===parentId);
+ if(!parent||parent.choices.length||!parent.grants.length)return undefined;
+ const rows=raw.subclassGrantFlags.filter(r=>key(r.ownerName)===key(subclass));
+ if(new Set(rows.map(r=>r.ownerId)).size!==1)return undefined;
+ const targets=parent.grants.map(g=>{
+  const matches=rows.filter(r=>r.uuid===g.uuid&&r.childLevel===level&&r.actionType==='passive'&&!r.hasChoices&&!r.hasGrants);
+  return matches.length===1?matches[0]:undefined;
+ });
+ return targets.every(t=>t!==undefined)?targets:undefined;
+}
