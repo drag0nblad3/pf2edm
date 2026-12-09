@@ -48,12 +48,12 @@ export function explorationCheckpointIssue(session:SessionModule,saved:Pick<Save
  if(!object(states)||!object(receipts))return 'Invalid hazard checkpoint';
  for(const [id,value] of Object.entries(states)){
   const matches=placements.filter(row=>row.h.id===id);
-  if(matches.length!==1)return 'Unknown hazard placement';
-  const {scene,h}=matches[0],state=restoreSimpleHazardState({placementId:id,sourceId:h.sourceId},value);
+  if(!matches.length||new Set(matches.map(row=>row.h.sourceId)).size!==1)return 'Unknown or ambiguous hazard placement';
+  const {h}=matches[0],state=restoreSimpleHazardState({placementId:id,sourceId:h.sourceId},value);
   if(!state)return 'Invalid hazard state';
   if(state.phase==='trigger-pending'||state.phase==='spent'){
    if(!partyIds.includes(state.targetId))return 'Invalid hazard target';
-   if(state.phase==='trigger-pending'&&(scene.id!==saved.currentNodeId||Object.hasOwn(receipts,id)))return 'Invalid pending hazard';
+   if(state.phase==='trigger-pending'&&(!matches.some(row=>row.scene.id===saved.currentNodeId)||Object.hasOwn(receipts,id)))return 'Invalid pending hazard';
    if(state.phase==='spent'){
     const receipt=receipts[id];
     if(!receipt||receipt.status!=='completed'||receipt.request?.id!==state.transactionId||receipt.request.actorId!==id||receipt.request.targetIds?.length!==1||receipt.request.targetIds[0]!==state.targetId||receipt.request.choices?.sourceId!==h.sourceId)return 'Invalid hazard receipt';
