@@ -18,6 +18,24 @@ try{
  await page.goto(url,{waitUntil:'networkidle',timeout:60000});
  await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
  await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
+ // The reviewed General Feat 3 pilot is a legacy-save creation test, not a
+ // tutorial recruit. Use a pre-Session-0 save fixture and leave all acquisition
+ // and persistence callbacks under test untouched.
+ await page.evaluate(async ({key})=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('wayfinder-saves-v2',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  try {
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction('records','readwrite'),os=tx.objectStore('records'),req=os.get(key);
+    req.onsuccess=()=>{const store=JSON.parse(req.result);const camp=store.campaigns.find(c=>c.id===store.activeCampaignId);camp.sessions=camp.sessions.filter(s=>s.sessionNumber!==0);os.put(JSON.stringify(store),key);};
+    tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error);
+   });
+  }finally{db.close();}
+ },{key});
+ await page.reload({waitUntil:'networkidle',timeout:60000});
+ await page.getByRole('button',{name:'Back up all campaigns & progress'}).waitFor({timeout:30000});
+ await page.waitForFunction(readCommittedCampaign,{key},{timeout:20000});
+ assert.ok(!(await page.evaluate(readCommittedCampaign,{key})).sessions.some(s=>s.sessionNumber===0));
+
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Pathfinder Roster',exact:true}).click();
  await page.getByRole('button',{name:'Build Character',exact:true}).click();
  await page.getByPlaceholder(/e\.g\. Kaelen of Absalom/).fill(name);

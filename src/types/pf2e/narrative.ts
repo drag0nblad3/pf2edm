@@ -598,6 +598,8 @@ export type SessionNode =
   | DebriefScene;
 
 export interface SessionAlternateRoute {
+  /** Optional accomplishment XP override (zero for tutorial skips). */
+  xpReward?: number;
   fromNodeId: string;
   defaultTargetId: string;
   targetNodeId: string;

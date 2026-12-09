@@ -78,8 +78,8 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
   for (const builtinSession of freshDefaults.sessions) {
     const existing = upgradedSessions.find(session => session.sessionNumber === builtinSession.sessionNumber);
     if (!existing) {
-      // Preserve legacy Session 1 deletion behavior.
-      if (builtinSession.sessionNumber !== 1) upgradedSessions.push(builtinSession);
+      // Preserve legacy Session 1 deletion behavior and never retrofit Session 0.
+      if (builtinSession.sessionNumber !== 1 && builtinSession.sessionNumber !== 0) upgradedSessions.push(builtinSession);
     } else if (existing.authoredBy === 'builtin' && !hasResumableProgress(existing) &&
       (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
       upgradedSessions = upgradedSessions.map(session => session.id === existing.id ? builtinSession : session);

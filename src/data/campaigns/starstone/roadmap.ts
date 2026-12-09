@@ -4,11 +4,23 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
   {
     actNumber: 1,
     title: 'Act I · Confirmations & Smugglers',
-    levelBand: 'Levels 2–4',
+    levelBand: 'Levels 1–4',
     region: 'Absalom & The Cairnlands',
     summary:
       'Four Pathfinder initiates complete their Confirmation in Absalom, take on local Lodge commissions, and unravel an Aspis Consortium smuggling operation tapping a First Age resonance relay beneath Siege Tower Seven.',
     chapters: [
+      {
+        chapterNumber: 0,
+        sessionNumber: 0,
+        title: 'Arrival in Absalom',
+        chapterKind: 'main',
+        levelRange: { min: 1, max: 1 },
+        region: 'Absalom · Grand Lodge',
+        ventureCaptain: 'Venture-Captain Ambrus Valsin',
+        premise: 'Arrive, meet the Society, and learn the basics in a short training bout.',
+        continuityHooks: ['Complete the level 2 milestone before the Confirmation.'],
+        linkedSessionId: 'session-00-arrival-absalom',
+      },
       {
         chapterNumber: 1,
         sessionNumber: 1,

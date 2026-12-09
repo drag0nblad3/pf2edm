@@ -100,7 +100,7 @@ export default function App() {
 
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   const activeSession = campaign.sessions.find((s) => s.id === campaign.activeSessionId) ?? null;
-  const latestSession = activeSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
+  const latestSession = activeSession ?? findNextRoadmapSessionInfo(campaign)?.existingSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
   const targetCampaignLevel =
     latestSession?.levelRange.min ??
     (activeParty.length > 0 ? Math.max(...activeParty.map((p) => p.level)) : 2);
@@ -142,7 +142,10 @@ export default function App() {
       nextRoster = options.includeReserveIconics ? allIconics : [];
       nextActiveIds = [];
     } else {
-      // clone_roster: copy current slot's heroes reset for a fresh Session 1 chronicle
+      if(fresh.sessions.some(s=>s.sessionNumber===0)&&campaign.roster.some(pc=>pc.level!==1)){
+        window.alert('A fresh Starstone playthrough requires level-one characters. Choose new iconics or import level-one builds instead.');return;
+      }
+      // Clone only eligible builds; reset their campaign history.
       nextRoster = campaign.roster.map((pc) => ({
         ...pc,
         currentHp: pc.maxHp,
@@ -248,6 +251,7 @@ export default function App() {
   const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
     {ok:true;id:string}|{ok:false;reason:string} => {
     if(campaign.activeSessionId)return {ok:false,reason:'Finish the active expedition before creating characters.'};
+    if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&draft.level!==1)return {ok:false,reason:'New Starstone recruits must begin at level 1.'};
     if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
     const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
       const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
@@ -270,6 +274,7 @@ export default function App() {
 
   const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
     if(campaign.activeSessionId)return;
+    if(campaign.sessions.some(s=>s.sessionNumber===0)&&!campaign.completedSessions.length&&char.level!==1){window.alert('New Starstone recruits must begin at level 1. For Pathbuilder imports, select the campaign level.');return;}
     if(char.spellcasters.some(hasRestrictedSpellCandidate)){
       window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
     }
@@ -491,7 +496,7 @@ export default function App() {
         let cur = pc;
         while (cur.level < targetLevel) {
           const next=applyPf2eLevelUp(cur);
-          if(next.level<=cur.level)break;
+          if(next.level!==cur.level+1)break;
           cur=next;
         }
         return cur;

@@ -118,6 +118,7 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     if (!node) continue;
     for (const route of session.alternateRoutes ?? []) if (route.fromNodeId === id) {
       if (!route.requiresFlag?.trim()) errors.push(`Alternate route from ${id} has no flag.`);
+      if(route.xpReward!==undefined&&(!Number.isSafeInteger(route.xpReward)||route.xpReward<0))errors.push(`Invalid alternate route XP from ${id}.`);
       enqueueIfValid(route.defaultTargetId, `Alternate route from ${id} fallback`);
       enqueueIfValid(route.targetNodeId, `Alternate route from ${id} destination`);
     }
