@@ -12,11 +12,16 @@ import {isOrdinaryHealingConsumable} from '../rules/integration/nativeHealingCon
 import {rollReviewedFormula} from '../rules/integration/reviewedPrimitiveValues';
 import {exactConsumableUse,projectSessionConsumables} from './sessionConsumables';
 import {oracleCurseHealingPenalty} from '../oracleClass';
-import {versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
+import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
 import {buildCastOptions} from '../spellcasting';
+import {lookupCompendiumSpell} from '../pf2eRulesCompendium';
+import {planCastExecution} from '../rules/integration/spellCastResources';
+import {rollSpellDisruption} from '../rules/integration/spellDisruption';
+import {vitalSpellDice,vitalSpellMode,sorcerousPotency} from '../spellEffects';
+import {ancestrySourceFacts} from '../characterSourceFacts';
 
 type Conditions=Record<string,ConditionInstance[]>;
-export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize';itemId?:string};
+export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize'|'heal';itemId?:string;rank?:number};
 type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>};
 const canonical=(s:string)=>s.toLowerCase().replace(/[’']/g,"'").trim();
 const heldHands=(pc:CharacterSheet)=>ensureCharacterInventory(pc).filter(i=>i.carryState==='held').reduce((n,i)=>n+(i.hands??1),0);
@@ -31,13 +36,18 @@ function toolkit(pc:CharacterSheet){
   return !!source&&canonical(source.n)==="healer's toolkit"&&(i.carryState==='held'||heldHands(pc)<2);
  });
 }
-const living=(pc:CharacterSheet)=>!pc.persistentConditions?.some(c=>c.name==='Dead')&&!(versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage));
+const living=(pc:CharacterSheet)=>!pc.persistentConditions?.some(c=>c.name==='Dead')&&vitalSpellMode('heal',{
+ traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
+ voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage)
+},true)==='heal';
 /** Use current session preparations/repertoire, not the base character's
  * spell list. Ordinary two-action cantrips do not spend spell slots. */
+function canCastAid(actor:CharacterSheet){
+ if(actor.persistentConditions?.some(c=>['Fascinated','Raging','Dazzled'].includes(c.name)||c.name==='Slowed'&&(c.value??1)>=2))return false;
+ return !conditionRestrictions(projectCombatConditions({conditions:actor.persistentConditions??[]}),{id:'cast-a-spell',traits:['concentrate','manipulate']}).length;
+}
 function stabilizeOptions(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined){
- if(!casters||actor.persistentConditions?.some(c=>c.name==='Slowed'&&(c.value??1)>=2))return [];
- const effects=projectCombatConditions({conditions:actor.persistentConditions??[]});
- if(conditionRestrictions(effects,{id:'cast-a-spell',traits:['concentrate','manipulate']}).length)return [];
+ if(!casters||!canCastAid(actor))return [];
  return buildCastOptions({...actor,spellcasters:casters,focusSpells:[]}).filter(o=>{
   const sc=casters[o.casterIndex],sp=o.spell;
   if(!sc||!['divine','primal'].includes(sc.tradition)||!['prepared','spontaneous'].includes(sc.castingType))return false;
@@ -47,6 +57,29 @@ function stabilizeOptions(actor:CharacterSheet,casters:SpellcasterProfile[]|unde
   return o.usable&&o.kind==='cantrip'&&!o.psiAmp&&!sp.isFocus&&!sp.isInnate&&sp.isCantrip&&sp.actions===2&&
    sp.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&sp.ruleStatus==='resolved'&&!sp.manualOnly;
  });
+}
+/** Ranked Heal uses the ordinary two-action form against an assembled,
+ * living ally. Rebuild exact resource plan from the live caster, including
+ * the divine-font pool. No inferred daily preparation or bonded recall. */
+function healPlan(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined,key:string,rank:number){
+ const source=lookupCompendiumSpell('Heal');
+ if(!casters||!canCastAid(actor)||!source?.sourceId||source.r!==1||!Number.isSafeInteger(rank)||rank<1||rank>10)return;
+ const plan=planCastExecution({...actor,spellcasters:casters,focusSpells:[]},{actorId:actor.id,optionKey:key,rank,actionCost:2});
+ if(!plan.ok||!plan.resources.spellcasters)return;
+ const {option,spell}=plan,sc=casters[option.casterIndex];
+ if(!sc||!['divine','primal'].includes(sc.tradition)||!['prepared','spontaneous'].includes(option.kind)||option.bondedRecall||
+    option.preparedPool==='curriculum'||spell.publishedSpellSourceId!==source.sourceId||spell.ruleStatus==='custom'||spell.manualOnly||
+    spell.isFocus||spell.isInnate||spell.isCantrip||spell.rank!==rank||canonical(spell.name)!=='heal')return;
+ const known=sc.spells.filter(s=>canonical(s.name)==='heal');
+ if(known.some(s=>s.ruleStatus==='custom'||s.publishedSpellSourceId&&s.publishedSpellSourceId!==source.sourceId))return;
+ if(option.kind==='prepared'&&!sc.preparedSlots?.[rank]?.some(slot=>!slot.expended&&!slot.curriculum&&
+    Boolean(slot.font)===(option.preparedPool==='divine-font')&&canonical(slot.spellName??'')==='heal'))return;
+ return plan;
+}
+function healOptions(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined){
+ if(!casters||!canCastAid(actor))return [];
+ return buildCastOptions({...actor,spellcasters:casters,focusSpells:[]}).filter(o=>canonical(o.spell.name)==='heal').flatMap(o=>
+  o.ranks.filter(r=>r.free>0).flatMap(r=>healPlan(actor,casters,o.key,r.rank)?[{key:o.key,rank:r.rank,font:o.preparedPool==='divine-font'}]:[]));
 }
 export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[]{
  const live=projectSessionParty(s.party,s.hp,s.conditions),patients=live.filter(p=>p.currentHp===0&&!p.persistentConditions?.some(c=>c.name==='Dead'));
@@ -58,6 +91,9 @@ export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[
    if(patient.persistentConditions?.some(c=>c.name==='Dying')&&toolkit(actor)&&actor.skills?.medicine&&[0,2,4,6,8].includes(actor.skills.medicine.profRank))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'first-aid'},label:actor.name+' — First Aid for '+patient.name});
    if(living(patient)&&patient.persistentConditions?.some(c=>c.name==='Dying'))for(const spell of stabilizeOptions(actor,s.casters?.[actor.id])){
     rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'stabilize',itemId:spell.key},label:actor.name+' — Stabilize '+patient.name});
+   }
+   if(living(patient))for(const spell of healOptions(actor,s.casters?.[actor.id])){
+    rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'heal',itemId:spell.key,rank:spell.rank},label:actor.name+' — Heal '+patient.name+' (rank '+spell.rank+(spell.font?', font':'')+')'});
    }
    if(living(patient)&&!patient.persistentConditions?.some(c=>c.name==='Sickened'))for(const item of stock){
     if(!isOrdinaryHealingConsumable(item)||item.infused||item.quickAlchemyExpiry||!Number.isSafeInteger(item.quantity)||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.quantity<=item.usedThisSession||stock.filter(i=>i.id===item.id).length!==1)continue;
@@ -77,9 +113,17 @@ export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[
  * No free magical cast, invented toolkit, packed item or unowned dose. */
 export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],heroic:readonly string[],roll:DieRoller){
  const options=emergencyOptions(s);
- if(new Set(actions.map(a=>a.actorId)).size!==actions.length||new Set(actions.map(a=>a.targetId)).size!==actions.length||actions.some(a=>!options.some(o=>o.action.actorId===a.actorId&&o.action.targetId===a.targetId&&o.action.kind===a.kind&&o.action.itemId===a.itemId))||heroic.some(id=>actions.some(a=>a.targetId===id)))return;
+ if(new Set(actions.map(a=>a.actorId)).size!==actions.length||new Set(actions.map(a=>a.targetId)).size!==actions.length||actions.some(a=>!options.some(o=>o.action.actorId===a.actorId&&o.action.targetId===a.targetId&&o.action.kind===a.kind&&o.action.itemId===a.itemId&&o.action.rank===a.rank))||heroic.some(id=>actions.some(a=>a.targetId===id)))return;
  if(new Set(heroic).size!==heroic.length||heroic.some(id=>!s.party.some(pc=>pc.id===id&&s.hp[id]===0&&s.conditions[id]?.some(c=>c.name==='Dying')&&!s.conditions[id]?.some(c=>c.name==='Dead'))||!Number.isSafeInteger(s.heroPoints[id])||s.heroPoints[id]<1||s.heroPoints[id]>3))return;
- const hp={...s.hp},conditions={...s.conditions},used={...s.used},messages:string[]=[];
+ const hp={...s.hp},conditions={...s.conditions},used={...s.used},casters={...s.casters},messages:string[]=[];
+ // Check the complete chosen casting batch before consuming any randomness.
+ const heals=new Map<string,NonNullable<ReturnType<typeof healPlan>>>();
+ for(const action of actions.filter(a=>a.kind==='heal')){
+  const actor=projectSessionParty(s.party,s.hp,s.conditions).find(p=>p.id===action.actorId)!;
+  const plan=healPlan(actor,casters[actor.id],action.itemId??'',action.rank??0);
+  if(!plan)return;
+  heals.set(actor.id,plan);
+ }
  for(const action of actions){
   const actor=projectSessionParty(s.party,s.hp,s.conditions).find(p=>p.id===action.actorId)!,target=s.party.find(p=>p.id===action.targetId)!;
   const before=sessionVitality(target,hp[target.id],conditions[target.id]??[]);
@@ -90,8 +134,24 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    else if(check.degree==='criticalFailure')after=resolveRecovery(before,'failure',sessionDeathMaximum(target));
    messages.push(actor.name+' First Aid: '+check.total+' vs DC '+dc+' — '+check.degree);
   }else if(action.kind==='stabilize'){
+   const spell=stabilizeOptions(actor,casters[actor.id]).find(o=>o.key===action.itemId)!.spell;
+   if(!rollSpellDisruption({conditions:actor.persistentConditions??[]},spell,roll).success){
+    messages.push(actor.name+' — Stabilize disrupted.');continue;
+   }
    after={...before,dying:0,wounded:before.wounded+1};
    messages.push(actor.name+' casts Stabilize on '+target.name+'.');
+  }else if(action.kind==='heal'){
+   const plan=heals.get(actor.id)!;
+   const rank=plan.spell.rank;
+   casters[actor.id]=plan.resources.spellcasters!;
+   // A disrupted cast still consumes its selected slot, just like combat.
+   if(!rollSpellDisruption({conditions:actor.persistentConditions??[]},plan.spell,roll).success){
+    messages.push(actor.name+' — Heal disrupted (rank '+rank+' expended).');continue;
+   }
+   const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8+
+    sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
+   after=healHp(before,amount);
+   messages.push(actor.name+' casts rank '+rank+' Heal on '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }else{
    const item=projectSessionConsumables(actor.consumables,used[actor.id]??[]).find(i=>i.id===action.itemId)!;
    if(!isOrdinaryHealingConsumable(item))throw Error('Invalid emergency dose');
@@ -103,5 +163,5 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
  }
  const recovery=planSessionRecoveryRound(s.party,hp,conditions,s.heroPoints,heroic,roll);
  if(!recovery&&!actions.length)return;
- return {hp,conditions:recovery?.conditions??conditions,heroPoints:recovery?.heroPoints??s.heroPoints,used,messages:[...messages,...(recovery?.messages??[])]};
+ return {hp,conditions:recovery?.conditions??conditions,heroPoints:recovery?.heroPoints??s.heroPoints,used,casters:s.casters?casters:undefined,messages:[...messages,...(recovery?.messages??[])]};
 }
