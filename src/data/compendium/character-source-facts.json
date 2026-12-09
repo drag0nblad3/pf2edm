@@ -18888,5 +18888,1165 @@
       "hasChoices": false,
       "hasGrants": false
     }
+  ],
+  "literalActionGrants": [
+    {
+      "parentId": "class-features:04lXNnt73rF3RNc4",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Quick-Tempered",
+      "childId": "actions:a9PzINjFTO5GvAJN",
+      "childName": "Quick-Tempered",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": "free",
+      "traits": [
+        "barbarian"
+      ]
+    },
+    {
+      "parentId": "class-features:09iL38CZZEa0q0Mt",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Arcane Cascade",
+      "childId": "actions:HbejhIywqIufrmVM",
+      "childName": "Arcane Cascade",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "magus",
+        "stance"
+      ]
+    },
+    {
+      "parentId": "class-features:0nIOGpHQNHsKSFKT",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Hunt Prey",
+      "childId": "actions:JYi4MnsdFu618hPm",
+      "childName": "Hunt Prey",
+      "childBook": "Pathfinder Player Core",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "ranger"
+      ]
+    },
+    {
+      "parentId": "class-features:0UKDEtZ7ffTEsqCK",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Recall the Teachings",
+      "childId": "actions:kRxWINkrHUPSHHYq",
+      "childName": "Recall the Teachings",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "occult",
+        "psyche",
+        "psychic"
+      ]
+    },
+    {
+      "parentId": "class-features:1FCu53hOTJrCF2iW",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:5cpC7dZjEDuSAZef",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Swing the Censer",
+      "childId": "actions:gfIwrgl03Y4mCmhC",
+      "childName": "Swing the Censer",
+      "childBook": "Pathfinder Lost Omens Cheliax, Infernal Inheritance",
+      "actions": 1,
+      "traits": [
+        "manipulate"
+      ]
+    },
+    {
+      "parentId": "class-features:5M7ybjAyttZHAdtT",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:6dtTNqL4SdPFKOrh",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Marathon Dash",
+      "childId": "actions:AZt0m0EHRmtDCd5s",
+      "childName": "Marathon Dash",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:6FasgIXUJ1X8ekRn",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Pursue a Lead",
+      "childId": "actions:xTK2zsWFyxSJvYbX",
+      "childName": "Pursue a Lead",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": "passive",
+      "traits": [
+        "concentrate",
+        "exploration",
+        "investigator"
+      ]
+    },
+    {
+      "parentId": "class-features:6FasgIXUJ1X8ekRn",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Clue In",
+      "childId": "actions:25WDi1cVUrW92sUj",
+      "childName": "Clue In",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": "reaction",
+      "traits": [
+        "concentrate",
+        "investigator"
+      ]
+    },
+    {
+      "parentId": "class-features:9mYcuun58wYNL1Ci",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.No Scar but This",
+      "childId": "actions:JdpUaQeNwoVr2VHL",
+      "childName": "No Scar but This",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "healing",
+        "transcendence",
+        "vitality"
+      ]
+    },
+    {
+      "parentId": "class-features:9SruVg2lZpNaYLOB",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Debilitating Strike",
+      "childId": "actions:bp0Up04x3dzGK5bB",
+      "childName": "Debilitating Strike",
+      "childBook": "Pathfinder Player Core",
+      "actions": "free",
+      "traits": [
+        "rogue"
+      ]
+    },
+    {
+      "parentId": "class-features:ADm8BpMlmoYUCyZy",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:AehJwnLCUyASCQlu",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Mirror's Reflection",
+      "childId": "actions:Mh4Vdg6gu8g8RAjh",
+      "childName": "Mirror's Reflection",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "illusion",
+        "magical",
+        "manipulate",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:ALcWRnRjvuPKu4nV",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Amulet's Abeyance",
+      "childId": "actions:Or6RLXeoZkN8CLdi",
+      "childName": "Amulet's Abeyance",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": "reaction",
+      "traits": [
+        "magical",
+        "manipulate",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:au0lwQ1nAcNQwcGh",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Drain Bonded Item",
+      "childId": "actions:v82XtjAVN4ffgVVR",
+      "childName": "Drain Bonded Item",
+      "childBook": "Pathfinder Player Core",
+      "actions": "free",
+      "traits": [
+        "arcane",
+        "wizard"
+      ]
+    },
+    {
+      "parentId": "class-features:BJQt9j4HAwic5AST",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:CPUunLbsBjRgfS10",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:e6PhXRpuyZkVoCQb",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Taunt",
+      "childId": "actions:4DYFJ4TUsNkgFBDb",
+      "childName": "Taunt",
+      "childBook": "Pathfinder Battlecry!",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "guardian"
+      ]
+    },
+    {
+      "parentId": "class-features:Em5gwwyVHql9cSW2",
+      "ruleIndex": 3,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Captivating Charm",
+      "childId": "actions:jTfJzj1yfmPLsxmj",
+      "childName": "Captivating Charm",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "concentrate",
+        "emotion",
+        "mental",
+        "transcendence",
+        "visual"
+      ]
+    },
+    {
+      "parentId": "class-features:EMErBnhrgUHEKAsZ",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Fade Into Daydreams",
+      "childId": "actions:AJeLwbQBt1YH3S6v",
+      "childName": "Fade Into Daydreams",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "illusion",
+        "psyche",
+        "psychic"
+      ]
+    },
+    {
+      "parentId": "class-features:f0BF2210l9k66cso",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Channel Elements",
+      "childId": "actions:g8QrV39TmZfkbXgE",
+      "childName": "Channel Elements",
+      "childBook": "Pathfinder Rage of Elements",
+      "actions": 1,
+      "traits": [
+        "aura",
+        "kineticist",
+        "primal"
+      ]
+    },
+    {
+      "parentId": "class-features:g3mNzNphtVxyR9Xr",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Expeditious Inspection",
+      "childId": "actions:jftNJjBNxp2cleoi",
+      "childName": "Expeditious Inspection",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": "free",
+      "traits": [
+        "investigator"
+      ]
+    },
+    {
+      "parentId": "class-features:gjZXHLjezR0mkMnc",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Feed the Masses",
+      "childId": "actions:PdEJEiPUP0FDaBki",
+      "childName": "Feed the Masses",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:Gsltv71YQJc55XSS",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:GtxSH6TudkQoKToW",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Shift Immanence",
+      "childId": "actions:9cGJBXSJW6EpgibP",
+      "childName": "Shift Immanence",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "divine",
+        "exemplar"
+      ]
+    },
+    {
+      "parentId": "class-features:GyvVXuL0fDaNsa93",
+      "ruleIndex": 4,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Crash Against Me",
+      "childId": "actions:Cu7P7NB3XH67mi1N",
+      "childName": "Crash Against Me",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:hfn5w8ZuI22vfimn",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.A Moment Unending",
+      "childId": "actions:kAwE9YqU6GH1cD7W",
+      "childName": "A Moment Unending",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "prediction",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:HhDQOylStcEVZCNg",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Reap the Field",
+      "childId": "actions:24k7qCV8S95yYK3y",
+      "childName": "Reap the Field",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:hmShTfPOcTaKgbf4",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Reactive Strike",
+      "childId": "actions:KAVf7AmRnbCAHrkT",
+      "childName": "Reactive Strike",
+      "childBook": "Pathfinder Player Core",
+      "actions": "reaction",
+      "traits": []
+    },
+    {
+      "parentId": "class-features:HnUzQqmAphx9nXDt",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:HwUps0waR29bwlTI",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Unleash Psyche",
+      "childId": "actions:7GeguyqyD1TjoC4r",
+      "childName": "Unleash Psyche",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": "free",
+      "traits": [
+        "psychic"
+      ]
+    },
+    {
+      "parentId": "class-features:iecFmUwSrytQNwoE",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Bear Allies' Burdens",
+      "childId": "actions:ukt9Dr4qmj9pUQII",
+      "childName": "Bear Allies' Burdens",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:Jm8L7uSM01pJxSiW",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Arrow Splits Arrow",
+      "childId": "actions:cCCOjU9ihfrn0spp",
+      "childName": "Arrow Splits Arrow",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:jpS7wcMnBXK1rS4J",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Fracture Mountains",
+      "childId": "actions:Ei4T4aQx0a5EdBhm",
+      "childName": "Fracture Mountains",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:Jtn7IugykXDlIoZq",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Opportune Riposte",
+      "childId": "actions:EfjoIuDmtUn4yiow",
+      "childName": "Opportune Riposte",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": "reaction",
+      "traits": [
+        "bravado",
+        "swashbuckler"
+      ]
+    },
+    {
+      "parentId": "class-features:jyCEC3eC4B6YaGoy",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Extract Element",
+      "childId": "actions:low5ORd87QeA9Oug",
+      "childName": "Extract Element",
+      "childBook": "Pathfinder Rage of Elements",
+      "actions": 1,
+      "traits": [
+        "impulse",
+        "kineticist",
+        "primal"
+      ]
+    },
+    {
+      "parentId": "class-features:ktgzHtKoeUZ5H8KA",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Liar's Hidden Blade",
+      "childId": "actions:egXlMyYLBthoQSgh",
+      "childName": "Liar's Hidden Blade",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:KVj5ofUwu3VJSrVw",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Spellstrike",
+      "childId": "actions:QDW9H8XLIjuW2fE4",
+      "childName": "Spellstrike",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 2,
+      "traits": [
+        "magus"
+      ]
+    },
+    {
+      "parentId": "class-features:Lc7PS4JDnO6SWmiS",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:LC8i3ZJjhhKEHSLI",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Giant-Felling Comet",
+      "childId": "actions:tzuYnmYCvA3zrj6w",
+      "childName": "Giant-Felling Comet",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:LfgeEJgJdA8WAKV8",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Drink of my Foes",
+      "childId": "actions:vZwa0PZLQvm3X5ME",
+      "childName": "Drink of my Foes",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "healing",
+        "transcendence",
+        "vitality"
+      ]
+    },
+    {
+      "parentId": "class-features:lgo65ldX7WkXC8Ir",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Devise a Stratagem",
+      "childId": "actions:m0f2B7G9eaaTmhFL",
+      "childName": "Devise a Stratagem",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "investigator"
+      ]
+    },
+    {
+      "parentId": "class-features:LigU977wR6qt5Vx8",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:lJAQPRT2t8IABR4v",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Raise the Walls",
+      "childId": "actions:IBEbFlMmDbGsrN4G",
+      "childName": "Raise the Walls",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "force",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:ln2Y1a4SxlU9sizX",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Quick Tincture",
+      "childId": "actions:QHFMeJGzFWj2QczA",
+      "childName": "Quick Tincture",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": 1,
+      "traits": [
+        "investigator",
+        "manipulate"
+      ]
+    },
+    {
+      "parentId": "class-features:lnWtf7Pm9mfDNbdu",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Inevitable Return",
+      "childId": "actions:9KkkDjNz5HMtutwA",
+      "childName": "Inevitable Return",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": "reaction",
+      "traits": [
+        "concentrate",
+        "necromancer",
+        "thrall"
+      ]
+    },
+    {
+      "parentId": "class-features:LoTFGTJCAGJFUFYs",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:M0UnQTqofeg1npcl",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Ring Bell",
+      "childId": "actions:ublVm5gmCIm3eRdQ",
+      "childName": "Ring Bell",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": "reaction",
+      "traits": [
+        "auditory",
+        "magical",
+        "manipulate",
+        "sonic",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:MhM6u4Stl0jV6CF2",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Feral Swing",
+      "childId": "actions:K3hd3w20M707t6Iq",
+      "childName": "Feral Swing",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:MZajaYrn6c1A1XcO",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Implement's Interruption",
+      "childId": "actions:dnaPJfA0CDLNrWcW",
+      "childName": "Implement's Interruption",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": "reaction",
+      "traits": [
+        "magical",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:N1hWQx0IuKWjZ2dn",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Break Free",
+      "childId": "actions:ZL5o9c4jV5fRwTGR",
+      "childName": "Break Free",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:ndSCXO9Dg57fmZIY",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Strike, Breathe, Rend",
+      "childId": "actions:oaJeGdGPmHiNT5mP",
+      "childName": "Strike, Breathe, Rend",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:nTI9tKJ2yriFFL3h",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Invoke Rune",
+      "childId": "actions:gP5oTU1Mh6GkuseX",
+      "childName": "Invoke Rune",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 1,
+      "traits": [
+        "invocation",
+        "magical",
+        "runesmith"
+      ]
+    },
+    {
+      "parentId": "class-features:nTI9tKJ2yriFFL3h",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Trace Rune",
+      "childId": "actions:WcpJPssJB98lsdI5",
+      "childName": "Trace Rune",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "magical",
+        "manipulate",
+        "runesmith"
+      ]
+    },
+    {
+      "parentId": "class-features:o8Q7wWx2oKvKMi1s",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Flowing Spirit Strike",
+      "childId": "actions:6xWX8Ey5ShAyj1HO",
+      "childName": "Flowing Spirit Strike",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 2,
+      "traits": [
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:oa47wZGEpPlVwPVz",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Command a Thrall",
+      "childId": "actions:Gja1hFvwLUVkcQC9",
+      "childName": "Command a Thrall",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "necromancer",
+        "thrall"
+      ]
+    },
+    {
+      "parentId": "class-features:OmgtSDV1FubDUqWR",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Thoughtful Reload",
+      "childId": "actions:9kIvFxA5V9rvNWiH",
+      "childName": "Thoughtful Reload",
+      "childBook": "Pathfinder Guns & Gears",
+      "actions": 1,
+      "traits": [
+        "gunslinger"
+      ]
+    },
+    {
+      "parentId": "class-features:OmgtSDV1FubDUqWR",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Energy Shot",
+      "childId": "actions:TSDbyYRQwhIyY2Oq",
+      "childName": "Energy Shot",
+      "childBook": "Pathfinder Guns & Gears",
+      "actions": "free",
+      "traits": [
+        "magical",
+        "spellshot"
+      ]
+    },
+    {
+      "parentId": "class-features:ONKUKCdsbGwhVoUb",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Hunt Prey",
+      "childId": "actions:JYi4MnsdFu618hPm",
+      "childName": "Hunt Prey",
+      "childBook": "Pathfinder Player Core",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "ranger"
+      ]
+    },
+    {
+      "parentId": "class-features:oP5zM5Yu41xcx3iu",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Overdrive",
+      "childId": "actions:3D9kGfwg4LUZBR9A",
+      "childName": "Overdrive",
+      "childBook": "Pathfinder Guns & Gears",
+      "actions": 1,
+      "traits": [
+        "inventor",
+        "manipulate"
+      ]
+    },
+    {
+      "parentId": "class-features:pEm1RTNuzzQVKkR0",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Explode",
+      "childId": "actions:naKVqd8POxcnGclz",
+      "childName": "Explode",
+      "childBook": "Pathfinder Guns & Gears",
+      "actions": 2,
+      "traits": [
+        "fire",
+        "inventor",
+        "manipulate",
+        "unstable"
+      ]
+    },
+    {
+      "parentId": "class-features:pHUi7KCh1DH5pxMe",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.One Moment till Glory",
+      "childId": "actions:IEBBHnI7wWRt44KG",
+      "childName": "One Moment till Glory",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "emotion",
+        "mental",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:PNihL10QAB1sYSRn",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Restore the Mind",
+      "childId": "actions:XkrN7gxdRXTYYBkX",
+      "childName": "Restore the Mind",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "emotion",
+        "healing",
+        "mental",
+        "psyche",
+        "psychic"
+      ]
+    },
+    {
+      "parentId": "class-features:pyo0vmxUFIFX2GNl",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Confident Finisher",
+      "childId": "actions:K878asDgf1EF0B9S",
+      "childName": "Confident Finisher",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": 1,
+      "traits": [
+        "finisher"
+      ]
+    },
+    {
+      "parentId": "class-features:qOEpe596B0UjhcG0",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Manifest Eidolon",
+      "childId": "actions:n5vwBnLSlIXL9ptp",
+      "childName": "Manifest Eidolon",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 3,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "summoner",
+        "teleportation"
+      ]
+    },
+    {
+      "parentId": "class-features:Qrhw4SILfT8YNQgB",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Calculate Threats",
+      "childId": "actions:Fha8jFmfkOPxAsrZ",
+      "childName": "Calculate Threats",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "mental",
+        "psyche",
+        "psychic"
+      ]
+    },
+    {
+      "parentId": "class-features:qRWnLtYNjz9z8Xe5",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:R1Ierj67voEOc6xu",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:S6WW4Yyg4XonXGHD",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Cast a Spell",
+      "childId": "actions:aBQ8ajvEBByv45yz",
+      "childName": "Cast a Spell",
+      "childBook": "Pathfinder Player Core",
+      "actions": "passive",
+      "traits": []
+    },
+    {
+      "parentId": "class-features:sJzi16AkcZrfa7oo",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:sPtl05wwTpqFI0lL",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Quick Alchemy",
+      "childId": "actions:yzNJgwzV9XqEhKc6",
+      "childName": "Quick Alchemy",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": 1,
+      "traits": [
+        "alchemist",
+        "manipulate"
+      ]
+    },
+    {
+      "parentId": "class-features:SUUdWG0t33VKa5q4",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Master Strike",
+      "childId": "actions:Rlp7ND33yYfxiEWi",
+      "childName": "Master Strike",
+      "childBook": "Pathfinder Player Core",
+      "actions": "free",
+      "traits": [
+        "incapacitation",
+        "rogue"
+      ]
+    },
+    {
+      "parentId": "class-features:UfUqPcPcrGgRJCO3",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Drink from the Chalice",
+      "childId": "actions:D91jQs0wleU5ml4K",
+      "childName": "Drink from the Chalice",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "magical",
+        "manipulate",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:UIHUNNYZyQ3p4Vmo",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Pointed Question",
+      "childId": "actions:xccOiNL2W1EtfUYl",
+      "childName": "Pointed Question",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": 1,
+      "traits": [
+        "auditory",
+        "concentrate",
+        "investigator",
+        "linguistic",
+        "mental"
+      ]
+    },
+    {
+      "parentId": "class-features:uSRq2tneVCknhI0P",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Intercept Attack",
+      "childId": "actions:vhO1f7oTD2s3Ncg9",
+      "childName": "Intercept Attack",
+      "childBook": "Pathfinder Battlecry!",
+      "actions": "reaction",
+      "traits": [
+        "guardian"
+      ]
+    },
+    {
+      "parentId": "class-features:uwLNfBprqZw2osTb",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Exploit Vulnerability",
+      "childId": "actions:fodJ3zuwQsYnBbtk",
+      "childName": "Exploit Vulnerability",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "esoterica",
+        "manipulate",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:VdwNvQwq9sHflEwe",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Intensify Vulnerability",
+      "childId": "actions:HAmGozJwLAal5v82",
+      "childName": "Intensify Vulnerability",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 1,
+      "traits": [
+        "concentrate",
+        "esoterica",
+        "magical",
+        "thaumaturge"
+      ]
+    },
+    {
+      "parentId": "class-features:VmPIJomEdmgGrCMS",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Double Spellstrike",
+      "childId": "actions:ip3twMLbinlNAl64",
+      "childName": "Double Spellstrike",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": 2,
+      "traits": [
+        "magus"
+      ]
+    },
+    {
+      "parentId": "class-features:vt0idZAV9EDD1UN1",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Consume Thrall",
+      "childId": "actions:HW8FAK8Gp9GBrFUo",
+      "childName": "Consume Thrall",
+      "childBook": "Pathfinder Impossible Magic",
+      "actions": "free",
+      "traits": [
+        "concentrate",
+        "necromancer",
+        "occult"
+      ]
+    },
+    {
+      "parentId": "class-features:wQ4VqAhhCbT5OC9k",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:Wy6vSjm588txUFFv",
+      "ruleIndex": 3,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Survive the Wilds",
+      "childId": "actions:NdMSHDtV9G7MbdP2",
+      "childName": "Survive the Wilds",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "aura",
+        "manipulate",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:WZUCvxqbigXos1L9",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rage",
+      "childId": "actions:Ah5g9pDwWF9b9VW9",
+      "childName": "Rage",
+      "childBook": "Pathfinder Player Core 2",
+      "actions": 1,
+      "traits": [
+        "barbarian",
+        "concentrate",
+        "emotion",
+        "mental"
+      ]
+    },
+    {
+      "parentId": "class-features:xhCYkt3acfFd0hr2",
+      "ruleIndex": 1,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Elemental Blast",
+      "childId": "actions:6lbr0Jnv0zMB5uGb",
+      "childName": "Elemental Blast",
+      "childBook": "Pathfinder Rage of Elements",
+      "actions": 1,
+      "traits": [
+        "attack",
+        "impulse",
+        "kineticist",
+        "primal"
+      ]
+    },
+    {
+      "parentId": "class-features:xrJ4nGGgejUPf16q",
+      "ruleIndex": 2,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Embrace of Destiny",
+      "childId": "actions:V4HToYPQlkw8AW50",
+      "childName": "Embrace of Destiny",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": 1,
+      "traits": [
+        "mental",
+        "spirit",
+        "transcendence"
+      ]
+    },
+    {
+      "parentId": "class-features:xuotWgnajtwcN7X7",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Rewrite Fate",
+      "childId": "actions:SNjmjFw30KQxIP4A",
+      "childName": "Rewrite Fate",
+      "childBook": "Pathfinder War of Immortals",
+      "actions": "free",
+      "traits": [
+        "fortune",
+        "mythic"
+      ]
+    },
+    {
+      "parentId": "class-features:YbRVsHfmhPXLfCTB",
+      "ruleIndex": 0,
+      "uuid": "Compendium.pf2e.actionspf2e.Item.Fling Magic",
+      "childId": "actions:04VQuQih77pxX06q",
+      "childName": "Fling Magic",
+      "childBook": "Pathfinder Dark Archive (Remastered)",
+      "actions": 2,
+      "traits": [
+        "concentrate",
+        "magical",
+        "manipulate",
+        "thaumaturge"
+      ]
+    }
   ]
 }
