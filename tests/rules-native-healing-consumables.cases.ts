@@ -283,3 +283,9 @@ const unpackedSheet=setInventoryContainer(editorHold.sheet,packed.id,undefined);
 if(!unpackedSheet.ok)throw Error(unpackedSheet.reason);
 assert.equal(unpackedSheet.sheet.inventory?.find(i=>i.id===packed.id)?.containerId,undefined);
 console.log('Inventory editor retains packed remainder, one-hand semantics, return capacity and empty stock cleanup');
+
+import {healingDoseReadiness} from '../src/lib/rules/integration/nativeHealingConsumable';
+assert.equal(healingDoseReadiness(packedStackActor,packedStackActor.consumables![0]).held,false);
+assert.equal(healingDoseReadiness(stackHeld,stackHeld.consumables![0]).held,true);
+assert.equal(healingDoseReadiness({...stackHeld,unpackedItemIds:[]},stackHeld.consumables![0]).held,false);
+assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).held,false);
