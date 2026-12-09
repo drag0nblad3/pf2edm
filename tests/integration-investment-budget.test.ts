@@ -48,3 +48,11 @@ assert.ok(expectedEidolonWeaponLinks([setEidolonInvestment(withGlove,'weapon',we
 const invalid={...fill(9),wornItemRules:[...fill(9).wornItemRules!,{sourceId:'unknown',invested:true}]};
 assert.equal(reviewedInvestmentUsage(setEidolonInvestment(invalid,'weapon',weapon.id)).count,10);
 console.log('Reviewed investment budget: 22 occupancy cases, symmetric activation, stale save, unknown item and glove slot conflicts passed.');
+
+// Removing an item never refunds a daily investment, including reviewed sources.
+const spentTen=fill(10);
+const uninvested=setWornItemRule(spentTen,generic[0].id,false);
+assert.equal(reviewedInvestmentUsage(uninvested).count,9);
+assert.equal(uninvested.daily?.investmentsUsed,10);
+assert.strictEqual(setEidolonInvestment(uninvested,'weapon',weapon.id),uninvested);
+assert.strictEqual(setWornItemRule(uninvested,generic[0].id,true),uninvested);

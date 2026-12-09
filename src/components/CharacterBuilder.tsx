@@ -1,7 +1,9 @@
+import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
+import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -67,17 +69,6 @@ import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
-
-const SPELL_PICK_ROWS = [
-  { rank: 0, field: 'selectedCantrips', pool: 'cantrips', max: 5 },
-  { rank: 1, field: 'selectedRank1Spells', pool: 'rank1', max: 4 },
-  { rank: 2, field: 'selectedRank2Spells', pool: 'rank2', max: 3 },
-  { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
-  { rank: 4, field: 'selectedRank4Spells', pool: null, max: 3 },
-  { rank: 5, field: 'selectedRank5Spells', pool: null, max: 3 },
-] as const;
-
-const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
@@ -397,6 +388,9 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   };
 
   const handleFinish = () => {
+    if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
+    const identityIssue = validateBuilderIdentityAndBoosts(draft);
+    if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
     if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
@@ -405,7 +399,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(obsessionActive&&!livePreview.feats.some(f=>f.slot==='Gnome Obsession grant')){setFeatError('Choose a new Lore subcategory for Gnome Obsession.');setStep(3);return;}
     if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
     if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
-    if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
+    const skillIssue = validateBuilderSkillChoices(draft,lockedSkills,maxExtraTrainedSkills);
+    if(skillIssue){setFeatError(skillIssue);setStep(3);return;}
     if(!resolveHeritageMagic(draft.ancestryName,draft.heritageName,draft.heritageMagic).complete){setFeatError('Choose an eligible heritage innate cantrip.');setStep(1);return;}
     const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
     if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
@@ -416,7 +411,6 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.skillUnmatched.length){setFeatError('No eligible skill or general feat slot for: '+generalAudit.skillUnmatched.join(', '));setStep(3);return;}
-    // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
       if (!hit) continue;

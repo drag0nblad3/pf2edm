@@ -48,6 +48,22 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
  return result;
 }
 
+/** Pinned published Bravery is a complete two-clause passive: fear Will
+ * success upgrade and one-point reduction on acquiring Frightened.
+ * Match both clauses and the actual owned occurrence, not the label alone.
+ * Accept the source export's inline condition link or its normalized text. */
+export function publishedBravery(abilities:readonly EnemyAbility[],source:{name:string;abilities:readonly {name:string;action:string;actions:number|null;text:string;slug?:string}[]} |undefined):boolean{
+ if(!source)return false;
+ const owned=abilities.filter(a=>monsterAbilityRuleKey(a)==='bravery');
+ const published=source.abilities.filter(a=>monsterAbilityRuleKey({name:a.name,ruleSlug:a.slug})==='bravery');
+ if(owned.length!==1||published.length!==1)return false;
+ const a=owned[0],p=published[0];
+ if(a.type!=='passive'||a.actions!=='free'||p.action!=='passive'||p.actions!==null||
+   a.name!==p.name||a.description!=='Published rule (manual unless separately automated): '+p.text)return false;
+ const normalize=(text:string)=>text.replace(/<[^>]*>/g,' ').replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.Frightened\](?:\{[^}]*\})?|\[Reference:\s*Frightened\]/gi,'Frightened').replace(/\s+/g,' ').trim().toLowerCase();
+ return normalize(p.text)===normalize('When the '+source.name+' rolls a success on a Will save against a fear effect, they get a critical success instead. In addition, any time they gain the Frightened condition, reduce its value by 1.');
+}
+
 export function publishedMonsterFeatures(abilities:readonly EnemyAbility[]){
  const find=(name:string)=>abilities.find(a=>monsterAbilityRuleKey(a)===name)?.description??'';
  const sneak=abilities.find(a=>monsterAbilityRuleKey(a)==='sneak-attack'),pack=abilities.find(a=>monsterAbilityRuleKey(a)==='pack-attack');

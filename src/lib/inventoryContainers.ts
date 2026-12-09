@@ -1,0 +1,51 @@
+import type { InventoryItemEntry } from '../types/pf2e';
+import { lookupEquipment } from './equipmentCompendium';
+/** Reviewed source identities from the bundled equipment archive:
+ * Backpack (4 Bulk / first 2 excluded), Sack (8 Bulk), Spacious Pouch I–IV.
+ * No name-only matching, no relief from unknown or overloaded containers. */
+const rules:Record<string,{capacity:number;relief:number;wornRelief?:boolean;unwornShell?:number}>={
+ 'equipment:3lgwjrFEsQVKzhh7':{capacity:40,relief:20,wornRelief:true,unwornShell:1},
+ 'equipment:DujblC14ytJEZMaz':{capacity:80,relief:0},
+ 'equipment:jaEEvuQ32GjAa8jy':{capacity:250,relief:250},
+ 'equipment:JBMBaN9dZLytfFLQ':{capacity:500,relief:500},
+ 'equipment:jkb2WNby4mjcYqq9':{capacity:1000,relief:1000},
+ 'equipment:34DA4rFy7bduRAld':{capacity:1500,relief:1500},
+};
+export function containerRule(item:InventoryItemEntry){
+ const id=item.equipmentSourceId;
+ return item.category==='container'&&item.quantity===1&&id&&lookupEquipment(id)?.n===item.name?rules[id]:undefined;
+}
+export function itemLightBulk(i:InventoryItemEntry){
+ return Number.isFinite(i.bulk)&&Number.isSafeInteger(i.quantity)&&i.quantity>0?Math.max(0,Math.round(i.bulk!*10))*i.quantity:0;
+}
+export function containerLoad(items:readonly InventoryItemEntry[],id:string){
+ const entries=items.filter(i=>i.containerId===id&&i.carryState==='stowed');
+ return {light:entries.reduce((n,i)=>n+itemLightBulk(i),0),unknown:entries.some(i=>i.bulk===undefined||!Number.isFinite(i.bulk))};
+}
+export function containerBulkAdjustment(items:readonly InventoryItemEntry[]){
+ let adjustment=0;
+ for(const item of items){
+  const rule=containerRule(item);
+  if(!rule||item.carryState==='dropped'||item.containerId)continue;
+  const load=containerLoad(items,item.id);
+  if(rule.unwornShell!==undefined&&item.carryState!=='worn')adjustment+=Math.max(0,rule.unwornShell-itemLightBulk(item));
+  if(!load.unknown&&load.light<=rule.capacity&&(!rule.wornRelief||item.carryState==='worn'))adjustment-=Math.min(load.light,rule.relief);
+ }
+ return adjustment;
+}
+export function containerCapacityIssue(items:readonly InventoryItemEntry[],id:string):string|undefined{
+ const item=items.find(i=>i.id===id);
+ if(!item)return 'Container is missing.';
+ const rule=containerRule(item);
+ if(!rule)return;
+ const load=containerLoad(items,id);
+ if(load.unknown)return 'Record the Bulk of packed equipment first.';
+ if(load.light>rule.capacity)return 'Container capacity exceeded ('+load.light/10+' / '+rule.capacity/10+' Bulk).';
+ if(item.equipmentSourceId==='equipment:DujblC14ytJEZMaz'&&item.carryState==='worn'&&load.light>20)return 'A worn sack cannot contain more than 2 Bulk.';
+}
+
+/** Only ordinary single items currently have native Draw/Stow operations.
+ * Linked weapons, shields and consumable stacks have distinct action paths. */
+export function ordinaryItemDrawable(i:InventoryItemEntry){
+ return i.quantity===1&&!i.invested&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&!['armor','weapon','shield','consumable'].includes(i.category);
+}
