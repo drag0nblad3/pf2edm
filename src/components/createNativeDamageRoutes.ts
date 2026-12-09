@@ -1,6 +1,7 @@
 import {choosePublishedMonsterSave} from '../lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeAuthoredDamageFeat} from '../lib/rules/integration/nativeAuthoredDamageFeat';
 import {routeNativeDamageRequest} from '../lib/rules/integration/nativeDamageRequest';
+import {isOrdinaryHealingConsumable,routeNativeHealingConsumable} from '../lib/rules/integration/nativeHealingConsumable';
 import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
 import type {ReactionDecision} from '../lib/rules/core/contracts';
@@ -66,6 +67,18 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     }
     return true;
  };
+ const tryNativeHealingItem=(itemId:string)=>{
+    const item=activeCombatant?.consumables?.find(i=>i.id===itemId);
+    if(!isOrdinaryHealingConsumable(item))return false;
+    const g=boardStrikeGeometry().strike;
+    if(!g||!activeCombatant||blocked())return true;
+    const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported'){setPilotError(route.reason);return true;}
+    const result=route.result,pc=activeCombatant.sourceCharacterId;
+    if(publishNativeActivity(result)&&result.status==='completed'&&pc&&!isAlchemistInfusion(item))
+      setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
+    return true;
+ };
  const tryNativeDamageFeat=(featId:string,targetId:string)=>{
     const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
     const route=routeNativeAuthoredDamageFeat(combatantSnapshot,'board:feat-damage:'+(++pilotSequence.current),activeCombatant.id,targetId,featId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
@@ -82,7 +95,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(native?.route.kind!=='native')return false;
     return publishNativeActivity(native.route.result);
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeDamageFeat,tryNativeMonsterAbility};
+ return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
 }
 
 /** Reconstruct only known native binders from the original committed state
