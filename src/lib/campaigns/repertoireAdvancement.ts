@@ -1,6 +1,9 @@
 import type {CharacterSheet,SpellcasterProfile,SpellEntry} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
+import giftSchedules from '../../data/compendium/sorcerer-gift-schedules.json';
+import {sorcererBloodline} from '../rules/spellcasting/sorcererAcquisition';
+import {oracleMysteryName,ORACLE_MYSTERIES} from '../oracleClass';
 import {bardMuseSpell} from '../rules/spellcasting/bardAcquisition';
 import {ordinaryFullListCapacity} from './preparedSpellAdvancement';
 import {slotRanks} from '../spellcasting';
@@ -10,44 +13,100 @@ export interface RepertoireAdvanceChoices{
  signatures:{rank:number;sourceId:string}[];
 }
 type Choice={sourceId:string;name:string;baseRank:number};
-type Requirement={rank:number;learnCount:number;signatureRanks:number[];candidates:Choice[];pool:SpellcasterProfile};
+type Requirement={rank:number;learnCount:number;signatureRanks:number[];candidates:Choice[];pool:SpellcasterProfile;capacity:Record<number,number>;granted:SpellEntry[]};
 const ranked=(pool:SpellcasterProfile)=>pool.spells.filter(s=>s.rank>0&&!s.isCantrip&&!s.isFocus&&!s.isInnate);
 const norm=normalizeRulesName;
-const ordinary=(level:number)=>ordinaryFullListCapacity(level);
+export function repertoireSlotCapacity(className:string,level:number):Record<number,number>{
+ const ordinary=ordinaryFullListCapacity(level);
+ return ['Sorcerer','Oracle'].includes(className)?Object.fromEntries(Object.entries(ordinary).map(([rank,n])=>[rank,Number(rank)===10?n:n+1])):ordinary;
+}
+type Tradition='arcane'|'divine'|'occult'|'primal';
+type Schedule={tradition:Tradition;gifts:Partial<Record<number,string>>;included:boolean;maxLevel:number};
+const schedules=giftSchedules as Record<string,{sourceId:string;gifts:Record<number,string>}>;
+export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subclass'>):Schedule|undefined{
+ if(pc.className==='Bard'){
+  const muse=bardMuseSpell(pc.subclass??'');
+  return muse?{tradition:'occult',gifts:{1:muse},included:false,maxLevel:18}:undefined;
+ }
+ if(pc.className==='Sorcerer'){
+  const bloodline=sorcererBloodline(pc.className,pc.subclass??'');
+  const schedule=bloodline&&schedules[bloodline.label];
+  if(!bloodline||!schedule)return;
+  // Form gifts constrained by exemplar/element need independent cast-option authority.
+  const maxLevel=bloodline.label.startsWith('Elemental')?8:bloodline.label.startsWith('Draconic')?10:18;
+  return {tradition:bloodline.tradition,gifts:schedule.gifts,included:true,maxLevel};
+ }
+ if(pc.className==='Oracle'){
+  const mystery=oracleMysteryName(pc.subclass);
+  return mystery?{tradition:'divine',gifts:ORACLE_MYSTERIES[mystery].granted,included:false,maxLevel:10}:undefined;
+ }
+}
+/** Subclass gifts may be outside the class tradition. Resolve the exact
+ * published spell in its original tradition, then acquire it in the class
+ * pool only under this independently identified source grant. */
+export function resolveRepertoireGift(name:string,rank:number,tradition:Tradition,level:number):SpellEntry|undefined{
+ const hit=lookupCompendiumSpell(name);
+ if(!hit?.sourceId||hit.r!==rank||hit.fo||hit.t.includes('ritual'))return;
+ const projected=resolveSpellEntry(name,rank,tradition,level);
+ if(projected.publishedSpellSourceId===hit.sourceId)return projected;
+ const sourceTradition=hit.tr.find((t):t is Tradition=>['arcane','divine','occult','primal'].includes(t));
+ if(!sourceTradition)return;
+ const exact=resolveSpellEntry(name,rank,sourceTradition,level);
+ if(exact.publishedSpellSourceId!==hit.sourceId||exact.sourceBook!==projected.sourceBook||projected.ruleStatus==='custom')return;
+ return {...projected,publishedSpellSourceId:hit.sourceId};
+}
 const failure=(reason:string)=>({ok:false as const,reason});
 
-/** Native single-pool Bard; pinned Bard Spellcasting fEOj0eOBe34qYdAa,
- * Spell Repertoire 1RfnAiyQ5FR7vnuH and Signature Spells VKRjmXxBFLrJK01c.
- * Magnum Opus grants two rank-10 spells, not one, and special slot semantics.
- * Leave 19+ and variant/extra repertoire pools gated until those are supported. */
-export function bardRepertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
- if(pc.source!=='builder'||pc.className!=='Bard'||toLevel!==pc.level+1||toLevel<2||toLevel>18||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0],muse=bardMuseSpell(pc.subclass??'');
- if(!muse||sc.castingSource!=='class'||sc.tradition!=='occult'||sc.castingType!=='spontaneous'||sc.ability!=='cha'||
+/** Native single-pool repertoire. Rank-ten special resources, restricted
+ * form gifts and Oracle Divine Access are independent obligations. Old
+ * incomplete repertoires are not silently repaired by acquiring extra spells. */
+export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
+ const schedule=repertoireGrantSchedule(pc);
+ if(!schedule||pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>schedule.maxLevel||pc.spellcasters.length!==1)return;
+ const sc=pc.spellcasters[0],{tradition,gifts,included}=schedule;
+ if(sc.castingSource!=='class'||sc.tradition!==tradition||sc.castingType!=='spontaneous'||sc.ability!=='cha'||
  sc.archetypeDedicationSourceId||sc.preparedSlots||sc.fontSlots||sc.curriculum||sc.batterySlotRank||sc.polymathBook?.length||sc.polymathPrepared)return;
- const before=ordinary(pc.level),after=ordinary(toLevel),ranks=Object.keys(before);
+ const before=repertoireSlotCapacity(pc.className,pc.level),after=repertoireSlotCapacity(pc.className,toLevel),ranks=Object.keys(before);
  if(slotRanks(sc).join(',')!==ranks.join(',')||Object.keys(sc.slotsMax).some(k=>!ranks.includes(k))||
-  Object.entries(sc.slotsUsed).some(([k,n])=>!Number.isSafeInteger(n)||n<0||n>(before[Number(k)]??0)))return;
+ Object.entries(sc.slotsUsed).some(([k,n])=>!Number.isSafeInteger(n)||n<0||n>(before[Number(k)]??0)))return;
  const known=ranked(sc),names=known.map(s=>norm(s.name));
- if(sc.spells.some(s=>s.isFocus||s.isInnate))return;
- // Existing signature storage identifies a name, not a rank. A repeated
- // name learned at different ranks needs a separate migration, not guessing.
- if(new Set(names).size!==names.length||known.some(s=>{
-  const hit=lookupCompendiumSpell(s.name);
-  return !hit?.sourceId||hit.sourceId!==s.publishedSpellSourceId||hit.fo||hit.r<1||hit.r>s.rank||!hit.tr.includes('occult')||!before[s.rank];
- }))return;
- if(!known.some(s=>s.rank===1&&norm(s.name)===norm(muse)))return;
- for(const rank of ranks.map(Number))if(sc.slotsMax[rank]!==before[rank]||known.filter(s=>s.rank===rank).length!==before[rank]+Number(rank===1))return;
+ if(sc.spells.some(s=>s.isFocus||s.isInnate)||new Set(names).size!==names.length)return;
+ const owned:SpellEntry[]=[];
+ for(const spell of known){
+  const hit=lookupCompendiumSpell(spell.name),gift=gifts[spell.rank];
+  const isGift=!!gift&&norm(spell.name)===norm(gift);
+  if(!hit?.sourceId||hit.fo||hit.r<1||hit.r>spell.rank||!before[spell.rank])return;
+  if(isGift){
+   const resolved=resolveRepertoireGift(gift!,spell.rank,tradition,pc.level);
+   if(!resolved||spell.ruleStatus==='custom'||spell.sourceBook!==resolved.sourceBook||spell.publishedSpellSourceId&&spell.publishedSpellSourceId!==resolved.publishedSpellSourceId)return;
+   owned.push({...spell,publishedSpellSourceId:resolved.publishedSpellSourceId});
+  }else{
+   if(hit.sourceId!==spell.publishedSpellSourceId||!hit.tr.includes(tradition))return;
+   owned.push(spell);
+  }
+ }
+ for(const rank of ranks.map(Number)){
+  if(sc.slotsMax[rank]!==before[rank]||owned.filter(s=>s.rank===rank).length!==before[rank]+Number(!included&&!!gifts[rank]))return;
+  if(gifts[rank]&&!owned.some(s=>s.rank===rank&&norm(s.name)===norm(gifts[rank]!)))return;
+ }
  const signatures=sc.signatureSpells??[];
  if(new Set(signatures.map(norm)).size!==signatures.length)return;
- const priorSignatureRanks=signatures.map(n=>known.find(s=>norm(s.name)===norm(n))?.rank);
+ const priorSignatureRanks=signatures.map(n=>owned.find(s=>norm(s.name)===norm(n))?.rank);
  const expected=pc.level>=3?ranks.map(Number):[];
  if(priorSignatureRanks.length!==expected.length||expected.some(rank=>!priorSignatureRanks.includes(rank)))return;
- const rank=Math.ceil(toLevel/2),learnCount=after[rank]-(before[rank]??0);
- const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n)))
+ const rank=Math.ceil(toLevel/2),newGift=!before[rank]&&gifts[rank],granted:SpellEntry[]=[];
+ if(newGift){
+  const entry=resolveRepertoireGift(newGift,rank,tradition,toLevel);
+  if(!entry||names.includes(norm(entry.name)))return;
+  granted.push(entry);
+ }
+ const learnCount=after[rank]-(before[rank]??0)-Number(included&&granted.length>0);
+ const giftNames=Object.values(gifts).map(n=>norm(n!));
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
  .map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId));
- return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1?[rank]:[],candidates,pool:sc};
+ return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1?[rank]:[],candidates,pool:{...sc,spells:[...sc.spells.filter(s=>s.rank===0||s.isCantrip),...owned]},capacity:after,granted};
 }
+export function bardRepertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1){return pc.className==='Bard'?repertoireRequirements(pc,toLevel):undefined;}
 
 function learned(req:Requirement,sourceIds:readonly string[],level:number):SpellEntry[]|undefined{
  if(!Array.isArray(sourceIds)||sourceIds.length>req.learnCount||new Set(sourceIds).size!==sourceIds.length)return;
@@ -55,7 +114,7 @@ function learned(req:Requirement,sourceIds:readonly string[],level:number):Spell
  for(const id of sourceIds){
   const choice=req.candidates.find(c=>c.sourceId===id);
   if(!choice)return;
-  const entry=resolveSpellEntry(choice.name,req.rank,'occult',level);
+  const entry=resolveSpellEntry(choice.name,req.rank,req.pool.tradition,level);
   if(entry.publishedSpellSourceId!==id||entry.rank!==req.rank||entry.isFocus||entry.isInnate||entry.isCantrip)return;
   spells.push(entry);
  }
@@ -64,10 +123,10 @@ function learned(req:Requirement,sourceIds:readonly string[],level:number):Spell
 export function repertoireSignatureOptions(req:Requirement,ids:readonly string[],level:number){
  const added=learned(req,ids,level);
  if(!added)return [];
- return req.signatureRanks.map(rank=>({rank,options:[...ranked(req.pool),...added].filter(s=>s.rank===rank&&!!s.publishedSpellSourceId)
+ return req.signatureRanks.map(rank=>({rank,options:[...ranked(req.pool),...req.granted,...added].filter(s=>s.rank===rank&&!!s.publishedSpellSourceId)
  .map(s=>({sourceId:s.publishedSpellSourceId!,name:s.name}))}));
 }
-export function suggestBardRepertoire(req:Requirement,level:number):RepertoireAdvanceChoices|undefined{
+export function suggestRepertoire(req:Requirement,level:number):RepertoireAdvanceChoices|undefined{
  const learnedSourceIds:string[]=[];
  for(const c of req.candidates){
   if(learnedSourceIds.length===req.learnCount)break;
@@ -81,7 +140,7 @@ export function suggestBardRepertoire(req:Requirement,level:number):RepertoireAd
 }
 /** Validate exactly the new repertoire and signature entitlements, without
  * refunding resources or granting every spell at the newly unlocked rank. */
-export function settleBardRepertoire(req:Requirement,projected:SpellcasterProfile,level:number,choices:RepertoireAdvanceChoices|undefined){
+export function settleRepertoire(req:Requirement,projected:SpellcasterProfile,level:number,choices:RepertoireAdvanceChoices|undefined){
  if(!choices||!Array.isArray(choices.learnedSourceIds)||!Array.isArray(choices.signatures)||choices.learnedSourceIds.length!==req.learnCount)
   return failure('Choose exactly '+req.learnCount+' rank '+req.rank+' repertoire spell(s)');
  const added=learned(req,choices.learnedSourceIds,level);
@@ -95,10 +154,13 @@ export function settleBardRepertoire(req:Requirement,projected:SpellcasterProfil
   if(!spell)return failure('Signature spell must be learned at the selected rank');
   names.push(spell.name);
  }
- const capacity=ordinary(level);
+ const capacity=req.capacity;
  if(projected.name!==req.pool.name||projected.tradition!==req.pool.tradition||slotRanks(projected).join(',')!==Object.keys(capacity).join(',')||
  Object.entries(capacity).some(([rank,count])=>projected.slotsMax[Number(rank)]!==count))return failure('Spell pool capacity changed unexpectedly');
- const spells=[...projected.spells.filter(s=>s.isCantrip||s.rank===0),...ranked(req.pool),...added];
+ const spells=[...projected.spells.filter(s=>s.isCantrip||s.rank===0),...ranked(req.pool),...req.granted,...added];
  const slotsUsed=Object.fromEntries(Object.keys(capacity).map(r=>[r,req.pool.slotsUsed[Number(r)]??0]));
- return {ok:true as const,pool:{...projected,spells,slotsUsed,signatureSpells:[...(req.pool.signatureSpells??[]),...names]},highlights:[...added.map(s=>'Learned: '+s.name),...names.map(n=>'Signature: '+n)]};
+ return {ok:true as const,pool:{...projected,spells,slotsUsed,signatureSpells:[...(req.pool.signatureSpells??[]),...names]},highlights:[...req.granted.map(s=>'Granted: '+s.name),...added.map(s=>'Learned: '+s.name),...names.map(n=>'Signature: '+n)]};
 }
+
+// Compatibility for the existing Bard-only regression callers.
+export const suggestBardRepertoire=suggestRepertoire,settleBardRepertoire=settleRepertoire;
