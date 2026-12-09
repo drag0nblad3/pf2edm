@@ -1,3 +1,4 @@
+import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
@@ -7,6 +8,7 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
+import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
@@ -51,6 +53,7 @@ import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 import { auditDraftArchetypes } from './characterBuilderDefaults';
 import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
+import { mundaneWeaponProfile } from './inventoryWeapon';
 import { ensureCharacterInventory } from './inventoryState';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -302,23 +305,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
-  const armorPotency = lvl >= 5 ? 1 : 0;
+  const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
-  // At levels 1–3 the Ruffian alone has native medium-armor training.
-  // A selected Armor Proficiency feat can grant the next category.
-  const rogueArmorProf:ProficiencyRank|undefined=cls.name==='Rogue'&&lvl<=3?
-    (armor.category==='unarmored'||armor.category==='light'||
-     armor.category==='medium'&&(rogueRacketName(draft.subclassName)==='ruffian'||feats.some(f=>f.name.toLowerCase()==='armor proficiency'))||
-     armor.category==='heavy'&&rogueRacketName(draft.subclassName)==='ruffian'&&feats.some(f=>f.name.toLowerCase()==='armor proficiency')?2:0):undefined;
-  // Player Core Warpriest's Armor: trained in heavy armor at level 2.
-  // Bulk relief and later armor expertise need the inventory/advancement path.
-  const warpriestHeavy=cls.name==='Cleric'&&draft.subclassName==='Warpriest'&&lvl>=2&&
-    feats.some(f=>canonicalFeatName(f.name)==="warpriest's armor"&&f.category==='Class'&&!!f.slot&&f.level>=2&&f.level<=lvl);
-  const classArmorProf = armor.category==='heavy'&&warpriestHeavy?2:doctrineRanks?.armor[armor.category] ?? rogueArmorProf ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
-  // Only armor the class (or doctrine) trains uses the class rank; otherwise a dedication's training, else untrained.
-  const classTrainsArmor = armor.category === 'unarmored' || doctrineRanks !== undefined || cls.name === 'Cleric'
-    || !classArmorCats || classArmorCats.includes(armor.category);
-  const armorProf = rogueArmorProf!==undefined ? (Math.max(rogueArmorProf,dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0) as ProficiencyRank) : classTrainsArmor ? classArmorProf : (dedications.armor[armor.category as 'light' | 'medium' | 'heavy'] ?? 0);
+  const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
+  const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
+    const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
+    const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
+    return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
+  };
+  const armorRanks = { unarmored: armorRankFor('unarmored'), light: armorRankFor('light'), medium: armorRankFor('medium'), heavy: armorRankFor('heavy') };
+  const armorProf = armorRanks[armor.category];
   const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
@@ -346,12 +343,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
   }
 
-  // Weapons with auto-scaling Potency & Striking Runes for higher levels
-  const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
-  const wpnDice = lvl >= 4 ? 2 : 1;
+  // New equipment has no purchased fundamental runes.
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
   const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
+  // Iron Fists: the native fist loses nonlethal and gains shove.
   const ironFists = feats.some(f=>canonicalFeatName(f.name)==='iron fists');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
@@ -359,52 +355,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const profCategory = familiarCategory(dedications, item);
     const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
-    const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
-    const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
-    const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
-    const isThrown = item.traits.some((t) => /^thrown/i.test(t));
-    const isPropulsive = item.traits.some((t) => /^propulsive/i.test(t));
-    // Ranged: thrown adds full Str; propulsive adds half Str if positive (full if negative).
-    const dmgAttr = item.isRanged
-      ? isThrown
-        ? mods.str
-        : isPropulsive
-        ? mods.str > 0
-          ? Math.floor(mods.str / 2)
-          : mods.str
-        : 0
-      : isThief && isFinesse
-      ? Math.max(mods.dex,mods.str)
-      : mods.str;
-    return {
-      id: `wpn-b-${item.id}`,
-      name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
-      group: item.group,
-      weaponCategory: item.category,
-      attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
-      potency:wpnPotency,
-      striking:wpnDice===2?1:0,
-      damageSourceInventory:{materials:[],propertyRunesKnown:true},
-      attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
-      handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
-      attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
-      damageDice: wpnDice,
-      damageDie: item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):item.die,
-      damageBonus: dmgAttr + weaponSpecBonus,
-      damageType: item.damageType,
-      propertyRunes: [],
-      isRanged: item.isRanged,
-      rangeIncrementFt: item.rangeIncrementFt,
-      reachFt: item.reachFt,
-      reload: item.reload,
-      loaded: true,
-      // A baseline non-Monk fist is nonlethal. The existing Monk attack
-      // represents a lethal Powerful Fist strike without a penalty; the
-      // explicit attack-mode selector is a separate implementation.
-      // Iron Fists (orc): fists lose nonlethal and gain shove.
-      traits: item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:
-        item.id==='fist'&&cls.name!=='Monk'&&!dedications.lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
-    };
+    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:dedications.lethalUnarmed});
   };
 
   const weapons: WeaponAttack[] = [];
@@ -489,7 +440,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
-  const classDCProf = lvl >= 9 ? 4 : 2;
+  const classDCProf = rankAt(prog.startProf.classDc,prog.classDcBumpLevels);
   const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =
@@ -565,11 +516,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     currentHp: maxHp,
     tempHp: 0,
     ac,
-    armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
+    armorPotency,
+    armorResilient: 0,
     speedFt: archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
+    sheetDetails: { proficiencies: {
+      perception: percProf, classDC: classDCProf,
+      saves: { fortitude: doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels), reflex: rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels), will: rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels) },
+      armor: armorRanks,
+    } },
     skills,
     lores: builderAdditionalLores(feats,[...mergeAncestryLores([bg.loreName, ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
       .map((name) => ({ name, modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank })),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int),
@@ -614,5 +571,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
-  return { ...sheet, creationRecord, levelHistory, inventory };
+  const built={ ...sheet, creationRecord, levelHistory, inventory };
+  return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }

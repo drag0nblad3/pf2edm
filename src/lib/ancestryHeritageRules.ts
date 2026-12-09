@@ -1,3 +1,4 @@
+import { draconicResistance } from './versatileHeritageChoices';
 import {elfAtavismHeritage} from './versatileHeritageChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import { heritagePassive } from '../data/characterBuilder/ancestryArchive';
@@ -218,4 +219,10 @@ export function heritageSeekModifiers(actor:HeritageActor&Partial<Pick<Combatant
  if(whisperElfHears(actor))out.push({source:'heritage:Whisper Elf',type:'circumstance',value:2});
  if(state==='undetected'&&hasActorHeritage(actor,'Gnome','Sensate Gnome'))out.push({source:'heritage:Sensate Gnome',type:'circumstance',value:2});
  return out;
+}
+
+/** Source-owned ancestry and heritage resistances, shared by roster and encounter. */
+export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'|'versatileChoices'>):NonNullable<Combatant['resistances']>{
+ const dragon=draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level);
+ return [...ancestryHeritageResistances(pc),...(dragon?[dragon]:[])];
 }

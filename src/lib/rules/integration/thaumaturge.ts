@@ -31,7 +31,7 @@ export function implementHeld(actor:Partial<Combatant>):boolean {
  * from the qualifying Strike's single one-handed weapon, implement, esoterica.
  * Esoterica do not require a separate free hand while holding an implement. */
 export function implementsEmpowerment(actor:Combatant,weapon:WeaponAttack):number {
- if(!implementHeld(actor)||actor.shieldHeld)return 0;
+ if(!implementHeld(actor)||actor.shieldHeld||Object.values(actor.heldItemHands??{}).some(n=>n>0))return 0;
  const hands=actor.heldWeaponHands!;
  const unarmed=weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed');
  if(!unarmed&&hands[weapon.id]!==1)return 0;
@@ -71,7 +71,7 @@ export function strikeExploit(actor:Combatant|undefined,target:Combatant,isStrik
 export function equipImplement(actor:Combatant,draw:boolean){
  if(!isThaumaturge(actor)||!actor.thaumaturgeImplement||actor.thaumaturgeImplement==='weapon'||!actor.heldWeaponHands||draw===implementHeld(actor))return null;
  const hands={...actor.heldWeaponHands};
- const free=()=>Math.max(0,2-Number(!!actor.shieldHeld)-Object.values(hands).reduce((n,h)=>n+h,0));
+ const free=()=>Math.max(0,2-Number(!!actor.shieldHeld)-(actor.combatGrabHands??0)-Object.values(actor.heldItemHands??{}).reduce((n,h)=>n+h,0)-Object.values(hands).reduce((n,h)=>n+h,0));
  if(draw){if(free()<1)return null;hands[IMPLEMENT_HAND_ID]=1;}else delete hands[IMPLEMENT_HAND_ID];
  return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:free()};
 }

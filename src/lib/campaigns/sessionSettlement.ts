@@ -2,6 +2,7 @@ import {restrictedSpellSessionAuthority} from '../rules/integration/restrictedSp
 import {settleNarrativeFlags} from './campaignNarrative';
 import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
+import { reconcileConsumableInventory } from '../inventorySynthesis';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -63,13 +64,13 @@ export function settleCompletedSession(
     const reachedLevelUp = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
     const finalXp = totalXp;
 
-    const inventory=sessionInventory(pc,extras?.purchasedConsumablesByPc[pc.id]??[],extras?.lootFound??[],extras?.consumablesUsedByPc[pc.id]??delta.consumablesUsed??[]);
+    const inventory=sessionInventory(pc,extras?.purchasedConsumablesByPc[pc.id]??[],extras?.lootFound??[],extras?.consumablesUsedByPc[pc.id]??delta.consumableExpenditures??delta.consumablesUsed??[]);
     for(const row of inventory)if(row.kind==='loot'&&'dropId' in row)
       remainingLoot.set(row.dropId,{quantity:remainingConsumable(row.item).quantity,original:row.item.quantity});
     const combinedConsumables=inventory.filter(row=>row.kind!=='loot').map(row=>remainingConsumable(row.item)).filter(item=>item.quantity>0);
 
     return {
-      ...pc,
+      ...reconcileConsumableInventory(pc,combinedConsumables),
       xp: milestone ? 0 : finalXp,
       pendingLevelUp: milestone ? pc.level < milestoneLevel(prev,record.sessionNumber) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
       currentHp: Math.max(0,Math.min(pc.maxHp,survivingHp[pc.id] ?? pc.currentHp)),
@@ -78,7 +79,6 @@ export function settleCompletedSession(
       daily: extras?.partyDaily?.[pc.id] ?? pc.daily,
       focusPointsCurrent: Math.max(0,Math.min(pc.focusPointsMax,extras?.partyFocus?.[pc.id]??pc.focusPointsCurrent)),
       spellcasters:extras?.partyCasters?.[pc.id]??pc.spellcasters,
-      consumables: combinedConsumables,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
   });
@@ -113,6 +113,7 @@ export function settleCompletedSession(
         assignedToPcId: drop.assignedToPcId || undefined,
         isConsumable: Boolean(matchedConsumable),
         equipmentSourceId: drop.equipmentSourceId,
+        quantity:remainder?.quantity??drop.quantity,
       });
     }
   }

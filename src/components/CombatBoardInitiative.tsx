@@ -80,7 +80,9 @@ export function CombatBoardInitiative({context}: {context:TacticalBoardViewConte
           const chipLp = longPressProps(() =>
             buildCombatantInspect(
               c,
-              Boolean(activeCombatant && c.side !== activeCombatant.side && isFlankedBy(c, activeCombatant, combatants))
+              Boolean(activeCombatant && c.side !== activeCombatant.side && isFlankedBy(c, activeCombatant, combatants)),
+              undefined,
+              combatants
             )
           );
           return (

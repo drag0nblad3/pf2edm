@@ -13,6 +13,8 @@ export interface PerCharacterSessionDelta {
   goldGained: number;
   lootClaimed: string[];
   consumablesUsed: string[];
+  /** Versioned exact expenditure receipts; names remain human-readable. */
+  consumableExpenditures?:string[];
   reputationChange: string;
   newNpcTies: string[];
 }
@@ -87,6 +89,9 @@ export interface CampaignVaultItem {
   originSession: number;
   assignedToPcId?: string;
   sold?: boolean;
+  /** Claimed items leave the shared vault without a sale credit. */
+  claimedByPcId?: string;
+  quantity?: number;
   isConsumable?: boolean;
   /** Remaining units in a recovered consumable lot after expedition use. */
   remainingQuantity?: number;
@@ -103,6 +108,7 @@ export interface DowntimeActivityRecord {
   projectKind?: 'Research'|'Crafting'|'Retraining'|'Learn a Spell'|'Faction service'|'Personal goal'|'Recovery';
   summary: string;
   goldDeltaGp?: number;
+  personalGoldDeltaGp?:number;
 }
 
 export interface WorldFlagMetadata {
@@ -146,6 +152,7 @@ export interface SessionCompletionExtras {
     /** Gold from this reward already credited to the expedition purse. */
     creditedGoldGp?: number;
     equipmentSourceId?: string;
+    quantity?:number;
     id: string;
     name: string;
     gpValue: number;

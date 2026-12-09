@@ -1,3 +1,5 @@
+import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
+import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
 import { selectArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
 
@@ -108,6 +110,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleSignature = (casterIndex: number, name: string) =>
     updateCaster(casterIndex, (sc) => {
+      if(sc.castingSource==='archetype')return toggleArchetypeSignature({...pc,feats:draft.feats},sc,name);
       const list = sc.signatureSpells ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
       return { ...sc, signatureSpells: has ? list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) : [...list, name] };
@@ -115,6 +118,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleCantrip = (casterIndex: number, name: string, limit: number) =>
     updateCaster(casterIndex, (sc) => {
+      if(sc.castingSource==='archetype')return toggleArchetypePreparedCantrip({...pc,feats:draft.feats},sc,name);
       const list = sc.preparedCantrips ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
       if (has) return { ...sc, preparedCantrips: list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) };
@@ -197,7 +201,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     hasOracularWarning ||
     !!daily.archetypeItems?.length ||
     commander;
-  const cantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
+  const mainCantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-[#7C8CF0]/45 p-3 md:p-4 space-y-3">
@@ -269,9 +273,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           <p className="text-[11px] text-[#9CA3AF]">{pc.wizardThesis==='Improved Familiar Attunement'?'Drain Familiar':'Drain Bonded Item'} recasts a spell already cast today. Confirm your bonded item or familiar is available before use. {pc.subclass==='School of Unified Magical Theory'?'One use per spell rank each day.':'One use each day.'} Used ranks: {daily.arcaneBond?.usedRanks.join(', ')||'none'}.</p>
         </div>
       )}
+      {mode==='manage'&&draft.spellcasters.map((sc,i)=><ArchetypeSpellAcquisitionPanel key={pc.id+':'+i} pc={{...pc,feats:draft.feats}} caster={sc} onChange={fn=>updateCaster(i,fn)}/>)}
       {/* Prepared casters */}
       {opts.preparedCasters.map((ci) => {
         const sc = draft.spellcasters[ci];
+        const entitlement=archetypeCasterEntitlement({...pc,feats:draft.feats},sc);
+        const cantripMax=entitlement?.cantripsPrepared??(sc.castingSource==='archetype'?(sc.preparedCantrips?.length??0):mainCantripMax);
         const fullList = preparesFromFullList(sc, pc.className);
         const book = rankedSpells(sc);
         return (
@@ -540,7 +547,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const sc = draft.spellcasters[ci];
         const sigs = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
         const repertoire = rankedSpells(sc).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-        const bard=pc.className.toLowerCase()==='bard';
+        const bard=pc.className.toLowerCase()==='bard'&&sc.castingSource!=='archetype';
+        const signatureLimit=archetypeCasterEntitlement({...pc,feats:draft.feats},sc)?.signatureLimit??0;
         const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
         const poly=hasEsotericPolymath(owner,sc);
         const polyChoices=poly?polymathChoices(owner,sc):[];
@@ -555,6 +563,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               Nothing to prepare: any free slot of a spell’s rank casts it. Signature spells (★) can also be cast from higher
               slots, heightened. The repertoire itself changes when you level up or retrain.
             </p>
+            {sc.castingSource==='archetype'&&<p className="text-xs text-[#9CA3AF]">Signature choices: {sigs.size}/{signatureLimit}</p>}
             <div className="flex flex-wrap gap-1">
               {repertoire.map((s) => {
                 const on = sigs.has(normalizeRulesName(s.name));
@@ -562,7 +571,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                   <button
                     key={s.id}
                     type="button"
-                    disabled={bard}
+                    disabled={bard||sc.castingSource==='archetype'&&(mode!=='manage'||!on&&sigs.size>=signatureLimit)}
                     onClick={() => toggleSignature(ci, s.name)}
                     title={bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
                     className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
