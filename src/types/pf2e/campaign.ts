@@ -12,6 +12,8 @@ export interface PerCharacterSessionDelta {
   goldGained: number;
   lootClaimed: string[];
   consumablesUsed: string[];
+  /** Versioned exact expenditure receipts; names remain human-readable. */
+  consumableExpenditures?:string[];
   reputationChange: string;
   newNpcTies: string[];
 }
