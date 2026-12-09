@@ -84,6 +84,7 @@ export interface SavedSessionProgress {
   restClock?: RestClock;
   shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;
+  hotspotGmDetails?:Record<string,string>;
   squeezeProgress?:Record<string,SqueezeProgress>;
   /** Per-placement state, including the reserved native effect transaction ID.
    * Validate with restoreSimpleHazardState against the exact source before use. */

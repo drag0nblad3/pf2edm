@@ -229,6 +229,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     // Check proximity discovery of hidden waypoints first
     const newlyRevealed: ExplorationMapMarker[] = [];
     for (const m of mapConfig.markers) {
+      const lead=hubLeads.find(l=>l.id===m.hubLeadId);
+      if(lead&&!hubLeadVisible(lead,sessionFlags))continue;
       if (isMarkerVisible(m)) continue;
       if (m.discoverRadiusPct && m.discoverRadiusPct > 0) {
         const d = Math.hypot(m.xPct - cx, m.yPct - cy);

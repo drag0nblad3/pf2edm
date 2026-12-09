@@ -30,6 +30,15 @@ import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionChallengeViews({context}: {context:SessionRunnerViewContext}) {
   const { campaign, session, party, liveParty, sessionFlags, noticedSeeds, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const completed=sessionFlags.includes('challenge-complete:'+currentNode.id);
+  if(completed&&(currentNode.type==='influence'||currentNode.type==='chase'||currentNode.type==='infiltration')){
+    const next=currentNode.type==='infiltration'?(sessionFlags.includes('challenge-complete:'+currentNode.id+':clean')?currentNode.cleanNextNodeId:currentNode.blownNextNodeId):currentNode.nextNodeId;
+    return <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2">
+      <h2 className="font-semibold">{currentNode.title}</h2>
+      <p className="text-sm text-[#9CA3AF]">This challenge is already resolved. Its original outcome remains in effect.</p>
+      <button type="button" className="px-4 py-2 rounded bg-[#D4A24C] text-[#11141B] font-semibold" onClick={()=>navigateToNode(next)}>Continue</button>
+    </section>;
+  }
   return (<>
       {/* ==================== NODE TYPE: INFLUENCE ==================== */}
       {currentNode.type === 'influence' && (

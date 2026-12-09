@@ -299,7 +299,7 @@ function useSessionRunnerController({
   const [squeezeProgress,setSqueezeProgress]=useState<Record<string,SqueezeProgress>>(()=>savedProgress?.squeezeProgress??{});
   const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,hazardSearchRef,resetHazards}=useSessionHazardProgress(savedProgress);
   // Secret check details are not saved.
-  const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>({});
+  const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>(()=>savedProgress?.hotspotGmDetails??{});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
   );
@@ -447,7 +447,7 @@ function useSessionRunnerController({
         enemyDifficulty,
         restClock,
         shortRestsAtNode,
-        hotspotResults,
+        hotspotResults,hotspotGmDetails,
         squeezeProgress,
         simpleHazardStates,simpleHazardReceipts,
         inlineDialogueResults,convTurnId,
@@ -496,7 +496,7 @@ function useSessionRunnerController({
     enemyDifficulty,
     restClock,
     shortRestsAtNode,
-    hotspotResults,
+    hotspotResults,hotspotGmDetails,
     squeezeProgress,
     simpleHazardStates,simpleHazardReceipts,
     inlineDialogueResults,convTurnId,
@@ -630,7 +630,7 @@ function useSessionRunnerController({
     if(currentNode?.type==='hub'){
       if(targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
       const leads=currentNode.leads.filter(l=>l.targetNodeId===targetId);
-      if(leads.length&&!leads.some(l=>(l.id===authorizedLeadId||visitedLeadIds.includes(l.id))&&hubLeadAvailable(currentNode,l,visitedLeadIds,sessionFlags)))return;
+      if(targetId!==currentNode.climaxNodeId&&leads.length&&!leads.some(l=>(l.id===authorizedLeadId||visitedLeadIds.includes(l.id))&&hubLeadAvailable(currentNode,l,visitedLeadIds,sessionFlags)))return;
     }
     if(currentNode?.type==='exploration'&&currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
     const alternate = routeFor(targetId);
@@ -751,7 +751,7 @@ function useSessionRunnerController({
     if(useAssurance&&!assurance)return;
     const check = assurance??(hs ? resolveExplorationCheck(hs, liveParty, selectedPcId) : undefined);
     const actor = check?.actor ?? resolveSkillActor();
-    if (!hs || hs.utilitySpell || hs.squeeze || !actor || !canParticipate(actor) || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
+    if (currentNode.id!==scene.id || !hs || hs.utilitySpell || hs.squeeze || !actor || !canParticipate(actor) || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
     if(hs.animalEmpathy&&(!check||(partyHp[actor.id]??actor.currentHp)<=0))return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
@@ -784,7 +784,7 @@ function useSessionRunnerController({
 
   const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string,useAssurance=false)=>{
     const hs=scene.hotspots.find(h=>h.id===hsId),pc=liveParty.find(p=>p.id===pcId);
-    if(!hs?.squeeze||!pc||hotspotResults[hsId]||!canParticipate(pc))return;
+    if(currentNode.id!==scene.id||!hs?.squeeze||!pc||hotspotResults[hsId]||!canParticipate(pc))return;
     const previous=squeezeProgress[hsId];
     if(scene.hotspots.some(h=>h.id!==hsId&&squeezeProgress[h.id]?.stuck)||hs.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hsId&&h.exclusiveGroup===hs.exclusiveGroup&&hotspotResults[h.id]))return;
     const eligibility=squeezeEligibility(pc,hs.squeeze);
@@ -819,7 +819,7 @@ function useSessionRunnerController({
   };
   const handleUtilitySpell = (scene: ExplorationScene, hsId: string, pcId: string, optionKey: string, rank: number) => {
     const hs = scene.hotspots.find(h => h.id === hsId);
-    if (!hs?.utilitySpell || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck) ||
+    if (currentNode.id!==scene.id || !hs?.utilitySpell || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck) ||
       (hs.exclusiveGroup && scene.hotspots.some(other => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id]))) return;
     const choice = utilityChoices(hs).find(c => c.pc.id === pcId && c.option.key === optionKey && c.rank === rank);
     if (!choice) return;
