@@ -242,3 +242,11 @@ test('carried lantern implement retains its physical fixture art despite magical
  assert.equal(resolveLightSourceSpriteId(source),'light_lantern');
  assert.equal(resolveLightSourceSpriteId({...source,id:'spell-light',label:'Light Orb'}),'vfx_light_orb');
 });
+
+
+test('explicit loot classifications take precedence over ambiguous names', () => {
+ assert.equal(resolveDroppedItemSpriteId({name:'Alchemist’s Fire Bomb',category:'consumable'}),'loot_consumable');
+ assert.equal(resolveDroppedItemSpriteId({name:'Alchemist’s Fire Bomb'}),'loot_consumable');
+ assert.equal(resolveDroppedItemSpriteId({name:'Potion Staff',kind:'weapon'}),'loot_weapon');
+ assert.equal(resolveDroppedItemSpriteId({name:'Shield Elixir',kind:'consumable'}),'loot_consumable');
+});
