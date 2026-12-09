@@ -121,3 +121,32 @@ if(upgraded.ok){
 }
 assert.equal(applyPf2eLevelUpDraft(levelFour,{...complete,classChoices:[]}).ok,false);
 assert.equal(applyPf2eLevelUpDraft({...levelFour,weapons:[{...levelFour.weapons[0],id:'opaque',equipmentSourceId:undefined}]},complete).ok,false);
+
+const doctrineParent='class-features:OnfrrwCfDFCFw0tc';
+for(const [subclass,child] of [['Warpriest','class-features:D34mPo29r1J3DPaX'],['Cloistered Cleric','class-features:sa7BWfnyCswAvBVa']] as const){
+ const cleric={...pc,className:'Cleric',subclass,feats:[],level:2};
+ const clericDraft=createLevelAdvancementDraft(cleric)!;
+ const projected={...cleric,level:3};
+ const settled=stageDirectClassFeatures(cleric,projected,clericDraft);
+ assert.equal(settled.ok,true);
+ if(settled.ok){
+  assert.equal(settled.unresolved.length,0);
+  assert.equal(settled.character.feats.filter(f=>f.publishedFeatSourceId===doctrineParent).length,1);
+  assert.equal(settled.character.feats.filter(f=>f.publishedFeatSourceId===child).length,1);
+  const replay=stageDirectClassFeatures(cleric,settled.character,clericDraft);
+  assert.equal(replay.ok,true);
+  if(replay.ok)assert.equal(replay.character.feats.length,settled.character.feats.length);
+  const conflicting={...projected,feats:[{...settled.character.feats.find(f=>f.publishedFeatSourceId===child)!,publishedFeatSourceId:'class-features:foreign'}]};
+  const rejected=stageDirectClassFeatures(cleric,conflicting,clericDraft);
+  assert.equal(rejected.ok,true);
+  if(rejected.ok){
+   assert.ok(rejected.unresolved.some(g=>g.sourceId===doctrineParent));
+   assert.ok(!rejected.character.feats.some(f=>f.publishedFeatSourceId===doctrineParent));
+  }
+ }
+ assert.equal(cleric.feats.length,0);
+}
+const unknownCleric={...pc,className:'Cleric',subclass:'Unknown',feats:[],level:2};
+const unresolvedDoctrine=stageDirectClassFeatures(unknownCleric,{...unknownCleric,level:3},createLevelAdvancementDraft(unknownCleric)!);
+assert.equal(unresolvedDoctrine.ok,true);
+if(unresolvedDoctrine.ok)assert.ok(unresolvedDoctrine.unresolved.some(g=>g.sourceId===doctrineParent));

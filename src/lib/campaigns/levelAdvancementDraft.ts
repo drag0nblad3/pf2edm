@@ -1,5 +1,5 @@
-import type { AttributeKey, CharacterSheet } from '../../types/pf2e';
-import { classAdvancementEntitlements, classLevelFeatureRequirements, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
+import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
+import { classAdvancementEntitlements, classLevelFeatureRequirements, classSubclassGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
@@ -55,7 +55,8 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
     intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
     skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
     featSlots:entitlements.featSlots.map((slot,index)=>({...slot,index})),
-    classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!,
+    classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!.map(g=>({...g,
+      subclassTargets:g.sourceId?classSubclassGrantTargets(pc.className,pc.subclass??'',draft.toLevel,g.sourceId):undefined})),
     classChoices:mandatoryClassChoiceOptions(pc,draft.toLevel),
   };
 }
@@ -105,10 +106,29 @@ export function stageLevelFeatChoices(
   return settleAdvancementFeatChoices(staged,draft.featChoices);
 }
 
-/** Record only direct mandatory parent features whose acquisition needs no
- * unresolved choice or nested grant. Existing source-owned records are
- * preserved; a conflicting same-name source is never silently replaced.
- * The projected character is still staged, not committed. */
+/** Append a complete, source-bound feature acquisition batch. An existing
+ * correct record is retained; conflicting IDs, identities or choices reject
+ * the whole parent/child batch before any effect is projected. */
+function addMandatoryFeatures(pc:CharacterSheet,records:readonly ImportedFeat[]):CharacterSheet|undefined{
+ const additions:ImportedFeat[]=[];
+ for(const record of records){
+  const owned=pc.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===record.publishedFeatSourceId);
+  if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level===record.level&&
+    (!record.extra||owned[0].extra===record.extra)&&
+    (!owned[0].sourceLink||owned[0].sourceLink.revision===characterSourceRevision))continue;
+  if(owned.length||[...pc.feats,...additions].some(f=>f.id===record.id||
+    f.category==='Feature'&&f.name.trim().toLowerCase()===record.name.trim().toLowerCase()))return undefined;
+  additions.push(record);
+ }
+ if(!additions.length)return pc;
+ const next={...pc,feats:[...pc.feats,...additions]};
+ const hp=ownedMaximumHpDelta(pc,next,true);
+ return {...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+}
+
+/** Resolve mandatory class progression parents and supported nested literal
+ * subclass grants. Unknown choices, predicates and grant forms remain
+ * explicit obligations; no general rule automation is claimed. */
 export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet,draft?:LevelAdvancementDraft){
   const requirements=classLevelFeatureRequirements(pc.className,staged.level);
   if(staged.id!==pc.id||staged.className!==pc.className||staged.level!==pc.level+1||!requirements)
@@ -123,17 +143,22 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
   for(const grant of requirements){
     const edge=edges.find(e=>e.edge===grant.edge&&e.id===grant.sourceId&&e.classId===grant.classId&&e.level===grant.level);
     const extra=grant.sourceId&&selected?.ok?selected.resolved.get(grant.sourceId):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length){unresolved.push(grant);continue;}
-    const owned=character.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===edge.id);
-    if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level<=staged.level&&(!extra||owned[0].extra===extra))continue;
-    const collision=character.feats.some(f=>f.category==='Feature'&&f.name.trim().toLowerCase()===edge.sourceName.trim().toLowerCase());
-    const record=passiveClassEdgeFeat(edge);
-    if(owned.length||collision||!record||character.feats.some(f=>f.id===record.id)){unresolved.push(grant);continue;}
-    const next={...character,feats:[...character.feats,{...record,id:'class-edge:'+edge.classId+':'+edge.edge,
-      ...(extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level}]};
-    const hp=ownedMaximumHpDelta(character,next,true);
-    character={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
-    highlights.push('Class feature: '+edge.sourceName);
+    const targets=draft&&grant.sourceId&&grant.grants.length
+      ?classSubclassGrantTargets(pc.className,pc.subclass??'',staged.level,grant.sourceId):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets){unresolved.push(grant);continue;}
+    const parent=passiveClassEdgeFeat(edge);
+    if(!parent){unresolved.push(grant);continue;}
+    const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
+      ...(extra?{extra}:{}),summary:'Mandatory class feature acquired at level '+edge.level};
+    const children:ImportedFeat[]=(targets??[]).flatMap(target=>target?[{
+      id:record.id+':grant:'+target.childId,name:target.childName,category:'Feature' as const,level:edge.level,
+      actions:'passive' as const,ruleStatus:'resolved' as const,publishedFeatSourceId:target.childId,sourceBook:target.childBook,
+      summary:'Granted by '+edge.sourceName+' from '+target.ownerName,
+    }]:[]);
+    const updated=addMandatoryFeatures(character,[record,...children]);
+    if(!updated){unresolved.push(grant);continue;}
+    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
+    character=updated;
   }
   return {ok:true as const,character,highlights,unresolved};
 }
