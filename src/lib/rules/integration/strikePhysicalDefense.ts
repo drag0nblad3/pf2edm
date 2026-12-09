@@ -1,0 +1,35 @@
+import type {Combatant,DamagePacket,WeaponAttack} from '../../../types/pf2e';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {normalizeTraits} from '../traits/traitRegistry';
+
+/** Positive owner-bound capability. No effect on unrelated packets, aliases
+ * with unresolved parameters, property-rune damage or on-hit riders. The
+ * current admission work is limited to ordinary NPC Strikes. */
+export function strikePhysicalDefenseAlternative(w:WeaponAttack):'piercing'|'bludgeoning'|undefined{
+ const traits=normalizeTraits(w.traits,'weapon');
+ if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='concussive'&&t.status==='recognized')||
+    w.propertyRunes.length||w.attackEffects?.length||
+    w.damageComponents?.some(p=>p.category||p.type!==w.damageType))return;
+ return w.damageType==='piercing'?'bludgeoning':w.damageType==='bludgeoning'?'piercing':undefined;
+}
+function ownedAlternative(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[]){
+ const owned=actor.weapons.filter(v=>v.id===w.id);
+ if(actor.side!=='enemy'||owned.length!==1||strikePhysicalDefenseAlternative(owned[0])!==strikePhysicalDefenseAlternative(w)||
+    owned[0].damageType!==w.damageType||packets.some(p=>p.type!==w.damageType))return;
+ return strikePhysicalDefenseAlternative(w);
+}
+export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[],context:DamageSourceContext|undefined,mode:string,actionId:string):DamageSourceContext|undefined{
+ if(mode!=='ordinary'||actionId!=='basic:strike')return context;
+ const alternate=ownedAlternative(actor,w,packets);
+ return alternate?{...context,physicalDefenseAlternative:alternate,physicalDefenseWeaponId:w.id}:context;
+}
+/** Positive receipt claims must still point to the just-settled enemy Strike
+ * and its actual weapon. Old receipts without this context remain readable;
+ * omission detection across old and new history requires versioned replay. */
+export function validateStrikePhysicalDefenseReceipt(state:readonly Combatant[],actorId:string,targetId:string,packets:readonly DamagePacket[],context?:DamageSourceContext){
+ if(context?.physicalDefenseAlternative===undefined&&context?.physicalDefenseWeaponId===undefined)return;
+ const a=state.find(c=>c.id===actorId),w=a?.weapons.find(v=>v.id===context?.physicalDefenseWeaponId);
+ if(!a||!w||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==w.id||
+    context?.physicalDefenseAlternative===undefined||ownedAlternative(a,w,packets)!==context.physicalDefenseAlternative)
+  throw Error('Invalid Strike physical defense authority');
+}
