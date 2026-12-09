@@ -38,3 +38,31 @@ const crossed=planHazardAttempt(session,mixed,request,()=>2)!;
 assert.equal(crossed.progress.restClock?.awakeMinutesByPc?.[actor.id],960);
 assert.equal(crossed.progress.partyConditions?.[actor.id].filter(c=>c.name==='Fatigued').length,1);
 assert.equal(crossed.progress.partyConditions?.[tiredId].filter(c=>c.name==='Fatigued').length,1);
+
+import {settleReservedHazardStrike,type HazardSettlementState} from '../src/lib/rules/exploration/hazardSettlement';
+import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
+import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
+import type {Combatant} from '../src/types/pf2e';
+// Use the actual bound campaign spear. A max die roll guarantees a critical
+// Strike against this fixture's AC and exceeds the single remaining HP.
+for(const maxHp of [100,2]){
+ const victim={id:actor.id,name:actor.name,side:'pc',level:2,currentHp:1,maxHp,tempHp:0,conditions:[],actionsRemaining:3,reactionAvailable:true,initiative:15,defeated:false} as unknown as Combatant;
+ const pending=entry.progress.simpleHazardStates![area.placementId];
+ const before:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:pending,combatants:[victim]}};
+ const strike=settleReservedHazardStrike(before,area.hazard,0,()=>({targetId:victim.id,effectiveAc:10,turnOwnerId:victim.id,ordinarySettlementAuthorized:true}),{next:()=>.99})!;
+ assert.ok(strike);
+ assert.equal(strike.receipt.events.find(e=>e.type==='damage.after')?.data.hpLost,1);
+ const parent={...entry.progress,partyHp:{[actor.id]:1}};
+ const result=projectHazardCheckpoint(parent,area.hazard,before,strike)!;
+ assert.ok(result,'Ordinary zero-HP hazard result must be representable');
+ assert.equal(result.progress.partyHp[actor.id],0);
+ assert.equal(result.progress.simpleHazardStates![area.placementId].phase,'spent');
+ const conditions=result.progress.partyConditions![actor.id];
+ if(maxHp===100){
+  assert.equal(conditions.find(c=>c.name==='Dying')?.value,2);
+  assert.ok(conditions.some(c=>c.name==='Unconscious'));
+ }else assert.deepEqual(conditions,[{name:'Dead'}]);
+ assert.equal(projectHazardCheckpoint(result.progress,area.hazard,before,strike)?.status,'replayed');
+ assert.equal(parent.partyHp[actor.id],1);
+}
+console.log('Campaign hazard critical strike: exact HP loss, ordinary dying and massive death, spent receipt replay.');

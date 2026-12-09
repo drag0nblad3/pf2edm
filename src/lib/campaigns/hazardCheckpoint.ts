@@ -1,4 +1,4 @@
-import type {SessionModule} from '../../types/pf2e';
+import type {Combatant,SessionModule} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import {loadSessionProgress,saveSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
@@ -8,6 +8,10 @@ import type {RuleSnapshot,TransactionReceipt} from '../rules/core/transactions';
 import type {HazardSettlementState} from '../rules/exploration/hazardSettlement';
 import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/exploration/hazardState';
 import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
+import {combatVitality,dyingAfterDamage} from '../rules/integration/dyingState';
+import {isMassiveDamage} from '../rules/effects/vitality';
+import {absorbTemporaryHP} from '../rules/resolution/damage';
+import {addOrUpdateCondition,removeCondition} from '../combatEngine';
 
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 /** Combat damage canonicalizes an empty rage-temp marker to false. Omission
@@ -16,10 +20,30 @@ const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null))
 const canonicalActor=(actor:Record<string,unknown>)=>({...actor,rageTempHp:actor.rageTempHp??false});
 type Settlement={snapshot:RuleSnapshot<HazardSettlementState>;receipt:TransactionReceipt};
 type Projection={status:'applied'|'replayed';progress:SavedSessionProgress};
-/** The current campaign save can represent HP and persistent conditions,
- * but not every combat response, temp HP debit or ongoing dying encounter.
- * Reject unrepresentable effects rather than dropping them. This projection
- * is a leaf of the native owner; it never generates rolls or a receipt. */
+/** Accept only the ordinary native knockout/death transition. The campaign
+ * recovery round owns Dying and Unconscious after the trap; the combat-only
+ * action/initiative state is discarded. An active aura/rage or other
+ * additional lifecycle still needs its own owner. */
+function knockoutConditions(old:Combatant,updated:Combatant,damage:number,critical:boolean){
+ if(old.conditions.some(c=>['Dying','Dead','Unconscious','Raging'].includes(c.name))||
+    old.rageSecondWind||old.kineticAuraActive||old.hasChampionsReaction)return;
+ const massive=isMassiveDamage(damage,combatVitality(old).maxHp);
+ const dying=dyingAfterDamage(old,critical);
+ let expected=old.conditions;
+ if(!massive){
+  expected=addOrUpdateCondition(removeCondition(expected,'Dying'),{name:'Dying',value:dying.value});
+  expected=addOrUpdateCondition(expected,{name:'Prone'});
+  expected=addOrUpdateCondition(expected,{name:'Unconscious'});
+ }
+ if(updated.defeated!==(massive||dying.dead)||!equal(expected,updated.conditions)||
+    updated.actionsRemaining!==0||updated.reactionAvailable!==false||updated.quickenedAction!==false)return;
+ // Newly applied Prone is encounter-local, as in ordinary encounter settlement.
+ // Preserve any previously recorded unrelated conditions and their provenance.
+ return [...old.conditions,...(updated.defeated?[{name:'Dead' as const}]:[
+  {name:'Dying' as const,value:dying.value},{name:'Unconscious' as const}])];
+}
+/** Project HP, elapsed temporary HP and ordinary life-cycle outcomes only.
+ * Reject unrepresentable effects rather than dropping them; no rolls here. */
 export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number):Projection|undefined{
  const id=hazard.placementId;
  const saved=restoreSimpleHazardState(hazard,progress.simpleHazardStates?.[id]);
@@ -46,8 +70,8 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
   const updated=to.find(c=>c.id===old.id);
   if(!updated||old.side!=='pc'||!Object.hasOwn(hp,old.id)||hp[old.id]!==old.currentHp||
    !equal(conditions[old.id]??[],old.conditions)||old.currentHp<=0||
-   !Number.isSafeInteger(updated.currentHp)||updated.currentHp<=0||updated.currentHp>old.maxHp||
-   updated.defeated)return;
+   !Number.isSafeInteger(updated.currentHp)||updated.currentHp<0||updated.currentHp>old.maxHp||
+   old.defeated||updated.defeated&&updated.currentHp!==0)return;
   const damageEvent=receipt.events.find(e=>e.type==='damage.after');
   const damage=old.id===next.targetId?damageEvent?.data.amount??0:0;
   if(typeof damage!=='number')return;
@@ -61,9 +85,8 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
   // here. Reject any extra effect on companions/resources/reactions/clocks.
   const {currentHp:_oldHp,conditions:_oldConditions,tempHp:_oldTemp,temporaryHpSource:_oldSource,...oldRest}=old;
   const {currentHp:_newHp,conditions:_newConditions,tempHp:_newTemp,temporaryHpSource:_newSource,...newRest}=updated;
-  if(!equal(canonicalActor(oldRest),canonicalActor(newRest)))return;
   if(old.id!==next.targetId&&!equal(canonicalActor({...old}),canonicalActor({...updated})))return;
-  if(!equal(old.conditions,updated.conditions))return; // no condition timeline owner yet
+  let projectedConditions=updated.conditions;
   if(old.id===next.targetId){
    const hits=receipt.events.filter(e=>e.type==='damage.after');
    const checks=receipt.events.filter(e=>e.type==='check.degree');
@@ -71,9 +94,20 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
    const hit=checks[0].data.degree==='success'||checks[0].data.degree==='criticalSuccess';
    const lost=hits[0]?.data.hpLost??0,amount=hits[0]?.data.amount??0;
    if(hit!==Boolean(hits.length)||typeof lost!=='number'||!Number.isSafeInteger(lost)||lost<0||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<lost||old.currentHp-updated.currentHp!==lost)return;
+   const expectedHp=isMassiveDamage(amount,combatVitality(old).maxHp)?0:absorbTemporaryHP(amount,old.currentHp,old.tempHp).hp;
+   if(updated.currentHp!==expectedHp)return;
+   if(updated.currentHp===0){
+    if(!hit)return;
+    const knockout=knockoutConditions(old,updated,amount,checks[0].data.degree==='criticalSuccess');
+    if(!knockout)return;
+    projectedConditions=knockout;
+    // Only the exact ordinary encounter-local action debits may differ.
+    const expectedRest={...oldRest,defeated:updated.defeated,actionsRemaining:0,reactionAvailable:false,quickenedAction:false,rageSecondWind:false,kineticAuraActive:false};
+    if(!equal(canonicalActor(expectedRest),canonicalActor(newRest)))return;
+   }else if(!equal(canonicalActor(oldRest),canonicalActor(newRest))||!equal(old.conditions,updated.conditions))return;
   }
   hp[old.id]=updated.currentHp;
-  conditions[old.id]=structuredClone(updated.conditions);
+  conditions[old.id]=structuredClone(projectedConditions);
  }
  return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),
   simpleHazardStates:{...progress.simpleHazardStates,[id]:next},
