@@ -8,6 +8,7 @@ import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import {sourceClassRankDeltas} from '../sourceClassProgression';
 import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
+import {preparedBookRequirements,suggestPreparedBook,settlePreparedBook} from './preparedBookAdvancement';
 import {psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
 import {repertoireRequirements,suggestRepertoire,settleRepertoire} from './repertoireAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
@@ -75,8 +76,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const iconicPlan = getIconicPlan(pc);
   if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
   const explicitPrepared=draft&&pc.spellcasters.length?fullListAdvancementPool(pc,toLevel):undefined;
+  const explicitBook=draft?preparedBookRequirements(pc,toLevel):undefined;
   const explicitRepertoire=draft?repertoireRequirements(pc,toLevel):undefined;
-  if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitRepertoire)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
+  if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
+  if(draft?.preparedBookChoices&&!explicitBook)return blocked('No supported prepared book choices for this level');
   if(draft?.repertoireChoices&&!explicitRepertoire)return blocked('No supported repertoire choices for this level');
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
@@ -305,7 +308,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
   }
 
-  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!(explicitPrepared||explicitRepertoire),explicitRepertoire?.capacity);
+  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!(explicitPrepared||explicitBook||explicitRepertoire),explicitRepertoire?.capacity??explicitBook?.capacity);
   if(explicitPrepared){
     const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[0],toLevel);
     if(!settled)return blocked('Prepared spell capacity or restricted resources could not be reconciled');
@@ -313,6 +316,17 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     highlights.push('New ordinary spell slots remain empty until preparation');
   }
 
+  if(explicitBook&&draft){
+    if(automatic){
+      const choices=suggestPreparedBook(explicitBook,toLevel);
+      if(!choices)return blocked('No complete validated book choices');
+      draft={...draft,preparedBookChoices:choices};
+    }
+    const settled=settlePreparedBook(explicitBook,updatedSpellcasters[0],toLevel,draft.preparedBookChoices);
+    if(!settled.ok)return blocked(settled.reason);
+    updatedSpellcasters[0]=settled.pool;
+    highlights.push(...settled.highlights);
+  }
   if(explicitRepertoire&&draft){
     if(automatic){
       const choices=suggestRepertoire(explicitRepertoire,toLevel);
