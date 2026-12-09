@@ -1,3 +1,6 @@
+import heritageSheetReference from '../data/compendium/heritage-sheet-reference.json';
+import { characterSourceRevision, heritageSourceFacts } from './characterSourceFacts';
+import { resistanceValue } from './rules/imports/ownedDefenseTranslation';
 import { getEffectiveAC, resolveCombatPerceptionCheck, resolveCombatPerceptionDC, resolveCombatSkillCheck, resolveEffectiveSave } from './rules/combat/statistics';
 import type { ModifierTrace } from './rules/resolution/modifiers';
 import type { CharacterSheet, Combatant, SkillKey, SpellcasterProfile, ProficiencyRank } from '../types/pf2e';
@@ -107,4 +110,19 @@ export function liveCharacterStatistics(actor:Combatant,allCombatants:readonly C
 export function formatLiveCharacterStatistics(actor:Combatant,allCombatants:readonly Combatant[]=[actor]):string {
  const signed=(n:number)=>(n>=0?'+':'')+n;
  return liveCharacterStatistics(actor,allCombatants).map(row=>row.selector+': '+(row.kind==='dc'?String(row.total):signed(row.total))+(row.modifiers.length?' — '+row.modifiers.map(m=>m.label+' '+signed(m.value)+' '+m.type+(m.applied?'':' (not applied: '+m.reason+')')).join('; '):'')).join('\n');
+}
+
+/** Published, unconditional heritage grants for display only. Never treat
+ * these as a complete or runtime-authorized actor defense/speed inventory. */
+export function publishedHeritageSheetFacts(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'>) {
+ if(heritageSheetReference.revision!==characterSourceRevision||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return undefined;
+ const source=heritageSourceFacts(pc.ancestry,pc.heritage);
+ if(!source)return undefined;
+ const facts=heritageSheetReference.facts.find(row=>row.id===source.id);
+ if(!facts)return undefined;
+ const weaknesses=facts.weaknesses.flatMap(row=>{
+  const value=resistanceValue(row.value,pc.level);
+  return value===undefined?[]:[{type:row.type,value}];
+ });
+ return {sourceId:source.id,senses:facts.senses,speeds:facts.speeds,weaknesses};
 }
