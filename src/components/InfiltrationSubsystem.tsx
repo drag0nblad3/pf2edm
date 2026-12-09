@@ -1,3 +1,4 @@
+import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -17,7 +18,6 @@ import {
   degreeLabel,
   evaluateDegreeOfSuccess,
   formatMod,
-  getBestPcForSkill,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -149,7 +149,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     pendingReroll,
   ]);
 
-  const unactedParty = useMemo(() => party.filter((p) => !actedIds.includes(p.id)), [party, actedIds]);
+  const unactedParty = useMemo(() => party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id)), [party, actedIds]);
   const isAutoBest = selectedPcId === 'AUTO_BEST';
   const activeObstacle = scene.obstacles.find((o) => o.id === activeObstacleId) ?? scene.obstacles[0];
 
@@ -185,12 +185,11 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     isReroll = false,
   ) => {
     const obs = scene.obstacles.find((o) => o.id === obstacleId);
-    if (!obs || outcome !== 'active') return;
+    if (!obs || outcome !== 'active' || !canParticipate(pc) || (!isReroll&&(actedIds.includes(pc.id)||pendingReroll))) return;
 
-    const bonus = pc.skills?.[approach.skill]?.modifier ?? 0;
-    const nat = rollD20();
-    const total = nat + bonus;
-    const deg = evaluateDegreeOfSuccess(nat, total, approach.dc);
+    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    if(!check)return;
+    const {total,degree:deg}=check;
 
     let ipGain = 0;
     let awareDelta = 0;
@@ -260,7 +259,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     }
 
     const nextActed = isReroll ? actedIds : actedIds.includes(pc.id) ? actedIds : [...actedIds, pc.id];
-    const allActed = nextActed.length >= party.length;
+    const allActed = party.filter(canParticipate).every(p=>nextActed.includes(p.id));
 
     setAwareness(nextAware);
     setInfiltrationPoints(nextIp);
@@ -549,14 +548,14 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                 {!clearedObstacleIds.includes(activeObstacle.id) && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     {activeObstacle.approaches.map((app) => {
-                      const actorPool = unactedParty.length > 0 ? unactedParty : party;
+                      const actorPool = unactedParty;
                       const chosenPc = isAutoBest
-                        ? (getBestPcForSkill(actorPool, app.skill) ?? actorPool[0])
-                        : (party.find((p) => p.id === selectedPcId && !actedIds.includes(p.id)) ??
-                          getBestPcForSkill(actorPool, app.skill) ??
+                        ? (bestChallengeActor(actorPool, app.skill) ?? actorPool[0])
+                        : (actorPool.find((p) => p.id === selectedPcId) ??
+                          bestChallengeActor(actorPool, app.skill) ??
                           actorPool[0]);
                       if (!chosenPc) return null;
-                      const mod = chosenPc.skills?.[app.skill]?.modifier ?? 0;
+                      const mod = challengeModifier(chosenPc,app.skill);
                       return (
                         <button
                           key={app.id}

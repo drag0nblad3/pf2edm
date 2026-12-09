@@ -1,3 +1,4 @@
+import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import React, { useEffect, useState } from 'react';
 import {
@@ -16,7 +17,6 @@ import {
   degreeLabel,
   evaluateDegreeOfSuccess,
   formatMod,
-  getBestPcForSkill,
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -111,16 +111,16 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
 
   const currentObstacle = scene.obstacles[obstacleIndex];
   const isAutoBest = selectedPcId === 'auto';
-  const unactedParty = party.filter((p) => !actedIds.includes(p.id));
+  const unactedParty = party.filter((p) => canParticipate(p)&&!actedIds.includes(p.id));
   const selectedPc = isAutoBest
     ? unactedParty[0] ?? party[0]
     : party.find((p) => p.id === selectedPcId) ?? unactedParty[0] ?? party[0];
-  const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && !actedIds.includes(selectedPc.id));
+  const canAct = isAutoBest ? unactedParty.length > 0 : Boolean(selectedPc && canParticipate(selectedPc) && !actedIds.includes(selectedPc.id));
   const latestLog = logs[0] ?? null;
 
   const resolveActorForSkill = (skill: SkillKey): CharacterSheet | undefined => {
-    if (isAutoBest) return getBestPcForSkill(unactedParty, skill);
-    if (selectedPc && !actedIds.includes(selectedPc.id)) return selectedPc;
+    if (isAutoBest) return bestChallengeActor(unactedParty, skill);
+    if (selectedPc && canParticipate(selectedPc) && !actedIds.includes(selectedPc.id)) return selectedPc;
     return undefined;
   };
 
@@ -146,7 +146,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     setChasePoints(carryPts);
 
     const nextActed = actedIds.includes(actorId) ? actedIds : [...actedIds, actorId];
-    if (nextActed.length >= Math.max(1, party.length)) {
+    if (party.filter(canParticipate).every(p=>nextActed.includes(p.id))) {
       if (round >= scene.maxRounds) {
         setOutcome('lost');
       } else {
@@ -167,13 +167,12 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     approach: { label: string; skill: SkillKey; dc: number },
     isReroll = false
   ) => {
-    if (outcome !== 'active') return;
+    if (outcome !== 'active' || !canParticipate(pc)) return;
     if (!isReroll && (actedIds.includes(pc.id) || pendingReroll)) return;
 
-    const mod = pc.skills?.[approach.skill]?.modifier ?? 0;
-    const nat = rollD20();
-    const total = nat + mod;
-    const deg = evaluateDegreeOfSuccess(nat, total, approach.dc);
+    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    if(!check)return;
+    const {total,degree:deg}=check;
     // GM Core chases: critical success +2, success +1, failure 0, critical failure -1 Chase Point.
     const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
 
@@ -526,11 +525,11 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                     {...longPressProps(() => ({
                       title: ap.label,
                       subtitle: `Chase Approach · ${currentObstacle.title}`,
-                      badge: `${formatMod(actor.skills?.[ap.skill]?.modifier ?? 0)} vs DC ${ap.dc}`,
+                      badge: `${formatMod(challengeModifier(actor,ap.skill))} vs DC ${ap.dc}`,
                       accent: 'gold',
                       stats: [
                         { label: 'Agent', value: actor.name },
-                        { label: 'Skill', value: `${ap.skill} ${formatMod(actor.skills?.[ap.skill]?.modifier ?? 0)}` },
+                        { label: 'Skill', value: `${ap.skill} ${formatMod(challengeModifier(actor,ap.skill))}` },
                         { label: 'Target DC', value: `${ap.dc}` },
                       ],
                       sections: [
@@ -554,7 +553,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                       </span>
                       <span className="text-[#E5B85C] font-semibold">
                         {isAutoBest ? `${actor.name} · ` : ''}
-                        {formatMod(actor.skills?.[ap.skill]?.modifier ?? 0)}
+                        {formatMod(challengeModifier(actor,ap.skill))}
                       </span>
                     </div>
                   </button>

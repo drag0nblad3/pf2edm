@@ -124,7 +124,7 @@ export function loadSessionProgress(campaignId: string, session: SessionModule, 
   return null;
 }
 
-export function clearSessionProgress(campaignId: string, sessionId: string, storage:SessionStorage=campaignStorage) {
+export function clearSessionProgress(campaignId: string, sessionId: string, storage:SessionStorage=campaignStorage, strict=false) {
   try {
     const scopedKey = sessionProgressKey(campaignId, sessionId);
     storage.removeItem(scopedKey);
@@ -134,8 +134,8 @@ export function clearSessionProgress(campaignId: string, sessionId: string, stor
     const legacyPrefix = legacyKey === null ? null : `${legacyKey}:`;
     const keysToRemove = matchingStorageKeys(storage, key => key.startsWith(subPrefix) || (legacyPrefix !== null && key.startsWith(legacyPrefix)));
     keysToRemove.forEach((k) => storage.removeItem(k));
-  } catch {
-    // ignore storage errors
+  } catch(error) {
+    if(strict)throw error;
   }
 }
 
