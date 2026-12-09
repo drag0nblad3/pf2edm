@@ -47,7 +47,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   return (
     <div
       aria-hidden="true"
-      className={`absolute pointer-events-none select-none flex items-center justify-center ${zClass}`}
+      className={`absolute pointer-events-none select-none flex items-center justify-center ${zClass} ${blendClass}`}
       style={{
         left,
         top,
@@ -61,7 +61,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
         alt=""
         draggable={false}
         referrerPolicy="no-referrer"
-        className={`w-full h-full object-contain ${blendClass}`}
+        className="w-full h-full object-contain"
         style={{
           transform:
             rotation !== 0
