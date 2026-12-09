@@ -59,10 +59,10 @@ export function reviewedInvestmentUsage(pc:CharacterSheet){
  return {count:count+Number(eidolonActive),limit:10,eidolonActive,issues};
 }
 /** Shared count for structured inventory and older reviewed source selections. */
-export function activeInvestmentCount(pc:CharacterSheet):number {
- const items=(pc.inventory??[]).filter(i=>i.invested&&i.carryState==='worn');
+export function activeInvestmentCount(pc:CharacterSheet, inventory=pc.inventory??[]):number {
+ const items=inventory.filter(i=>i.invested&&i.carryState==='worn');
  const represented=new Set(items.flatMap(i=>i.wornRuleSourceId?[i.wornRuleSourceId]:[]));
- const extra=(pc.wornItemRules??[]).filter(r=>r.invested&&!represented.has(r.sourceId)).length;
+ const extra=activeWornItems(pc).active.filter(r=>r.invested&&!represented.has(r.id)).length;
  const linked=reviewedInvestmentUsage(pc).eidolonActive&&!items.some(i=>(pc.eidolonInvestedWeaponId&&i.linkedWeaponId===pc.eidolonInvestedWeaponId)||(pc.eidolonInvestedHandwraps&&norm(i.name)===norm(pc.eidolonInvestedHandwraps)));
  return items.length+extra+Number(linked);
 }

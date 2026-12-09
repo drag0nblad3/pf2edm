@@ -2,7 +2,7 @@ import { equipmentUnitPrice, lookupEquipmentByName } from './equipmentCompendium
 import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import {
   ownedWornItemSources,
-  reviewedInvestmentUsage,
+  activeInvestmentCount,
   investmentBudgetUsed,
   recordInvestmentSpend,
   setWornItemRule,
@@ -68,8 +68,6 @@ export function computeInventorySummary(sheet: CharacterSheet): InventorySummary
   const items = ensureCharacterInventory(sheet);
   let handsUsed = 0;
   const occupiedSlots: Record<string, string[]> = {};
-  const investedRuleIds = new Set<string>();
-  let investedCount = 0;
 
   for (const item of items) {
     if (item.carryState === 'held') {
@@ -80,27 +78,8 @@ export function computeInventorySummary(sheet: CharacterSheet): InventorySummary
       const slot = item.wornSlot!.toLowerCase();
       occupiedSlots[slot] = [...(occupiedSlots[slot] ?? []), item.name];
     }
-    if (item.invested && item.carryState === 'worn') {
-      investedCount += 1;
-      if (item.wornRuleSourceId) investedRuleIds.add(item.wornRuleSourceId);
-    }
   }
-
-  const reviewed = reviewedInvestmentUsage(sheet);
-  const extraReviewedRules = (sheet.wornItemRules ?? []).filter(
-    (r) => r.invested && !investedRuleIds.has(r.sourceId)
-  ).length;
-  const eidolonExtra =
-    reviewed.eidolonActive &&
-    !items.some(
-      (i) =>
-        i.invested &&
-        ((sheet.eidolonInvestedWeaponId && i.linkedWeaponId === sheet.eidolonInvestedWeaponId) ||
-          (sheet.eidolonInvestedHandwraps && normItemName(i.name) === normItemName(sheet.eidolonInvestedHandwraps)))
-    )
-      ? 1
-      : 0;
-  investedCount += extraReviewedRules + eidolonExtra;
+  const investedCount = activeInvestmentCount(sheet,items);
 
   return {
     items,
