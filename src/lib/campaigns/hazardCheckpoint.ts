@@ -1,4 +1,4 @@
-import type {Combatant,SessionModule} from '../../types/pf2e';
+import type {CharacterSheet,Combatant,SessionModule} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import {loadSessionProgress,saveSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
@@ -12,6 +12,7 @@ import {combatVitality,dyingAfterDamage} from '../rules/integration/dyingState';
 import {isMassiveDamage} from '../rules/effects/vitality';
 import {absorbTemporaryHP} from '../rules/resolution/damage';
 import {addOrUpdateCondition,removeCondition} from '../combatEngine';
+import {awardHazardResolutionXp} from './hazardRewards';
 
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 /** Combat damage canonicalizes an empty rage-temp marker to false. Omission
@@ -116,16 +117,24 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
 /** Use the existing durable storage draft transaction, not two independent
  * writes. The live owner must synchronize React state after acknowledgment
  * and prevent concurrent autosave while the transaction is pending. */
-export async function commitHazardCheckpoint(campaignId:string,session:SessionModule,expected:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number){
+export async function commitHazardCheckpoint(campaignId:string,session:SessionModule,expected:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number,party?:readonly CharacterSheet[]){
  let result:Projection|undefined;
  await replaceCampaignStorage(draft=>{
   const current=loadSessionProgress(campaignId,session,draft);
   if(!current||!equal(current,expected))throw Error('Stale hazard session checkpoint');
   const node=session.nodes[current.currentNodeId];
-  if(node?.type!=='exploration'||!node.hazardPlacements?.some(h=>h.id===hazard.placementId&&h.sourceId===hazard.sourceId))throw Error('Hazard is not in the active scene');
+  const placement=node?.type==='exploration'?node.hazardPlacements?.find(h=>h.id===hazard.placementId&&h.sourceId===hazard.sourceId):undefined;
+  if(!placement)throw Error('Hazard is not in the active scene');
   result=projectHazardCheckpoint(current,hazard,before,settlement,nowSeconds);
   if(!result)throw Error('Hazard result is not representable by the current session owner');
-  if(result.status==='applied')saveSessionProgress(campaignId,session,result.progress,draft);
+  if(result.status==='applied'){
+   if(party){
+    const rewarded=awardHazardResolutionXp(result.progress,placement,party);
+    if(!rewarded)throw Error('Invalid hazard reward');
+    result={...result,progress:rewarded};
+   }
+   saveSessionProgress(campaignId,session,result.progress,draft);
+  }
  });
  return result!;
 }
