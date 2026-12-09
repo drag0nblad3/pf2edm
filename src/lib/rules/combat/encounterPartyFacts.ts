@@ -24,3 +24,9 @@ export function attackProfRankFor(className: string, level: number): Proficiency
 export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
   return classCriticalRules(pc.className,pc.level).length>0;
 }
+
+import {wornArmorCategories} from '../../inventoryArmor';
+export function encounterArmorFacts(pc:CharacterSheet){
+ const categories=wornArmorCategories(pc);
+ return {heavyArmor:categories.includes('heavy'),wearingArmor:categories.some(a=>a!=='unarmored'),wornArmorCategory:categories.length===1?categories[0]:undefined};
+}

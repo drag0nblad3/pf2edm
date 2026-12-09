@@ -24,8 +24,7 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
-import { wornArmorCategories } from '../../inventoryArmor';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, encounterArmorFacts } from './encounterPartyFacts';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -265,9 +264,7 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    const armorCategories=wornArmorCategories(pc);
-    const heavyArmor=armorCategories.includes('heavy');
-    const armored=armorCategories.some(a=>a!=='unarmored');
+    const armor=encounterArmorFacts(pc),{heavyArmor,wearingArmor:armored}=armor;
     // The native builder's ancestry + Fleet Speed has no baked class bonus.
     // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
     const nativeClassLandSpeed=pc.source==='builder'
@@ -388,7 +385,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,wearingArmor:armored,wornArmorCategory:armorCategories.length===1?armorCategories[0]:void 0,nativeClassLandSpeed,quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,...armor,nativeClassLandSpeed,quickTemperAvailable,
       languages: pc.languages,
       championBlessing: pc.source==='builder'&&pc.className==='Champion'&&pc.level>=3?pc.championBlessing:undefined,
       championCause: pc.hasChampionsReaction ? resolveChampionCause(pc.subclass, [...pc.specials, ...pc.feats.map(f => f.name)]) : undefined,
