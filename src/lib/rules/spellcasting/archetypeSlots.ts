@@ -1,7 +1,7 @@
-import type {ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../types/pf2e';
-import {findDedication} from '../../data/archetypes/dedications';
-import {lookupCompendiumFeat} from '../pf2eRulesCompendium';
-import {getArchetypeSlotsForRankAtLevel} from '../pf2eClassProgression';
+import type {ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
+import {findDedication} from '../../../data/archetypes/dedications';
+import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 
 type Skills=Partial<Record<SkillKey,number>>;
 const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
@@ -29,15 +29,16 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  const base=acquired(feats,'Basic '+name+' Spellcasting',level);
  const expert=base&&acquired(feats,'Expert '+name+' Spellcasting',level);
  const master=expert&&acquired(feats,'Master '+name+' Spellcasting',level);
- const basic=!!base&&base.level>dedication!.level;
- const expertOwned=basic&&!!expert&&expert.level>base!.level&&(skills[skill]??0)>=6;
- const masterOwned=expertOwned&&!!master&&master.level>expert!.level&&(skills[skill]??0)>=8;
+ const distinct=(...rows:(ImportedFeat|undefined)[])=>new Set(rows.map(f=>f?.slot)).size===rows.length;
+ const basic=!!base&&base.level>dedication!.level&&distinct(dedication,base);
+ const expertOwned=basic&&!!expert&&expert.level>base!.level&&distinct(dedication,base,expert)&&(skills[skill]??0)>=6;
+ const masterOwned=expertOwned&&!!master&&master.level>expert!.level&&distinct(dedication,base,expert,master)&&(skills[skill]??0)>=8;
  const tiers={basic,expert:expertOwned,master:masterOwned};
  const slotsMax:Record<number,number>={};
  for(let r=1;r<=8;r++){const n=getArchetypeSlotsForRankAtLevel(level,r,tiers);if(n)slotsMax[r]=n;}
  const extra=breadth[name]&&acquired(feats,breadth[name],level);
  const highest=Math.max(0,...Object.keys(slotsMax).map(Number));
- if(basic&&extra&&extra.level>base!.level)for(let r=1;r<=highest-2;r++)if(slotsMax[r])slotsMax[r]++;
+ if(basic&&extra&&extra.level>base!.level&&distinct(dedication,base,extra)&&extra.slot!==expert?.slot&&extra.slot!==master?.slot)for(let r=1;r<=highest-2;r++)if(slotsMax[r])slotsMax[r]++;
  return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank};
 }
 export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:ReturnType<typeof reviewedArchetypeSlots>,after:ReturnType<typeof reviewedArchetypeSlots>,highlights:string[]):SpellcasterProfile{
@@ -52,4 +53,27 @@ export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:Return
   if(capacity>previous){slotsUsed[r]??=0;highlights.push(sc.name+': +'+(capacity-previous)+' rank '+r+' slot(s); choose eligible spells');}
  }
  return {...sc,slotsMax,slotsUsed};
+}
+
+/** Imported profiles may bind only an exact, unambiguous dedication label,
+ * acquired source and matching observed ordinary capacity. Keep aggregate
+ * and custom spell pools opaque rather than reallocating their resources. */
+export function bindImportedArchetypePools(pools:readonly SpellcasterProfile[],feats:readonly ImportedFeat[],className:string,level:number,skills:Skills):SpellcasterProfile[]{
+ const candidates=pools.map(sc=>{
+  if(sc.castingType==='innate')return {...sc,castingSource:'innate' as const};
+  const label=sc.name.trim().toLowerCase();
+  const owned=feats.filter(f=>{
+   const def=findDedication(f.name),name=def?.className;
+   if(!name||name.toLowerCase()===className.trim().toLowerCase()||!f.publishedFeatSourceId)return false;
+   const owner=name.toLowerCase(),trad=sc.tradition;
+   return [owner,owner+' dedication',owner+' ('+trad+')',owner+' dedication ('+trad+')',owner+' spellcasting'].includes(label);
+  });
+  if(owned.length!==1)return sc;
+  const candidate={...sc,castingSource:'archetype' as const,archetypeDedicationSourceId:owned[0].publishedFeatSourceId};
+  const entitlement=reviewedArchetypeSlots(candidate,feats,level,skills);
+  if(!entitlement||sc.fontSlots||sc.curriculum||sc.batterySlotRank)return sc;
+  const ranks=new Set([...Object.keys(sc.slotsMax),...Object.keys(entitlement.slotsMax)]);
+  return [...ranks].every(k=>(sc.slotsMax[Number(k)]??0)===(entitlement.slotsMax[Number(k)]??0))?candidate:sc;
+ });
+ return candidates.map((sc,i)=>sc.archetypeDedicationSourceId&&candidates.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length!==1?pools[i]:sc);
 }

@@ -71,7 +71,7 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
     if (slots.length !== existing.length) changed = true;
     const atRank = known.filter((s) => s.rank === r);
     const lower = known.filter((s) => s.rank < r).sort((a, b) => b.rank - a.rank);
-    const pool = atRank.length ? atRank : lower;
+    const pool = sc.archetypeDedicationSourceId ? [] : atRank.length ? atRank : lower;
     let i = 0;
     while (slots.length < normalMax) {
       changed = true;
