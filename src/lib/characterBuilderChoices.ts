@@ -224,3 +224,42 @@ export function investigatorMethodologySkill(className:string,subclassName:strin
     default:return undefined;
   }
 }
+
+/** Validate creation choices at the commit boundary, not during an incomplete preview. */
+export function validateBuilderIdentityAndBoosts(draft: CharacterBuilderDraft): {step:1|2; message:string} | undefined {
+  if (!Number.isInteger(draft.level) || draft.level < 1 || draft.level > 20) return {step:1,message:'Choose a level from 1 to 20.'};
+  const ancestry = BUILDER_ANCESTRIES.find(a => a.name === draft.ancestryName);
+  if (!ancestry || !ancestry.heritages.some(h => h.name === draft.heritageName)) return {step:1,message:'Choose a valid ancestry and heritage.'};
+  const background = BUILDER_BACKGROUNDS.find(b => b.name === draft.backgroundName);
+  if (!background) return {step:1,message:'Choose a valid background.'};
+  if (!BUILDER_CLASSES.some(c => c.name === draft.className)) return {step:2,message:'Choose a valid class.'};
+  const keys = ['str','dex','con','int','wis','cha'];
+  const validBoostSet = (boosts: readonly AttributeKey[] | undefined) => boosts?.length === 4 && new Set(boosts).size === 4 && boosts.every(key => keys.includes(key));
+  if (!background.boostOptions.includes(draft.backgroundFixedBoost) || !keys.includes(draft.backgroundFreeBoost) || draft.backgroundFixedBoost === draft.backgroundFreeBoost) return {step:2,message:'Choose two distinct background boosts, including an eligible fixed boost.'};
+  if (!validBoostSet(draft.freeBoostsLvl1)) return {step:2,message:'Choose four distinct level 1 attribute boosts.'};
+  for (const [level, boosts] of [[5,draft.freeBoostsLvl5],[10,draft.freeBoostsLvl10??draft.freeBoostsLvl5],[15,draft.freeBoostsLvl15??draft.freeBoostsLvl5],[20,draft.freeBoostsLvl20??draft.freeBoostsLvl5]] as const) {
+    if (draft.level >= level && !validBoostSet(boosts)) return {step:2,message:'Choose four distinct level '+level+' attribute boosts.'};
+  }
+  return undefined;
+}
+
+export function validateBuilderSkillChoices(draft: CharacterBuilderDraft, locked: ReadonlySet<SkillKey>, budget: number): string | undefined {
+  const known = new Set(ALL_SKILLS.map(s => s.key));
+  const chosen = draft.trainedSkills.filter(skill => !locked.has(skill));
+  if (draft.trainedSkills.some(skill => !known.has(skill)) || new Set(draft.trainedSkills).size !== draft.trainedSkills.length) return 'Choose distinct valid skills.';
+  const required = Math.min(Math.max(0,budget), [...known].filter(skill => !locked.has(skill)).length);
+  if (chosen.length !== required) return 'Choose '+required+' free trained skills ('+chosen.length+' selected).';
+  return undefined;
+}
+
+export const SPELL_PICK_ROWS = [
+  { rank: 0, field: 'selectedCantrips', pool: 'cantrips', max: 5 },
+  { rank: 1, field: 'selectedRank1Spells', pool: 'rank1', max: 4 },
+  { rank: 2, field: 'selectedRank2Spells', pool: 'rank2', max: 3 },
+  { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
+  { rank: 4, field: 'selectedRank4Spells', pool: null, max: 3 },
+  { rank: 5, field: 'selectedRank5Spells', pool: null, max: 3 },
+] as const;
+
+export const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
+

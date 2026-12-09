@@ -1,3 +1,4 @@
+import { occupiedItemHands } from '../../playerEquipmentRules';
 import type {Combatant} from '../../../types/pf2e';
 import {availableHands,isShieldAttachment,everstandGrip,weaponHands} from '../../playerRules';
 import {hasCondition} from '../../combatEngine';
@@ -17,7 +18,7 @@ export function lightningSwapLoadout(actor:Combatant,selection:LightningSwapSele
    heldWeaponHands[id]=actor.heldWeaponHands[id]??weaponHands(weapon);
    if(![1,2].includes(heldWeaponHands[id]))return null;
  }
- const used=(selection.shield&&everstandGrip(actor)?2:Number(selection.shield))+Object.values(heldWeaponHands).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0);
+ const used=(selection.shield&&everstandGrip(actor)?2:Number(selection.shield))+Object.values(heldWeaponHands).reduce((n,h)=>n+h,0)+(actor.combatGrabHands??0)+occupiedItemHands(actor);
  if(used>2)return null;
  if(selection.shield===!!actor.shieldHeld&&Object.keys(actor.heldWeaponHands).length===selection.weaponIds.length&&selection.weaponIds.every(id=>actor.heldWeaponHands?.[id]===heldWeaponHands[id]))return null;
  return {heldWeaponHands,shieldHeld:selection.shield,freeHands:availableHands({...actor,heldWeaponHands,shieldHeld:selection.shield})};

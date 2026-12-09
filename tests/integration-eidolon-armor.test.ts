@@ -10,7 +10,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [1,2,3,4,5,10,11,20]){
  const owner=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',level),subclassName:preset.subtype,companionSubtype:preset.subtype,attachCompanion:true,companionKind:'eidolon'});
  const comp=owner.companions!.find(c=>c.kind==='eidolon')!;
  assert.ok(comp.eidolonArmorBase);
- assert.equal(owner.armorPotency,level>=5?1:0);
+ assert.equal(owner.armorPotency,0);
  const included=comp.eidolonArmorBase.includedPotency;
  for(const tier of [0,1,2,3]){
   const sheet={...owner,armorPotency:tier};

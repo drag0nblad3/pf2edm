@@ -157,6 +157,10 @@ export interface PreparedSlot {
 }
 
 export interface SpellcasterProfile {
+  /** Slot ownership, distinct from shared remastered spell proficiency. */
+  castingSource?: 'class' | 'archetype' | 'innate' | 'focus';
+  /** Published dedication identity for its independently acquired slot pool. */
+  archetypeDedicationSourceId?:string;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
   proficiencyRank?: ProficiencyRank;
   name: string;
@@ -198,6 +202,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Investments spent today, including items no longer invested. Reset only at daily preparation. */
+  investmentsUsed?: number;
   /** Once-per-day ancestry abilities, shared across encounters. */
   ancestryUses?: import('../../lib/ancestryReactions').AncestryDailyUse[];
   /** Explicitly selected bonded item; its possession is confirmed by the player/GM. */

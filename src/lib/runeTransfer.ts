@@ -1,3 +1,4 @@
+import { bindTransferredArmorRunes, verifiedWornRuneCarrier } from './inventoryArmor';
 import { explicitRuneTier, weaponPotency, weaponStriking } from './rules/imports/equipmentProvenance';
 import {
   CampaignState,
@@ -51,7 +52,7 @@ export const getWeaponPotencyTier=weaponPotency;
 export const getWeaponStrikingTier=weaponStriking;
 export function getArmorPotencyTier(pc:CharacterSheet):0|1|2|3{return explicitRuneTier(pc.armorPotency)??0;}
 export function getArmorResilientTier(pc:CharacterSheet):0|1|2|3{return explicitRuneTier(pc.armorResilient)??0;}
-const knownArmorRunes=(pc:CharacterSheet)=>explicitRuneTier(pc.armorPotency)!==undefined&&explicitRuneTier(pc.armorResilient)!==undefined;
+const knownArmorRunes=(pc:CharacterSheet)=>!!verifiedWornRuneCarrier(pc);
 
 export function formatWeaponNameWithRunes(
   rawName: string,
@@ -367,7 +368,7 @@ export function executeFundamentalRuneTransfer(
         vaultItems: (campaign.vaultItems ?? []).map((v) =>
           v.id === vaultItem.id ? stripRuneFromVaultItem(v, rune) : v
         ),
-        roster: campaign.roster.map((c) => (c.id === targetPc.id ? updatedPc : c)),
+        roster: campaign.roster.map((c) => (c.id === targetPc.id ? bindTransferredArmorRunes(targetPc,updatedPc) : c)),
         downtimeLog: [record, ...(campaign.downtimeLog ?? [])].slice(0, 40),
       },
     };
@@ -551,7 +552,7 @@ export function executeFundamentalRuneTransfer(
       ...campaign,
       treasuryGp: Math.round((treasury - rune.transferCostGp) * 100) / 100,
       roster: campaign.roster.map((c) =>
-        c.id === srcPc.id ? nextSrcPc : c.id === dstPc.id ? nextDstPc : c
+        c.id === srcPc.id ? bindTransferredArmorRunes(srcPc,nextSrcPc) : c.id === dstPc.id ? bindTransferredArmorRunes(dstPc,nextDstPc) : c
       ),
       downtimeLog: [record, ...(campaign.downtimeLog ?? [])].slice(0, 40),
     },
