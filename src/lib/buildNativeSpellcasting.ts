@@ -200,7 +200,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...(prepared ? { preparedCantrips: prepared } : {}),
     };
     const entitlement=reviewedArchetypeSlots(pool,feats,lvl,dedications.skillRanks);
-    spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank}:pool);
+    spellcasters.push(entitlement?{...pool,slotsMax:entitlement.slotsMax,proficiencyRank:entitlement.rank,...(entitlement.fullList?{preparationAccess:'tradition' as const}:{})}:pool);
   }
   for (const fs of dedications.focusSpells) {
     if (focusSpells.some((f) => f.name.toLowerCase() === fs.name.toLowerCase())) continue;
