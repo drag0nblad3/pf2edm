@@ -1,6 +1,6 @@
 import type {Combatant,CombatEncounterData,DamagePacket,WeaponAttack} from '../../../types/pf2e';
 import {normalizeTraits} from '../traits/traitRegistry';
-import {exactPublishedRangedPlacement} from './strikeTraitAdmission';
+import {exactPublishedRangedPlacement,supportedStrikeTraits} from './strikeTraitAdmission';
 import {canonicalDamageType} from '../../damagePackets';
 
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
@@ -33,4 +33,18 @@ export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounter
   packets.push({type,amount});
  }
  return {packets};
+}
+
+/** First native slice: same-energy, non-consumable, ordinary NPC attacks.
+ * Bombs still need explicit consumable stock; physical splash, mixed source
+ * contexts and other mechanics are not implicitly admitted. */
+export function strikeSplashAdmissionIssue(w:WeaponAttack,packets:readonly DamagePacket[]):string|undefined{
+ const traits=normalizeTraits(w.traits,'weapon'),type=canonicalDamageType(w.damageType);
+ if(w.group==='bomb'||traits.active.some(t=>t.id==='bomb'||t.id==='thrown'))return 'Splash bomb or thrown stock not migrated';
+ if(w.reload!==0||w.critPersistentDamage||!['acid','cold','electricity','fire','sonic'].includes(type)||
+  packets.some(p=>p.type!==type)||w.damageComponents?.some((p,i)=>canonicalDamageType(p.type)!==type||(i===0?!!p.category:p.category!=='splash')))
+  return 'Mixed, physical or additional splash effects not migrated';
+ if(traits.active.some(t=>['nonlethal','magical','arcane','divine','occult','primal'].includes(t.id)))return 'Splash source context not migrated';
+ const remaining=w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='splash'));
+ if(!supportedStrikeTraits(remaining,false,false,[type],w.reload))return 'Additional splash Strike trait not migrated';
 }
