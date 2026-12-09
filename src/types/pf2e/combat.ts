@@ -298,6 +298,8 @@ export interface EnemyStatblock {
   resistances?: Array<{ type: string; value: number }>;
   immunities?: string[];
   weapons: WeaponAttack[];
+  /** Explicit finite NPC bomb/thrown stock, keyed by attack ID. Missing means unlimited for authored stat blocks. */
+  attackStock?: Record<string,number>;
   abilities: EnemyAbility[];
   hasReactiveStrike?: boolean;
   recallKnowledgeDC: number;

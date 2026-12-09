@@ -2,6 +2,7 @@ import type {Combatant,CombatEncounterData,DamagePacket,WeaponAttack} from '../.
 import {normalizeTraits} from '../traits/traitRegistry';
 import {exactPublishedRangedPlacement,supportedStrikeTraits} from './strikeTraitAdmission';
 import {canonicalDamageType} from '../../damagePackets';
+import {authoredNpcAttackStock,npcExpendableAttack,validNpcThrownRange} from './npcAttackStock';
 
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 export function hasStrikeSplash(w:WeaponAttack):boolean{
@@ -22,6 +23,7 @@ export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounter
  const key=(v:WeaponAttack)=>JSON.stringify([v.id,v.name,v.group,v.attackBonus,v.attackAttribute,v.damageDice,v.damageDie,v.damageBonus,v.damageType,v.isRanged,v.rangeIncrementFt,v.reachFt,v.reload,[...v.traits].sort(),v.damageComponents?.map(p=>[p.formula,p.type,p.category??null]),v.propertyRunes,v.attackEffects??[],v.equipmentSourceId,v.critPersistentDamage]);
  if(owned.length!==1||placed.length!==1||key(owned[0])!==key(w)||key(placed[0])!==key(w))return fail('Splash weapon source mismatch');
  if(placements[0].compendiumId&&!exactPublishedRangedPlacement(a,w,enc))return fail('Splash published source mismatch');
+ if(npcExpendableAttack(w)&&authoredNpcAttackStock(a,w,enc)!=='unlimited')return fail('Explicit or unverified NPC attack stock requires source settlement');
  const traits=normalizeTraits(w.traits,'weapon');
  if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='splash'&&t.status==='recognized'))return fail('Splash trait authority unavailable');
  const parts=w.damageComponents??[],rows=parts.filter(p=>p.category==='splash');
@@ -35,16 +37,18 @@ export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounter
  return {packets};
 }
 
-/** Explicit non-consumable energy splash packets may have independent types.
- * Physical packets, finite stock and unsupported source effects stay gated. */
+/** Explicit energy splash packets, including unlimited authored bombs and
+ * throws, use ordinary typed hit/persistent/splash settlement. Stock is
+ * independently authorized by ownedStrikeSplash. */
 export function strikeSplashAdmissionIssue(w:WeaponAttack,packets:readonly DamagePacket[]):string|undefined{
  const traits=normalizeTraits(w.traits,'weapon'),type=canonicalDamageType(w.damageType);
- if(w.group==='bomb'||traits.active.some(t=>t.id==='bomb'||t.id==='thrown'))return 'Splash bomb or thrown stock not migrated';
+ const bomb=w.group==='bomb'||traits.active.some(t=>t.id==='bomb'),thrown=traits.active.some(t=>t.id==='thrown');
+ if(bomb&&(!traits.inputs.some(t=>t.id==='bomb'&&t.status==='recognized')||!Number.isSafeInteger(w.rangeIncrementFt)||w.rangeIncrementFt!<=0)||thrown&&!validNpcThrownRange(w))return 'Unsupported NPC bomb or thrown range';
  const energy=new Set(['acid','cold','electricity','fire','sonic']);
  if(w.reload!==0||w.critPersistentDamage||!energy.has(type)||!packets.length||packets.some(p=>!energy.has(p.type))||
-  !w.damageComponents?.length||w.damageComponents.some((p,i)=>i===0?!!p.category||canonicalDamageType(p.type)!==type:p.category!=='splash'))
+  !w.damageComponents?.length||w.damageComponents.some((p,i)=>i===0?!!p.category||canonicalDamageType(p.type)!==type:p.category!=='splash'&&!(p.category==='persistent'&&energy.has(canonicalDamageType(p.type))&&/^\d+$/.test(p.formula.trim())&&Number.isSafeInteger(Number(p.formula))&&Number(p.formula)>0)))
   return 'Physical or additional splash effects not migrated';
  if(traits.active.some(t=>['nonlethal','magical','arcane','divine','occult','primal'].includes(t.id)))return 'Splash source context not migrated';
- const remaining=w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='splash'));
- if(!supportedStrikeTraits(remaining,false,false,[...new Set([type,...packets.map(p=>p.type)])],w.reload))return 'Additional splash Strike trait not migrated';
+ const remaining=w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='splash'||bomb&&t.status==='recognized'&&['bomb','consumable'].includes(t.id)||thrown&&t.id==='thrown'&&t.status==='recognized'));
+ if(!supportedStrikeTraits(remaining,false,false,[...new Set([type,...packets.map(p=>p.type),...w.damageComponents.filter(p=>p.category==='persistent').map(p=>canonicalDamageType(p.type))])],w.reload))return 'Additional splash Strike trait not migrated';
 }
