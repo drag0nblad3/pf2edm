@@ -109,7 +109,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               for (const [pcId, items] of Object.entries(payload.consumablesUsedByPc)) {
                 setConsumablesUsedByPc((prev) => ({
                   ...prev,
-                  [pcId]: [...(prev[pcId] ?? []), ...items],
+                  [pcId]: [...(prev[pcId] ?? []), ...(payload.consumableInstancesUsedByPc?.[pcId]??items)],
                 }));
               }
               if (payload.victory) {

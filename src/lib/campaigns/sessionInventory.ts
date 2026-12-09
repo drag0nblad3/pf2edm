@@ -37,3 +37,10 @@ export function refundEligible(pc:Pick<CharacterSheet,'id'|'consumables'>,purcha
  const row=sessionInventory(pc,purchased,loot,used).find(r=>r.kind==='purchased'&&r.item.id===itemId);
  return !!row&&row.item.usedThisSession===0;
 }
+
+/** Keep historical chronicles human-readable; only active inventory accounting
+ * needs instance identifiers. Unresolved legacy labels remain unchanged. */
+export function consumableUseLabels(pc:Pick<CharacterSheet,'id'|'consumables'>,purchased:readonly ConsumableItem[],loot:readonly Drop[],used:readonly string[]){
+ const rows=sessionInventory(pc,purchased,loot,[]);
+ return used.map(token=>rows.find(row=>row.item.id===token)?.item.name??token);
+}

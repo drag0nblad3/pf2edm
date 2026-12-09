@@ -1,3 +1,4 @@
+import {consumableUseLabels} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import type { CampaignState, CharacterSheet, CharacterNote, CompletedSessionRecord, ConsumableItem, DebriefScene, HubScene, PerCharacterSessionDelta, SessionModule, StoryChoiceRecord } from '../../types/pf2e';
 import { starstoneSessionNpcTies } from '../../data/campaigns/starstone/sessionNpcTies';
@@ -58,7 +59,7 @@ export function buildCompletedSessionRecord({ campaign, session, party, visitedL
       const leveledUp = newLevel > pc.level;
       const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
-      const used = consumablesUsedByPc[pc.id] ?? [];
+      const used=consumableUseLabels(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]);
       const ties = starstoneSessionNpcTies(campaign, session.sessionNumber, sessionFlags);
 
       return {
