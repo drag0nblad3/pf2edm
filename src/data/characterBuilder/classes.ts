@@ -486,6 +486,6 @@ export const BUILDER_CLASSES: ClassOption[] = [
     recommendedFeats: ['Shielded Taunt', 'Hampering Sweeps', 'Stomp Ground', 'Toughness'],
     defaultWeaponId: 'longsword', defaultArmorId: 'breastplate', defaultShieldId: 'steel_shield',
     portraitColor: '#8297A6',
-    roleSummary: 'Armored protector with 12 HP per level and physical resistance. Taunt supports ordinary weapon attacks; non-Strike hostile actions and Intercept Attack remain unimplemented.',
+    roleSummary: 'Armored protector with 12 HP per level and physical resistance. Taunt and Intercept Attack support ordinary native weapon attacks. Additional restricted reactions and other hostile action or damage routes remain incomplete.',
   },
 ];
