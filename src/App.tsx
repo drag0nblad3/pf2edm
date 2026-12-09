@@ -96,7 +96,6 @@ export default function App() {
     latestSession?.levelRange.min ??
     (activeParty.length > 0 ? Math.max(...activeParty.map((p) => p.level)) : 2);
 
-  // ---------- Multi-Slot Campaign Management ----------
 
   const handleSelectCampaignSlot = (campaignId: string) => {
     setStore((prev) => {
@@ -215,7 +214,6 @@ export default function App() {
   };
 
   const handleRestoreCampaignBackup = (restored: CampaignState) => {
-    // never overwrite a current slot or inherit its unrelated progress.
     const copy = store.campaigns.some(c=>c.id===restored.id) ? {...restored,id:crypto.randomUUID(),partyName:(restored.partyName || restored.campaignTitle)+' (restored)'} : restored;
     const migrated = sanitizeAndMigrateSlot(copy,store.campaigns.length,false,campaignStorage);
     setStore((prev) => {
@@ -235,7 +233,6 @@ export default function App() {
     });
   };
 
-  // ---------- Roster & Party Handlers ----------
 
   // Stage outside the React state updater: a human approval prompt must not
   // replay if React retries an updater. Commit both journals and roster together.
@@ -362,7 +359,6 @@ export default function App() {
     });
   };
 
-  // ---------- Session Launch, Import & Settlement ----------
 
   const handlePrepareSessionTokens = (sessionId: string): { totalTokens: number; newlyGenerated: number } => {
     const targetSession = campaign.sessions.find((s) => s.id === sessionId);
@@ -575,7 +571,6 @@ export default function App() {
     } finally {settlementBusy.current=false;}
   };
 
-  // ---------- Downtime, Advancement & Vault Handlers ----------
 
   const handleEarnIncome = (
     pcId: string,
