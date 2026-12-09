@@ -5,7 +5,9 @@ import {splashRecipients} from '../src/lib/rules/combat/splashTargets';
 import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
 import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
-import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 
@@ -89,6 +91,30 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
   assert.equal(resolved.snapshot.state.find(v=>v.id===caster.id)?.attacksThisTurn,1);
   const replay=dispatchCombatAction(resolved.snapshot,request,resolved.snapshot.revision,geometry,{next:()=>{throw Error('splash replay rolled');}});
   assert.deepEqual(replay.snapshot.state,resolved.snapshot.state);
+ }
+ // A secondary familiar gets an independent damage response. The primary
+ // damage is settled once before the window, and declining preserves focus.
+ const witch=foe({id:'witch',side:'pc',x:0,y:4,level:3,focusSpells:[resolveSpellEntry('Phase Familiar',1,'primal',3,true)],focusPointsCurrent:1,hexCastThisTurn:false,reactionAvailable:true});
+ const familiar={...near,id:'familiar',side:'pc' as const,companionKind:'familiar' as const,masterCombatantId:witch.id,resistances:[]};
+ const protectedSnap=initialCombatantSnapshot([caster,primary,familiar,far,witch]);
+ const defensive={...geometry,strike:{...geometry.strike,defensiveWindows:true,outcomeWindows:true}};
+ const req=strikeRequest('splash-familiar',caster.id,primary.id,spray.id);
+ const pending=dispatchCombatAction(protectedSnap,req,0,defensive,rng(0.99,0.5));
+ const prompt=pendingCombatPrompt(pending.snapshot);
+ assert.ok(prompt&&prompt.reactorId===witch.id);
+ assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
+ const accepted=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,prompt.choices[0].id),pending.snapshot.revision,defensive,rng(0.5));
+ const declined=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,defensive,rng(0.5));
+ assert.ok(accepted.route.route==='resolver'&&accepted.route.result.status==='completed',JSON.stringify(accepted.route));
+ assert.ok(declined.route.route==='resolver'&&declined.route.result.status==='completed',JSON.stringify(declined.route));
+ assert.equal(accepted.snapshot.state.find(c=>c.id===familiar.id)?.currentHp,60);
+ assert.equal(declined.snapshot.state.find(c=>c.id===familiar.id)?.currentHp,58);
+ assert.equal(accepted.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,0);
+ assert.equal(declined.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,1);
+ for(const result of [accepted,declined]){
+  assert.equal(result.snapshot.state.find(c=>c.id===primary.id)?.currentHp,47);
+  assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining,2);
+  assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.currentHp,58);
  }
  }
  // Synthetic footprint/degree controls independent of the alchemist class.
