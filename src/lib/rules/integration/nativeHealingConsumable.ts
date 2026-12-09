@@ -7,6 +7,9 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {applyCombatHealing} from './combatHealing';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {lookupEquipment} from '../../equipmentCompendium';
+import {alchemistResearchField} from '../../alchemistClass';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -35,6 +38,20 @@ export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item 
  return !!item&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
+}
+/** Infused healing elixir provenance is installed by native alchemy, not
+ * guessed from the name of the drinker or an imported infusion flag. */
+export function chirurgeonDiscoveryTempHp(state:readonly Combatant[],item:ConsumableItem):number{
+ if(!item.infused||item.category!=='elixir'||!item.alchemicalCreatorId||!item.equipmentSourceId)return 0;
+ const source=lookupEquipment(item.equipmentSourceId);
+ if(!source||source.type!=='consumable'||!['alchemical','elixir','healing'].every(t=>source.t.includes(t))||source.n!==item.name)return 0;
+ const owners=state.filter(c=>c.side==='pc'&&c.sourceCharacterId===item.alchemicalCreatorId&&!c.masterCombatantId);
+ if(owners.length!==1)return 0;
+ const owner=owners[0];
+ if(owner.className!=='Alchemist'||owner.level<5||alchemistResearchField(owner.playerSubclass)!=='Chirurgeon'||
+  !owner.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:qC0Iz6SlG2i9gv6g'&&f.name==='Field Discovery (Chirurgeon)'))return 0;
+ const value=owner.playerAttributes?.int;
+ return Number.isSafeInteger(value)?Math.max(0,value!):0;
 }
 function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
@@ -78,7 +95,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
   const paid=state.map(c=>c.id===actorId?{...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c);
   const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
-  const next=reconcileCombatMutation(state,healed.state);
+  const temporary=chirurgeonDiscoveryTempHp(state,item);
+  const withTemporary=temporary>0?healed.state.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):healed.state;
+  const next=reconcileCombatMutation(state,withTemporary);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored};
  }

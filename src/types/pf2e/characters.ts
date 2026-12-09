@@ -154,6 +154,8 @@ export interface ConsumableItem {
   quickAlchemyRound?: number;
   /** Advanced Alchemy infused item: gone at the next daily preparations. */
   infused?: boolean;
+  /** Native infused-item creator; legacy/imported items have no verified creator. */
+  alchemicalCreatorId?: string;
   /** Bomb rider value on a critical hit (Dread Ampoule: Frightened 2). */
   criticalConditionValue?: number;
   /** Bomb rider lasts until the start of the thrower's next turn (Ghost Charge, Bottled Lightning). */
