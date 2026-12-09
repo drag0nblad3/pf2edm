@@ -17,6 +17,7 @@ import { heritageInnateCaster } from './ancestryHeritageRules';
 import { type DedicationResult } from './archetypeDedications';
 import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
+import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition} from './rules/spellcasting/psychicAcquisition';
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP } from './earlyClassFeatures';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
@@ -61,6 +62,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     }
 
     const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
+    const mindSchedule=mind?psychicAcquisitionSchedule(draft.subclassName):undefined;
+    const psiNames=mind?psychicPsiNames(draft.subclassName,lvl):[];
     const cantripMax=(cls.name === 'Psychic' ? 3 : 5)+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
     const wizard = cls.name==='Wizard';
     const lowWizard = wizard && lvl<=3;
@@ -73,11 +76,11 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       : mystery ? oracleRank(0,draft.selectedCantrips,cantripMax-5)
       : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
       : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
-      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!mind?.psi.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
+      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!psiNames.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
     // Psychic: the mind's granted spell is separate from the ordinary repertoire choices.
     const pickedRank=(names:string[],rank:number)=>{
       if(cls.name!=='Psychic')return names;
-      const granted=mind?.ranked[rank-1];
+      const granted=mindSchedule?.gifts[rank];
       return [...new Map(names.map(n=>[n.trim().toLowerCase(),n])).values()]
         .filter(n=>n.trim().toLowerCase()!==granted?.toLowerCase()).slice(0,slotsMax[rank]??0);
     };
@@ -102,9 +105,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
 
     // Fail closed for psi cantrips rather than cast their ordinary versions.
     if(mind){
-      for(const n of mind.psi) spells.push({...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
-      for(const [i,n] of mind.ranked.entries()){
-        const rank=i+1;if(rank>maxRank)continue;
+      for(const n of psiNames) spells.push(resolvePsiAcquisition(n,lvl)??{...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
+      for(const [key,n] of Object.entries(mindSchedule?.gifts??{})){
+        const rank=Number(key);if(rank>maxRank)continue;
         const granted=resolveSpellEntry(n,rank,tradition,lvl);
         spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
       }
