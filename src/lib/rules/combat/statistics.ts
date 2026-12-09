@@ -27,6 +27,7 @@ import { wornSaveModifiers } from '../imports/wornSaveModifiers';
 import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
+import {tauntAttackModifiers} from '../integration/guardianTaunt';
 import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
@@ -285,6 +286,7 @@ export function getEffectiveAttackBonus(
   const candidates:NumericModifier[]=[
     ...owned.candidates,
     ...kickback.attack,
+    ...tauntAttackModifiers(attacker,target),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},
