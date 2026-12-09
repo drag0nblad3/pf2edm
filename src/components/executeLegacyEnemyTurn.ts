@@ -197,7 +197,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       if(!dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),activeCombatant.id,decision.type==='stow'?'basic:stow':'basic:draw',decision.shield?{kind:'shield'}:{kind:'weapon',weaponId:decision.weapon!.id}),boardStrikeGeometry()))handleEndTurn();return;
     }
     if (decision.type === 'reload' && decision.weapon) {
-      if(decision.weapon.reload===1){
+      if([1,2].includes(decision.weapon.reload)){
         const request=enemyReloadRequest('board:reload:'+(++pilotSequence.current),activeCombatant,decision.weapon);
         if(!request||!dispatchBoardTransaction(request,boardStrikeGeometry()))handleEndTurn();return;
       }

@@ -27,26 +27,30 @@ import {normalizeTraits} from '../traits/traitRegistry';
 export const CROSSBOW_ACE_COVER='activity:crossbow-ace-cover' as const;
 export const CROSSBOW_ACE_DIVERSION='activity:crossbow-ace-diversion' as const;
 const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVERSION;
-export const equipmentActionIds=[CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
+// NPC Reload 2 uses a single paid activity; no partial reload across turns.
+const ENEMY_RELOAD_TWO='basic:enemy-reload-two' as const;
+const isReloadAction=(id:string)=>id==='basic:reload'||id===ENEMY_RELOAD_TWO||isCrossbowAce(id);
+const reloadCost=(id:string)=>id===ENEMY_RELOAD_TWO?2:1;
+export const equipmentActionIds=[CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,'basic:grip-two','basic:grip-one','basic:release-grip',PICKUP_PHYSICAL] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 /** Ordinary reload must not stand in for a distinct weapon-loading mode. */
 function ordinaryEnemyReload(w:Combatant['weapons'][number]):boolean{
  const traits=normalizeTraits(w.traits,'weapon');
- return w.isRanged&&w.reload===1&&!traits.conflicts.length&&!traits.inputs.some(t=>
+ return w.isRanged&&[1,2].includes(w.reload)&&!traits.conflicts.length&&!traits.inputs.some(t=>
   ['capacity','double-barrel','repeating','thrown'].includes(t.id)||
   t.id==='reload'&&(t.status!=='recognized'||t.parameter?.kind!=='count'||t.parameter.value!==w.reload));
 }
 /** Preserve exact source routes; ordinary NPC reloads use the same native
  * equipment action as PCs, with no invented ammunition inventory. */
 export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['weapons'][number]):ActionRequest|undefined{
- if(actor.side!=='enemy'||weapon.reload!==1)return;
- if(isPublishedReloadWeaponId(weapon.id))return publishedReloadRequest(id,actor,weapon.id);
- if(weapon.id===GUARD_CROSSBOW_ID)return guardReloadRequest(id,actor.id);
+ if(actor.side!=='enemy'||![1,2].includes(weapon.reload))return;
+ if(isPublishedReloadWeaponId(weapon.id))return weapon.reload===1?publishedReloadRequest(id,actor,weapon.id):undefined;
+ if(weapon.id===GUARD_CROSSBOW_ID)return weapon.reload===1?guardReloadRequest(id,actor.id):undefined;
  if(!ordinaryEnemyReload(weapon))return;
- return {id,actorId:actor.id,actionId:'basic:reload',targetIds:[],choices:{kind:'weapon',weaponId:weapon.id}};
+ return {id,actorId:actor.id,actionId:weapon.reload===2?ENEMY_RELOAD_TWO:'basic:reload',targetIds:[],choices:{kind:'weapon',weaponId:weapon.id}};
 }
 export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'weapon';weaponId:string;diversionTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
-const label=(id:EquipmentActionId)=>id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+const label=(id:EquipmentActionId)=>id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
 const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
@@ -58,7 +62,7 @@ function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefine
 const source=(id:EquipmentActionId)=>({id,kind:isCrossbowAce(id)?'feat' as const:'basic' as const,name:label(id)});
 const definition=(id:EquipmentActionId):ActionDefinition=>({
  id,source:source(id),automation:'automated',traits:{action:[{id:'manipulate'}]},
- costs:isRelease(id)?[]:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ costs:isRelease(id)?[]:[{id:id+':action',resource:'actions',amount:reloadCost(id)}],target:{min:0,max:0,kind:'self'},
  effects:[{id:id+':effect',type:'equipment.interact',data:{}}]
 });
 import {LIGHTNING_SWAP,lightningSwapLoadout,lightningSwapAcquired,planLightningSwap} from './lightningSwapEquipment';
@@ -93,19 +97,19 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(!selection)return {route:'rejected',reason:'Physical pickup unavailable'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
- if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(id==='basic:reload'||isCrossbowAce(id)))return {route:'rejected',reason:'Use the source-owned Reload action'};
- if(actor.side==='enemy'&&id==='basic:reload'&&weapon?.reload===1&&!ordinaryEnemyReload(weapon))return {route:'rejected',reason:'Special weapon loading mode requires native support'};
+ if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(isReloadAction(id)))return {route:'rejected',reason:'Use the source-owned Reload action'};
+ if(id===ENEMY_RELOAD_TWO&&actor.side!=='enemy'||actor.side==='enemy'&&isReloadAction(id)&&weapon&&(!ordinaryEnemyReload(weapon)||weapon.reload!==reloadCost(id)))return {route:'rejected',reason:'Reload cost or weapon mode does not match'};
  if(id!==PICKUP_PHYSICAL&&publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))return {route:'rejected',reason:'Unbound physical NPC equipment'};
  if(isCrossbowAce(id)&&(!geometry||!hasCrossbowAce(actor)||!weapon||weapon.group!=='crossbow'||weapon.reload!==1||weapon.loaded!==false||!actor.heldWeaponHands||!canReloadWeapon(actor,weapon)))return {route:'rejected',reason:'Requires Crossbow Ace and held unloaded reload-1 crossbow'};
  if(id===CROSSBOW_ACE_COVER&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
  if(id===CROSSBOW_ACE_DIVERSION&&(!geometry||selection.kind!=='weapon'||!('diversionTargetId' in selection)||!spokenDiversionEligible(actor,state.find(c=>c.id===selection.diversionTargetId),geometry.tileMap)))return {route:'rejected',reason:'Select an opponent who can hear and understand your distracting words'};
- if(!actor.heldWeaponHands&&!(actor.side==='enemy'&&id==='basic:reload'&&weapon?.reload===1&&!publishedReloadEquipmentOwner(actor)))return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
+ if(!actor.heldWeaponHands&&!(actor.side==='enemy'&&isReloadAction(id)&&weapon?.reload===reloadCost(id)&&!publishedReloadEquipmentOwner(actor)))return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
  if(isGripAction(id)){
    if(!gripChange(actor,weapon,id))return {route:'rejected',reason:'Grip change unavailable'};
- }else if(id==='basic:reload'||isCrossbowAce(id)){
+ }else if(isReloadAction(id)){
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
-   if(weapon.reload!==1)return {route:'legacy',reason:'Multi-action reload not migrated'};
+   if(weapon.reload!==reloadCost(id))return {route:'legacy',reason:'Multi-action reload not migrated'};
  }else if(id!==PICKUP_PHYSICAL&&!(selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
@@ -146,11 +150,11 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(selection.kind==='implement'&&id!=='basic:draw'&&id!=='basic:stow')throw Error('Invalid implement action');
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)throw Error('Missing equipment');
- if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(id==='basic:reload'||isCrossbowAce(id)))throw Error('Use the source-owned Reload action');
- if(actor.side==='enemy'&&id==='basic:reload'&&weapon&&!ordinaryEnemyReload(weapon))throw Error('Special weapon loading mode requires native support');
+ if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(isReloadAction(id)))throw Error('Use the source-owned Reload action');
+ if(id===ENEMY_RELOAD_TWO&&actor.side!=='enemy'||actor.side==='enemy'&&isReloadAction(id)&&weapon&&(!ordinaryEnemyReload(weapon)||weapon.reload!==reloadCost(id)))throw Error('Reload cost or weapon mode does not match');
  if(publishedReloadEquipmentOwner(actor)&&(selection.kind==='shield'?!publishedPhysicalShield(actor):!weapon||publishedPhysicalWeaponHands(actor,weapon.id)!==weaponHands(weapon)))throw Error('Unbound physical NPC equipment');
- if(id==='basic:reload'||isCrossbowAce(id)){
-   if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
+ if(isReloadAction(id)){
+   if(!weapon||!weapon.isRanged||weapon.reload!==reloadCost(id)||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
    return setCombatWeaponLoaded(state,actor.id,weapon.id);
  }
  const next=selection.kind==='implement'?equipImplement(actor,id==='basic:draw'):isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');

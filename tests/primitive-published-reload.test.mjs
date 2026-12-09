@@ -164,3 +164,31 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   }
   console.log('GUARD_UNLIMITED_AMMO_EXECUTION 12 shots with paid reload and saturated legacy ledger');
  }
+
+ // Synthetic ordinary Reload 2: isolate native action cost and readiness.
+ {
+  const encounter=Object.values(INITIAL_SESSION_ONE.nodes).find(n=>n.type==='combat'&&n.encounter?.enemies.some(e=>e.id==='causeway-arbalest')).encounter;
+  const bodies=initializeCombatants([sheet],encounter,[]);
+  const origin=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest');
+  const source=origin.weapons.find(w=>w.name==='Crossbow'),weapon={...source,reload:2,loaded:false,traits:['Range Increment 120','Reload 2']};
+  const actor={...origin,actionsRemaining:3,attacksThisTurn:0,conditions:[],weapons:[weapon]};
+  const target={...bodies.find(a=>a.side==='pc'),reactionAvailable:false,conditions:[]};
+  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
+  const request=nativeEnemyDecisionRequest('reload-two',actor,{type:'reload',weapon});
+  assert.ok(request);assert.equal(request.actionId,'basic:enemy-reload-two');
+  const before=initialCombatantSnapshot([actor,target]);
+  const cheap=equipmentRequest('cheap-reload',actor.id,'basic:reload',{kind:'weapon',weaponId:weapon.id});
+  assert.notEqual(previewBasicAction(before,cheap,geometry).result?.allowed,true);
+  const short=initialCombatantSnapshot([{...actor,actionsRemaining:1},target]);
+  assert.notEqual(previewBasicAction(short,request,geometry).result?.allowed,true);
+  const pc=initialCombatantSnapshot([{...actor,side:'pc'},target]);
+  assert.notEqual(previewBasicAction(pc,request,geometry).result?.allowed,true);
+  const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.01});
+  assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
+  const next=result.snapshot.state.find(a=>a.id===actor.id);
+  assert.equal(next.actionsRemaining,1);assert.equal(next.weapons[0].loaded,true);assert.equal(next.attacksThisTurn,0);
+  assert.deepEqual(next.abilityResources,actor.abilityResources);
+  assert.notEqual(previewBasicAction(result.snapshot,{...request,id:'already-loaded'},geometry).result?.allowed,true);
+  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
+  console.log('NPC_RELOAD_TWO_EXECUTION paid two actions, no stock, no player bypass');
+ }
