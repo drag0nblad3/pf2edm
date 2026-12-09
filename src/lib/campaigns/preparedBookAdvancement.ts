@@ -1,6 +1,7 @@
-import type {CharacterSheet,SpellEntry,SpellcasterProfile} from '../../types/pf2e';
+import type {CharacterSheet,SpellEntry,SpellcasterProfile,PreparedSlot} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
+import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
 import {slotRanks} from '../spellcasting';
 import {ordinaryFullListCapacity,settleFullListPreparedAdvance} from './preparedSpellAdvancement';
 import {witchPatron} from '../rules/integration/witchPatrons';
@@ -9,17 +10,17 @@ import catalog from '../../data/compendium/reviewed-restricted-spell-sources.jso
 
 export interface PreparedBookChoices {ordinarySourceIds:string[];curriculumSourceId?:string}
 type Choice={sourceId:string;name:string;rank:number};
-type Requirement={pool:SpellcasterProfile;capacity:Record<number,number>;ordinary:Choice[];curriculum:Choice[];needsCurriculum:boolean};
+type Requirement={pool:SpellcasterProfile;capacity:Record<number,number>;ordinary:Choice[];curriculum:Choice[];needsCurriculum:boolean;bounded:boolean};
 const norm=normalizeRulesName;
 /** Wizard Spellcasting S6WW4Yyg4XonXGHD and Familiar (Witch)
  * yksPhweBZYVCsE1A: two new known spells, of any available rank.
  * An approved curriculum gains one separate book spell at rank unlock.
  * No generic rank-wide learning and no refilling prepared slots. */
 export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
- if(pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>18||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
- if(!wizard&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
- sc.tradition!==(wizard?'arcane':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
+ if(pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>20||pc.spellcasters.length!==1)return;
+ const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
+ if(!wizard&&!magus&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
+ sc.tradition!==((wizard||magus)?'arcane':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
  !sc.preparedSlots||!Array.isArray(sc.preparedCantrips))return;
  if(wizard){
   // Other theses have distinct acquisition/resource obligations.
@@ -27,8 +28,11 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
   if(sc.curriculum){
    if(toLevel>5||sc.curriculum.ownerId!==pc.id||!curriculumProgressionValid(sc,pc.level))return;
   }else if(pc.subclass!=='School of Unified Magical Theory')return;
+ }else if(magus){
+  if(toLevel>6||sc.curriculum)return; // Studious Spells requires its own restricted resource.
  }else if(sc.curriculum||pc.companions?.filter(c=>c.kind==='familiar').length!==1)return;
- const before=ordinaryFullListCapacity(pc.level),capacity=ordinaryFullListCapacity(toLevel),ranks=Object.keys(before);
+ const capacityFor=magus?pinnedBoundedSlotCapacity:ordinaryFullListCapacity;
+ const before=capacityFor(pc.level),capacity=capacityFor(toLevel),ranks=Object.keys(before);
  if(slotRanks(sc).join(',')!==ranks.join(',')||Object.keys(sc.preparedSlots).some(r=>!ranks.includes(r)))return;
  const known=new Set<string>();
  const knows=(name:string,rank:number)=>sc.spells.some(s=>norm(s.name)===norm(name)&&s.rank<=rank&&!s.isFocus&&!s.isInnate);
@@ -38,7 +42,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
    !hit.tr.includes(sc.tradition)||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
   known.add(name);
  }
- if(sc.spells.filter(s=>s.rank===0).length<10||sc.spells.filter(s=>s.rank>0).length<6+2*(pc.level-1))return;
+ if(sc.spells.filter(s=>s.rank===0).length<(magus?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus?5:6)+2*(pc.level-1))return;
  if(sc.preparedCantrips.some(n=>!knows(n,0)))return;
  for(const r of ranks.map(Number)){
   const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum);
@@ -54,7 +58,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  const ordinary=rows.filter(s=>!s.ra||s.ra==='common').map(choice).sort(order);
  const curriculum=needsCurriculum?rows.filter(s=>s.r===maxRank&&s.rm===1&&curriculumNames.includes(norm(s.n))).map(choice).sort(order):[];
  if(ordinary.length<2||needsCurriculum&&!curriculum.length)return;
- return {pool:sc,capacity,ordinary,curriculum,needsCurriculum};
+ return {pool:sc,capacity,ordinary,curriculum,needsCurriculum,bounded:magus};
 }
 function resolved(req:Requirement,choice:Choice,level:number):SpellEntry|undefined{
  const entry=resolveSpellEntry(choice.name,choice.rank,req.pool.tradition,level);
@@ -75,7 +79,24 @@ export function settlePreparedBook(req:Requirement,projected:SpellcasterProfile,
  const entries=picked.map(c=>c&&resolved(req,c,level));
  if(entries.some(e=>!e))return fail('Invalid or already known book spell');
  const added=entries as SpellEntry[];
- const pool=req.pool.curriculum?advanceReviewedCurriculum(req.pool,projected,level-1,level):settleFullListPreparedAdvance(req.pool,projected,level);
+ const pool=req.bounded?settleBoundedPreparations(req.pool,projected,req.capacity):req.pool.curriculum?advanceReviewedCurriculum(req.pool,projected,level-1,level):settleFullListPreparedAdvance(req.pool,projected,level);
  if(!pool)return fail('Prepared book capacity could not be reconciled');
  return {ok:true as const,pool:{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),...req.pool.spells.filter(s=>s.rank>0),...added]},highlights:added.map(s=>'New known spell: '+s.name)};
+}
+
+/** A disappearing rank does not restore today's spent casts. Preserve all
+ * surviving slots and carry the expenditure of removed slots to new empty
+ * slots; known spells remain in the book. */
+function settleBoundedPreparations(previous:SpellcasterProfile,projected:SpellcasterProfile,capacity:Record<number,number>):SpellcasterProfile|undefined{
+ if(previous.name!==projected.name||previous.tradition!==projected.tradition||!previous.preparedSlots||
+ slotRanks(projected).join(',')!==Object.keys(capacity).join(',')||Object.entries(capacity).some(([r,n])=>projected.slotsMax[Number(r)]!==n))return;
+ let debt=Object.entries(previous.preparedSlots).reduce((n,[r,slots])=>n+(capacity[Number(r)]?0:slots.filter(s=>s.expended).length),0);
+ const preparedSlots:Record<number,PreparedSlot[]>={};
+ for(const [key,count] of Object.entries(capacity)){
+  const rank=Number(key),old=previous.preparedSlots[rank]??[];
+  if(old.length>count)return;
+  preparedSlots[rank]=[...old.map(s=>({...s})),...Array.from({length:count-old.length},()=>({spellName:null,expended:debt>0?!!debt--:false}))];
+ }
+ if(debt)return;
+ return {...projected,preparedSlots,preparedCantrips:[...previous.preparedCantrips!],slotsUsed:Object.fromEntries(Object.entries(preparedSlots).map(([r,s])=>[r,s.filter(x=>x.expended).length]))};
 }
