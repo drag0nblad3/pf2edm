@@ -7,4 +7,16 @@ assert.doesNotMatch(roster, /<RosterInventory character=/);
 const panel = readFileSync(new URL('../src/components/RosterInventoryPanel.tsx', import.meta.url),'utf8');
 assert.match(panel, /computeInventorySummary\(selected\)/);
 assert.match(panel, /<RosterInventoryFacts character=\{selected\}/);
+// Roster facts are persisted snapshots, not encounter-authoritative results.
+const facts = readFileSync(new URL('../src/components/RosterCharacterFacts.tsx', import.meta.url),'utf8');
+assert.match(facts, /Recorded statistics & modifier breakdown/);
+assert.match(facts, /selector \+ ' recorded total'/);
+assert.doesNotMatch(facts, /selector \+ ' live total'/);
+assert.match(facts, /may be stale/);
+assert.match(facts, /sheetListText\(pc\.languages,/);
+assert.match(facts, /sheetListText\(pc\.ancestryTraits,/);
+assert.match(facts, /sheetListText\(pc\.persistentConditions,/);
+assert.match(facts, /pc\.lores === undefined \? 'Not recorded' : 'None'/);
+assert.match(facts, /label="Maximum HP" value=\{sheetQuantityText\(comp\.maxHp\)\}/);
+assert.match(facts, /label="AC \(stored\)" value=\{sheetQuantityText\(comp\.ac\)\}/);
 console.log('Roster integration wiring passed');
