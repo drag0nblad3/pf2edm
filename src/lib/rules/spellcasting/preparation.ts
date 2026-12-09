@@ -1,3 +1,4 @@
+import {isBasicTimedBuffSource} from '../../compendium/basicTimedBuffSpells';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
@@ -244,7 +245,7 @@ export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly?{manualOnly:true}: {})};
+  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!(isBasicTimedBuffSource(refreshed.publishedSpellSourceId)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */

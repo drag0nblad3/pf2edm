@@ -18,7 +18,7 @@ import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometr
 import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
-import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
+import {liveCompiledModifiers,tickLiveCompiledEffects,thicketUntrainedDeception} from '../integration/liveCompiledEffects';
 import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers, ownsAncestryFeat } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
@@ -80,7 +80,9 @@ export function resolveCombatSkillCheck(
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;
-  const applicable:NumericModifier[]=proficiency?[...candidates,{source:'Untrained Improvisation',type:'proficiency',value:proficiency}]:candidates;
+  const thicket=action&&skill==='deception'&&c.side==='pc'&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
+  const untrained=Math.max(proficiency,thicket);
+  const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing')return resolveContextualFeatCheck(c,action,skill,base,applicable);
   const result=stackModifiers(applicable);
   return {base,total:base+result.total,trace:result.trace,issues:[]};
