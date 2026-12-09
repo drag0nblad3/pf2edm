@@ -29,7 +29,21 @@ const heritages=rows('heritages').map(r=>({
  extraLanguageCount:(r.system.rules??[]).filter(x=>x.key==='ActiveEffectLike'&&x.path==='system.build.languages.max'&&x.mode==='add'&&Number.isSafeInteger(x.value)&&!(x.predicate?.length)).reduce((sum,x)=>sum+x.value,0),
  senses:(r.system.rules??[]).filter(x=>x.key==='Sense'&&['darkvision','low-light-vision'].includes(x.selector)).map(x=>({selector:x.selector,predicate:x.predicate??[]}))
 })).sort(byId);
-const output=JSON.stringify({revision,ancestries,classes,heritages},null,2)+'\n';
+// Resolve literal actor flag maps exported by a subclass feature. Do not
+// interpret arbitrary expressions, predicates or non-class-feature UUIDs.
+const subclassGrantFlags=featureRows.flatMap(owner=>(owner.system.rules??[]).flatMap((rule,index)=>{
+ if(rule.key!=='ActiveEffectLike'||rule.mode!=='override'||rule.path!=='flags.system.cleric'||rule.predicate?.length||!rule.value||typeof rule.value!=='object'||Array.isArray(rule.value))return [];
+ return Object.entries(rule.value).flatMap(([flag,uuid])=>{
+   if(typeof uuid!=='string')return [];
+   const hits=featureRows.filter(x=>uuid==='Compendium.pf2e.classfeatures.Item.'+x.sourceId||uuid==='Compendium.pf2e.classfeatures.Item.'+x.name);
+   if(hits.length!==1)return [];
+   const child=hits[0],rules=child.system.rules??[];
+   return [{ownerId:owner.id,ownerName:owner.name,ruleIndex:index,uuid:'{actor|'+rule.path+'.'+flag+'}',childId:child.id,childName:child.name,
+     childBook:child.publication.title,childLevel:child.system.level?.value??null,actionType:child.system.actionType?.value??null,
+     hasChoices:rules.some(r=>r.key==='ChoiceSet'),hasGrants:rules.some(r=>r.key==='GrantItem')}];
+ });
+})).sort((a,b)=>a.ownerId.localeCompare(b.ownerId)||a.uuid.localeCompare(b.uuid));
+const output=JSON.stringify({revision,ancestries,classes,heritages,subclassGrantFlags},null,2)+'\n';
 const path='src/data/compendium/character-source-facts.json';
 if(process.argv.includes('--check')){
  if(read(path)!==output)throw Error('Character source facts are stale; regenerate with node scripts/build-character-source-facts.mjs');
