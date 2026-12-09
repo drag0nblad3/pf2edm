@@ -1,20 +1,24 @@
-import type {DegreeOfSuccess} from '../../../types/pf2e';
-import {creatureDistanceFt,type Footprint} from '../combat/gridGeometry';
+import type {DegreeOfSuccess,GridTile} from '../../../types/pf2e';
+import {creatureDistanceFt,footprintCells,getPf2eDistanceFt3D,type Footprint} from '../combat/gridGeometry';
+import {checkLineAndCover,isWall} from './visibility';
 
 type SplashActor=Footprint&{id:string;defeated?:boolean};
 /** Geometry and degree only; callers own source authorization, damage
- * typing, line of effect, reaction windows and atomic damage settlement.
+ * typing, reaction windows and atomic damage settlement.
  * Splash is centered on the original target, not the thrower. A failure
  * still splashes; a critical failure does not. The thrower is not immune.
  * The primary target receives its splash with the direct damage event. */
 export function splashRecipients<T extends SplashActor>(
- actors:readonly T[], target:T, degree:DegreeOfSuccess, primaryOnly:boolean
+ actors:readonly T[], target:T, degree:DegreeOfSuccess, primaryOnly:boolean, tiles?:Map<string,GridTile>
 ):T[]{
  if(degree==='criticalFailure'||target.defeated)return [];
  const seen=new Set([target.id]),result=[target];
  if(primaryOnly)return result;
  for(const actor of actors){
   if(actor.defeated||seen.has(actor.id)||creatureDistanceFt(actor,target)>5)continue;
+  if(tiles&&!footprintCells(target).some(from=>!isWall(from.x,from.y,tiles)&&footprintCells(actor).some(to=>
+    getPf2eDistanceFt3D(from.x,from.y,target.zFt??0,to.x,to.y,actor.zFt??0)<=5&&
+    !isWall(to.x,to.y,tiles)&&!checkLineAndCover(from.x,from.y,to.x,to.y,tiles).blocked)))continue;
   seen.add(actor.id);
   result.push(actor);
  }
