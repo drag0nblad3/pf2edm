@@ -2,6 +2,7 @@ import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentP
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
+import {sourceClassRankFloor} from './sourceClassProgression';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
@@ -69,24 +70,29 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
 }
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
-function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number):ProficiencyRank|undefined {
+function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,sourceProjection=false):ProficiencyRank|undefined {
  const trained=classArmorCategories(pc.className);
  const reviewed=reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats);
  if(reviewed)return reviewed[category];
+ if(sourceProjection||['Commander','Guardian','Exemplar','Runesmith'].includes(pc.className)){
+  const rank=sourceClassRankFloor(pc.className,level,pc.subclass)?.[category];
+  if(rank!==undefined&&[0,2,4,6,8].includes(rank))return rank as ProficiencyRank;
+ }
  if(!trained||category!=='unarmored'&&!trained.includes(category))return;
  const profile=getClassProgressionProfile(pc.className);
  return Math.min(8,profile.startProf.armor+2*profile.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank;
 }
 /** Advance verified mundane AC using the actual worn armor's cap and rank. */
-export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number){
+export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false){
  const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
  const runes=itemRunes(items[0]),base=knownArmorAC(pc,items[0]);
  if(!prior||items.length>1||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient||base===undefined||base+runes.potency!==pc.ac)return;
  const ranks={...prior};
- if(rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)){
+ if(sourceProjection||rankBump!==0||reviewedClassArmorRanks(pc.className,pc.subclass,level,pc.feats)){
   for(const category of categories){
-   const oldRank=nativeArmorRank(pc,category,pc.level),newRank=nativeArmorRank(pc,category,level);
+   const oldRank=nativeArmorRank(pc,category,pc.level,sourceProjection),newRank=nativeArmorRank(pc,category,level,sourceProjection);
    if(oldRank!==undefined&&prior[category]===oldRank)ranks[category]=newRank;
+   else if(sourceProjection&&prior[category]!==undefined&&newRank!==undefined&&oldRank!==undefined&&prior[category]!>=oldRank)ranks[category]=Math.max(prior[category]!,newRank) as ProficiencyRank;
    else if(rankBump!==0&&prior[category]!==0)delete ranks[category];
   }
  }
@@ -98,18 +104,18 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
 
 /** For an opaque total, preserve the existing residual and advance only
  * independently established level, class rank and actual armor-cap deltas. */
-export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number):number|undefined {
+export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false):number|undefined {
  const items=worn(ensureCharacterInventory(pc));
  if(items.length>1)return;
  const armor=items.length===0?catalogArmor(undefined):items[0].quantity===1?ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(stripItemRunes(items[0].name))):undefined;
  if(!armor)return;
  const category=armor.category,prior=pc.sheetDetails?.proficiencies?.armor?.[category];
- const classBefore=nativeArmorRank(pc,category,pc.level),classAfter=nativeArmorRank(pc,category,level);
+ const classBefore=nativeArmorRank(pc,category,pc.level,sourceProjection),classAfter=nativeArmorRank(pc,category,level,sourceProjection);
  const rank=prior??classBefore;
- if(rank===undefined||rankBump!==0&&rank>0&&(rank!==classBefore||classAfter===undefined))return;
- const deltaRank=rank>0&&classBefore===rank&&classAfter!==undefined?classAfter-rank:0;
+ if(rank===undefined||rankBump!==0&&rank>0&&(rank!==classBefore||classAfter===undefined)&&!(sourceProjection&&classBefore!==undefined&&classAfter!==undefined&&rank>=classBefore))return;
+ const nextRank=sourceProjection&&classBefore!==undefined&&classAfter!==undefined&&rank>=classBefore?Math.max(rank,classAfter):rank>0&&classBefore===rank&&classAfter!==undefined?classAfter:rank;
  const deltaDex=Math.min(attributes.dex,armor.dexCap)-Math.min(pc.attributes.dex,armor.dexCap);
- return pc.ac+(rank>0?level-pc.level+deltaRank:0)+deltaDex;
+ return pc.ac+(nextRank>0?level+nextRank:0)-(rank>0?pc.level+rank:0)+deltaDex;
 }
 
 /** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.

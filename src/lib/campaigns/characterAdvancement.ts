@@ -1,10 +1,12 @@
-import { classProficiencyDeltas } from '../characterSourceFacts';
+import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
+import { suggestAdvancementFeatChoices } from '../advancementFeatChoices';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
-import { advanceAcquiredWeapon } from '../inventoryWeapon';
+import {sourceClassRankDeltas} from '../sourceClassProgression';
+import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
@@ -58,7 +60,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft): { updated: CharacterSheet; preview: LevelUpPreview } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
@@ -184,7 +186,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
-  const sourceRanks=draft?classProficiencyDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
+  const sourceRanks=draft?sourceClassRankDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
   const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
   const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
   const fortProfBump = sourceRanks?.fortitude??(oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0);
@@ -208,12 +210,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if (percProfBump > 0) highlights.push('Perception Mastery (+2)');
 
   // 4. AC, Perception, Class DC, Saves
-  const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump);
-  const opaqueAc=armorAdvance?undefined:advanceOpaqueArmor(pc,toLevel,baseAttrs,armorProfBump);
+  const armorAdvance = advanceVerifiedArmor(pc,toLevel,baseAttrs,armorProfBump,!!draft);
+  const opaqueAc=armorAdvance?undefined:advanceOpaqueArmor(pc,toLevel,baseAttrs,armorProfBump,!!draft);
   const newAc=armorAdvance?.ac??opaqueAc??pc.ac;
   if(!armorAdvance&&opaqueAc===undefined)highlights.push('Armor advancement unresolved: retained stored AC');
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
-  const classDcProfBump = profile.classDcBumpLevels.includes(toLevel)?2:0;
+  const classDcProfBump = sourceRanks?.classDC??(profile.classDcBumpLevels.includes(toLevel)?2:0);
   const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];
 
   const newSaves = {
@@ -231,6 +233,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   let advancedLores:CharacterSheet['lores'];
   let languages=pc.languages;
   if(draft){
+    if(automatic){
+      const suggested=suggestAutomaticSkillDraft(skillBase,draft,baseAttrs);
+      if(!suggested.ok)return blocked(suggested.reason);
+      draft=suggested.draft;
+    }
     const chosen=stageLevelSkillChoices(skillBase,draft,baseAttrs);
     if(!chosen.ok)return blocked(chosen.reason);
     updatedSkills=chosen.skills;
@@ -247,7 +254,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     if(mandatorySkill&&updatedSkills[mandatorySkill].profRank===2)updatedSkills[mandatorySkill]={...updatedSkills[mandatorySkill],profRank:4,modifier:updatedSkills[mandatorySkill].modifier+2};
   }
   const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
-  if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
+  if(draft&&updatedLores.some(l=>advancedLores.find(a=>a.name===l.name&&a.profRank<l.profRank)&&draft?.skillChoices.some(c=>c.kind==='lore'&&c.name.trim().toLowerCase().replace(/ lore$/,'')===l.name.trim().toLowerCase().replace(/ lore$/,''))))
     return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
   // 6. Weapons (level, proficiency, ability and specialization only)
@@ -268,17 +275,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     const choiceDelta=fighterRankTransition?fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup):undefined;
     const nativeProfDelta=choiceDelta?.attack??(oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump);
     const nativeSpecDelta=choiceDelta?.damage??(oldNativeRank!==undefined&&newNativeRank!==undefined?getWeaponSpecializationBonus(pc.className,toLevel,newNativeRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldNativeRank):weaponSpecDmgBump);
-    const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
-    const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
-    const dmgAbilityDelta = w.isRanged
-      ? w.traits.some((t) => t.toLowerCase().includes('propulsive') || t.toLowerCase().includes('thrown'))
-        ? attrDeltas.str
-        : 0
-      : attrDeltas.str;
+    const attribute=weaponAttributeAdvancement(pc,w,baseAttrs);
     return {
       ...w,
-      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??nativeProfDelta) + atkAbilityDelta,
-      damageBonus: w.damageBonus + dmgAbilityDelta + nativeSpecDelta,
+      attackAttribute:attribute.attackAttribute,
+      attackBonus: w.attackBonus + (earlyClericWeaponProficiencyDelta(pc,w.id,toLevel)??nativeProfDelta) + attribute.attack,
+      damageBonus: w.damageBonus + attribute.damage + nativeSpecDelta,
     };
   });
 
@@ -358,6 +360,11 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     const mandatory=stageDirectClassFeatures(pc,leveled,draft);
     if(!mandatory.ok)return blocked(mandatory.reason);
     if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
+    if(automatic){
+      const suggested=suggestAdvancementFeatChoices(mandatory.character);
+      if(!suggested.ok)return blocked(suggested.reason);
+      draft={...draft,featChoices:suggested.picks};
+    }
     const chosen=stageLevelFeatChoices(pc,draft,mandatory.character);
     if(!chosen.ok)return blocked(chosen.reason);
     planned={character:chosen.character,highlights:[...mandatory.highlights,...chosen.highlights]};
@@ -389,7 +396,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     highlights,
   };
 
-  return { updated, preview };
+  return { updated, preview, ...(automatic&&draft?{automaticDraft:draft}:{}) };
 }
 
 /** Read-only future advancement forecast using exactly the same level-up path.
@@ -439,4 +446,21 @@ export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDr
   const {updated,preview}=computeLevelUpDelta(pc,undefined,draft);
   if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
   return {ok:true,character:withLevelUpRecord(pc,updated,'level-up',preview.highlights,preview.hpGain),preview};
+}
+
+/** Automatic selection is a producer of the very same serializable draft
+ * consumed by manual settlement. It never publishes an incomplete actor. */
+export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[]):
+ {ok:true;draft:LevelAdvancementDraft;preview:LevelUpPreview}|{ok:false;reason:string}{
+ const draft=seedAutomaticLevelDraft(pc,selectedBoosts);
+ if(!draft)return {ok:false,reason:'No automatic advancement draft available; finish or discard any saved draft'};
+ const result=computeLevelUpDelta(pc,undefined,draft,true);
+ if(result.updated.level!==pc.level+1||!result.automaticDraft)return {ok:false,reason:result.preview.proficiencyNote};
+ return {ok:true,draft:result.automaticDraft,preview:result.preview};
+}
+export function applyAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[]):
+ ReturnType<typeof applyPf2eLevelUpDraft>{
+ const plan=planAutomaticPf2eLevelUp(pc,selectedBoosts);
+ if(!plan.ok)return {ok:false,character:pc,reason:plan.reason};
+ return applyPf2eLevelUpDraft(pc,plan.draft);
 }

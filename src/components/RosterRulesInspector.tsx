@@ -5,7 +5,7 @@ import { formatMod } from '../lib/pf2eRules';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { contextFromCharacter, matchesActionQuery } from '../lib/rulesFilter';
 import { slotRanks } from '../lib/spellcasting';
-import { recordedPreparation, recordedSlotUsage, sheetRankText } from '../lib/characterSheetPresentation';
+import { recordedPreparation, recordedRankResource, recordedInnateResourceText, sheetRankText } from '../lib/characterSheetPresentation';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { FeatBrowser, FilterChip } from './RulesBrowser';
@@ -124,23 +124,27 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                     </span>
                   </div>
                   <p className="text-xs text-[#B4BAC6]">Spellcasting proficiency: {sheetRankText(sc.proficiencyRank)} · Casting attribute: {sc.ability.toUpperCase()}</p>
+                  <p className="text-xs text-[#B4BAC6]">Slot source: {sc.castingSource ?? 'Not recorded'}{sc.batterySlotRank !== undefined && ' · Spell Battery: rank ' + sc.batterySlotRank}</p>
                   {sc.castingType === 'prepared' && (() => {
                     const preparation = recordedPreparation(sc);
                     return (
                       <div className="rounded-md border border-white/10 bg-[#11141B]/60 px-3 py-2 text-[11px] text-[#B4BAC6] space-y-0.5">
                         <div className="font-semibold text-[#9DB4FF]">Recorded daily preparation</div>
                         <div>Cantrips: {preparation.cantrips === undefined ? 'Not recorded' : preparation.cantrips.join(', ') || 'None prepared'}</div>
-                        {preparation.ranks.map(row => (
+                        {preparation.ranks.map(row => {
+                          const resource = recordedRankResource(sc, row.rank);
+                          return (
                           <div key={row.rank}>
                             <span className="text-[#9CA3AF]">Rank {row.rank} ({row.capacity} slots):</span>{' '}
                             {row.slots === undefined ? 'Preparation not recorded' : row.slots.map(sl => (sl.spellName ?? 'Empty') + (sl.expended ? ' (expended)' : '') + (sl.font ? ' [font]' : '') + (sl.curriculum ? ' [curriculum]' : '')).join(', ') || 'No slots recorded'}
-                            {row.slots !== undefined && row.slots.length !== row.capacity && ' · Incomplete slot record'}
+                            <div>{resource.state === 'recorded' ? resource.available + ' prepared and unexpended · ' + resource.used + ' expended · ' + resource.empty + ' empty' : resource.state === 'conflict' ? 'Conflicting expenditure or slot record' : 'Complete slot availability not recorded'}</div>
                           </div>
-                        ))}
+                        ); })}
                       </div>
                     );
                   })()}
-                  {sc.castingType === 'spontaneous' && <div className="text-xs text-[#B4BAC6]">Daily slots: {slotRanks(sc).map(rank => { const usage = recordedSlotUsage(sc, rank); return 'Rank ' + rank + ': ' + (usage.used === undefined ? 'usage not recorded' : usage.used + ' used') + ' / ' + usage.capacity; }).join(' · ') || 'None recorded'}</div>}
+                  {sc.castingType === 'spontaneous' && <div className="text-xs text-[#B4BAC6]">Daily slots: {slotRanks(sc).map(rank => { const usage = recordedRankResource(sc, rank); return 'Rank ' + rank + ': ' + (usage.state === 'recorded' ? usage.available + ' unspent / ' + usage.capacity : usage.state === 'conflict' ? 'Conflicting slot counts' : 'Usage not recorded'); }).join(' · ') || 'None recorded'}</div>}
+                  {sc.castingType === 'spontaneous' && <div className="text-xs text-[#B4BAC6]">Signature spells: {sc.signatureSpells === undefined ? 'Not recorded' : sc.signatureSpells.join(', ') || 'None recorded'}{sc.polymathPrepared && ' · Daily polymath choice: ' + sc.polymathPrepared.name + ' (rank ' + sc.polymathPrepared.rank + ')'}</div>}
                   <div className="text-xs font-semibold text-[#9CA3AF]">{sc.castingType === 'prepared' ? 'Recorded spell list (not necessarily prepared)' : sc.castingType === 'spontaneous' ? 'Repertoire' : 'Innate spells'}</div>
                   <div className="space-y-1.5">
                     {sc.spells
@@ -166,6 +170,7 @@ export function RosterRulesInspector({ selected, sheetTab, workflow, onUpdateCha
                             )}
                             <span className="text-[#9CA3AF]">
                               {sp.isCantrip ? 'Cantrip' : `Rank ${sp.rank}`} · {sp.actions}◆ · {sp.rangeFt} ft
+                              {sc.castingType === 'innate' && !sp.isCantrip && !sp.isFocus && sp.rank > 0 && ' · ' + recordedInnateResourceText(selected, idx, sp.id)}
                             </span>
                             <span
                               className={

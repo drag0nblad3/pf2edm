@@ -1,0 +1,104 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "classId": "classes:1L7geK3aoosye3Xj",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "TEGsM",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:4wrSCyX6akmyo7Wj",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "j15np",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:5RK0O6eiijmC7NmA",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "eL6GZ",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:8zn3cD6GSmoo1LW4",
+      "sourceId": "class-features:CGB1TczFhQhdQxml",
+      "level": 17,
+      "edge": "q0xyz",
+      "ruleIndex": 0,
+      "selector": "heavy",
+      "rank": 6
+    },
+    {
+      "classId": "classes:HQBA9Yx2s8ycvz3C",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "31b86",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:Oyee5Ds9uwYLEkD0",
+      "sourceId": "class-features:CGB1TczFhQhdQxml",
+      "level": 17,
+      "edge": "EHEBL",
+      "ruleIndex": 0,
+      "selector": "heavy",
+      "rank": 6
+    },
+    {
+      "classId": "classes:uJ5aCzlw34GGdWjp",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "8DtzF",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:vZ0jL7pwthV2pm4A",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "RTwPC",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:x8iwnpdLbfcoZkHA",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "m8rj4",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    },
+    {
+      "classId": "classes:x8iwnpdLbfcoZkHA",
+      "sourceId": "class-features:CGB1TczFhQhdQxml",
+      "level": 13,
+      "edge": "pgk3u",
+      "ruleIndex": 0,
+      "selector": "heavy",
+      "rank": 6
+    },
+    {
+      "classId": "classes:Y5GsHqzCzJlKka6x",
+      "sourceId": "class-features:9XLUh9iMepZesdmc",
+      "level": 5,
+      "edge": "WiLza",
+      "ruleIndex": 0,
+      "selector": "martial",
+      "rank": 4
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 import { classSourceFacts } from './characterSourceFacts';
+import {sourceClassRankFloor,sourceNoncasterProfile} from './sourceClassProgression';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
 /** Monk Powerful Fist, progression edge iqbky, class-features:SB8UJ8rZmvbcBweJ.
@@ -248,6 +249,8 @@ function getBaseClassProgressionProfile(className: string): ClassProgressionProf
       skillIncreaseEveryLevel: false,
     };
   }
+  const noncaster=sourceNoncasterProfile(className);
+  if(noncaster)return noncaster;
   // Full Casters (Wizard, Cleric, Druid, Bard, Sorcerer, Witch, Psychic, Oracle, Animist)
   const isThreeSlotCaster = lower === 'sorcerer' || lower === 'wizard';
   const isBard = lower === 'bard';
@@ -347,7 +350,7 @@ export function getStandardSlotsForRankAtLevel(
   rank: number,
   profile: ClassProgressionProfile
 ): number {
-  if (rank <= 0 || rank > 10) return 0;
+  if ((!profile.isFullCaster&&!profile.isBoundedCaster)||rank <= 0 || rank > 10) return 0;
   const maxRank = Math.min(10, Math.ceil(level / 2));
   if (rank > maxRank) return 0;
   if (rank === 10) return level >= 19 ? 1 : 0;
@@ -474,6 +477,24 @@ export function getClassWeaponRank(
     const bumps = name === 'summoner' || name === 'kineticist' ? [11] : getClassProgressionProfile(name).weaponBumpLevels;
     return computeProfAtLevel(startingRank, bumps, level);
   }
-  // No new claims about classes outside the current native builder roster.
+  // Known new classes have direct source category ranks rather than a caster fallback.
+  if(source&&['commander','guardian','exemplar','runesmith'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
   return 0;
+}
+
+/** Read-only class training reference for the currently reviewed low-level
+ * range. Does not include ancestry familiarity, archetype, deity or item grants. */
+export function getReviewedClassWeaponTraining(className:string,level:number,selectedGroup?:WeaponGroup,subclass?:string) {
+  const name=className.trim().toLowerCase();
+  if(!Number.isSafeInteger(level)||level<1||level>5||!classSourceFacts(name)||
+    (name!=='fighter'&&!reviewedWeaponProgression.has(name)))return undefined;
+  if(name==='cleric'&&subclass!=='Warpriest'&&subclass!=='Cloistered Cleric')return undefined;
+  const categories=['unarmed','simple','martial','advanced'] as const;
+  const baseline=categories.map(category=>({category,rank:getClassWeaponRank(className,level,category,'brawling',undefined,subclass)}));
+  const mastery=name==='fighter'&&level>=5&&isFighterWeaponGroup(selectedGroup)
+    ? baseline.filter(row=>row.category!=='unarmed'||selectedGroup==='brawling')
+      .map(row=>({...row,rank:getClassWeaponRank(className,level,row.category,selectedGroup,selectedGroup,subclass)}))
+      .filter(row=>row.rank!==baseline.find(base=>base.category===row.category)?.rank)
+    : [];
+  return {baseline,mastery,group:mastery.length?selectedGroup:undefined};
 }

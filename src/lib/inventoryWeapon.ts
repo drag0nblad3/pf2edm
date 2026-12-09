@@ -7,40 +7,47 @@ import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
 import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
 
+/** Attribute-only weapon contribution; the same calculation is used for
+ * construction and advancement so positive propulsive Strength rounds once. */
+export function weaponAttributeContribution(weapon:Pick<WeaponAttack,'isRanged'|'traits'>,mods:Record<AttributeKey,number>,isThief:boolean,explicitAttack?:AttributeKey){
+ const finesse=weapon.traits.some(t=>t.toLowerCase().includes('finesse'));
+ const attackAttribute=explicitAttack??(weapon.isRanged||finesse&&mods.dex>mods.str?'dex':'str');
+ const thrown=weapon.traits.some(t=>/^thrown/i.test(t));
+ const propulsive=weapon.traits.some(t=>/^propulsive/i.test(t));
+ const damage=weapon.isRanged?thrown?mods.str:propulsive?(mods.str>0?Math.floor(mods.str/2):mods.str):0
+   :isThief&&finesse?Math.max(mods.dex,mods.str):mods.str;
+ return {attackAttribute,attack:mods[attackAttribute],damage};
+}
+
+/** Preserve imported residuals, using recorded old attack ability if present.
+ * An explicitly nonstandard attack ability remains selected across a level. */
+export function weaponAttributeAdvancement(pc:CharacterSheet,w:WeaponAttack,next:CharacterSheet['attributes']){
+ const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
+ const before=weaponAttributeContribution(w,pc.attributes,thief,w.attackAttribute);
+ const unusual=w.attackAttribute&&w.attackAttribute!=='str'&&w.attackAttribute!=='dex'?w.attackAttribute:undefined;
+ const after=weaponAttributeContribution(w,next,thief,unusual);
+ return {attackAttribute:after.attackAttribute,attack:after.attack-before.attack,damage:after.damage-before.damage};
+}
+
 export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, className:string, lvl:number, mods:Record<AttributeKey,number>, weaponProf:ProficiencyRank, isThief:boolean, options:{fistDie?:number;traits?:string[];lethalUnarmed?:boolean}={}):WeaponAttack {
   const {fistDie,traits,lethalUnarmed}=options;
   const weaponSpecBonus = getWeaponSpecializationBonus(className, lvl, weaponProf);
-  const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
-  const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
-  const isThrown = item.traits.some((t) => /^thrown/i.test(t));
-  const isPropulsive = item.traits.some((t) => /^propulsive/i.test(t));
-  // Ranged: thrown adds full Str; propulsive adds half Str if positive (full if negative).
-  const dmgAttr = item.isRanged
-    ? isThrown
-      ? mods.str
-      : isPropulsive
-      ? mods.str > 0
-        ? Math.floor(mods.str / 2)
-        : mods.str
-      : 0
-    : isThief && isFinesse
-    ? Math.max(mods.dex,mods.str)
-    : mods.str;
+  const contribution=weaponAttributeContribution(item,mods,isThief);
   return {
     id,
     name: item.name,
     group: item.group,
     weaponCategory: item.category,
-    attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0),
+    attackBonus: contribution.attack + (weaponProf > 0 ? lvl + weaponProf : 0),
     potency:0,
     striking:0,
     damageSourceInventory:{materials:[],propertyRunesKnown:true},
-    attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
+    attackAttribute:contribution.attackAttribute,
     handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
     attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
     damageDice: 1,
     damageDie: fistDie??item.die,
-    damageBonus: dmgAttr + weaponSpecBonus,
+    damageBonus: contribution.damage + weaponSpecBonus,
     damageType: item.damageType,
     propertyRunes: [],
     isRanged: item.isRanged,
