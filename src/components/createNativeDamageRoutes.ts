@@ -67,12 +67,12 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     }
     return true;
  };
- const tryNativeHealingItem=(itemId:string)=>{
+ const tryNativeHealingItem=(itemId:string,recipientId?:string)=>{
     const item=activeCombatant?.consumables?.find(i=>i.id===itemId);
     if(!isOrdinaryHealingConsumable(item))return false;
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||blocked())return true;
-    const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)),undefined,recipientId)
     if(route.kind==='unsupported'){setPilotError(route.reason);return true;}
     const result=route.result,pc=activeCombatant.sourceCharacterId;
     if(publishNativeActivity(result)&&result.status==='completed'&&pc&&!isAlchemistInfusion(item))
