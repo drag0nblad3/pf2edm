@@ -90,7 +90,7 @@ export function decideEnemyAction(
 
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
 
-  // Restrained creatures cannot attack or move — must Escape first!
+  // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
     return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape' };
   }
@@ -172,13 +172,13 @@ export function decideEnemyAction(
   if(worry)return {type:'wolf-worry',targetId:worry};
   const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
   if(constrict)return {type:'mist-constrict',targetId:constrict};
-  // Authored construct mending is a tactical priority only when enough HP is missing.
+  // Mending requires enough missing HP.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {
     if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
-  // Use special AoE / debuff ability if sufficient actions available and in range
+  // Check affordable, in-range abilities.
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
@@ -270,7 +270,7 @@ export function decideEnemyAction(
     }
   }
 
-  // Finite stock must use native admission, not generic ranged heuristics.
+  // Finite stock requires native admission.
   const finite=enemy.weapons.find(w=>isPublishedReloadWeaponId(w.id));
   if(finite&&round!==undefined&&nativeGeometry?.strike&&canAttack&&!npcRangedThreat(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round},request=publishedReloadRequest('preview',enemy,finite.id);
@@ -313,7 +313,7 @@ export function decideEnemyAction(
     }
   }
 
-  // Reload ranged weapon even if repositioning or preparing for next round
+  // Reload before repositioning or next round.
   if (rangedWeapon && rangedNeedsReload && reloadReady()) {
     return { type: 'reload', weapon: rangedWeapon };
   }
