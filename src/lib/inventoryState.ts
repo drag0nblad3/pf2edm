@@ -1,4 +1,5 @@
-import { equipmentUnitPrice, lookupEquipmentByName } from './equipmentCompendium';
+import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
+import { acquiredMundaneWeapon, acquiredMundaneShield } from './inventoryWeapon';
 import { reconcileWornArmor } from './inventoryArmor';
 import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import {
@@ -241,6 +242,7 @@ export function clearDailyInvestments(sheet: CharacterSheet): CharacterSheet {
 
 export interface AddInventoryItemInput {
   name: string;
+  equipmentSourceId?: string;
   quantity?: number;
   category?: InventoryItemCategory;
   carryState?: ItemCarryState;
@@ -256,7 +258,9 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   if (!cleanName) return { ok: false, reason: 'Item name is required.' };
   const quantity = input.quantity ?? 1;
   if (!Number.isSafeInteger(quantity) || quantity < 1) return { ok: false, reason: 'Quantity must be a positive integer.' };
-  const rec = lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
+  const exact = resolveEquipmentReference(input.equipmentSourceId,[cleanName]);
+  if(input.equipmentSourceId && (!exact || normItemName(exact.n)!==normItemName(cleanName))) return {ok:false,reason:'Selected equipment identity does not match the item name.'};
+  const rec = exact ?? lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
   const category = input.category ?? inferCategoryFromRecord(cleanName, rec);
   const carryState = input.carryState ?? (category === 'armor' || category === 'worn' ? 'worn' : 'stowed');
   const hands = input.hands ?? (carryState === 'held' ? inferHandsFromUsage(rec?.usage) || 1 : undefined);
@@ -281,7 +285,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
 
   const newEntry: InventoryItemEntry = {
     id: `inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    name: rec?.n ?? cleanName,
+    name: cleanName,
     quantity,
     category,
     carryState,
@@ -298,8 +302,19 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     notes: input.notes?.trim() || undefined,
   };
 
+  const weapon=category==='weapon'&&quantity===1?acquiredMundaneWeapon(sheet,exact,cleanName,'wpn-inv-'+newEntry.id):undefined;
+  const shield=category==='shield'&&quantity===1&&!sheet.shield?acquiredMundaneShield(exact,cleanName):undefined;
+  if(weapon){newEntry.linkedWeaponId=weapon.id;newEntry.hands=weaponHands(weapon);}
+  if(shield){newEntry.linkedShield=true;newEntry.hands=1;}
+  if((weapon||shield)&&carryState==='held'){
+    const used=items.filter(item=>item.carryState==='held').reduce((n,item)=>n+(item.hands??1),0);
+    if(used+(newEntry.hands??1)>MAX_HELD_HANDS)return {ok:false,reason:'Not enough hands for the selected weapon or shield.'};
+  }
+  if((category==='weapon'||category==='shield')&&!weapon&&!shield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
   return reconcileWornArmor(sheet,{
     ...sheet,
+    weapons: weapon?[...sheet.weapons,weapon]:sheet.weapons,
+    shield: shield??sheet.shield,
     equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
     inventory: [...items, newEntry],
   });

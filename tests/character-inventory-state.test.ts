@@ -1,3 +1,4 @@
+import { resolveEquipmentReference } from '../src/lib/equipmentCompendium';
 import { availableHands } from '../src/lib/playerEquipmentRules';
 import assert from 'node:assert/strict';
 import {
@@ -294,4 +295,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   const reworn=setInventoryItemCarryState(unarmored.sheet,plate.id,'worn');
   assert.ok(reworn.ok); assert.equal(reworn.sheet.ac,pc.ac);
   assert.equal(setInventoryItemCarryState({...pc,armorPotency:1,ac:pc.ac+1},plate.id,'stowed').ok,false);
+}
+
+// A second physical weapon has its own executable profile and no free runes.
+{
+  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
+  const rec=resolveEquipmentReference(undefined,['Dagger'],'weapon');assert.ok(rec);
+  const added=addInventoryItem(pc,{name:'Dagger',equipmentSourceId:rec.id,carryState:'stowed'});assert.ok(added.ok);
+  const entry=ensureCharacterInventory(added.sheet).find(i=>i.name==='Dagger');assert.ok(entry?.linkedWeaponId);
+  const weapon=added.sheet.weapons.find(w=>w.id===entry.linkedWeaponId);assert.ok(weapon);
+  assert.equal(weapon.potency,0);assert.equal(weapon.striking,0);assert.equal(weapon.damageDice,1);
+  assert.equal(weapon.equipmentSourceId,rec.id);
+  const next=addInventoryItem(added.sheet,{name:'Dagger',equipmentSourceId:rec.id,carryState:'stowed'});assert.ok(next.ok);
+  assert.equal(new Set(next.sheet.weapons.filter(w=>w.name==='Dagger').map(w=>w.id)).size,2);
 }

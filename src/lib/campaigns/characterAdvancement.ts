@@ -1,3 +1,4 @@
+import { acquiredCatalogWeapon } from '../inventoryWeapon';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
 import { WEAPON_CATALOG } from '../../data/characterBuilder/equipment';
 import { mergeAncestryLores, nativeAncestryWeaponRank } from '../ancestryFeatEffects';
@@ -253,7 +254,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       const dmgAttr=thief&&finesse?'dex':'str';
       return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
     }
-    const nativeItem=pc.source==='builder'?WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id):undefined;
+    const nativeItem=pc.source==='builder'?(WEAPON_CATALOG.find(item=>w.id==='wpn-b-'+item.id)??acquiredCatalogWeapon(pc,w)):undefined;
     const oldNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,fromLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const newNativeRank=nativeItem?nativeAncestryWeaponRank(pc.className,toLevel,nativeItem,pc.feats,pc.fighterWeaponGroup,pc.subclass):undefined;
     const nativeProfDelta=oldNativeRank!==undefined&&newNativeRank!==undefined?(newNativeRank?toLevel+newNativeRank:0)-(oldNativeRank?fromLevel+oldNativeRank:0):1+weaponProfBump;

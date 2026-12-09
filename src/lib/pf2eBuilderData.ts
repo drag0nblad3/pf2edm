@@ -51,6 +51,7 @@ import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 import { auditDraftArchetypes } from './characterBuilderDefaults';
 import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
+import { mundaneWeaponProfile } from './inventoryWeapon';
 import { ensureCharacterInventory } from './inventoryState';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -351,8 +352,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
 
   // New equipment has no purchased fundamental runes.
-  const wpnPotency = 0;
-  const wpnDice = 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
   const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
@@ -363,52 +362,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const profCategory = familiarCategory(dedications, item);
     const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
-    const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
-    const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
-    const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
-    const isThrown = item.traits.some((t) => /^thrown/i.test(t));
-    const isPropulsive = item.traits.some((t) => /^propulsive/i.test(t));
-    // Ranged: thrown adds full Str; propulsive adds half Str if positive (full if negative).
-    const dmgAttr = item.isRanged
-      ? isThrown
-        ? mods.str
-        : isPropulsive
-        ? mods.str > 0
-          ? Math.floor(mods.str / 2)
-          : mods.str
-        : 0
-      : isThief && isFinesse
-      ? Math.max(mods.dex,mods.str)
-      : mods.str;
-    return {
-      id: `wpn-b-${item.id}`,
-      name: item.name,
-      group: item.group,
-      weaponCategory: item.category,
-      attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
-      potency:wpnPotency,
-      striking:0,
-      damageSourceInventory:{materials:[],propertyRunesKnown:true},
-      attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
-      handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
-      attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
-      damageDice: wpnDice,
-      damageDie: item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):item.die,
-      damageBonus: dmgAttr + weaponSpecBonus,
-      damageType: item.damageType,
-      propertyRunes: [],
-      isRanged: item.isRanged,
-      rangeIncrementFt: item.rangeIncrementFt,
-      reachFt: item.reachFt,
-      reload: item.reload,
-      loaded: true,
-      // A baseline non-Monk fist is nonlethal. The existing Monk attack
-      // represents a lethal Powerful Fist strike without a penalty; the
-      // explicit attack-mode selector is a separate implementation.
-      // Iron Fists (orc): fists lose nonlethal and gain shove.
-      traits: item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:
-        item.id==='fist'&&cls.name!=='Monk'&&!dedications.lethalUnarmed?[...item.traits,'Nonlethal']:item.traits,
-    };
+    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(dedications.fistD6?6:getClassFistDie(cls.name)):undefined,ironFists,lethalUnarmed:dedications.lethalUnarmed});
   };
 
   const weapons: WeaponAttack[] = [];

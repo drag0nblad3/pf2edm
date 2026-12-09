@@ -27,6 +27,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
   onClose,
 }) => {
   const [newName, setNewName] = useState('');
+  const [sourceId,setSourceId]=useState<string>();
   const [newQty, setNewQty] = useState(1);
   const [newCarryState, setNewCarryState] = useState<ItemCarryState>('stowed');
   const [newHands, setNewHands] = useState<1 | 2>(1);
@@ -46,6 +47,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     const parsedBulk = rawBulk === 'L' ? 0.1 : rawBulk === '-' || rawBulk === '' ? 0 : Math.max(0, Number(rawBulk) || 0);
     const result = addInventoryItem(selected, {
       name: newName,
+      equipmentSourceId:sourceId,
       quantity: newQty,
       category: newCategory === 'auto' ? undefined : newCategory,
       carryState: newCarryState,
@@ -73,7 +75,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
             type="text"
             required
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={(e) => {setNewName(e.target.value);setSourceId(undefined);}}
             placeholder="e.g. Coyote Cloak, Goggles of Night, Torch..."
             className="w-full px-2.5 py-1.5 rounded bg-[#1A1F2B] border border-white/15 text-[#F3F4F6]"
           />
@@ -85,6 +87,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   type="button"
                   onClick={() => {
                     setNewName(rec.n);
+                    setSourceId(rec.id);
                     setNewBulk(rec.bulk !== undefined ? String(rec.bulk) : 'L');
                     setNewInvestable(rec.t.includes('invested'));
                     if (rec.usage?.startsWith('worn')) {
