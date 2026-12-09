@@ -1,3 +1,5 @@
+import { readRecordedWallet,walletCopper } from '../lib/characterWallet';
+import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignMerchantTransactions';
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
@@ -22,7 +24,7 @@ interface DowntimeVaultPanelProps {
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
@@ -69,6 +71,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   // Quartermaster state
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
   const [shopNotice, setShopNotice] = useState<string | null>(null);
+  const [funding,setFunding]=useState<'treasury'|'personal'>('treasury');
+  const shopPc=activeParty.find(p=>p.id===shopPcId)??activeParty[0];
+  const wallet=readRecordedWallet(shopPc?.sheetDetails?.currency);
+  const shopGold=funding==='treasury'?treasuryGp:wallet?(walletCopper(wallet)??0)/100:0;
 
   const highestPartyLevel = Math.max(...activeParty.map((p) => p.level), 1);
   const alreadyDidDowntime =
@@ -88,10 +94,11 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const handleBuyClick = (item: MerchantOffer) => {
     const targetId = activeParty.find(p=>p.id===shopPcId)?.id ?? activeParty[0]?.id;
-    if (!targetId || treasuryGp < item.priceGp) return;
-    onBuyLodgeSupply(item, targetId);
-    const targetName = activeParty.find((p) => p.id === targetId)?.name ?? 'Agent';
-    setShopNotice(`Requisitioned ${item.name} for ${targetName} (-${item.priceGp} gp).`);
+    if (!targetId) return;
+    const preview=buyCampaignMerchantItem(campaign,item.id,targetId,funding,'preview',new Date().toISOString());
+    if(!preview.ok){setShopNotice(preview.reason);return;}
+    onBuyLodgeSupply(item,targetId,funding);
+    setShopNotice(preview.summary);
     setTimeout(() => setShopNotice(null), 3500);
   };
 
@@ -395,9 +402,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </div>
 
+          <label className="text-xs">Pay from <select value={funding} onChange={e=>setFunding(e.target.value==='personal'?'personal':'treasury')}><option value="treasury">Party treasury</option><option value="personal">Personal wallet ({wallet?shopGold+' gp equivalent':'not recorded'})</option></select></label>
           {shopNotice && <p className="text-xs text-[#62C38E]">{shopNotice}</p>}
           <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
-            gold={treasuryGp} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
+            gold={shopGold} personal={funding==='personal'} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
             onBuy={(item)=>handleBuyClick(item)} />
         </section>
 
@@ -478,16 +486,14 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                             <span>Transfer Rune</span>
                           </button>
                         )}
-                        {item.isConsumable && (
+                        {(item.isConsumable||item.equipmentSourceId) && (
                           <button
                             type="button"
-                            onClick={() =>
-                              onPackVaultConsumable(item.id, item.assignedToPcId || activeParty[0]?.id || '')
-                            }
+                            onClick={()=>{const id=item.assignedToPcId||activeParty[0]?.id||'';const result=claimCampaignVaultItem(campaign,item.id,id);if(!result.ok){setShopNotice(result.reason);return;}onPackVaultConsumable(item.id,id);setShopNotice(result.summary);}}
                             className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] rounded bg-[#62C38E]/15 hover:bg-[#62C38E] hover:text-[#11141B] text-[#62C38E] text-[11px] font-semibold cursor-pointer"
                           >
                             <Package className="w-3 h-3" />
-                            <span>Pack for Combat</span>
+                            <span>{item.equipmentSourceId?'Claim to Inventory':'Pack for Combat'}</span>
                           </button>
                         )}
                       </div>

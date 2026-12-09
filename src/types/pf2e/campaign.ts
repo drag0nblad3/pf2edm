@@ -86,6 +86,9 @@ export interface CampaignVaultItem {
   originSession: number;
   assignedToPcId?: string;
   sold?: boolean;
+  /** Claimed items leave the shared vault without a sale credit. */
+  claimedByPcId?: string;
+  quantity?: number;
   isConsumable?: boolean;
 }
 
@@ -99,6 +102,7 @@ export interface DowntimeActivityRecord {
   daysSpent?: number;
   summary: string;
   goldDeltaGp?: number;
+  personalGoldDeltaGp?:number;
 }
 
 export interface WorldFlagMetadata {

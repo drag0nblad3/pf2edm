@@ -65,5 +65,5 @@ export function filterMerchantStock(stock:readonly MerchantOffer[],f:MerchantFil
  .sort((a,b)=>(f.sort==='price'?a.priceGp-b.priceGp:f.sort==='name'?a.name.localeCompare(b.name):a.level-b.level)||a.name.localeCompare(b.name));
 }
 export function merchantEquipmentLoot(offer:Extract<MerchantOffer,{kind:'equipment'}>,id:string,recipient:string){
- return {id,name:offer.name+(offer.pricePer>1?' (lot of '+offer.pricePer+')':''),gpValue:offer.priceGp,description:offer.description,assignedToPcId:recipient,equipmentSourceId:offer.equipment.id};
+ return {id,name:offer.name+(offer.pricePer>1?' (lot of '+offer.pricePer+')':''),gpValue:offer.priceGp,description:offer.description,assignedToPcId:recipient,equipmentSourceId:offer.equipment.id,quantity:offer.pricePer};
 }
