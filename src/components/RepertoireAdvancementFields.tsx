@@ -10,6 +10,7 @@ export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterShe
  const choices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
  const signatureOptions=repertoireSignatureOptions(req,choices.learnedSourceIds,draft.toLevel);
  return <fieldset className="space-y-2"><legend className="text-xs text-[#B4BAC6]">Learn rank {req.rank} repertoire spells ({choices.learnedSourceIds.length}/{req.learnCount})</legend>
+  {req.psiGranted.map(s=><p key={s.id} className="text-xs text-[#B4BAC6]">Automatic psi cantrip: {s.name}</p>)}
   {req.granted.map(s=><p key={s.id} className="text-xs text-[#B4BAC6]">Automatic subclass gift: {s.name}</p>)}
   {Array.from({length:req.learnCount},(_,i)=><select key={i} aria-label={'Repertoire spell '+(i+1)} className={field} value={choices.learnedSourceIds[i]??''}
    disabled={i>choices.learnedSourceIds.length}
