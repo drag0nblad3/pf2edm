@@ -55,7 +55,7 @@ export function CharacterBuilderIdentityStep({context}: {context:CharacterBuilde
                   >
                     {Array.from({ length: 20 }, (_, i) => i + 1).map((lvl) => (
                       <option key={lvl} value={lvl}>
-                        Level {lvl}{lvl <= 4 ? ' (Session 1 Legal)' : ''}
+                        Level {lvl}
                       </option>
                     ))}
                   </select>
