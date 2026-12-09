@@ -9,6 +9,35 @@ type Tx=TransactionReceipt|PendingTransaction<Combatant[]>;
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const hit=(d:unknown)=>d==='success'||d==='criticalSuccess';
 const degrees=['success','criticalSuccess','failure','criticalFailure'];
+type RecordValue=Record<string,unknown>;
+function record(v:unknown):RecordValue|undefined{
+ return v!==null&&typeof v==='object'&&!Array.isArray(v)?v as RecordValue:undefined;
+}
+/** A suspended ordinary Strike has one registered-effect continuation.
+ * Bind the unresolved recipient suffix to the frozen manifest, including
+ * the primary's still-pending damage window. Never traverse arbitrary
+ * nested JSON looking for a plausible queue. */
+function pendingSplashIssue(tx:PendingTransaction<Combatant[]>,instance:string,actorId:string,primaryId:string,weaponId:string,remaining:readonly unknown[],settled:number):string|undefined{
+ const outer=record(tx.continuation),inner=record(outer?.inner),phase=record(inner?.phase),input=record(phase?.input),owner=record(input?.instance),event=record(inner?.event),data=record(event?.data);
+ if(outer?.kind!=='registered-effects-v1'||inner?.kind!=='strike-window-v1'||!phase||!input||!owner||!event||
+  owner.id!==instance||owner.rootId!==tx.request.id||owner.actorId!==actorId||owner.mode!=='ordinary'||owner.actionId!=='basic:strike'||input.targetId!==primaryId||input.weaponId!==weaponId||
+  event.transactionId!==tx.request.id||event.actorId!==actorId||event.actionId!=='basic:strike'||!same(event.instance,owner)||
+  !tx.events.some(e=>e.id===event.id&&same(e,event)))return 'Invalid pending splash continuation owner';
+ const secondary=phase.kind==='splash-familiar'||phase.kind==='splash-ferocity';
+ if(!secondary&&!['damage','phase-familiar','cringe'].includes(String(phase.kind)))return 'Invalid pending splash damage phase';
+ const plan=record(phase.plan),queue=record(secondary?phase.followup:plan?.splashFollowup);
+ if(secondary){
+  const first=remaining[0],ferocity=phase.kind==='splash-ferocity';
+  if(!first||!same(event.targetIds,[first])||event.type!=='damage.before'||data?.splash!==true||
+   data.window!==(ferocity?'ferocity':'phase-familiar')||event.id!==instance+(ferocity?':splash-ferocity:':':splash-window:')+first||
+   phase.reactorId!==(ferocity?first:tx.workingState.find(c=>c.id===first)?.masterCombatantId))return 'Invalid pending splash recipient window';
+ }else if(settled!==0||!same(event.targetIds,[primaryId])||plan?.targetId!==primaryId||plan.attackerId!==actorId){
+  return 'Invalid pending primary splash damage window';
+ }
+ if(!remaining.length&&!secondary&&queue===undefined)return;
+ if(!queue||queue.weaponId!==weaponId||queue.primaryId!==primaryId||!same(queue.recipientIds,remaining))return 'Pending splash recipient suffix differs from manifest';
+}
+
 /** History validates the action/attempt/recipient manifest, source packets,
  * damage events and paid response evidence. Historical locations are not
  * inferred from final positions. A pending action still has its pre-action
@@ -41,12 +70,15 @@ export function strikeSplashHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,enc:
    const tiles=projectBattlefieldTiles(enc,snapshot.receipts,snapshot.state);
    const actual=splashRecipients(snapshot.state,target,degree as DegreeOfSuccess,false,tiles).map(v=>v.id).filter(id=>!hit(degree)||id!==primaryId);
    if(!same(actual,ids))return 'Pending splash recipient geometry differs';
+   if(!('continuation' in tx))return 'Missing pending splash continuation';
+   const issue=pendingSplashIssue(tx,instance,actor.id,primaryId,w.id,ids.slice(marks.length),marks.length);
+   if(issue)return issue;
   }
   for(const m of marks){
    const md=m.data,victim=snapshot.state.find(c=>c.id===m.entityId)!;
    if(m.id!==instance+':strike.splash:'+victim.id||m.source.id!=='basic:strike'||md.actorId!==actor.id||md.primaryId!==primaryId||md.weaponId!==w.id||md.turnOwnerId!==actor.id||md.attemptId!==attempt.id||!same(md.packets,packets)||!Array.isArray(md.recoveryDice)||md.recoveryDice.some(n=>typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>20))return 'Invalid source-bound splash receipt';
    const after=tx.events.filter(e=>e.id===m.id+':after');
-   if(after.length!==1||after[0].type!=='damage.after'||after[0].targetIds.length!==1||after[0].targetIds[0]!==victim.id||after[0].actorId!==actor.id||after[0].data.splash!==true)return 'Missing or foreign splash damage event';
+   if(after.length!==1||after[0].type!=='damage.after'||after[0].targetIds.length!==1||after[0].targetIds[0]!==victim.id||after[0].actorId!==actor.id||after[0].data.splash!==true||after[0].data.packets!==undefined&&!same(after[0].data.packets,packets))return 'Missing or foreign splash damage event';
    const window=instance+':splash-window:'+victim.id;
    const choice=JSON.stringify([window,victim.masterCombatantId,'phase-familiar']);
    const paid=tx.changes.filter(c=>c.type==='strike.phase-familiar'&&c.data.targetId===victim.id&&c.id===choice+':protect');
