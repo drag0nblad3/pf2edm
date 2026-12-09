@@ -178,7 +178,25 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const next=resumeCombatAction(both.snapshot,combatPromptDecision(leadPrompt,leadPrompt.choices[0].id),both.snapshot.revision,orcGeometry,rng(0.5));
  const nextPrompt=pendingCombatPrompt(next.snapshot);
  assert.ok(nextPrompt&&nextPrompt.reactorId===orc.id);
+ assert.equal(strikeSplashHistoryIssue(both.snapshot,sprayArena,1),undefined);
  assert.equal(strikeSplashHistoryIssue(next.snapshot,sprayArena,1),undefined);
+ // The queue is independently authenticated, not just the already settled prefix.
+ for(const [stage,original] of [['primary',both.snapshot],['secondary',next.snapshot]] as const){
+  const originalPending=original.pending!;
+  const clone=()=>structuredClone(originalPending.continuation) as unknown as {inner:{phase:{followup?:{recipientIds:string[]};plan?:{splashFollowup?:{recipientIds:string[]}}};event:{targetIds:string[]}}};
+  for(const mutate of [(ids:string[])=>[],(ids:string[])=>[...ids,far.id],(ids:string[])=>[...ids,...ids]]){
+   const saved=clone(),queue=stage==='primary'?saved.inner.phase.plan!.splashFollowup!:saved.inner.phase.followup!;
+   queue.recipientIds=mutate(queue.recipientIds);
+   const tampered={...original,pending:{...originalPending,continuation:saved as unknown as typeof originalPending.continuation}};
+   assert.ok(strikeSplashHistoryIssue(tampered,sprayArena,1),stage+' tampered recipient queue');
+   const response=stage==='primary'?leadPrompt:nextPrompt;
+   const rejected=resumeCombatAction(tampered,combatPromptDecision(response,response.choices[0].id),tampered.revision,orcGeometry,{next:()=>{throw Error('Invalid queue must not draw dice');}});
+   assert.ok(rejected.route.route==='resolver'&&rejected.route.result.status==='rejected');
+   assert.deepEqual(rejected.snapshot,tampered);
+  }
+  const wrongWindow=clone();wrongWindow.inner.event.targetIds=[far.id];
+  assert.ok(strikeSplashHistoryIssue({...original,pending:{...originalPending,continuation:wrongWindow as unknown as typeof originalPending.continuation}},sprayArena,1),stage+' mismatched window');
+ }
  const final=resumeCombatAction(next.snapshot,combatPromptDecision(nextPrompt,nextPrompt.choices[0].id),next.snapshot.revision,orcGeometry,rng(0.5));
  assert.ok(final.route.route==='resolver'&&final.route.result.status==='completed',JSON.stringify(final.route));
  for(const id of [lead.id,orc.id])assert.equal(final.snapshot.state.find(v=>v.id===id)?.currentHp,1);
