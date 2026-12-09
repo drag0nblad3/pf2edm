@@ -1,3 +1,4 @@
+import {settleOrdinaryStabilization} from '../lib/rules/integration/dyingState';
 import {resolveLegacySpellBuff} from './resolveLegacySpellBuff';
 import {resolveLegacySpellDamageAndHealing} from './resolveLegacySpellDamageAndHealing';
 import {resolveLegacySpellEnvironment} from './resolveLegacySpellEnvironment';
@@ -79,6 +80,10 @@ export function executeLegacyBoardSpell(ports:Ports,
     const spellDC = resolveSpellDC(activeCombatant,devotion?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6,spellAbility).total;
     const spellAtk = devotion?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const stabilization=spell.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&!spell.manualOnly&&spell.isCantrip&&spell.actions===2&&spell.targetType==='singleAlly';
+    if(stabilization&&(!castPlan?.ok||!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.currentHp!==0||!hasCondition(chosenTarget,'Dying')||!vitalSpellMode('heal',chosenTarget,true).includes('heal'))){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a living, dying ally.'});return;
+    }
     const composition=isBardComposition(spell);
     const hymn=lowerSpellName==='hymn of healing';
     if(hymn&&(!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.voidHealing||chosenTarget.traits?.includes('undead')))return;
@@ -293,6 +298,13 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(spellEffectImmunity(chosenTarget,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});return;}
       setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains '+effect.name+' '+effect.value+'.'});return;
+    }
+    if(stabilization&&chosenTarget){
+      if(!spellEffectImmunity(chosenTarget,spell).length){
+        setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?settleOrdinaryStabilization(c)??c:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' loses Dying, gains Wounded, and remains unconscious at 0 HP.'});
+      }
+      return;
     }
     if (spell.manualOnly) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });
