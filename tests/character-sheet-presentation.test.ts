@@ -1,3 +1,4 @@
+import { publishedHeritageSheetFacts } from '../src/lib/characterSheetPresentation';
 import { getReviewedClassWeaponTraining } from '../src/lib/pf2eClassProgression';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
@@ -81,4 +82,17 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  assert.equal(getReviewedClassWeaponTraining('Cleric',3),undefined);
  assert.equal(getReviewedClassWeaponTraining('Fighter',6,'sword'),undefined);
  assert.equal(getReviewedClassWeaponTraining('Unknown',1),undefined);
+}
+
+// Published heritage reference is exact, bounded, and independent of combat authorization.
+{
+ const scent={ancestry:'Gnome',heritage:'Sensate Gnome',level:1};
+ assert.deepEqual(publishedHeritageSheetFacts(scent)?.senses,[{type:'scent',acuity:'imprecise',rangeFt:30}]);
+ assert.equal(publishedHeritageSheetFacts({...scent,ancestry:'Human'}),undefined);
+ assert.equal(publishedHeritageSheetFacts({...scent,level:0}),undefined);
+ assert.deepEqual(publishedHeritageSheetFacts({ancestry:'Elf',heritage:'Aquatic Elf',level:1})?.speeds,[{mode:'swim',feet:30}]);
+ assert.deepEqual(publishedHeritageSheetFacts({ancestry:'Human',heritage:'Fadrim',level:5})?.weaknesses,[{type:'cold-iron',value:2}]);
+ assert.equal(publishedHeritageSheetFacts({ancestry:'Gnome',heritage:'Kijimuna Gnome',level:1}),undefined);
+ assert.equal(publishedHeritageSheetFacts({ancestry:'Poppet',heritage:'Tsukumogami Poppet',level:1}),undefined);
+ assert.equal(publishedHeritageSheetFacts({ancestry:'Elf',heritage:'Whisper Elf',level:1}),undefined);
 }
