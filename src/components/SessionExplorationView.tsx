@@ -1,3 +1,4 @@
+import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
 import {formatDuration} from '../lib/restTracking';
 import { EXPLORATION_TIME, hotspotMinutes } from '../lib/campaigns/explorationTime';
@@ -347,13 +348,13 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   category: 'discovery',
                 });
                 if (res.lootReward) {
-                  const gpMatch = res.lootReward.name.match(/(\d+)\s*gp/i);
-                  if (gpMatch) setGoldPurseGp((g) => g + parseInt(gpMatch[1], 10));
+                  const creditedGoldGp=rewardCashGp(res.lootReward);
+                  if(creditedGoldGp>0)setGoldPurseGp(g=>g+creditedGoldGp);
                   setLootFound((prev) => [
                     ...prev,
                     {
                       id: `puzzle-loot-${session.id}-${currentNode.optionalPuzzle!.id}`,
-                      ...res.lootReward!,
+                      ...res.lootReward!,creditedGoldGp,
                       assignedToPcId: party[0]?.id ?? '',
                     },
                   ]);

@@ -44,3 +44,22 @@ export function consumableUseLabels(pc:Pick<CharacterSheet,'id'|'consumables'>,p
  const rows=sessionInventory(pc,purchased,loot,[]);
  return used.map(token=>rows.find(row=>row.item.id===token)?.item.name??token);
 }
+
+/** Preserve existing authored cash-denominated rewards. Only the reward
+ * sources that formerly paid a numeric gp label use this compatibility rule;
+ * a merchant price or a loot description is not itself a cash payment. */
+export function rewardCashGp(drop:Pick<Drop,'name'|'gpValue'|'equipmentSourceId'>):number{
+ if(drop.equipmentSourceId||!Number.isFinite(drop.gpValue)||drop.gpValue<=0)return 0;
+ const match=drop.name.match(/(\d+(?:\.\d+)?)\s*gp\b/i);
+ return match?Math.round(Math.min(Number(match[1]),drop.gpValue)*100)/100:0;
+}
+export function vaultRewardValue(drop:Drop):number|null{
+ const value=Number.isFinite(drop.gpValue)?Math.max(0,drop.gpValue):0;
+ // Older active checkpoints already received these three payouts. Do not
+ // credit them again; match the historical integer parsing on legacy rows.
+ const legacyPaid=!drop.equipmentSourceId&&/^(drop-|puzzle-loot-|infil-loot-)/.test(drop.id)
+   ? Number(drop.name.match(/(\d+)\s*gp/i)?.[1]??0):0;
+ const paid=drop.creditedGoldGp===undefined?legacyPaid:Number.isFinite(drop.creditedGoldGp)?Math.max(0,drop.creditedGoldGp):0;
+ const remainder=Math.round(Math.max(0,value-paid)*100)/100;
+ return paid>0&&remainder===0?null:remainder;
+}

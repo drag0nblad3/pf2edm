@@ -242,7 +242,7 @@ function useSessionRunnerController({
     () => savedProgress?.consumablesUsedByPc ?? {}
   );
   const [lootFound, setLootFound] = useState<
-    Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>
+    SavedSessionProgress['lootFound']
   >(() => savedProgress?.lootFound ?? []);
   const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.currentHp]));
@@ -744,7 +744,7 @@ function useSessionRunnerController({
     const drops = [...(hs.lootFound ? [hs.lootFound] : []), ...(hs.additionalLootFound ?? [])];
     if (drops.length) {
       setLootFound(prev => [...prev, ...drops.map((drop, index) => ({
-        ...drop, id: `loot-${Date.now()}-${hs.id}-${index}`, assignedToPcId: pcId,
+        ...drop, id: `hotspot-${session.id}-${currentNode.id}-${hs.id}-${index}`, assignedToPcId: pcId,
       }))]);
     }
     if (hs.goldFoundGp && hs.goldFoundGp > 0) setGoldPurseGp(gp => gp + hs.goldFoundGp!);
