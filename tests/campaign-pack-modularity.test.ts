@@ -1,13 +1,13 @@
 import './campaign-hazard-detection.cases';
 import {checkCampaignTraversal} from './campaign-traversal.cases';
-import { checkCampaignStorageKeys, checkCampaignMilestones, checkSessionInventory, checkChallengeBackup } from './campaign-storage.cases';
+import {checkCampaignStorageKeys,checkCampaignMilestones,checkSessionInventory,checkChallengeBackup} from './campaign-storage.cases';
 import './starstone-scene-splits.cases';
 import './starstone-session-zero.cases';
 import './starstone-finale-scenes.cases';
 import './starstone-hazard-placements.cases';
-import { checkCampaignElapsedTime } from './campaign-elapsed-time.cases';
-import { checkStarstoneSessionFacades } from './starstone-session-facades.cases';
-import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';
+import {checkCampaignElapsedTime} from './campaign-elapsed-time.cases';
+import {checkStarstoneSessionFacades} from './starstone-session-facades.cases';
+import {INITIAL_SESSION_ONE as pack1} from '../src/data/campaigns/starstone/sessionOne';
 import { getBurstCells as directBurst } from '../src/lib/rules/combat/areaGeometry';
 import { getBurstCells as facadeBurst } from '../src/lib/combatEngine';
 import { ICONIC_PLANS as directPlans } from '../src/data/characterBuilder/iconics';
