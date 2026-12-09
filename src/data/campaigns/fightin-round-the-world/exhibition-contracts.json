@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "status": "authored-draft-not-live",
+  "campaignId": "fightin-round-the-world",
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "defaultPartySize": 4,
+  "economicPolicy": "Each level provides exactly two finite exhibition/sponsor contract slots matching economy.json (15% of GM Core party treasure by level, split via rewardPlan.mjs). Each contract settles at most once per save; sponsor benefits count toward the same copper ceiling and never grant uncapped bonus gold or automatic rune progression.",
+  "contracts": [
+    {
+      "id": "rust-belt-exhibition-l1-a",
+      "regionId": "rust-belt-rumble",
+      "level": 1,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 1313,
+      "sponsorId": "ironmark-armories",
+      "title": "Gunworks Proving-Floor Calibration",
+      "venue": "Alkenstar — Smokeside Practice Pit",
+      "arenaId": "practice-pit",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Ironmark Armories hires registered rookies to live-test a Shieldmarshal gunsmith's target-tracking clockwork spy drones under nonlethal referee rules.",
+      "roster": [
+        { "compendiumId": "pathfinder-npc-core:GuYToKMrt5mxxZW6", "name": "Gunsmith", "level": 1, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core-2:9Uc7T3x3cxNo7lvY", "name": "Clockwork Spy", "level": -1, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:ZCsksGf6NPUKz2Uw",
+        "name": "Potency Crystal",
+        "quantity": 1,
+        "creditedCp": 400,
+        "note": "Optional item-in-lieu of 400 cp from the 1,313 cp contract purse; remaining 913 cp paid in coin."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "rust-belt-exhibition-l1-b",
+      "regionId": "rust-belt-rumble",
+      "level": 1,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 1312,
+      "sponsorId": "peoples-champion-fund",
+      "title": "Smokeside Sump-Clear Charity Bout",
+      "venue": "Alkenstar — Scrap Yard Basin",
+      "arenaId": "scrap-yard",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Kurgess's People's Champion Fund posts a public-works bounty to clear caustic alchemy runoff oozes from the lower Smokeside drainage arena before qualifiers.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:9InGpxq5xbbHaL9f", "name": "Sewer Ooze", "level": 1, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core-2:TzBUcMwhCNZ012sR", "name": "Gutter Ooze", "level": -1, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:2RuepCemJhrpKKao",
+        "name": "Healing Potion (Minor)",
+        "quantity": 1,
+        "creditedCp": 400,
+        "note": "Optional item-in-lieu of 400 cp from the 1,312 cp contract purse; remaining 912 cp paid in coin."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "rust-belt-exhibition-l2-a",
+      "regionId": "rust-belt-rumble",
+      "level": 2,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 2250,
+      "sponsorId": "ironmark-armories",
+      "title": "Highhelm Plate-Proof Showcase",
+      "venue": "Alkenstar — Foundry Proving Floor",
+      "arenaId": "foundry",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Dwarven smiths from Highhelm animate two exhibition suits of plate armor to demonstrate joint articulation for Inner Sea buyers; survive and disable both constructs.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7", "name": "Animated Armor", "level": 2, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:vLGDUFrg4yGzpTQX",
+        "name": "Repair Toolkit",
+        "quantity": 1,
+        "creditedCp": 200,
+        "note": "Optional item-in-lieu of 200 cp from the 2,250 cp purse."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "rust-belt-exhibition-l2-b",
+      "regionId": "rust-belt-rumble",
+      "level": 2,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 2250,
+      "sponsorId": "golden-chalice-alchemicals",
+      "title": "Mana Wastes Pyrotechnic Exhibition",
+      "venue": "Alkenstar — Main Ring",
+      "arenaId": "main-ring",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Golden Chalice Alchemicals stages a crowd-pleasing fire-and-iron undercard pitting contenders against a licensed goblin pyro crew and their orc pit-brawler.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:Ky5eNRvN71O0tY9l", "name": "Goblin Pyro", "level": 1, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core:sA2dFdRUwiapo69Z", "name": "Goblin Commando", "level": 1, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core:YReM6QbqwUz3UTP7", "name": "Orc Scrapper", "level": 0, "count": 1 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:zM9VX3QwM81DzDUA",
+        "name": "Bravo's Brew (Lesser)",
+        "quantity": 1,
+        "creditedCp": 700,
+        "note": "Optional item-in-lieu of 700 cp from the 2,250 cp purse."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "free-captains-exhibition-l3-a",
+      "regionId": "free-captains-cup",
+      "level": 3,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 3750,
+      "sponsorId": "wayfarers-guild",
+      "title": "Besmara's Tide-Bell Scrimmage",
+      "venue": "Port Peril — Tidewharf Floating Docks",
+      "arenaId": "tidewharf",
+      "format": "relic-scramble",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Wayfarers' Guild scouts sponsor a Port Peril wharf-clearance bout against Shackles deckhands and a tamed dockside reefclaw guarding tide-bell tokens.",
+      "roster": [
+        { "compendiumId": "pathfinder-npc-core:55Hb1FTqRGtoGuJt", "name": "Pirate", "level": 2, "count": 2 },
+        { "compendiumId": "pathfinder-monster-core:Rr1u6WvZEdPw1s6v", "name": "Reefclaw", "level": 1, "count": 1 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:e0vSAQfxhHauiAoD",
+        "name": "Healing Potion (Lesser)",
+        "quantity": 1,
+        "creditedCp": 1200,
+        "note": "Optional item-in-lieu of 1,200 cp from the 3,750 cp purse."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "free-captains-exhibition-l3-b",
+      "regionId": "free-captains-cup",
+      "level": 3,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 3750,
+      "sponsorId": "gilded-exchange",
+      "title": "Port Peril Bilge-Beast Spectacle",
+      "venue": "Port Peril — Dueling Decks Lagoon",
+      "arenaId": "dueling-decks",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "The Gilded Exchange draws high-roller wagers by flooding the lower hulk pen with a Shackles brine shark and sparking lagoon eels; clear the pen without losing a competitor overboard.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:H7z7VHzlHlEFev1r", "name": "Brine Shark", "level": 3, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP", "name": "Electric Eel", "level": 1, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:gWr4q4HiyGhETA8H",
+        "name": "Alchemist's Fire (Moderate)",
+        "quantity": 1,
+        "creditedCp": 1000,
+        "note": "Optional item-in-lieu of 1,000 cp from the 3,750 cp purse."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "free-captains-exhibition-l4-a",
+      "regionId": "free-captains-cup",
+      "level": 4,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 6375,
+      "sponsorId": "wayfarers-guild",
+      "title": "Hurricane-Rigging Honor Bout",
+      "venue": "Port Peril — Dueling Decks",
+      "arenaId": "dueling-decks",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "A veteran Free Captain's tidewater guard leads a boarding-action exhibition alongside a veteran deckhand and armored dock crab to test the party before the Cup finals.",
+      "roster": [
+        { "compendiumId": "pathfinder-npc-core:3Hv0EXBkCOcSOTfp", "name": "Tidewater Guard", "level": 4, "count": 1 },
+        { "compendiumId": "pathfinder-npc-core:55Hb1FTqRGtoGuJt", "name": "Pirate", "level": 2, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p", "name": "Giant Crab", "level": 2, "count": 1 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:DKWuJb2rSgiotOG7",
+        "name": "Weapon Potency (+1)",
+        "quantity": 1,
+        "creditedCp": 3500,
+        "note": "Optional fundamental rune in lieu of 3,500 cp from the 6,375 cp purse; ordinary rune-transfer Craft still applies."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "free-captains-exhibition-l4-b",
+      "regionId": "free-captains-cup",
+      "level": 4,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 6375,
+      "sponsorId": "gilded-exchange",
+      "title": "Sunken Prize-Hulk Monster Hunt",
+      "venue": "Port Peril — Tidewharf Outer Shoal",
+      "arenaId": "tidewharf",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Retrieve the Gilded Exchange's sunken bell-chest from a half-submerged prize hulk prowled by a massive great white shark and two giant crabs.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:uNNOQFvuMq8ZsQkn", "name": "Great White Shark", "level": 4, "count": 1 },
+        { "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p", "name": "Giant Crab", "level": 2, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:DwMXEqy7Ws8NYQQh",
+        "name": "Doubling Rings",
+        "quantity": 1,
+        "creditedCp": 5000,
+        "note": "Optional item-in-lieu of 5,000 cp from the 6,375 cp purse; remaining 1,375 cp paid in coin."
+      },
+      "repeatPolicy": "once-per-playthrough"
+    }
+  ],
+  "regionalBazaars": [
+    {
+      "id": "alkenstar-gunworks-bazaar",
+      "regionId": "rust-belt-rumble",
+      "levelRange": [1, 2],
+      "title": "Alkenstar Gunworks & Smokeside Outfitter",
+      "golarionFlavor": "Brighite clockwork smiths, Highhelm rune-engravers, and Shieldmarshal quartermasters trading black-powder arms, fundamental +1 runes, and alchemy beside the foundry pits.",
+      "stock": [
+        { "compendiumId": "equipment:N3nNqO5Nw2DIFhrv", "name": "Flintlock Pistol", "level": 0, "priceCp": 400 },
+        { "compendiumId": "equipment:ChTaE7jhvCjcS6jI", "name": "Arquebus", "level": 0, "priceCp": 800 },
+        { "compendiumId": "equipment:ogv5nwwrc3sU8DnP", "name": "Dueling Pistol", "level": 1, "priceCp": 1200 },
+        { "compendiumId": "equipment:LJdbVTOZog39EEbi", "name": "Longsword", "level": 0, "priceCp": 100 },
+        { "compendiumId": "equipment:rXt4629QSg7KDTgJ", "name": "Warhammer", "level": 0, "priceCp": 100 },
+        { "compendiumId": "equipment:e4NwsnPnpQKbDZ9F", "name": "Composite Shortbow", "level": 1, "priceCp": 1400 },
+        { "compendiumId": "equipment:Yr9yCuJiAlFh3QEB", "name": "Steel Shield", "level": 0, "priceCp": 200 },
+        { "compendiumId": "equipment:ewQZ0VeL38v3qFnN", "name": "Studded Leather Armor", "level": 0, "priceCp": 300 },
+        { "compendiumId": "equipment:Kf4eJEXnFPuAsseP", "name": "Chain Mail", "level": 0, "priceCp": 600 },
+        { "compendiumId": "equipment:r0ifJfoz8aqf0mwk", "name": "Breastplate", "level": 0, "priceCp": 800 },
+        { "compendiumId": "equipment:Gq1cZWSKOtJhKd2p", "name": "Full Plate", "level": 2, "priceCp": 3000 },
+        { "compendiumId": "equipment:s1vB3HdXjMigYAnY", "name": "Healer's Toolkit", "level": 0, "priceCp": 500 },
+        { "compendiumId": "equipment:vLGDUFrg4yGzpTQX", "name": "Repair Toolkit", "level": 0, "priceCp": 200 },
+        { "compendiumId": "equipment:zvLyCVD8g2PdHJAc", "name": "Thieves' Toolkit", "level": 0, "priceCp": 300 },
+        { "compendiumId": "equipment:7fSnvJ2xoSfa6JXD", "name": "Caltrops", "level": 0, "priceCp": 30 },
+        { "compendiumId": "equipment:2RuepCemJhrpKKao", "name": "Healing Potion (Minor)", "level": 1, "priceCp": 400 },
+        { "compendiumId": "equipment:hDLbR56Id2OtU318", "name": "Elixir of Life (Minor)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:ZCsksGf6NPUKz2Uw", "name": "Potency Crystal", "level": 1, "priceCp": 400 },
+        { "compendiumId": "equipment:yd3kEK21YknZLlcT", "name": "Alchemist's Fire (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:AFR01HVd7DcZvkpP", "name": "Bottled Lightning (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:MoBlVd36uD9xVvZC", "name": "Smoke Ball (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:tyt6rFtv32MZ4DT9", "name": "Cheetah's Elixir (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:zM9VX3QwM81DzDUA", "name": "Bravo's Brew (Lesser)", "level": 2, "priceCp": 700 },
+        { "compendiumId": "equipment:gbwr57aT9ou8yKWT", "name": "Wayfinder", "level": 2, "priceCp": 2800 },
+        { "compendiumId": "equipment:DKWuJb2rSgiotOG7", "name": "Weapon Potency (+1)", "level": 2, "priceCp": 3500 }
+      ]
+    },
+    {
+      "id": "port-peril-wharf-market",
+      "regionId": "free-captains-cup",
+      "levelRange": [3, 4],
+      "title": "Port Peril Crescent-Harbor Wharf Market",
+      "golarionFlavor": "Free Captains' prize-brokers, Besmaran charm-peddlers, and Mwangi-bound merchants stocking Striking runes, Sturdy shields, dueling blades, and sea-proof tonics.",
+      "stock": [
+        { "compendiumId": "equipment:tH5GirEy7YB3ZgCk", "name": "Rapier", "level": 0, "priceCp": 200 },
+        { "compendiumId": "equipment:grmaV4GdoGD7sKbn", "name": "Scimitar", "level": 0, "priceCp": 100 },
+        { "compendiumId": "equipment:1k3AsSW7lpU0kEpY", "name": "Buckler", "level": 0, "priceCp": 100 },
+        { "compendiumId": "equipment:ktjFOp3U0wQD9t0Z", "name": "Antidote (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:UqinuuCWePTYGhVO", "name": "Antiplague (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:EpxmUtLpCkE8R6KJ", "name": "Frost Vial (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:T6Appwwl6nUl56Xj", "name": "Glue Bomb (Lesser)", "level": 1, "priceCp": 300 },
+        { "compendiumId": "equipment:mRz8Jmk4Q06SsZpC", "name": "Everlight Crystal", "level": 1, "priceCp": 1500 },
+        { "compendiumId": "equipment:DKWuJb2rSgiotOG7", "name": "Weapon Potency (+1)", "level": 2, "priceCp": 3500 },
+        { "compendiumId": "equipment:e0vSAQfxhHauiAoD", "name": "Healing Potion (Lesser)", "level": 3, "priceCp": 1200 },
+        { "compendiumId": "equipment:gWr4q4HiyGhETA8H", "name": "Alchemist's Fire (Moderate)", "level": 3, "priceCp": 1000 },
+        { "compendiumId": "equipment:nVvH1ZcM7OwIVIs8", "name": "Frost Vial (Moderate)", "level": 3, "priceCp": 1000 },
+        { "compendiumId": "equipment:DwMXEqy7Ws8NYQQh", "name": "Doubling Rings", "level": 3, "priceCp": 5000 },
+        { "compendiumId": "equipment:BKdzb8hu3kZtKH3Z", "name": "Bracelet of Dashing", "level": 3, "priceCp": 5800 },
+        { "compendiumId": "equipment:mvMeloQxSiEGIlhL", "name": "Coyote Cloak", "level": 3, "priceCp": 6000 },
+        { "compendiumId": "equipment:DxCuJKynlnMQZHgp", "name": "Striking", "level": 4, "priceCp": 6500 },
+        { "compendiumId": "equipment:g2oaOGSpttfH1q6W", "name": "Lifting Belt", "level": 4, "priceCp": 8000 },
+        { "compendiumId": "equipment:f9ygr5Cjrmop8LWV", "name": "Sturdy Shield (Minor)", "level": 4, "priceCp": 10000 }
+      ]
+    }
+  ]
+}

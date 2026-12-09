@@ -1,0 +1,5956 @@
+{
+  "schemaVersion": 1,
+  "status": "keyed-tactical-draft-not-live",
+  "campaignDefinitionId": "the-world-beneath",
+  "scope": "First Descent (Nar-Voth: Gateworks, Buried Waterways, Rootworks — Levels 1–4)",
+  "sourceRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "counts": {
+    "tacticalMaps": 41,
+    "placedHazards": 20,
+    "regions": [
+      "gateworks",
+      "waterways",
+      "rootworks"
+    ]
+  },
+  "notes": "Zero-based tactical anchor layouts for all 41 First Descent combat encounters and 20 pinned hazards. Preserves fixed creature rosters, ambient Darklands lighting, explicit retreat anchors, and sprite hints aligned with docs/BATTLE_MAP_SPRITE_SHEETS.md. Source footprints, line of sight, swim/climb transitions, and runtime activation remain pending.",
+  "maps": [
+    {
+      "encounterId": "first-descent.enc.gate-scavengers",
+      "locationId": "first-descent.gatehouse",
+      "region": "gateworks",
+      "locationName": "Outer Gatehouse",
+      "title": "Gate scavengers",
+      "intendedLevel": 1,
+      "archetype": "gatehouse",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Weathered Quest-for-Sky dwarven archway where Nar-Voth scavengers guard the portcullis; scout from the broken parapet or slip through the drain culvert. Weathered Quest-for-Sky dwarven watch-arch with iron portcullis grooves, toppled masonry blocks, and lantern brackets.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "gate-pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 2,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "gate-pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 11,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "barricade-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 4,
+          "label": "Scavenger supply crates",
+          "spriteHint": "prop_crate_liftable"
+        },
+        {
+          "id": "fallen-lintel",
+          "kind": "difficult",
+          "x": 6,
+          "y": 6,
+          "w": 3,
+          "h": 4,
+          "label": "Collapsed gatehouse masonry",
+          "spriteHint": "patch_stone_rubble"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "gate-brazier",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Gatehouse Iron Brazier",
+          "spriteHint": "light_brazier_lit"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:fLLKuOXwPq1Iq0U4",
+          "name": "Goblin Warrior",
+          "level": -1
+        },
+        {
+          "x": 16,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:fLLKuOXwPq1Iq0U4",
+          "name": "Goblin Warrior",
+          "level": -1
+        },
+        {
+          "x": 16,
+          "y": 10,
+          "compendiumId": "pathfinder-monster-core:sA2dFdRUwiapo69Z",
+          "name": "Goblin Commando",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.vermin-in-bunks",
+      "locationId": "first-descent.barracks",
+      "region": "gateworks",
+      "locationName": "Collapsed Barracks",
+      "title": "Vermin in bunks",
+      "intendedLevel": 1,
+      "archetype": "vault",
+      "gridWidth": 20,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Vermin, locked pay chest, cover among old bunks. Reinforced dwarven chamber lined with weapon racks, iron-bound chests, and rune-carved watch alcoves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "east-wall",
+          "kind": "blocking",
+          "x": 19,
+          "y": 1,
+          "w": 1,
+          "h": 14,
+          "label": "Vault back wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "column-nw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "column-sw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "armor-stands",
+          "kind": "cover",
+          "x": 13,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Iron weapon racks",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "vault-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Supply lockers & crates",
+          "spriteHint": "prop_crate_liftable"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "entry-sconce",
+          "x": 3,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Watch Sconce",
+          "spriteHint": "light_torch"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 14,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.armory-guardians",
+      "locationId": "first-descent.armory",
+      "region": "gateworks",
+      "locationName": "Sealed Armory",
+      "title": "Armory guardians",
+      "intendedLevel": 1,
+      "archetype": "vault",
+      "gridWidth": 20,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Animated equipment; barracks key or physical/skill entry. Reinforced dwarven chamber lined with weapon racks, iron-bound chests, and rune-carved watch alcoves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "east-wall",
+          "kind": "blocking",
+          "x": 19,
+          "y": 1,
+          "w": 1,
+          "h": 14,
+          "label": "Vault back wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "column-nw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "column-sw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "armor-stands",
+          "kind": "cover",
+          "x": 13,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Iron weapon racks",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "vault-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Supply lockers & crates",
+          "spriteHint": "prop_crate_liftable"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "entry-sconce",
+          "x": 3,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Watch Sconce",
+          "spriteHint": "light_torch"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.armory.poisoned-lock",
+          "sourceId": "hazards:v2xIxZ9ZZ6fJyATF",
+          "name": "Poisoned Lock",
+          "level": 1,
+          "complex": false,
+          "x": 10,
+          "y": 7,
+          "spriteHint": "trap_chest_lock",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 14,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:ybkelAOtSIA06fnj",
+          "name": "Animated Broom",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:ybkelAOtSIA06fnj",
+          "name": "Animated Broom",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.old-garrison",
+      "locationId": "first-descent.mess",
+      "region": "gateworks",
+      "locationName": "Ruined Mess",
+      "title": "Old garrison",
+      "intendedLevel": 1,
+      "archetype": "gatehouse",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Skeletons and overturned tables; cover and retreat. Weathered Quest-for-Sky dwarven watch-arch with iron portcullis grooves, toppled masonry blocks, and lantern brackets.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "gate-pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 2,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "gate-pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 11,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "barricade-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 4,
+          "label": "Scavenger supply crates",
+          "spriteHint": "prop_crate_liftable"
+        },
+        {
+          "id": "fallen-lintel",
+          "kind": "difficult",
+          "x": 6,
+          "y": 6,
+          "w": 3,
+          "h": 4,
+          "label": "Collapsed gatehouse masonry",
+          "spriteHint": "patch_stone_rubble"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "gate-brazier",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Gatehouse Iron Brazier",
+          "spriteHint": "light_brazier_lit"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+          "name": "Skeleton Guard",
+          "level": -1
+        },
+        {
+          "x": 16,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+          "name": "Skeleton Guard",
+          "level": -1
+        },
+        {
+          "x": 16,
+          "y": 10,
+          "compendiumId": "pathfinder-monster-core:trchDxbDR2TiPMxT",
+          "name": "Skeleton Guard",
+          "level": -1
+        },
+        {
+          "x": 18,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core-2:MTEuAbMboUe33rw1",
+          "name": "Wolf Skeleton",
+          "level": 0
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.toll-crew",
+      "locationId": "first-descent.toll",
+      "region": "gateworks",
+      "locationName": "Toll Post",
+      "title": "Toll crew",
+      "intendedLevel": 2,
+      "archetype": "gatehouse",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Bandits accept payment, parley or surrender. Weathered Quest-for-Sky dwarven watch-arch with iron portcullis grooves, toppled masonry blocks, and lantern brackets.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "gate-pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 2,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "gate-pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 11,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "barricade-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 4,
+          "label": "Scavenger supply crates",
+          "spriteHint": "prop_crate_liftable"
+        },
+        {
+          "id": "fallen-lintel",
+          "kind": "difficult",
+          "x": 6,
+          "y": 6,
+          "w": 3,
+          "h": 4,
+          "label": "Collapsed gatehouse masonry",
+          "spriteHint": "patch_stone_rubble"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "gate-brazier",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Gatehouse Iron Brazier",
+          "spriteHint": "light_brazier_lit"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 5,
+          "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+          "name": "Bandit",
+          "level": 2
+        },
+        {
+          "x": 16,
+          "y": 8,
+          "compendiumId": "pathfinder-npc-core:MNb1Hjd2gKimnfvV",
+          "name": "Ruffian",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.side-door-lookout",
+      "locationId": "first-descent.sally",
+      "region": "gateworks",
+      "locationName": "Sally Port",
+      "title": "Side-door lookout",
+      "intendedLevel": 1,
+      "archetype": "gatehouse",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Ambushers use side door; approach from survey or toll. Weathered Quest-for-Sky dwarven watch-arch with iron portcullis grooves, toppled masonry blocks, and lantern brackets.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "gate-pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 2,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "gate-pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 11,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "barricade-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 4,
+          "label": "Scavenger supply crates",
+          "spriteHint": "prop_crate_liftable"
+        },
+        {
+          "id": "fallen-lintel",
+          "kind": "difficult",
+          "x": 6,
+          "y": 6,
+          "w": 3,
+          "h": 4,
+          "label": "Collapsed gatehouse masonry",
+          "spriteHint": "patch_stone_rubble"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "gate-brazier",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Gatehouse Iron Brazier",
+          "spriteHint": "light_brazier_lit"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.sally.slamming-door",
+          "sourceId": "hazards:4O7wKZdeAemTEbvG",
+          "name": "Slamming Door",
+          "level": 1,
+          "complex": false,
+          "x": 10,
+          "y": 7,
+          "spriteHint": "trap_deadfall_block",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+          "name": "Kobold Scout",
+          "level": 1
+        },
+        {
+          "x": 16,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:BIZfjoz8DZt75EDn",
+          "name": "Kobold Warrior",
+          "level": -1
+        },
+        {
+          "x": 16,
+          "y": 10,
+          "compendiumId": "pathfinder-monster-core:BIZfjoz8DZt75EDn",
+          "name": "Kobold Warrior",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.rat-nest",
+      "locationId": "first-descent.lamp-store",
+      "region": "gateworks",
+      "locationName": "Lamp Store",
+      "title": "Rat nest",
+      "intendedLevel": 1,
+      "archetype": "vault",
+      "gridWidth": 20,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Rat nest, oil and lanterns. Reinforced dwarven chamber lined with weapon racks, iron-bound chests, and rune-carved watch alcoves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "east-wall",
+          "kind": "blocking",
+          "x": 19,
+          "y": 1,
+          "w": 1,
+          "h": 14,
+          "label": "Vault back wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "column-nw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "column-sw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "armor-stands",
+          "kind": "cover",
+          "x": 13,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Iron weapon racks",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "vault-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Supply lockers & crates",
+          "spriteHint": "prop_crate_liftable"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "entry-sconce",
+          "x": 3,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Watch Sconce",
+          "spriteHint": "light_torch"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 14,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:6wPW2dvpt86Ou6bL",
+          "name": "Rat Swarm",
+          "level": 1
+        },
+        {
+          "x": 15,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.captain-s-guardians",
+      "locationId": "first-descent.vault",
+      "region": "gateworks",
+      "locationName": "Watch Captain's Vault",
+      "title": "Captain's guardians",
+      "intendedLevel": 2,
+      "archetype": "vault",
+      "gridWidth": 20,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Animated armor and sealed chest; danger warnings. Reinforced dwarven chamber lined with weapon racks, iron-bound chests, and rune-carved watch alcoves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 20,
+          "h": 1,
+          "label": "Ashlar vault wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "east-wall",
+          "kind": "blocking",
+          "x": 19,
+          "y": 1,
+          "w": 1,
+          "h": 14,
+          "label": "Vault back wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "column-nw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "column-sw",
+          "kind": "blocking",
+          "x": 7,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Dwarven stone pillar",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "armor-stands",
+          "kind": "cover",
+          "x": 13,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Iron weapon racks",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "vault-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 10,
+          "w": 2,
+          "h": 2,
+          "label": "Supply lockers & crates",
+          "spriteHint": "prop_crate_liftable"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "entry-sconce",
+          "x": 3,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Watch Sconce",
+          "spriteHint": "light_torch"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.vault.spear-launcher",
+          "sourceId": "hazards:vlMuFskctUvjJe8X",
+          "name": "Spear Launcher",
+          "level": 2,
+          "complex": false,
+          "x": 10,
+          "y": 7,
+          "spriteHint": "trap_dart_turret",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 14,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2
+        },
+        {
+          "x": 15,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.stair-guard",
+      "locationId": "first-descent.inner-stairs",
+      "region": "gateworks",
+      "locationName": "Inner Stairs",
+      "title": "Stair guard",
+      "intendedLevel": 2,
+      "archetype": "gatehouse",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Direct Waterways descent defended; alternatives exist. Weathered Quest-for-Sky dwarven watch-arch with iron portcullis grooves, toppled masonry blocks, and lantern brackets.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Carved dwarven bastion wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "gate-pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 2,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "gate-pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 11,
+          "w": 2,
+          "h": 3,
+          "label": "Portcullis gatehouse pier",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "barricade-crates",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 4,
+          "label": "Scavenger supply crates",
+          "spriteHint": "prop_crate_liftable"
+        },
+        {
+          "id": "fallen-lintel",
+          "kind": "difficult",
+          "x": 6,
+          "y": 6,
+          "w": 3,
+          "h": 4,
+          "label": "Collapsed gatehouse masonry",
+          "spriteHint": "patch_stone_rubble"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "gate-brazier",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Gatehouse Iron Brazier",
+          "spriteHint": "light_brazier_lit"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 5,
+          "compendiumId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+          "name": "Guard",
+          "level": 1
+        },
+        {
+          "x": 16,
+          "y": 8,
+          "compendiumId": "pathfinder-npc-core:Aktz95gNNzfAiTzk",
+          "name": "Guard",
+          "level": 1
+        },
+        {
+          "x": 16,
+          "y": 10,
+          "compendiumId": "pathfinder-monster-core:NW68bxCLC6oDHxL9",
+          "name": "Hobgoblin Soldier",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.culvert-vermin",
+      "locationId": "first-descent.culvert",
+      "region": "gateworks",
+      "locationName": "Drain Culvert",
+      "title": "Culvert vermin",
+      "intendedLevel": 1,
+      "archetype": "culvert",
+      "gridWidth": 22,
+      "gridHeight": 14,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Narrow alternative entrance; fallen pack warns of pit. Low vaulted stonework passage with a sunken runoff trough, rusted iron grates, and crumbling mortar.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 2,
+          "label": "Curved culvert ceiling wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 12,
+          "w": 22,
+          "h": 2,
+          "label": "Curved culvert ceiling wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "drain-channel",
+          "kind": "water",
+          "x": 4,
+          "y": 6,
+          "w": 14,
+          "h": 2,
+          "label": "Shallow runoff trench",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "grate-debris",
+          "kind": "difficult",
+          "x": 8,
+          "y": 3,
+          "w": 4,
+          "h": 2,
+          "label": "Silted debris & broken crates",
+          "spriteHint": "patch_crate_debris"
+        },
+        {
+          "id": "support-rib",
+          "kind": "cover",
+          "x": 13,
+          "y": 9,
+          "w": 2,
+          "h": 2,
+          "label": "Stone culvert rib",
+          "spriteHint": "prop_stone_pillar"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.culvert.hidden-pit",
+          "sourceId": "hazards:BHq5wpQU8hQEke8D",
+          "name": "Hidden Pit",
+          "level": 0,
+          "complex": false,
+          "x": 10,
+          "y": 4,
+          "spriteHint": "trap_pit_concealed",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        },
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.cistern-eels",
+      "locationId": "first-descent.cistern",
+      "region": "waterways",
+      "locationName": "Northern Cistern",
+      "title": "Cistern eels",
+      "intendedLevel": 2,
+      "archetype": "cistern",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Wet ledges and eel habitat; hazard warning marks. Echoing dwarven reservoir hall fed by Gozreh-carved aqueduct channels, catwalk piers, and bronze sluice valves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "central-basin",
+          "kind": "water",
+          "x": 7,
+          "y": 4,
+          "w": 10,
+          "h": 10,
+          "label": "Deep subterranean cistern basin",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "north-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 2,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 14,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "valve-island",
+          "kind": "cover",
+          "x": 11,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "label": "Bronze sluice valve plinth",
+          "spriteHint": "mech_valve_wheel"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "phosphor-moss",
+          "x": 12,
+          "y": 3,
+          "brightRadiusFt": 10,
+          "dimRadiusFt": 25,
+          "label": "Bioluminescent Cistern Moss",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.cistern.drowning-pit",
+          "sourceId": "hazards:OekigjNLNp9XENjx",
+          "name": "Drowning Pit",
+          "level": 3,
+          "complex": true,
+          "x": 10,
+          "y": 9,
+          "spriteHint": "trap_pit_open",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 11,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+          "name": "Electric Eel",
+          "level": 1
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "compendiumId": "pathfinder-monster-core:gCmfPEfqS60BiuVP",
+          "name": "Electric Eel",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core-2:PV8ex8ivTfD7bzEP",
+          "name": "Water Wisp",
+          "level": 0
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.inlet-oozes",
+      "locationId": "first-descent.inlet",
+      "region": "waterways",
+      "locationName": "Upper Inlet",
+      "title": "Inlet oozes",
+      "intendedLevel": 1,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Oozes beside broken intake; dry ridge bypass. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.inlet.poisonous-mold",
+          "sourceId": "hazards:AqK60DreNDtgDb4o",
+          "name": "Poisonous Mold",
+          "level": 2,
+          "complex": false,
+          "x": 11,
+          "y": 7,
+          "spriteHint": "patch_poison_mold",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:TzBUcMwhCNZ012sR",
+          "name": "Gutter Ooze",
+          "level": -1
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core-2:TzBUcMwhCNZ012sR",
+          "name": "Gutter Ooze",
+          "level": -1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:9InGpxq5xbbHaL9f",
+          "name": "Sewer Ooze",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.pump-scamps",
+      "locationId": "first-descent.pump",
+      "region": "waterways",
+      "locationName": "Pump Annex",
+      "title": "Pump scamps",
+      "intendedLevel": 2,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Water scamps; damaged main pump and manual backup. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.pump.steam-vents",
+          "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+          "name": "Steam Vents",
+          "level": 4,
+          "complex": false,
+          "x": 11,
+          "y": 7,
+          "spriteHint": "trap_gas_vent",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.shrine-wardens",
+      "locationId": "first-descent.shrine",
+      "region": "waterways",
+      "locationName": "Flooded Shrine",
+      "title": "Shrine wardens",
+      "intendedLevel": 3,
+      "archetype": "shrine",
+      "gridWidth": 22,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Lastlight Shrine—a quiet Pharasma and Sarenrae candle-niche where delvers leave silver coins and copy funerary litanies. Half-submerged sanctuary of Gozreh and forgotten Veyran water-priests, with mossy columns and a glowing tidal altar.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved shrine apse wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 22,
+          "h": 1,
+          "label": "Carved shrine apse wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "flooded-nave",
+          "kind": "water",
+          "x": 6,
+          "y": 3,
+          "w": 12,
+          "h": 12,
+          "label": "Knee-deep shrine tide pool",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "altar-dais",
+          "kind": "cover",
+          "x": 13,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Dry stone altar dais (5 ft)",
+          "spriteHint": "mech_altar_bell"
+        },
+        {
+          "id": "pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Moss-draped temple column",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 12,
+          "w": 2,
+          "h": 2,
+          "label": "Moss-draped temple column",
+          "spriteHint": "prop_stone_pillar"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "shrine-glow",
+          "x": 14,
+          "y": 9,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Shrine Phosphorescent Font",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1
+        },
+        {
+          "x": 15,
+          "y": 11,
+          "compendiumId": "pathfinder-monster-core:Fn5ZKPwiaXm242Np",
+          "name": "Water Scamp",
+          "level": 1
+        },
+        {
+          "x": 17,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:Cqi8jadYpUTajIC6",
+          "name": "Naiad",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.sump-scavengers",
+      "locationId": "first-descent.sump",
+      "region": "waterways",
+      "locationName": "Sump Basin",
+      "title": "Sump scavengers",
+      "intendedLevel": 2,
+      "archetype": "cistern",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Runoff scavengers; dry bypass. Echoing dwarven reservoir hall fed by Gozreh-carved aqueduct channels, catwalk piers, and bronze sluice valves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "central-basin",
+          "kind": "water",
+          "x": 7,
+          "y": 4,
+          "w": 10,
+          "h": 10,
+          "label": "Deep subterranean cistern basin",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "north-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 2,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 14,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "valve-island",
+          "kind": "cover",
+          "x": 11,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "label": "Bronze sluice valve plinth",
+          "spriteHint": "mech_valve_wheel"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "phosphor-moss",
+          "x": 12,
+          "y": 3,
+          "brightRadiusFt": 10,
+          "dimRadiusFt": 25,
+          "label": "Bioluminescent Cistern Moss",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 11,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:jREewNN2JDyTawa7",
+          "name": "Giant Leech",
+          "level": 2
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:iIJPJcDT8wlJ8z5M",
+          "name": "Giant Rat",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.grate-hunters",
+      "locationId": "first-descent.grate",
+      "region": "waterways",
+      "locationName": "Grate Crossing",
+      "title": "Grate hunters",
+      "intendedLevel": 2,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Bridge and animal lair below grate. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.grate.hidden-pit",
+          "sourceId": "hazards:BHq5wpQU8hQEke8D",
+          "name": "Hidden Pit",
+          "level": 0,
+          "complex": false,
+          "x": 11,
+          "y": 7,
+          "spriteHint": "trap_pit_concealed",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6",
+          "name": "Giant Frog",
+          "level": 1
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core-2:jiLbjz3kic9Uv5b6",
+          "name": "Giant Frog",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core-2:Lb11NsmTJpd4YS1p",
+          "name": "Giant Crab",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.dock-raiders",
+      "locationId": "first-descent.dock",
+      "region": "waterways",
+      "locationName": "Abandoned Service Dock",
+      "title": "Dock raiders",
+      "intendedLevel": 3,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Aquatic raiders and cargo ruins. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:HH93tN1gMZXr3jvf",
+          "name": "Deep One",
+          "level": 1
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core-2:HH93tN1gMZXr3jvf",
+          "name": "Deep One",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core-2:uH1EFwWGCyrMcsbb",
+          "name": "Deep One Hybrid",
+          "level": 1
+        },
+        {
+          "x": 19,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core-2:uH1EFwWGCyrMcsbb",
+          "name": "Deep One Hybrid",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.silt-ooze",
+      "locationId": "first-descent.silt",
+      "region": "waterways",
+      "locationName": "Silt Chambers",
+      "title": "Silt ooze",
+      "intendedLevel": 2,
+      "archetype": "cistern",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Ooze in sediment; unstable-ground warnings. Echoing dwarven reservoir hall fed by Gozreh-carved aqueduct channels, catwalk piers, and bronze sluice valves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "central-basin",
+          "kind": "water",
+          "x": 7,
+          "y": 4,
+          "w": 10,
+          "h": 10,
+          "label": "Deep subterranean cistern basin",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "north-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 2,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 14,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "valve-island",
+          "kind": "cover",
+          "x": 11,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "label": "Bronze sluice valve plinth",
+          "spriteHint": "mech_valve_wheel"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "phosphor-moss",
+          "x": 12,
+          "y": 3,
+          "brightRadiusFt": 10,
+          "dimRadiusFt": 25,
+          "label": "Bioluminescent Cistern Moss",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.silt.quicksand",
+          "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+          "name": "Quicksand",
+          "level": 3,
+          "complex": true,
+          "x": 10,
+          "y": 9,
+          "spriteHint": "patch_quicksand_mud",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 11,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:PFB61dvUsakciV0N",
+          "name": "Slime Mold",
+          "level": 2
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "compendiumId": "pathfinder-monster-core-2:37VjWGXq40eLfrl6",
+          "name": "Giant Amoeba",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.aqueduct-watchers",
+      "locationId": "first-descent.aqueduct",
+      "region": "waterways",
+      "locationName": "Broken Aqueduct",
+      "title": "Aqueduct watchers",
+      "intendedLevel": 3,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Rubble and service bridge offer distinct approaches. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+          "name": "Boggard Warrior",
+          "level": 2
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+          "name": "Boggard Warrior",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:s2TkernjfKVEhlJY",
+          "name": "Boggard Scout",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.store-infestation",
+      "locationId": "first-descent.stores",
+      "region": "waterways",
+      "locationName": "Water Service Stores",
+      "title": "Store infestation",
+      "intendedLevel": 2,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Vermin, supplies; key or physical entry. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.stores.poisoned-lock",
+          "sourceId": "hazards:v2xIxZ9ZZ6fJyATF",
+          "name": "Poisoned Lock",
+          "level": 1,
+          "complex": false,
+          "x": 11,
+          "y": 7,
+          "spriteHint": "trap_chest_lock",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:iICvyvPzfyJe4vzk",
+          "name": "Cockroach Swarm",
+          "level": 2
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core-2:UWRydTp1UvpsOWYO",
+          "name": "Giant Cockroach",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.reservoir-predators",
+      "locationId": "first-descent.lower",
+      "region": "waterways",
+      "locationName": "Lower Reservoir",
+      "title": "Reservoir predators",
+      "intendedLevel": 4,
+      "archetype": "cistern",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Larger aquatic threat; water depth affects passage. Echoing dwarven reservoir hall fed by Gozreh-carved aqueduct channels, catwalk piers, and bronze sluice valves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "central-basin",
+          "kind": "water",
+          "x": 7,
+          "y": 4,
+          "w": 10,
+          "h": 10,
+          "label": "Deep subterranean cistern basin",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "north-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 2,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 14,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "valve-island",
+          "kind": "cover",
+          "x": 11,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "label": "Bronze sluice valve plinth",
+          "spriteHint": "mech_valve_wheel"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "phosphor-moss",
+          "x": 12,
+          "y": 3,
+          "brightRadiusFt": 10,
+          "dimRadiusFt": 25,
+          "label": "Bioluminescent Cistern Moss",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.lower.drowning-pit",
+          "sourceId": "hazards:OekigjNLNp9XENjx",
+          "name": "Drowning Pit",
+          "level": 3,
+          "complex": true,
+          "x": 10,
+          "y": 9,
+          "spriteHint": "trap_pit_open",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 11,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:H7z7VHzlHlEFev1r",
+          "name": "Brine Shark",
+          "level": 3
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "compendiumId": "pathfinder-monster-core:H7z7VHzlHlEFev1r",
+          "name": "Brine Shark",
+          "level": 3
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.tunnel-ambush",
+      "locationId": "first-descent.maintenance",
+      "region": "waterways",
+      "locationName": "Maintenance Tunnels",
+      "title": "Tunnel ambush",
+      "intendedLevel": 2,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Walkable at sump 0–2; alternate high path via shrine. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+          "name": "Kobold Scout",
+          "level": 1
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:PcHQDmPTztw32PhL",
+          "name": "Kobold Scout",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-npc-core:nDVrJFeatah7dtvy",
+          "name": "Kobold Trapper",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.pressure-room-guardians",
+      "locationId": "first-descent.valve",
+      "region": "waterways",
+      "locationName": "Pressure Valve Room",
+      "title": "Pressure room guardians",
+      "intendedLevel": 3,
+      "archetype": "cistern",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Hazard and repair diagrams. Echoing dwarven reservoir hall fed by Gozreh-carved aqueduct channels, catwalk piers, and bronze sluice valves.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Damp cistern retaining wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "central-basin",
+          "kind": "water",
+          "x": 7,
+          "y": 4,
+          "w": 10,
+          "h": 10,
+          "label": "Deep subterranean cistern basin",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "north-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 2,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-walkway",
+          "kind": "open",
+          "x": 7,
+          "y": 14,
+          "w": 10,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Stone sluice walkway (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "valve-island",
+          "kind": "cover",
+          "x": 11,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "label": "Bronze sluice valve plinth",
+          "spriteHint": "mech_valve_wheel"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "phosphor-moss",
+          "x": 12,
+          "y": 3,
+          "brightRadiusFt": 10,
+          "dimRadiusFt": 25,
+          "label": "Bioluminescent Cistern Moss",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.valve.electric-latch-rune",
+          "sourceId": "hazards:491qhVbjsHnOuMZW",
+          "name": "Electric Latch Rune",
+          "level": 3,
+          "complex": false,
+          "x": 10,
+          "y": 9,
+          "spriteHint": "trap_electric_conduit",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 11,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "compendiumId": "pathfinder-monster-core:CFlx1tkRxKC9qAC7",
+          "name": "Animated Armor",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.spillway-sentinels",
+      "locationId": "first-descent.spillway",
+      "region": "waterways",
+      "locationName": "Spillway Exit",
+      "title": "Spillway sentinels",
+      "intendedLevel": 4,
+      "archetype": "aqueduct",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Later Drowned Halls link; warning of strong currents. Shattered subterranean water conduits flanked by wet mossy ledges, rusted pipe-valves, and dripping stalactites.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Aqueduct cavern wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "spill-stream",
+          "kind": "water",
+          "x": 9,
+          "y": 1,
+          "w": 5,
+          "h": 14,
+          "label": "Rushing subterranean channel",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "stone-footbridge",
+          "kind": "open",
+          "x": 9,
+          "y": 6,
+          "w": 5,
+          "h": 3,
+          "elevationFt": 5,
+          "label": "Arched service footbridge (5 ft)",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "pipe-cover-w",
+          "kind": "cover",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Burst bronze conduit",
+          "spriteHint": "prop_steel_baffle"
+        },
+        {
+          "id": "silt-bank-e",
+          "kind": "difficult",
+          "x": 15,
+          "y": 9,
+          "w": 3,
+          "h": 4,
+          "label": "Slick mossy silt bank",
+          "spriteHint": "patch_quicksand_mud"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "dock-lamp",
+          "x": 5,
+          "y": 7,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Service Wharf Oil Lamp",
+          "spriteHint": "light_lantern"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.spillway.steam-vents",
+          "sourceId": "hazards:OSPYSuckHhHl4Cr9",
+          "name": "Steam Vents",
+          "level": 4,
+          "complex": false,
+          "x": 11,
+          "y": 7,
+          "spriteHint": "trap_gas_vent",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 17,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:IxezJU9rIKKyd3LY",
+          "name": "Merfolk Wavecaller",
+          "level": 2
+        },
+        {
+          "x": 17,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:YiGZxwT2xTVYQyTu",
+          "name": "Merfolk Warrior",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:YiGZxwT2xTVYQyTu",
+          "name": "Merfolk Warrior",
+          "level": 1
+        },
+        {
+          "x": 19,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:YiGZxwT2xTVYQyTu",
+          "name": "Merfolk Warrior",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.crypt-pool-guardians",
+      "locationId": "first-descent.shrine",
+      "region": "waterways",
+      "locationName": "Flooded Shrine",
+      "title": "Crypt pool guardians",
+      "intendedLevel": 3,
+      "archetype": "shrine",
+      "gridWidth": 22,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Lastlight Shrine—a quiet Pharasma and Sarenrae candle-niche where delvers leave silver coins and copy funerary litanies. Half-submerged sanctuary of Gozreh and forgotten Veyran water-priests, with mossy columns and a glowing tidal altar.",
+      "terrain": [
+        {
+          "id": "north-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Carved shrine apse wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "south-wall",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 22,
+          "h": 1,
+          "label": "Carved shrine apse wall",
+          "spriteHint": "wall_stone_segment"
+        },
+        {
+          "id": "flooded-nave",
+          "kind": "water",
+          "x": 6,
+          "y": 3,
+          "w": 12,
+          "h": 12,
+          "label": "Knee-deep shrine tide pool",
+          "spriteHint": "patch_flood_whirlpool"
+        },
+        {
+          "id": "altar-dais",
+          "kind": "cover",
+          "x": 13,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "elevationFt": 5,
+          "label": "Dry stone altar dais (5 ft)",
+          "spriteHint": "mech_altar_bell"
+        },
+        {
+          "id": "pillar-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "label": "Moss-draped temple column",
+          "spriteHint": "prop_stone_pillar"
+        },
+        {
+          "id": "pillar-s",
+          "kind": "blocking",
+          "x": 9,
+          "y": 12,
+          "w": 2,
+          "h": 2,
+          "label": "Moss-draped temple column",
+          "spriteHint": "prop_stone_pillar"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "shrine-glow",
+          "x": 14,
+          "y": 9,
+          "brightRadiusFt": 20,
+          "dimRadiusFt": 40,
+          "label": "Shrine Phosphorescent Font",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core-2:lCDygpomjUnutb5b",
+          "name": "Draugr",
+          "level": 2
+        },
+        {
+          "x": 15,
+          "y": 11,
+          "compendiumId": "pathfinder-monster-core-2:lCDygpomjUnutb5b",
+          "name": "Draugr",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.root-hunters",
+      "locationId": "first-descent.root-cavern",
+      "region": "rootworks",
+      "locationName": "Root Cavern",
+      "title": "Root hunters",
+      "intendedLevel": 2,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Split approaches among huge roots. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:mathcxCcrQmn9Jj8",
+          "name": "Giant Gecko",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:mathcxCcrQmn9Jj8",
+          "name": "Giant Gecko",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-npc-core:ETSHIHmTP0Yajsci",
+          "name": "Tunnel Viper",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.grove-defenders",
+      "locationId": "first-descent.grove",
+      "region": "rootworks",
+      "locationName": "Pale Grove",
+      "title": "Grove defenders",
+      "intendedLevel": 2,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Bioluminescent Nar-Voth root-glade tended by fungus leshy Moss-on-Stone; honoring Green Faith borders wins safe passage and later Concord backing. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:v1UK3IwCB8wCbL3L",
+          "name": "Leaf Leshy",
+          "level": 0
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:v1UK3IwCB8wCbL3L",
+          "name": "Leaf Leshy",
+          "level": 0
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:f9fjSDdcBKkEPoIi",
+          "name": "Gourd Leshy",
+          "level": 1
+        },
+        {
+          "x": 18,
+          "y": 11,
+          "compendiumId": "pathfinder-monster-core:f9fjSDdcBKkEPoIi",
+          "name": "Gourd Leshy",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.ant-workers",
+      "locationId": "first-descent.burrows",
+      "region": "rootworks",
+      "locationName": "Honeycomb Burrows",
+      "title": "Ant workers",
+      "intendedLevel": 2,
+      "archetype": "nest",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Ant tunnels; overhead scouting. Dense Nar-Voth grotto draped in thick spider-silk curtains, suspended cocoon husks, and jagged limestone outcrops.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "web-field-n",
+          "kind": "difficult",
+          "x": 7,
+          "y": 3,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "web-field-s",
+          "kind": "difficult",
+          "x": 10,
+          "y": 9,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "stalagmite-c",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 2,
+          "label": "Web-wrapped stalagmite",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:mEZUTqNIgu0ASApu",
+          "name": "Giant Ant",
+          "level": 2
+        },
+        {
+          "x": 16,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:mEZUTqNIgu0ASApu",
+          "name": "Giant Ant",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.web-hunters",
+      "locationId": "first-descent.nest",
+      "region": "rootworks",
+      "locationName": "Silken Nest",
+      "title": "Web hunters",
+      "intendedLevel": 2,
+      "archetype": "nest",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Spiders and captive scout; inner nest separate. Dense Nar-Voth grotto draped in thick spider-silk curtains, suspended cocoon husks, and jagged limestone outcrops.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "web-field-n",
+          "kind": "difficult",
+          "x": 7,
+          "y": 3,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "web-field-s",
+          "kind": "difficult",
+          "x": 10,
+          "y": 9,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "stalagmite-c",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 2,
+          "label": "Web-wrapped stalagmite",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.nest.hampering-web",
+          "sourceId": "hazards:98rS64gLzy1ReXoR",
+          "name": "Hampering Web",
+          "level": 1,
+          "complex": false,
+          "x": 9,
+          "y": 7,
+          "spriteHint": "patch_webbing",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        },
+        {
+          "hazardId": "first-descent.haz.nest.web-lurker-noose",
+          "sourceId": "hazards:Or0jjL8xS3GyiMq0",
+          "name": "Web Lurker Noose",
+          "level": 2,
+          "complex": false,
+          "x": 10,
+          "y": 8,
+          "spriteHint": "trap_snare_jaws",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:A4VgQIHsqJKssQOM",
+          "name": "Hunting Spider",
+          "level": 1
+        },
+        {
+          "x": 16,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:A4VgQIHsqJKssQOM",
+          "name": "Hunting Spider",
+          "level": 1
+        },
+        {
+          "x": 16,
+          "y": 10,
+          "compendiumId": "pathfinder-monster-core-2:4SfnQzORMdmBsp49",
+          "name": "Dream Spider",
+          "level": 0
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.fen-ambush",
+      "locationId": "first-descent.fen",
+      "region": "rootworks",
+      "locationName": "Root Fen",
+      "title": "Fen ambush",
+      "intendedLevel": 3,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Mud, shallow pools and stepping stones. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.fen.quicksand",
+          "sourceId": "hazards:C6nFe8SCWJ8FmLOT",
+          "name": "Quicksand",
+          "level": 3,
+          "complex": true,
+          "x": 12,
+          "y": 8,
+          "spriteHint": "patch_quicksand_mud",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+          "name": "Boggard Warrior",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+          "name": "Boggard Warrior",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core-2:KIwZekBcdyBX8X9k",
+          "name": "Spear Frog",
+          "level": 0
+        },
+        {
+          "x": 18,
+          "y": 11,
+          "compendiumId": "pathfinder-monster-core-2:KIwZekBcdyBX8X9k",
+          "name": "Spear Frog",
+          "level": 0
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.trunk-squatters",
+      "locationId": "first-descent.hollow",
+      "region": "rootworks",
+      "locationName": "Hollow Trunk",
+      "title": "Trunk squatters",
+      "intendedLevel": 2,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Herbal cache and trade marker. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+          "name": "Mitflit",
+          "level": -1
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+          "name": "Mitflit",
+          "level": -1
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+          "name": "Mitflit",
+          "level": -1
+        },
+        {
+          "x": 18,
+          "y": 11,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        },
+        {
+          "x": 15,
+          "y": 13,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.root-chasm-predators",
+      "locationId": "first-descent.chasm",
+      "region": "rootworks",
+      "locationName": "Split Root Chasm",
+      "title": "Root chasm predators",
+      "intendedLevel": 3,
+      "archetype": "chasm",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Fragile root crossing; shelf alternative. A split subterranean gorge bridged by massive twisted roots, loose shale scree, and xulgath-guarded stone landings.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "deep-fissure-n",
+          "kind": "hazard",
+          "x": 10,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "deep-fissure-s",
+          "kind": "hazard",
+          "x": 10,
+          "y": 10,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "root-bridge",
+          "kind": "open",
+          "x": 10,
+          "y": 6,
+          "w": 4,
+          "h": 4,
+          "label": "Braided giant-root span",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "scree-slope",
+          "kind": "difficult",
+          "x": 6,
+          "y": 5,
+          "w": 3,
+          "h": 6,
+          "label": "Treacherous loose shale scree",
+          "spriteHint": "patch_stone_rubble"
+        },
+        {
+          "id": "east-boulder",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 3,
+          "label": "Fallen cavern boulder",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.chasm.treacherous-scree",
+          "sourceId": "hazards:gFt2nzQrVgXM9tmJ",
+          "name": "Treacherous Scree",
+          "level": 3,
+          "complex": false,
+          "x": 8,
+          "y": 7,
+          "spriteHint": "patch_stone_rubble",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 18,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:xnpuGO8jEMba9wy5",
+          "name": "Giant Bat",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:xnpuGO8jEMba9wy5",
+          "name": "Giant Bat",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.fungus-defenders",
+      "locationId": "first-descent.shelf",
+      "region": "rootworks",
+      "locationName": "Fungus Shelf",
+      "title": "Fungus defenders",
+      "intendedLevel": 3,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Fungus leshy scouts; parley possible. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.shelf.poisonous-mold",
+          "sourceId": "hazards:AqK60DreNDtgDb4o",
+          "name": "Poisonous Mold",
+          "level": 2,
+          "complex": false,
+          "x": 12,
+          "y": 8,
+          "spriteHint": "patch_poison_mold",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:BoXCGLACP9vuIZkZ",
+          "name": "Fungus Leshy",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:BoXCGLACP9vuIZkZ",
+          "name": "Fungus Leshy",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:f9fjSDdcBKkEPoIi",
+          "name": "Gourd Leshy",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.den-predators",
+      "locationId": "first-descent.den",
+      "region": "rootworks",
+      "locationName": "Predator Den",
+      "title": "Den predators",
+      "intendedLevel": 4,
+      "archetype": "nest",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Bones and tracks telegraph stronger predator. Dense Nar-Voth grotto draped in thick spider-silk curtains, suspended cocoon husks, and jagged limestone outcrops.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "web-field-n",
+          "kind": "difficult",
+          "x": 7,
+          "y": 3,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "web-field-s",
+          "kind": "difficult",
+          "x": 10,
+          "y": 9,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "stalagmite-c",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 2,
+          "label": "Web-wrapped stalagmite",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+          "name": "Dire Wolf",
+          "level": 3
+        },
+        {
+          "x": 16,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+          "name": "Dire Wolf",
+          "level": 3
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.quarry-guardians",
+      "locationId": "first-descent.quarry",
+      "region": "rootworks",
+      "locationName": "Abandoned Quarry",
+      "title": "Quarry guardians",
+      "intendedLevel": 3,
+      "archetype": "chasm",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Stone creatures and salvage. A split subterranean gorge bridged by massive twisted roots, loose shale scree, and xulgath-guarded stone landings.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "deep-fissure-n",
+          "kind": "hazard",
+          "x": 10,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "deep-fissure-s",
+          "kind": "hazard",
+          "x": 10,
+          "y": 10,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "root-bridge",
+          "kind": "open",
+          "x": 10,
+          "y": 6,
+          "w": 4,
+          "h": 4,
+          "label": "Braided giant-root span",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "scree-slope",
+          "kind": "difficult",
+          "x": 6,
+          "y": 5,
+          "w": 3,
+          "h": 6,
+          "label": "Treacherous loose shale scree",
+          "spriteHint": "patch_stone_rubble"
+        },
+        {
+          "id": "east-boulder",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 3,
+          "label": "Fallen cavern boulder",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 18,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core-2:Z6yCW77f44bEUgLH",
+          "name": "Living Boulder",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core-2:Z6yCW77f44bEUgLH",
+          "name": "Living Boulder",
+          "level": 2
+        },
+        {
+          "x": 19,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:4n0nhynklrs2iHUJ",
+          "name": "Earth Scamp",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.prospector-raiders",
+      "locationId": "first-descent.watch",
+      "region": "rootworks",
+      "locationName": "Prospector Watch",
+      "title": "Prospector raiders",
+      "intendedLevel": 3,
+      "archetype": "chasm",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Hostile raiders; Jorek can negotiate. A split subterranean gorge bridged by massive twisted roots, loose shale scree, and xulgath-guarded stone landings.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "deep-fissure-n",
+          "kind": "hazard",
+          "x": 10,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "deep-fissure-s",
+          "kind": "hazard",
+          "x": 10,
+          "y": 10,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "root-bridge",
+          "kind": "open",
+          "x": 10,
+          "y": 6,
+          "w": 4,
+          "h": 4,
+          "label": "Braided giant-root span",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "scree-slope",
+          "kind": "difficult",
+          "x": 6,
+          "y": 5,
+          "w": 3,
+          "h": 6,
+          "label": "Treacherous loose shale scree",
+          "spriteHint": "patch_stone_rubble"
+        },
+        {
+          "id": "east-boulder",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 3,
+          "label": "Fallen cavern boulder",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 18,
+          "y": 5,
+          "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+          "name": "Bandit",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 8,
+          "compendiumId": "pathfinder-npc-core:FBq4bqtKUBpJUCMU",
+          "name": "Bandit",
+          "level": 2
+        },
+        {
+          "x": 19,
+          "y": 6,
+          "compendiumId": "pathfinder-npc-core:fpwpA2JmpbwREa5a",
+          "name": "Archer Sentry",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.spring-predators",
+      "locationId": "first-descent.spring",
+      "region": "rootworks",
+      "locationName": "Hidden Spring",
+      "title": "Spring predators",
+      "intendedLevel": 3,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Quiet rest after securing approaches; no merchant. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:oyfheSs1ta4xvtEg",
+          "name": "Giant Monitor Lizard",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:oyfheSs1ta4xvtEg",
+          "name": "Giant Monitor Lizard",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.bloom-guardians",
+      "locationId": "first-descent.bloom",
+      "region": "rootworks",
+      "locationName": "Deep Bloom",
+      "title": "Bloom guardians",
+      "intendedLevel": 4,
+      "archetype": "grove",
+      "gridWidth": 24,
+      "gridHeight": 18,
+      "feetPerSquare": 5,
+      "ambientLight": "dim",
+      "golarionAtmosphere": "Dangerous plant guardians and Original Seal clue. Bioluminescent Nar-Voth root cavern woven with pale giant tree-tendrils, glowing fungal caps, and mossy stone ledges.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 17,
+          "w": 24,
+          "h": 1,
+          "label": "Root-bound cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "great-root-n",
+          "kind": "blocking",
+          "x": 9,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "great-root-s",
+          "kind": "blocking",
+          "x": 12,
+          "y": 12,
+          "w": 3,
+          "h": 2,
+          "label": "Colossal descending pale root",
+          "spriteHint": "wall_thorns_segment"
+        },
+        {
+          "id": "fungal-bed",
+          "kind": "difficult",
+          "x": 6,
+          "y": 7,
+          "w": 4,
+          "h": 4,
+          "label": "Tangled roots & spore carpet",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "bloom-shelf",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 5,
+          "elevationFt": 5,
+          "label": "Glowing mushroom shelf (5 ft)",
+          "spriteHint": "patch_poison_mold"
+        }
+      ],
+      "lightSources": [
+        {
+          "id": "root-lantern-1",
+          "x": 8,
+          "y": 5,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Luminous Pale Root Cluster",
+          "spriteHint": "vfx_light_orb"
+        },
+        {
+          "id": "root-lantern-2",
+          "x": 16,
+          "y": 9,
+          "brightRadiusFt": 15,
+          "dimRadiusFt": 30,
+          "label": "Sporecap Lantern Bloom",
+          "spriteHint": "vfx_light_orb"
+        }
+      ],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.bloom.titanic-flytrap",
+          "sourceId": "hazards:6In2S3lDnxNgZ2np",
+          "name": "Titanic Flytrap",
+          "level": 4,
+          "complex": false,
+          "x": 12,
+          "y": 8,
+          "spriteHint": "trap_flytrap_maw",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          10
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 15,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:4MoqBCDQA6FR1sPw",
+          "name": "Dryad",
+          "level": 3
+        },
+        {
+          "x": 18,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:BoXCGLACP9vuIZkZ",
+          "name": "Fungus Leshy",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 9,
+          "compendiumId": "pathfinder-monster-core:BoXCGLACP9vuIZkZ",
+          "name": "Fungus Leshy",
+          "level": 2
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.shaft-scavengers",
+      "locationId": "first-descent.shaft",
+      "region": "rootworks",
+      "locationName": "Root Shaft",
+      "title": "Shaft scavengers",
+      "intendedLevel": 2,
+      "archetype": "chasm",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Stabilize ladder or climb; alternate surface exit. A split subterranean gorge bridged by massive twisted roots, loose shale scree, and xulgath-guarded stone landings.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "deep-fissure-n",
+          "kind": "hazard",
+          "x": 10,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "deep-fissure-s",
+          "kind": "hazard",
+          "x": 10,
+          "y": 10,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "root-bridge",
+          "kind": "open",
+          "x": 10,
+          "y": 6,
+          "w": 4,
+          "h": 4,
+          "label": "Braided giant-root span",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "scree-slope",
+          "kind": "difficult",
+          "x": 6,
+          "y": 5,
+          "w": 3,
+          "h": 6,
+          "label": "Treacherous loose shale scree",
+          "spriteHint": "patch_stone_rubble"
+        },
+        {
+          "id": "east-boulder",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 3,
+          "label": "Fallen cavern boulder",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [
+        {
+          "hazardId": "first-descent.haz.shaft.hidden-pit",
+          "sourceId": "hazards:BHq5wpQU8hQEke8D",
+          "name": "Hidden Pit",
+          "level": 0,
+          "complex": false,
+          "x": 8,
+          "y": 7,
+          "spriteHint": "trap_pit_concealed",
+          "note": "Placed as independent site hazard; verify simultaneous combat+hazard XP budget before combining."
+        }
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 18,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:xnpuGO8jEMba9wy5",
+          "name": "Giant Bat",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        },
+        {
+          "x": 19,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:NRBgcu0LkXXp8mtp",
+          "name": "Giant Centipede",
+          "level": -1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.deep-gate-watch",
+      "locationId": "first-descent.deep-gate",
+      "region": "rootworks",
+      "locationName": "Deep Gate",
+      "title": "Deep gate watch",
+      "intendedLevel": 4,
+      "archetype": "chasm",
+      "gridWidth": 24,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Telegraphed dangerous descent; later regions unavailable. A split subterranean gorge bridged by massive twisted roots, loose shale scree, and xulgath-guarded stone landings.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 24,
+          "h": 1,
+          "label": "Jagged cliff face",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "deep-fissure-n",
+          "kind": "hazard",
+          "x": 10,
+          "y": 1,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "deep-fissure-s",
+          "kind": "hazard",
+          "x": 10,
+          "y": 10,
+          "w": 4,
+          "h": 5,
+          "label": "Open root-chasm drop (30 ft)",
+          "spriteHint": "trap_pit_open"
+        },
+        {
+          "id": "root-bridge",
+          "kind": "open",
+          "x": 10,
+          "y": 6,
+          "w": 4,
+          "h": 4,
+          "label": "Braided giant-root span",
+          "spriteHint": "patch_entangling_vines"
+        },
+        {
+          "id": "scree-slope",
+          "kind": "difficult",
+          "x": 6,
+          "y": 5,
+          "w": 3,
+          "h": 6,
+          "label": "Treacherous loose shale scree",
+          "spriteHint": "patch_stone_rubble"
+        },
+        {
+          "id": "east-boulder",
+          "kind": "cover",
+          "x": 16,
+          "y": 6,
+          "w": 2,
+          "h": 3,
+          "label": "Fallen cavern boulder",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 18,
+          "y": 5,
+          "compendiumId": "pathfinder-monster-core:S1XgBHtXIOV3JjLy",
+          "name": "Xulgath Skulker",
+          "level": 2
+        },
+        {
+          "x": 18,
+          "y": 8,
+          "compendiumId": "pathfinder-monster-core:S1XgBHtXIOV3JjLy",
+          "name": "Xulgath Skulker",
+          "level": 2
+        },
+        {
+          "x": 19,
+          "y": 6,
+          "compendiumId": "pathfinder-monster-core:5vBG8a8dnJfmVd3Y",
+          "name": "Xulgath Warrior",
+          "level": 1
+        },
+        {
+          "x": 19,
+          "y": 10,
+          "compendiumId": "pathfinder-monster-core:5vBG8a8dnJfmVd3Y",
+          "name": "Xulgath Warrior",
+          "level": 1
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    },
+    {
+      "encounterId": "first-descent.enc.inner-nest",
+      "locationId": "first-descent.nest",
+      "region": "rootworks",
+      "locationName": "Silken Nest",
+      "title": "Inner nest",
+      "intendedLevel": 4,
+      "archetype": "nest",
+      "gridWidth": 22,
+      "gridHeight": 16,
+      "feetPerSquare": 5,
+      "ambientLight": "dark",
+      "golarionAtmosphere": "Spiders and captive scout; inner nest separate. Dense Nar-Voth grotto draped in thick spider-silk curtains, suspended cocoon husks, and jagged limestone outcrops.",
+      "terrain": [
+        {
+          "id": "cavern-n",
+          "kind": "blocking",
+          "x": 0,
+          "y": 0,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "cavern-s",
+          "kind": "blocking",
+          "x": 0,
+          "y": 15,
+          "w": 22,
+          "h": 1,
+          "label": "Silk-draped cavern wall",
+          "spriteHint": "prop_boulder_slag"
+        },
+        {
+          "id": "web-field-n",
+          "kind": "difficult",
+          "x": 7,
+          "y": 3,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "web-field-s",
+          "kind": "difficult",
+          "x": 10,
+          "y": 9,
+          "w": 5,
+          "h": 4,
+          "label": "Thick sticky spider webbing",
+          "spriteHint": "patch_webbing"
+        },
+        {
+          "id": "stalagmite-c",
+          "kind": "cover",
+          "x": 13,
+          "y": 6,
+          "w": 2,
+          "h": 2,
+          "label": "Web-wrapped stalagmite",
+          "spriteHint": "prop_boulder_slag"
+        }
+      ],
+      "lightSources": [],
+      "hazards": [],
+      "sharedLocationHazardIds": [
+        "first-descent.haz.nest.hampering-web",
+        "first-descent.haz.nest.web-lurker-noose"
+      ],
+      "partyStarts": [
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "enemySpawns": [
+        {
+          "x": 16,
+          "y": 4,
+          "compendiumId": "pathfinder-monster-core:KCVKMVYRuq6huXGz",
+          "name": "Giant Mantis",
+          "level": 3
+        },
+        {
+          "x": 16,
+          "y": 7,
+          "compendiumId": "pathfinder-monster-core:KCVKMVYRuq6huXGz",
+          "name": "Giant Mantis",
+          "level": 3
+        }
+      ],
+      "retreatAnchors": [
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          8
+        ]
+      ]
+    }
+  ]
+}

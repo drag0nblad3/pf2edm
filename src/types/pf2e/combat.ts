@@ -221,6 +221,8 @@ export interface GridTile {
   hazardDC?: number;
   hazardSaveType?: SaveKey;
   hazardDamage?: string;
+  /** Optional explicit battle-map scatter sprite override. */
+  spriteId?: import('../../data/battleMapSpriteAtlas').BattleMapSpriteId;
 }
 
 export interface MapLightSource {
@@ -441,6 +443,8 @@ export interface CombatObjective {
   setsFlagOnComplete?: string;
   /** Optional bonus loot added to encounter drops when completed. */
   bonusLoot?: { name: string; gpValue: number; description: string };
+  /** Optional explicit battle-map objective/mechanism sprite override. */
+  spriteId?: import('../../data/battleMapSpriteAtlas').BattleMapSpriteId;
   completionText: string;
 }
 

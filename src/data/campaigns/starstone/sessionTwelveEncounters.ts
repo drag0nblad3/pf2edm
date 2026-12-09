@@ -224,7 +224,7 @@ const RAW_S12_ANTIQUITIES_VAULT_ENCOUNTER: CombatEncounterData = {
       name: 'Nexian-Bound Imentesh Auditor',
       spawnX: 11,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.imenteshProtean,
       falseRecallFact: 'Imentesh proteans are mindless clockwork snakes vulnerable to rust and cold iron.',
     }),
     instantiateCreature({
@@ -233,7 +233,7 @@ const RAW_S12_ANTIQUITIES_VAULT_ENCOUNTER: CombatEncounterData = {
       name: 'Quantium Spectral Archivist (Ghost Mage)',
       spawnX: 15,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.archivistVaelen,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ghostMage,
       falseRecallFact: 'Ghost Mages are harmless scholarly illusions without offensive spells.',
     }),
   ],

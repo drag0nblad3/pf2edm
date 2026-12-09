@@ -398,7 +398,7 @@ export const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
       name: 'Pearl-Lure Draxie',
       spawnX: 4,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.draxieFey,
       tokenColor: '#10b981',
       conditionalFlag: 's5_gozreh_omen',
       spawnOnlyIfFlag: false,

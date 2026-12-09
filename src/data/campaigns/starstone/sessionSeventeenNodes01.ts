@@ -12,7 +12,7 @@ import {
 
 const expeditionShipMap = FUTURE_SESSION_BATTLEMAPS.expeditionShipMap;
 // TODO(act5-art): swap to arcadianReefShoalsMap once generated
-const rimeGlassShoalsMap = FUTURE_SESSION_BATTLEMAPS.highTideReefMap;
+const rimeGlassShoalsMap = FUTURE_SESSION_BATTLEMAPS.arcadianReefShoalsMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. ACT V OPENING BRIEFING: CALISRO BENARRY, TESSA VANE & CORIN VANCE ABOARD THE STARSTONE'S WAKE

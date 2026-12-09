@@ -23,8 +23,8 @@ import {
 
 const azlantChoirMap = FUTURE_SESSION_BATTLEMAPS.azlantChoirMap;
 // TODO(act5-art): swap stand-in maps to glassChoirNaveMap & glassChoirGalleryMap once generated
-const glassChoirNaveMap = FUTURE_SESSION_BATTLEMAPS.colonnadeLawMap;
-const glassChoirGalleryMap = FUTURE_SESSION_BATTLEMAPS.crystalBurrowMap;
+const glassChoirNaveMap = FUTURE_SESSION_BATTLEMAPS.glassChoirNaveMap;
+const glassChoirGalleryMap = FUTURE_SESSION_BATTLEMAPS.glassChoirGalleryMap;
 
 // 1. FIGHT 1: CRYSTALLINE NAVE & SUNKEN CHOIR-BELLS (Level 15 Moderate · 80 XP · 3 Celestial Foes · 24×32 Standard)
 const RAW_S19_NAVE_CHOIR_ENCOUNTER: CombatEncounterData = {
@@ -59,7 +59,7 @@ const RAW_S19_NAVE_CHOIR_ENCOUNTER: CombatEncounterData = {
       spawnX: 7,
       spawnY: 13,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.tabelliaAngel
-      portraitUrl: FULLBODY_TOKEN_ASSETS.angelEidolon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tabelliaAngel,
       falseRecallFact: 'Tabellia angels are fragile choir spirits unable to heal allies or strike with holy radiance.',
     }),
     instantiateCreature({
@@ -69,7 +69,7 @@ const RAW_S19_NAVE_CHOIR_ENCOUNTER: CombatEncounterData = {
       spawnX: 16,
       spawnY: 13,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.tabelliaAngel
-      portraitUrl: FULLBODY_TOKEN_ASSETS.angelEidolon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tabelliaAngel,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:T4qVNgJRyk1NRfQg',
@@ -78,7 +78,7 @@ const RAW_S19_NAVE_CHOIR_ENCOUNTER: CombatEncounterData = {
       spawnX: 10,
       spawnY: 8,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.exscinderArchon
-      portraitUrl: FULLBODY_TOKEN_ASSETS.angelEidolon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.exscinderArchon,
       falseRecallFact: 'Exscinder archons cannot counter spellcasters or unleash burning retributive flames.',
     }),
   ],
@@ -131,7 +131,7 @@ const RAW_S19_RESONANT_GALLERY_ENCOUNTER: CombatEncounterData = {
       spawnX: 14,
       spawnY: 10,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.totumFont
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.totumFont,
       falseRecallFact: 'Totum Fonts channel only one element at a time and shatter against basic elemental spells.',
     }),
     instantiateCreature({
@@ -141,7 +141,7 @@ const RAW_S19_RESONANT_GALLERY_ENCOUNTER: CombatEncounterData = {
       spawnX: 9,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.aeolaekaAzata
-      portraitUrl: FULLBODY_TOKEN_ASSETS.angelEidolon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.aeolaekaAzata,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:6VOX4biqPtAE7y3g',
@@ -150,7 +150,7 @@ const RAW_S19_RESONANT_GALLERY_ENCOUNTER: CombatEncounterData = {
       spawnX: 19,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.aeolaekaAzata
-      portraitUrl: FULLBODY_TOKEN_ASSETS.angelEidolon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.aeolaekaAzata,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj',
@@ -159,7 +159,7 @@ const RAW_S19_RESONANT_GALLERY_ENCOUNTER: CombatEncounterData = {
       spawnX: 14,
       spawnY: 21,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.spiralCenturion
-      portraitUrl: FULLBODY_TOKEN_ASSETS.azlantiClockworkSoldier,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.spiralCenturion,
     }),
   ],
   flagEffects: [
@@ -220,7 +220,7 @@ const RAW_S19_CABAL_VANGUARD_ENCOUNTER: CombatEncounterData = {
       spawnX: 15,
       spawnY: 12,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.cabalMaestro
-      portraitUrl: FULLBODY_TOKEN_ASSETS.harmonicArchitect,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalMaestro,
       falseRecallFact: 'Maestros are harmless performers with no sonic compositions or battlefield buffs.',
     }),
     instantiateCreature({
@@ -230,7 +230,7 @@ const RAW_S19_CABAL_VANGUARD_ENCOUNTER: CombatEncounterData = {
       spawnX: 8,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.cabalSpiritBinder
-      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalSpiritBinder,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:6OtvMTyXhxUdZI44',
@@ -239,7 +239,7 @@ const RAW_S19_CABAL_VANGUARD_ENCOUNTER: CombatEncounterData = {
       spawnX: 21,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.cabalSpiritBinder
-      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.cabalSpiritBinder,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj',
@@ -248,7 +248,7 @@ const RAW_S19_CABAL_VANGUARD_ENCOUNTER: CombatEncounterData = {
       spawnX: 11,
       spawnY: 18,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.spiralCenturion
-      portraitUrl: FULLBODY_TOKEN_ASSETS.azlantiClockworkSoldier,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.spiralCenturion,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:5Gw0j1Qbh1uXUhkj',
@@ -257,7 +257,7 @@ const RAW_S19_CABAL_VANGUARD_ENCOUNTER: CombatEncounterData = {
       spawnX: 18,
       spawnY: 18,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.spiralCenturion
-      portraitUrl: FULLBODY_TOKEN_ASSETS.azlantiClockworkSoldier,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.spiralCenturion,
     }),
   ],
   flagEffects: [
@@ -292,7 +292,7 @@ const RAW_S19_GLASS_CHOIR_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s19-f4-1', x: 17, y: 22, brightRadiusFt: 50, dimRadiusFt: 100, label: 'The Prime Harmonic Cipher Plinth' },
   ],
-  backgroundMapUrl: azlantChoirMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.primeHarmonicSanctumMap,
   terrainTiles: buildGlassChoirClimaxColossalMatTiles(),
   pcSpawns: [
     { x: 15, y: 37 },

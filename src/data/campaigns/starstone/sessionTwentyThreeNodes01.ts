@@ -108,7 +108,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'Exploration: The Plaza of Equations & Faultline Bypass',
     location: 'Planar Fold of Axis · Plaza of Equations',
-    backdropUrl: axisConjunctionMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.proteanRiftSpireMap,
     narration:
       'Floating silver polyhedra orbit an ancient brass observatory plaza. Ahead, six radiant archons, psychopomps, and angels guard the **Axiom Faultline Tribunal** (Fight 2). Unless you already invoked your Session 22 Scrolls or Spells Resonance Key—or can prove your jurisdiction right here—you will have to fight through the entire six-foe Tribunal!',
     allowExplorationActivityPick: true,

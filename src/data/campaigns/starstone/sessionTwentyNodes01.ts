@@ -13,7 +13,7 @@ import {
 
 const azlantAbyssalSanctumMap = FUTURE_SESSION_BATTLEMAPS.azlantAbyssalSanctumMap;
 // TODO(act5-art): swap stand-in map to abyssalPressureLockMap once generated
-const abyssalPressureLockMap = FUTURE_SESSION_BATTLEMAPS.arodenBeaconMap;
+const abyssalPressureLockMap = FUTURE_SESSION_BATTLEMAPS.abyssalPressureLockMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. WAR COUNCIL BRIEFING: THE THREE DEANS & CALISRO BENARRY

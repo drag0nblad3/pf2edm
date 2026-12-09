@@ -220,7 +220,7 @@ const RAW_S13_COLONNADE_OF_LAW_ENCOUNTER: CombatEncounterData = {
       name: 'Spire-Bound Vigilia Arbiter',
       spawnX: 11,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.axiomiteHerald,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vigiliaAeon,
       falseRecallFact: 'Vigilias are mindless clockwork guardians susceptible to mental tricks.',
     }),
     instantiateCreature({
@@ -245,7 +245,7 @@ const RAW_S13_COLONNADE_OF_LAW_ENCOUNTER: CombatEncounterData = {
       name: 'Harmonic Theletos Witness',
       spawnX: 11,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.veiledAdept,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.theletosAeon,
       falseRecallFact: 'Theletoses have no fate-wracking abilities and fight strictly in melee.',
     }),
   ],
@@ -372,7 +372,7 @@ const RAW_S13_SPIRE_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s13-clx-1', x: 11, y: 15, brightRadiusFt: 35, dimRadiusFt: 70, label: 'Awakening Sothis Resonance Obelisk' },
   ],
-  backgroundMapUrl: sothisSpireMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.sothisObeliskClimaxMap,
   terrainTiles: buildSothisSpireFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 24 },
@@ -389,7 +389,7 @@ const RAW_S13_SPIRE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Strike-Captain Veyra (Peerless Duelist)',
       spawnX: 11,
       spawnY: 9,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisAssassin,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.strikeCaptainVeyra,
       falseRecallFact: 'Veyra fights slowly with heavy shields and never ripostes missed Strikes.',
     }),
     instantiateCreature({

@@ -31,7 +31,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'conversation',
     title: 'At the Brink of the Starstone: The Decemvirate’s Mandate',
     location: 'Absalom · Starstone Ring · Chasm Threshold',
-    backdropUrl: starstoneChasmMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.convergenceHeraldsClimaxMap,
     npcId: 'npc-decemvirate-envoy',
     introNarration:
       'Dawn breaks gold over a scarred yet unbroken Absalom. At the brink of the open Starstone Chasm gather the masked **Envoy of the Decemvirate**, **Venture-Captain Ambrus Valsin**, **Marcos Farabellus**, **Kreighton Shaine**, **Sorrina Westyr**, **Tessa Vane**, and **Dalen Korr**—saluting your squad as **Level 20 champions of the Pathfinder Society**!',

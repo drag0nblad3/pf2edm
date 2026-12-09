@@ -43,7 +43,7 @@ const RAW_S26_RADIANT_CHOIR_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s26-f1-1', x: 14, y: 10, brightRadiusFt: 65, dimRadiusFt: 130, label: 'First Age Harmonium Sun-Bell' },
   ],
-  backgroundMapUrl: starstoneNexusMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.radiantChoirThresholdMap,
   terrainTiles: buildRadiantChoirGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -116,7 +116,7 @@ const RAW_S26_STARLIGHT_GALLERY_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s26-f2-1', x: 14, y: 12, brightRadiusFt: 50, dimRadiusFt: 100, label: 'Starlight Organ Crown-Arc' },
   ],
-  backgroundMapUrl: starstoneNexusMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.singingStarlightGalleryMap,
   terrainTiles: buildStarlightGalleryGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -199,7 +199,7 @@ const RAW_S26_MASTERMIND_SANCTUM_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s26-f3-1', x: 14, y: 10, brightRadiusFt: 60, dimRadiusFt: 120, label: 'Spinning Split-Astrolabe Crown' },
   ],
-  backgroundMapUrl: starstoneNexusMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.veiledMastermindSanctumMap,
   terrainTiles: buildMastermindSanctumGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },

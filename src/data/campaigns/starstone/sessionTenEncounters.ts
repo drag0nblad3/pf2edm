@@ -160,7 +160,7 @@ const RAW_S10_DEPOT_SABOTAGE_ENCOUNTER: CombatEncounterData = {
       name: 'Wastes-Born Pukwudgie Saboteur',
       spawnX: 17,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.pukwudgieFey,
       falseRecallFact: 'Pukwudgies are harmless cavern spriggans with no poisonous quills or fire magic.',
     }),
     instantiateCreature({
@@ -248,7 +248,7 @@ const RAW_S10_CHASM_BOARDERS_ENCOUNTER: CombatEncounterData = {
       name: 'Chasm-Wind Stygira Raider',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.stygiraFey,
       falseRecallFact: 'Stygiras are mundane Mana Wastes hermits immune to cold iron.',
     }),
     instantiateCreature({
@@ -332,7 +332,7 @@ const RAW_S10_BOILER_CAR_ENCOUNTER: CombatEncounterData = {
       name: 'Smogstack Animated Furnace',
       spawnX: 9,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkGolem,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.animatedFurnace,
       falseRecallFact: 'Animated Furnaces extinguish instantly when struck by any non-magical weapon.',
     }),
     instantiateCreature({
@@ -341,7 +341,7 @@ const RAW_S10_BOILER_CAR_ENCOUNTER: CombatEncounterData = {
       name: 'Cinder-Bound Ifrit Arsonist',
       spawnX: 14,
       spawnY: 14,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brimorakDemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.ifritGenie,
       falseRecallFact: 'Ifrits lose all martial prowess once their flames are visible in open air.',
     }),
   ],
@@ -379,7 +379,7 @@ const RAW_S10_HIGHBRIDGE_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s10-clx-1', x: 11, y: 8, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Automaton Arc-Core Glow' },
     { id: 'ls-s10-clx-2', x: 11, y: 18, brightRadiusFt: 20, dimRadiusFt: 40, label: 'Bruga’s Harmonic Dampener Beacon' },
   ],
-  backgroundMapUrl: alkenstarRailMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.highbridgeExpressRoofMap,
   terrainTiles: buildSmogstackBridgeFlipMatTiles(),
   pcSpawns: [
     { x: 10, y: 26 },
@@ -396,7 +396,7 @@ const RAW_S10_HIGHBRIDGE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Astrolabe Champion Automaton',
       spawnX: 11,
       spawnY: 7,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkMage,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.championAutomaton,
       falseRecallFact: 'Champion Automatons are mindless clockworks incapable of tactical positioning or planar strikes.',
     }),
     instantiateCreature({
@@ -414,7 +414,7 @@ const RAW_S10_HIGHBRIDGE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Bone-and-Pyrite Tupilaq',
       spawnX: 9,
       spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.resonanceConstruct,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tupilaqConstruct,
     }),
   ],
   objectives: [

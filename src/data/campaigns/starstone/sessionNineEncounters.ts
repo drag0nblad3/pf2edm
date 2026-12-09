@@ -50,7 +50,7 @@ const RAW_S9_SLAG_FLUME_ENCOUNTER: CombatEncounterData = {
       name: 'Slag-Channel Living Tar',
       spawnX: 11,
       spawnY: 18,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.sewerOoze,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.livingTar,
       falseRecallFact: 'Living Tar oozes freeze solid and shatter when struck by ordinary slashing blades.',
     }),
     instantiateCreature({
@@ -112,7 +112,7 @@ const RAW_S9_LEDGER_VAULT_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s9-vault-2', x: 20, y: 13, brightRadiusFt: 20, dimRadiusFt: 40, label: 'East Brazier' },
     { id: 'ls-s9-vault-3', x: 20, y: 27, brightRadiusFt: 20, dimRadiusFt: 40, label: 'SE Brazier' },
   ],
-  backgroundMapUrl: alkenstarLedgerVaultMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.pyriteLedgerVaultMap,
   terrainTiles: buildLedgerVaultFlipMatTiles(),
   pcSpawns: [
     { x: 10, y: 28 },

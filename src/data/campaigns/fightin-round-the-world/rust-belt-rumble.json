@@ -767,7 +767,7 @@
         ]
       ],
       "status": "layout-draft",
-      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
+      "golarionFlavor": "Alkenstar Smokeside proving floor (Practice Pit), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "scrap-yard",
@@ -870,7 +870,7 @@
         ]
       ],
       "status": "layout-draft",
-      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
+      "golarionFlavor": "Alkenstar Smokeside proving floor (Scrap Yard), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "foundry",
@@ -952,7 +952,7 @@
         ]
       ],
       "status": "layout-draft",
-      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
+      "golarionFlavor": "Alkenstar Smokeside proving floor (Foundry Floor), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "three-banners",
@@ -1079,7 +1079,7 @@
         ]
       ],
       "status": "layout-draft",
-      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
+      "golarionFlavor": "Alkenstar Smokeside proving floor (Three Banners Courtyard), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "beast-ring",
@@ -1145,7 +1145,7 @@
         ]
       ],
       "status": "layout-draft",
-      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
+      "golarionFlavor": "Alkenstar Smokeside proving floor (Beast Ring), refereed by Shieldmarshals under Brighite clockwork bells."
     },
     {
       "id": "main-ring",
@@ -1211,7 +1211,7 @@
         ]
       ],
       "status": "layout-draft",
-      "golarionFlavor": "Alkenstar Smokeside proving floor (undefined), refereed by Shieldmarshals under Brighite clockwork bells."
+      "golarionFlavor": "Alkenstar Smokeside proving floor (Main Championship Ring), refereed by Shieldmarshals under Brighite clockwork bells."
     }
   ],
   "objectives": [

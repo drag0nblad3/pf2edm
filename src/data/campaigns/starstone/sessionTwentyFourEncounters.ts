@@ -116,7 +116,7 @@ const RAW_S24_STARSTONE_BRIDGE_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s24-f2-1', x: 14, y: 12, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Starstone Chasm Updraft Glow' },
     { id: 'ls-s24-f2-2', x: 14, y: 31, brightRadiusFt: 40, dimRadiusFt: 80, label: 'Ascendant Watch-Torch' },
   ],
-  backgroundMapUrl: ascendantCourtMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.starstoneBridgeWaveMap,
   terrainTiles: buildStarstoneBridgeGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -290,7 +290,7 @@ const RAW_S24_CONVERGENCE_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s24-f4-1', x: 17, y: 12, brightRadiusFt: 70, dimRadiusFt: 140, label: 'Starstone Chasm Radiant Pillar' },
     { id: 'ls-s24-f4-2', x: 17, y: 36, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Decemvirate Vanguard Flare' },
   ],
-  backgroundMapUrl: starstoneChasmMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.convergenceHeraldsClimaxMap,
   terrainTiles: buildConvergenceHeraldsColossalMatTiles(),
   pcSpawns: [
     { x: 14, y: 37 },

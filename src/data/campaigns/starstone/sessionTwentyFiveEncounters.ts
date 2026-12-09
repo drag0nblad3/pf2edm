@@ -43,7 +43,7 @@ const RAW_S25_SHATTERED_STAIRWELL_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s25-f1-1', x: 14, y: 12, brightRadiusFt: 60, dimRadiusFt: 120, label: 'Starstone Chasm Zenith Glow' },
   ],
-  backgroundMapUrl: starstoneChasmMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.shatteredStairwellMap,
   terrainTiles: buildShatteredStairwellGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -116,7 +116,7 @@ const RAW_S25_REALITY_ANCHOR_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s25-f2-1', x: 14, y: 12, brightRadiusFt: 55, dimRadiusFt: 110, label: 'First Reality Anchor Core' },
   ],
-  backgroundMapUrl: starstoneChasmMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.realityAnchorObeliskMap,
   terrainTiles: buildRealityAnchorGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -207,7 +207,7 @@ const RAW_S25_MIRROR_VAULT_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s25-f3-1', x: 14, y: 12, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Mirror Vault Refraction Prism' },
   ],
-  backgroundMapUrl: starstoneChasmMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.subcathedralMirrorVaultMap,
   terrainTiles: buildMirrorVaultGrandMatTiles(),
   pcSpawns: [
     { x: 11, y: 31 },
@@ -281,7 +281,7 @@ const RAW_S25_ASCENDED_CHAMPIONS_CLIMAX: CombatEncounterData = {
     { id: 'ls-s25-f4-1', x: 17, y: 10, brightRadiusFt: 70, dimRadiusFt: 140, label: 'First Age Nexus Golden Threshold' },
     { id: 'ls-s25-f4-2', x: 17, y: 36, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Sub-Cathedral Sanctum Arch' },
   ],
-  backgroundMapUrl: starstoneChasmMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.ascendedChampionsClimaxMap,
   terrainTiles: buildAscendedChampionsColossalMatTiles(),
   pcSpawns: [
     { x: 14, y: 37 },

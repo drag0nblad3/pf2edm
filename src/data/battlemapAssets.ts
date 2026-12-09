@@ -19,8 +19,6 @@ import starstoneNexusMap from '../assets/images/starstone_nexus_battlemap_179626
 import tavernCommonroomMap from '../assets/images/tavern_commonroom_battlemap_1796308500786.jpg';
 import forestCampMap from '../assets/images/forest_camp_battlemap_1796308502092.jpg';
 import goblinCaveMap from '../assets/images/goblin_cave_battlemap_1796308502838.jpg';
-import puddlesBondedYardMap from '../assets/images/puddles_bonded_yard_battlemap_1796322952559.jpg';
-import cairnlandsWolfGullyMap from '../assets/images/cairnlands_wolf_gully_battlemap_1796322953028.jpg';
 import otariReefMap from '../assets/images/otari_reef_battlemap_1796328878022.jpg';
 import diobelDocksMap from '../assets/images/diobel_docks_battlemap_1796328878933.jpg';
 import escadarSemaphoreMap from '../assets/images/escadar_semaphore_battlemap_1796328882090.jpg';
@@ -56,18 +54,25 @@ import alkenstarCrucibleOverlookMap from '../assets/images/alkenstar_crucible_ov
 import smogstackDepotMap from '../assets/images/smogstack_depot_battlemap_1796587002514.jpg';
 import silentSunMesaMap from '../assets/images/silent_sun_mesa_battlemap_1796587004484.jpg';
 import embassyVaultMap from '../assets/images/embassy_vault_battlemap_1796587005089.jpg';
-import sphinxRiverDocksMap from '../assets/images/sphinx_river_docks_battlemap_1796591506416.jpg';
-import watiCryptSanctumMap from '../assets/images/wati_crypt_sanctum_battlemap_1796591507627.jpg';
-import parchedDunesRidgeMap from '../assets/images/parched_dunes_ridge_battlemap_1796591509270.jpg';
-import pillarsSunBridgeMap from '../assets/images/pillars_sun_bridge_battlemap_1796591510494.jpg';
-import oasisTerracesMap from '../assets/images/oasis_terraces_battlemap_1796593428352.jpg';
-import skyPavilionMap from '../assets/images/sky_pavilion_battlemap_1796593429426.jpg';
-import boilerCarMap from '../assets/images/boiler_car_battlemap_1796594495031.jpg';
-import crystalBurrowMap from '../assets/images/crystal_burrow_battlemap_1796594495454.jpg';
 import colonnadeLawMap from '../assets/images/colonnade_law_battlemap_1796596550211.jpg';
 import canopicCisternMap from '../assets/images/canopic_cistern_battlemap_1796596552425.jpg';
 import skyreachCourtyardSiegeMap from '../assets/images/skyreach_courtyard_siege_battlemap_1796691343697.jpg';
 import siphonTunnelMap from '../assets/images/siphon_tunnel_battlemap_1796691344219.jpg';
+import { ART_HOLDING_BATTLEMAPS, resolveHoldingBattlemapAsset } from './artHolding/act5ArtHolding';
+import { CLIMAX_DEDUP_HOLDING_BATTLEMAPS, resolveClimaxDedupHoldingBattlemapAsset } from './artHolding/climaxDedupArtHolding';
+
+const {
+  puddlesBondedYardMap,
+  cairnlandsWolfGullyMap,
+  sphinxRiverDocksMap,
+  watiCryptSanctumMap,
+  parchedDunesRidgeMap,
+  pillarsSunBridgeMap,
+  oasisTerracesMap,
+  skyPavilionMap,
+  boilerCarMap,
+  crystalBurrowMap,
+} = ART_HOLDING_BATTLEMAPS;
 
 export const FUTURE_SESSION_BATTLEMAPS = {
   precipiceTownhouseMap,
@@ -140,6 +145,8 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   canopicCisternMap,
   skyreachCourtyardSiegeMap,
   siphonTunnelMap,
+  ...ART_HOLDING_BATTLEMAPS,
+  ...CLIMAX_DEDUP_HOLDING_BATTLEMAPS,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -178,6 +185,8 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (hint && (/^(https?:|data:|\/|blob:)/i.test(hint) || hint.includes('.jpg') || hint.includes('.png'))) {
     return hint;
   }
+  const holdingHit = resolveClimaxDedupHoldingBattlemapAsset(hint) ?? resolveHoldingBattlemapAsset(hint);
+  if (holdingHit) return holdingHit;
   const h = (hint ?? '').toLowerCase();
   if (h.includes('lantern_alley') || h.includes('lantern-alley') || h.includes('debt_broker') || h.includes('approach_avenue')) {
     return lanternAlleyMap;

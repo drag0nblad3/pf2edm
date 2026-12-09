@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  collectBattleMapSpritePlacements,
+  resolveDroppedItemSpriteId,
+  resolveEffectAreaSpritePlacement,
+  resolveHazardSpriteId,
+  resolveObjectiveSpriteId,
+} from '../src/lib/battleMapSpriteResolver';
+import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
+
+test('hazard sprite resolver maps real campaign hazards and disarmed markers', () => {
+  const molten: GridTile = { x: 9, y: 4, terrain: 'hazard', hazardDamage: '2d6 fire', label: 'Molten Brass Crucible' };
+  const electric: GridTile = { x: 4, y: 4, terrain: 'hazard', hazardDamage: '2d6 electricity', label: 'Overloaded Astrolabe Arc-Conduit' };
+  const steam: GridTile = { x: 2, y: 2, terrain: 'hazard', hazardDamage: '2d6 bludgeoning', label: 'Pressurized Steam-Manifold Vent' };
+  const starstone: GridTile = { x: 6, y: 6, terrain: 'hazard', hazardDamage: '9d8 force', label: 'Unchained Starstone Conduit' };
+  const ice: GridTile = { x: 3, y: 5, terrain: 'hazard', hazardDamage: '3d10 cold', label: 'Razor Rime-Ice Crevasse' };
+
+  assert.equal(resolveHazardSpriteId(molten, false), 'patch_lava_embers');
+  assert.equal(resolveHazardSpriteId(electric, false), 'trap_electric_conduit');
+  assert.equal(resolveHazardSpriteId(steam, false), 'trap_gas_vent');
+  assert.equal(resolveHazardSpriteId(starstone, false), 'vfx_starstone_conduit');
+  assert.equal(resolveHazardSpriteId(ice, false), 'patch_frost_ice');
+  assert.equal(resolveHazardSpriteId(molten, true), 'trap_disarmed_marker');
+});
+
+test('dropped item resolver covers the 5-category loot sprite subset', () => {
+  assert.equal(resolveDroppedItemSpriteId({ name: 'Javelin', kind: 'weapon' }), 'loot_weapon');
+  assert.equal(resolveDroppedItemSpriteId({ name: 'Steel Shield' }), 'loot_shield');
+  assert.equal(resolveDroppedItemSpriteId({ name: 'Minor Healing Potion' }), 'loot_consumable');
+  assert.equal(resolveDroppedItemSpriteId({ name: 'Azlanti Resonance Prism' }), 'loot_relic');
+  assert.equal(resolveDroppedItemSpriteId({ name: 'Adventurer Pack' }), 'loot_bag');
+});
+
+test('objective sprite resolver maps mechanisms and tactical objectives', () => {
+  const makeObj = (title: string): CombatObjective => ({
+    id: 'o1',
+    title,
+    description: title,
+    kind: 'interact_check',
+    x: 5,
+    y: 5,
+    completionText: 'Done',
+  });
+  assert.equal(resolveObjectiveSpriteId(makeObj('Jam the Brass Sluice Capstan')), 'mech_valve_wheel');
+  assert.equal(resolveObjectiveSpriteId(makeObj('Engage the Grand Escapement Brake')), 'mech_lever_switch');
+  assert.equal(resolveObjectiveSpriteId(makeObj('Re-Index the Brass Heliograph Mirror')), 'mech_arcane_prism');
+  assert.equal(resolveObjectiveSpriteId(makeObj('Rescue the Weighted Signal Ledger')), 'obj_siege_target');
+  assert.equal(resolveObjectiveSpriteId(makeObj('Light Corin’s Masked Landing Beacons')), 'obj_beacon_marker');
+});
+
+test('collectBattleMapSpritePlacements keeps flip-mats clean while rendering interactive entities', () => {
+  const tiles: GridTile[] = [
+    { x: 1, y: 1, terrain: 'wall' },
+    { x: 2, y: 1, terrain: 'cover', label: 'Drafting Bench' },
+    { x: 3, y: 1, terrain: 'cover', objectKind: 'crate', label: 'Pier Cargo Crate' },
+    { x: 4, y: 1, terrain: 'difficult', label: 'Crate debris' },
+    { x: 9, y: 4, terrain: 'hazard', hazardDamage: '2d6 fire', label: 'Molten Brass Crucible' },
+  ];
+
+  const placements = collectBattleMapSpritePlacements({
+    encounter: {
+      gridWidth: 24,
+      gridHeight: 30,
+      backgroundMapUrl: '/maps/clockwork.jpg',
+      objectives: [
+        {
+          id: 'obj-1',
+          title: 'Jam the Brass Sluice Capstan',
+          description: 'Turn the valve',
+          kind: 'interact_check',
+          x: 10,
+          y: 10,
+          completionText: 'Jammed',
+        },
+        {
+          id: 'obj-done',
+          title: 'Done Objective',
+          description: 'Already finished',
+          kind: 'interact_check',
+          x: 11,
+          y: 11,
+          completionText: 'Done',
+        },
+      ],
+    },
+    visibleTiles: tiles,
+    lightSources: [
+      { id: 'l-dup', x: 9, y: 4, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Molten Brass Crucible' },
+      { id: 'l-lantern', x: 12, y: 18, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Overhead Brass Lamp' },
+      { id: 'l-held', x: 5, y: 5, brightRadiusFt: 20, dimRadiusFt: 40, attachedToCombatantId: 'pc-1' },
+    ],
+    areas: [
+      { id: 'a1', label: 'Bless Aura', kind: 'aura', origin: { x: 6, y: 6 }, cells: ['6,6'], radiusFt: 15 },
+      { id: 'd1', label: 'Darkness', kind: 'darkness', origin: { x: 8, y: 8 }, cells: ['8,8'], radiusFt: 20 },
+    ],
+    showEffectAreas: true,
+    completedObjectiveIds: ['obj-done'],
+    hazardsDisabled: false,
+    mapLayerMode: 'standard',
+    physicalGroundCopies: [
+      { id: 'copy-1', dropId: 'drop-1', ownerId: 'en-1', sourceItemId: 's', weaponId: 'w', ordinal: 1, landing: { x: 7, y: 7, zFt: 0 } },
+    ],
+    occupiedTileKeys: new Set(['7,7']),
+  });
+
+  const ids = new Map(placements.map((p) => [p.key, p]));
+  assert.equal(ids.has('prop:1,1'), false, 'static flip-mat wall should not receive duplicate sprite');
+  assert.equal(ids.has('prop:2,1'), false, 'static flip-mat cover should not receive duplicate sprite');
+  assert.equal(ids.get('prop:3,1')?.spriteId, 'prop_crate_liftable');
+  assert.equal(ids.get('patch:4,1')?.spriteId, 'patch_crate_debris');
+  assert.equal(ids.get('hazard:9,4')?.spriteId, 'patch_lava_embers');
+  assert.equal(ids.has('light:l-dup'), false, 'non-magical light on hazard tile should not stack');
+  assert.equal(ids.get('light:l-lantern')?.spriteId, 'light_lantern');
+  assert.equal(ids.has('light:l-held'), false, 'actor-attached light should not spawn floor fixture');
+  assert.equal(ids.get('obj:obj-1')?.spriteId, 'mech_valve_wheel');
+  assert.equal(ids.has('obj:obj-done'), false, 'completed objective should not render');
+  assert.equal(ids.get('ground-copy:copy-1')?.spriteId, 'loot_weapon');
+  assert.equal(ids.get('ground-copy:copy-1')?.offsetXRatio, 0.22);
+  assert.equal(ids.get('area:a1')?.spriteId, 'aura_bless_sigil');
+  assert.equal(ids.get('area:a1')?.renderBand, 'underlay');
+  assert.equal(ids.get('area:d1')?.spriteId, 'patch_darkness_void');
+  assert.equal(ids.get('area:d1')?.renderBand, 'underlay');
+});
+
+test('effect area resolver splits overlay clouds/flames from underlay sigils', () => {
+  const mist = resolveEffectAreaSpritePlacement({
+    id: 'm1',
+    label: 'Obscuring Mist',
+    kind: 'aura',
+    origin: { x: 4, y: 4 },
+    cells: ['4,4'],
+    radiusFt: 20,
+  });
+  assert.equal(mist?.spriteId, 'cloud_obscuring_mist');
+  assert.equal(mist?.renderBand, 'overlay');
+});

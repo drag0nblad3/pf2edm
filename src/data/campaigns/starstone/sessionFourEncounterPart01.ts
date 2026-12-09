@@ -375,7 +375,7 @@ export const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-monster-core-2:AfubOmkdmPRctnLX',id:'s4-caravan-graveknight-boss',name:'Cairnlands Siege-Road Graveknight Captain',spawnX:11,spawnY:16,portraitUrl:FULLBODY_TOKEN_ASSETS.skeletonGuard,tokenColor:'#7F1D1D',falseRecallFact:'Graveknight captains are mindless animated suits of armor with no undead curse or resistance to cold.'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core-2:AfubOmkdmPRctnLX',id:'s4-caravan-graveknight-boss',name:'Cairnlands Siege-Road Graveknight Captain',spawnX:11,spawnY:16,portraitUrl: FULLBODY_TOKEN_ASSETS.graveknightCaptain,tokenColor:'#7F1D1D',falseRecallFact:'Graveknight captains are mindless animated suits of armor with no undead curse or resistance to cold.'}),
   ],
 };
 

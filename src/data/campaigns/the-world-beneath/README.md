@@ -9,6 +9,7 @@ Stable future campaign ID: `the-world-beneath`. Set across **Golarion's Darkland
 | topology.plan.json | 16 regions, 29 ordinary links, 10 unlockable shortcuts, 5 surface accesses |
 | first-descent.plan.json | 50 keyed opening locations, 72 local links and hooks |
 | first-descent-encounters.plan.json | 41 fixed rosters, 20 hazard sites linked to pinned sources |
+| first-descent-tactical-maps.plan.json | 41 zero-based tactical anchor layouts placing all 41 rosters and 20 hazards (`validate-first-descent-maps.test.mjs`) |
 | three-cisterns.plan.json | Finite-state water puzzle with two example solutions and no reachable dead-end |
 | first-descent-rewards.plan.json | 34 unique accomplishments, 23 treasure caches, pinned equipment IDs |
 | first-descent-progression.plan.json | Three conditional XP arithmetic witnesses, not playtest evidence |

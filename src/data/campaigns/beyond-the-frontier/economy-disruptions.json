@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed-stress-scenarios",
+  "campaignId": "beyond-the-frontier",
+  "purpose": "Stress-test Fort Wayfarer's settlement ledger under delayed specialist recruitment, Black Briar trade disruptions, quarry collapse, winter shortfalls, and mid-project cancellations without altering the three smooth opening scenarios.",
+  "disruptionScenarios": [
+    {
+      "id": "delayed-farm-recruitment",
+      "description": "Millbrook Erastil homestead access is delayed until week 6; settlement hits a provisions shortfall in week 5, invokes founding-food-contract emergency barter (4 provisions for 2 treasury), and recovers cleanly by week 8.",
+      "farmReadyWeek": 6,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4,
+      "disruptedWeeks": {},
+      "projectsByWeek": {
+        "1": "housing-1",
+        "2": "agriculture-1",
+        "3": "commerce-1",
+        "6": "construction-1"
+      },
+      "emergencyContracts": [
+        {
+          "week": 5,
+          "contractId": "founding-food-contract",
+          "trigger": "provisions-shortfall",
+          "delta": { "provisions": 4, "treasury": -2 }
+        }
+      ],
+      "expectedInvariants": {
+        "mustExperienceShortfallIn": ["provisions"],
+        "neverNegativeStock": true,
+        "mustRecoverByWeek": 8,
+        "minFinalProvisions": 12
+      }
+    },
+    {
+      "id": "black-briar-trade-interruption",
+      "description": "Black Briar raiders interdict the Crosswater Sellen barge route during weeks 5 and 6, halting treasury production until escorted clear in week 7.",
+      "farmReadyWeek": 2,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4,
+      "disruptedWeeks": {
+        "trade": [5, 6]
+      },
+      "projectsByWeek": {
+        "1": "agriculture-1",
+        "2": "construction-1",
+        "3": "commerce-1",
+        "7": "housing-1"
+      },
+      "emergencyContracts": [],
+      "expectedInvariants": {
+        "mustExperienceShortfallIn": [],
+        "neverNegativeStock": true,
+        "mustRecoverByWeek": 8,
+        "minFinalTreasury": 5
+      }
+    },
+    {
+      "id": "quarry-collapse-salvage-barter",
+      "description": "Rockslide halts Old King's Quarry during weeks 3 through 5; construction defers cleanly with zero overdraft and resumes once the quarry reopens.",
+      "farmReadyWeek": 2,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4,
+      "disruptedWeeks": {
+        "quarry": [3, 4, 5]
+      },
+      "projectsByWeek": {
+        "1": "agriculture-1",
+        "2": "commerce-1",
+        "6": "defenses-1",
+        "7": "housing-1"
+      },
+      "emergencyContracts": [],
+      "expectedInvariants": {
+        "mustExperienceShortfallIn": [],
+        "neverNegativeStock": true,
+        "mustRecoverByWeek": 8,
+        "minFinalMaterials": 4
+      }
+    },
+    {
+      "id": "cancellation-refund-vs-forfeit",
+      "description": "Tests both cancellation boundaries: cancelling housing-1 immediately at elapsed=0 refunds full reserved cost; cancelling commerce-1 after 2 days forfeits reserved cost and frees the crew for emergency defenses-1.",
+      "farmReadyWeek": 2,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 6,
+      "cancellationChecks": {
+        "immediateCancelTierId": "housing-1",
+        "midBuildCancelTierId": "commerce-1",
+        "elapsedBeforeCancelDays": 2,
+        "replacementTierId": "defenses-1"
+      }
+    },
+    {
+      "id": "double-crisis-winter-recovery",
+      "description": "Combined delayed Millbrook farm (week 6) plus disrupted quarry (weeks 3-4) during an early winter; verifies shortfall tracking, salvage/food fallback contracts, zero negative balances, and steady recovery.",
+      "farmReadyWeek": 6,
+      "quarryReadyWeek": 2,
+      "tradeReadyWeek": 4,
+      "disruptedWeeks": {
+        "quarry": [3, 4]
+      },
+      "projectsByWeek": {
+        "1": "defenses-1",
+        "2": "agriculture-1",
+        "3": "commerce-1",
+        "7": "housing-1"
+      },
+      "emergencyContracts": [
+        {
+          "week": 5,
+          "contractId": "founding-food-contract",
+          "trigger": "provisions-shortfall",
+          "delta": { "provisions": 4, "treasury": -2 }
+        }
+      ],
+      "expectedInvariants": {
+        "mustExperienceShortfallIn": ["provisions"],
+        "neverNegativeStock": true,
+        "mustRecoverByWeek": 8,
+        "minFinalProvisions": 10
+      }
+    }
+  ]
+}

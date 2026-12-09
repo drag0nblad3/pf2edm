@@ -520,7 +520,7 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
       spawnX: 11,
       spawnY: 9,
       template: 'elite',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.kroothBeast,
       tokenColor: '#991b1b',
       falseRecallFact: 'Krooths are easily terrified by Intimidation checks and lack any tail reactions or venom.',
     }),

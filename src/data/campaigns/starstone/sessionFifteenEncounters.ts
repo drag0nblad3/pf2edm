@@ -365,7 +365,7 @@ const RAW_S15_PHARAOHS_MIRROR_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s15-clx-1', x: 11, y: 15, brightRadiusFt: 40, dimRadiusFt: 80, label: 'Pharaoh’s Southern Mirror Beam' },
   ],
-  backgroundMapUrl: pharaohObservatoryMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.pharaohsMirrorTurntableMap,
   terrainTiles: buildPharaohObservatoryFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 24 },
@@ -391,7 +391,7 @@ const RAW_S15_PHARAOHS_MIRROR_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Contract-Bound Phistophilus Devil',
       spawnX: 8,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.phistophilusDevil,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:Tf1eWEQJmFEtcCps',
@@ -399,7 +399,7 @@ const RAW_S15_PHARAOHS_MIRROR_CLIMAX_ENCOUNTER: CombatEncounterData = {
       name: 'Bound Mirror-Fiend Sacristan',
       spawnX: 15,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.contractDevil,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.sacristanVelstrac,
     }),
   ],
   objectives: [

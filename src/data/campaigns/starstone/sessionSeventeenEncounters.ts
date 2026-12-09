@@ -22,8 +22,8 @@ import {
 
 const expeditionShipMap = FUTURE_SESSION_BATTLEMAPS.expeditionShipMap;
 // TODO(act5-art): swap stand-in maps to arcadianReefShoalsMap & drownedSpireBreakwaterMap once generated
-const rimeGlassShoalsMap = FUTURE_SESSION_BATTLEMAPS.highTideReefMap;
-const drownedSpireBreakwaterMap = FUTURE_SESSION_BATTLEMAPS.escadarSeawallLockMap;
+const rimeGlassShoalsMap = FUTURE_SESSION_BATTLEMAPS.arcadianReefShoalsMap;
+const drownedSpireBreakwaterMap = FUTURE_SESSION_BATTLEMAPS.drownedSpireBreakwaterMap;
 
 // 1. FIGHT 1: PLANAR SQUALL OF THE WESTERN PASSAGE (Level 14 Moderate · 80 XP · 3 Foes · 24×32 Standard)
 const RAW_S17_PLANAR_SQUALL_ENCOUNTER: CombatEncounterData = {
@@ -59,7 +59,7 @@ const RAW_S17_PLANAR_SQUALL_ENCOUNTER: CombatEncounterData = {
       spawnX: 6,
       spawnY: 11,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.destinyTempest
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.destinyTempest,
       falseRecallFact: 'Destiny Tempests are mindless wind gusts with no control over fate or lightning.',
     }),
     instantiateCreature({
@@ -69,7 +69,7 @@ const RAW_S17_PLANAR_SQUALL_ENCOUNTER: CombatEncounterData = {
       spawnX: 17,
       spawnY: 11,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.destinyTempest
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.destinyTempest,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:PUPnGG406PanzIvL',
@@ -78,7 +78,7 @@ const RAW_S17_PLANAR_SQUALL_ENCOUNTER: CombatEncounterData = {
       spawnX: 10,
       spawnY: 4,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.seaSerpent
-      portraitUrl: FULLBODY_TOKEN_ASSETS.giantMorayEel,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.seaSerpent,
       falseRecallFact: 'Sea Serpents cannot reach across a ship’s deck or capsize vessels from the bow.',
     }),
   ],
@@ -129,7 +129,7 @@ const RAW_S17_RIME_SHOALS_ENCOUNTER: CombatEncounterData = {
       spawnX: 14,
       spawnY: 9,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.tideGiant
-      portraitUrl: FULLBODY_TOKEN_ASSETS.wastesMutant,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tideGiant,
       falseRecallFact: 'Tide Giants are slow land-bound brutes who cannot control surging water.',
     }),
     instantiateCreature({
@@ -139,7 +139,7 @@ const RAW_S17_RIME_SHOALS_ENCOUNTER: CombatEncounterData = {
       spawnX: 8,
       spawnY: 13,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.icebergClam
-      portraitUrl: FULLBODY_TOKEN_ASSETS.waterElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.icebergClam,
       falseRecallFact: 'Iceberg Clams are stationary shellfish that never spray freezing blasts.',
     }),
     instantiateCreature({
@@ -149,7 +149,7 @@ const RAW_S17_RIME_SHOALS_ENCOUNTER: CombatEncounterData = {
       spawnX: 20,
       spawnY: 13,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.tideRusalka
-      portraitUrl: FULLBODY_TOKEN_ASSETS.kelpie,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.tideRusalka,
       falseRecallFact: 'Rusalkas rely purely on melee claws and possess no enchanting hair or siren magic.',
     }),
   ],
@@ -203,7 +203,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       spawnX: 13,
       spawnY: 8,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.elementalTsunami
-      portraitUrl: FULLBODY_TOKEN_ASSETS.sluiceSurgeElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.elementalTsunami,
       falseRecallFact: 'Elemental Tsunamis dissipate immediately once they strike dry marble stonework.',
     }),
     instantiateCreature({
@@ -213,7 +213,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       spawnX: 9,
       spawnY: 13,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.gosregStalker
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.gosregStalker,
       falseRecallFact: 'Gosregs are fragile scavengers with no burrowing or tentacle snare tactics.',
     }),
     instantiateCreature({
@@ -223,7 +223,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       spawnX: 15,
       spawnY: 14,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.gosregStalker
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.gosregStalker,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:TwFcW5O5J1SdsYv3',
@@ -232,7 +232,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       spawnX: 21,
       spawnY: 13,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.gosregStalker
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.gosregStalker,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:8bis5VcFFHugSfK0',
@@ -241,7 +241,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       spawnX: 8,
       spawnY: 18,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.championAutomaton
-      portraitUrl: FULLBODY_TOKEN_ASSETS.coralAutomaton,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.championAutomaton,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:8bis5VcFFHugSfK0',
@@ -250,7 +250,7 @@ const RAW_S17_OUTER_PICKET_ENCOUNTER: CombatEncounterData = {
       spawnX: 20,
       spawnY: 18,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.championAutomaton
-      portraitUrl: FULLBODY_TOKEN_ASSETS.coralAutomaton,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.championAutomaton,
     }),
   ],
   flagEffects: [
@@ -287,7 +287,7 @@ const RAW_S17_BREAKWATER_CLIMAX_ENCOUNTER: CombatEncounterData = {
     { id: 'ls-s17-f4-2', x: 7, y: 22, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Flooded Spire Signal Arch (West)' },
     { id: 'ls-s17-f4-3', x: 28, y: 22, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Flooded Spire Signal Arch (East)' },
   ],
-  backgroundMapUrl: drownedSpireBreakwaterMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.breakwaterClimaxPlazaMap,
   terrainTiles: buildBreakwaterClimaxColossalMatTiles(),
   pcSpawns: [
     { x: 15, y: 37 },
@@ -305,7 +305,7 @@ const RAW_S17_BREAKWATER_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 16,
       spawnY: 8,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.benthicWorm
-      portraitUrl: FULLBODY_TOKEN_ASSETS.canyonShuln,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.benthicWorm,
       falseRecallFact: 'Benthic Worms are brittle deep-sea eels unable to swallow foes whole or withstand physical blows.',
     }),
     instantiateCreature({
@@ -315,7 +315,7 @@ const RAW_S17_BREAKWATER_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 17,
       spawnY: 15,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.vidilethLord
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.vidilethLord,
       falseRecallFact: 'Vidileths rely solely on crude claw attacks and possess no illusions or mind-bending occult spells.',
     }),
     instantiateCreature({
@@ -325,7 +325,7 @@ const RAW_S17_BREAKWATER_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 9,
       spawnY: 19,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.nymolusStalker
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.nymolusStalker,
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core-2:hgtWYKMzyCGPAeLx',
@@ -334,7 +334,7 @@ const RAW_S17_BREAKWATER_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnX: 25,
       spawnY: 19,
       // TODO(act5-art): swap to FULLBODY_TOKEN_ASSETS.nymolusStalker
-      portraitUrl: FULLBODY_TOKEN_ASSETS.facelessStalker,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.nymolusStalker,
     }),
   ],
   objectives: [

@@ -151,9 +151,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                         {encounter.objectives?.some(
                           (o) => !completedObjectiveIds.includes(o.id) && o.x === x && o.y === y
                         ) && (
-                          <span className="absolute inset-0 z-[6] flex items-center justify-center pointer-events-none">
-                            <span className="w-4 h-4 rounded-full border-2 border-[#F5C563] bg-[#D4A24C]/35" />
-                          </span>
+                          <span className="absolute inset-0.5 z-[3] rounded-md border border-[#F5C563]/75 bg-[#D4A24C]/12 shadow-[inset_0_0_8px_rgba(245,197,99,0.28)] pointer-events-none" />
                         )}
                         {!cleanArt &&
                           elev !== 0 &&

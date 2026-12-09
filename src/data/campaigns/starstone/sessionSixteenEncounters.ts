@@ -165,7 +165,7 @@ const RAW_S16_SUN_CAUSEWAY_PICKET_ENCOUNTER: CombatEncounterData = {
       name: 'Causeway Thanadaemon Commander',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.grimDaemon,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.thanadaemonFiend,
       falseRecallFact: 'Thanadaemons are mindless brutes without draining gazes or planar magic.',
     }),
     instantiateCreature({
@@ -233,7 +233,7 @@ const RAW_S16_PRISM_GALLERY_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s16-gal-1', x: 11, y: 12, brightRadiusFt: 25, dimRadiusFt: 50, label: 'Resonating Azlanti Mirror Prism' },
   ],
-  backgroundMapUrl: pillarsSunBridgeMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.prismGalleryHarbingersMap,
   terrainTiles: buildPillarsSunBridgeFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 25 },
@@ -250,7 +250,7 @@ const RAW_S16_PRISM_GALLERY_ENCOUNTER: CombatEncounterData = {
       name: 'Ley-Drawn Irlgaunt Harbinger',
       spawnX: 11,
       spawnY: 8,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.alghollthuMaster,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.irlgauntAberration,
       falseRecallFact: 'Irlgaunts are sluggish earth worms incapable of shattering stone or casting spells.',
     }),
     instantiateCreature({
@@ -326,7 +326,7 @@ const RAW_S16_SOLAR_MONOLITH_GATE_ENCOUNTER: CombatEncounterData = {
       name: 'Sun-Terrace Viper Vine',
       spawnX: 14,
       spawnY: 10,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arborealRegent,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.viperVine,
       falseRecallFact: 'Viper Vines have short 5-foot reach and emit no bewildering pollen clouds.',
     }),
   ],
@@ -362,7 +362,7 @@ const RAW_S16_PILLARS_SUMMIT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   lightSources: [
     { id: 'ls-s16-clx-1', x: 11, y: 15, brightRadiusFt: 45, dimRadiusFt: 90, label: 'Blazing Solar Signal Crown' },
   ],
-  backgroundMapUrl: pillarsSunMap,
+  backgroundMapUrl: FUTURE_SESSION_BATTLEMAPS.pillarsSummitClimaxMap,
   terrainTiles: buildPillarsSunSummitFlipMatTiles(),
   pcSpawns: [
     { x: 9, y: 24 },

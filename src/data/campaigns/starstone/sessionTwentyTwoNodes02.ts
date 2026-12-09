@@ -30,7 +30,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'The Three Pedestals: Forge Your Legendary Resonance Key',
     location: 'Maze of the Open Road · Heart of the Open Road',
-    backdropUrl: mazeOpenRoadMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.sovereignOpenRoadClimaxMap,
     narration:
       'Three luminous pedestals rise from the mirror-pool, each answering your squad’s Acts I–V Chronicles in a different harmonic chord. **Choose ONE Aspect of the Open Road**—your choice is mutually exclusive and permanently binds your squad through Axis (Session 23), the Ascendant Court (Session 24), and the Level 20 Starstone Finale (Act VII), granting:\n' +
       '• A **Signature High-Level Magic Relic** from the Maze’s vault (Shifting Elemental Weapon, Mirror-Silver Utility Shield, or True Staff of Providence)\n' +

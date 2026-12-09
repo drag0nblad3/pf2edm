@@ -109,7 +109,7 @@ export const nodes: Record<string, SessionNode> = {
     type: 'exploration',
     title: 'Exploration: The Sub-Cathedral Loom & Reality Anchors',
     location: 'Absalom · Sub-Cathedral Gravity Hall',
-    backdropUrl: starstoneChasmMap,
+    backdropUrl: FUTURE_SESSION_BATTLEMAPS.shatteredStairwellMap,
     narration:
       'Inverted silver arches drift lazily around a gleaming First-Age harmonic console. Ahead, a six-foe planar phalanx guards the **First Reality Anchor** (Fight 2)—unless you already invoked your Session 22 Resonance Key or can uncouple the anchor conduit right here!',
     allowExplorationActivityPick: true,

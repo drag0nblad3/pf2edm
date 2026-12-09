@@ -1,0 +1,159 @@
+import { memo, useMemo } from 'react';
+import { useBattleMapSprite } from '../data/battleMapSpriteAtlas';
+import {
+  collectBattleMapSpritePlacements,
+  type BattleMapSpritePlacement,
+} from '../lib/battleMapSpriteResolver';
+import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
+import { projectExpendedPhysicalCopies } from '../lib/rules/integration/physicalGroundInventory';
+import { occupiedSquareKeys } from '../lib/combatEngine';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+
+const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
+  placement,
+  tilePx,
+}: {
+  placement: BattleMapSpritePlacement;
+  tilePx: number;
+}) {
+  const { src, blendMode } = useBattleMapSprite(placement.spriteId);
+  if (!src) return null;
+
+  const spanCols = placement.spanCols ?? 1;
+  const spanRows = placement.spanRows ?? 1;
+  const width = spanCols * tilePx;
+  const height = spanRows * tilePx;
+  const left = (placement.x + (placement.offsetXRatio ?? 0)) * tilePx;
+  const top = (placement.y + (placement.offsetYRatio ?? 0)) * tilePx;
+  const scale = placement.scale ?? 0.92;
+  const rotation = placement.rotationDeg ?? 0;
+
+  const blendClass =
+    blendMode === 'screen'
+      ? 'mix-blend-screen'
+      : blendMode === 'multiply'
+      ? 'mix-blend-multiply'
+      : placement.layer === 'object'
+      ? 'drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]'
+      : '';
+
+  const zClass =
+    placement.renderBand === 'overlay'
+      ? 'z-[11]'
+      : placement.layer === 'object'
+      ? 'z-[5]'
+      : 'z-[4]';
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`absolute pointer-events-none select-none flex items-center justify-center ${zClass}`}
+      style={{
+        left,
+        top,
+        width,
+        height,
+        opacity: placement.opacity ?? 1,
+      }}
+    >
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        referrerPolicy="no-referrer"
+        className={`w-full h-full object-contain ${blendClass}`}
+        style={{
+          transform:
+            rotation !== 0
+              ? `scale(${scale}) rotate(${rotation}deg)`
+              : `scale(${scale})`,
+        }}
+      />
+    </div>
+  );
+});
+
+export function useBattleMapSpritePlacements(
+  context: TacticalBoardViewContext,
+  areas: readonly BoardEffectArea[],
+  showEffectAreas: boolean
+): { underlay: BattleMapSpritePlacement[]; overlay: BattleMapSpritePlacement[] } {
+  const {
+    encounter,
+    visibleTileMap,
+    lightSources,
+    completedObjectiveIds,
+    hazardsDisabled,
+    mapLayerMode,
+    combatantSnapshot,
+    storedCombatants,
+    round,
+  } = context;
+
+  const physicalGroundCopies = useMemo(() => {
+    try {
+      return projectExpendedPhysicalCopies(combatantSnapshot, encounter, round);
+    } catch {
+      return [];
+    }
+  }, [combatantSnapshot, encounter, round]);
+
+  const occupiedTileKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const actor of storedCombatants) {
+      if (actor.defeated) continue;
+      for (const key of occupiedSquareKeys(actor)) keys.add(key);
+    }
+    return keys;
+  }, [storedCombatants]);
+
+  return useMemo(() => {
+    const all = collectBattleMapSpritePlacements({
+      encounter,
+      visibleTiles: visibleTileMap.values(),
+      lightSources,
+      areas,
+      showEffectAreas,
+      completedObjectiveIds,
+      hazardsDisabled,
+      mapLayerMode,
+      physicalGroundCopies,
+      occupiedTileKeys,
+    });
+    const underlay: BattleMapSpritePlacement[] = [];
+    const overlay: BattleMapSpritePlacement[] = [];
+    for (const item of all) {
+      if (item.renderBand === 'overlay') overlay.push(item);
+      else underlay.push(item);
+    }
+    return { underlay, overlay };
+  }, [
+    encounter,
+    visibleTileMap,
+    lightSources,
+    areas,
+    showEffectAreas,
+    completedObjectiveIds,
+    hazardsDisabled,
+    mapLayerMode,
+    physicalGroundCopies,
+    occupiedTileKeys,
+  ]);
+}
+
+export function BattleMapSpriteBand({
+  placements,
+  tilePx,
+}: {
+  placements: readonly BattleMapSpritePlacement[];
+  tilePx: number;
+}) {
+  if (placements.length === 0) return null;
+  return (
+    <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+      {placements.map((placement) => (
+        <BattleMapSpriteNode key={placement.key} placement={placement} tilePx={tilePx} />
+      ))}
+    </div>
+  );
+}
