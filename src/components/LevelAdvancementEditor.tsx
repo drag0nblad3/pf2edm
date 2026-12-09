@@ -34,11 +34,12 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  const [message,setMessage]=useState('');
  const [featId,setFeatId]=useState('');
  const [extra,setExtra]=useState('');
- const requirements=draft?levelAdvancementRequirements(pc,draft):undefined;
+ const freeArchetype=!!campaign.variantRules?.freeArchetype;
+ const requirements=draft?levelAdvancementRequirements(pc,draft,freeArchetype):undefined;
  const training=useMemo(()=>draft?.intelligenceTraining?trainIntelligenceSkill(pc,draft.intelligenceTraining):undefined,[pc,draft?.intelligenceTraining]);
- const skillRequirements=draft&&training?.ok?levelAdvancementRequirements(training.character,draft):requirements;
- const stage=useMemo(()=>draft?projectLevelFeatStage(pc,draft):undefined,[pc,draft]);
- const options=useMemo(()=>stage?.ok&&draft?nextAdvancementFeatOptions(stage.character,draft.featChoices):undefined,[stage,draft]);
+ const skillRequirements=draft&&training?.ok?levelAdvancementRequirements(training.character,draft,freeArchetype):requirements;
+ const stage=useMemo(()=>draft?projectLevelFeatStage(pc,draft,freeArchetype):undefined,[pc,draft,freeArchetype]);
+ const options=useMemo(()=>stage?.ok&&draft?nextAdvancementFeatOptions(stage.character,draft.featChoices,freeArchetype):undefined,[stage,draft,freeArchetype]);
  if(!draft||!requirements)return <div className="space-y-2 text-xs"><p>No valid advancement draft is available.</p><button type="button" className={button} onClick={()=>{onSave(undefined);onClose();}}>Discard draft</button></div>;
  const update=(next:LevelAdvancementDraft)=>{setDraft(next);setPreview(undefined);setMessage('');setFeatId('');setExtra('');};
  const revise=(patch:Partial<LevelAdvancementDraft>)=>update({...draft,...patch,featChoices:[]});
@@ -55,7 +56,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
   if(!options?.ok||!candidate?.feat.sourceId)return;
   const pick={slotIndex:options.slotIndex,sourceId:candidate.feat.sourceId,...(parameter?{extra}: {})};
   const next=[...draft.featChoices,pick];
-  const checked=stage?.ok?nextAdvancementFeatOptions(stage.character,next):undefined;
+  const checked=stage?.ok?nextAdvancementFeatOptions(stage.character,next,freeArchetype):undefined;
   if(!checked?.ok){setMessage(checked?.reason??'Unresolved feat choice');return;}
   update({...draft,featChoices:next});
  };
@@ -76,7 +77,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
   <div className="space-y-2">
    <p className="text-xs text-[#B4BAC6]">Feats ({draft.featChoices.length}/{requirements.featSlots.length})</p>
    {draft.featChoices.map((pick,i)=>{
-     const owned=options?.ok?options.character.feats.find(f=>f.publishedFeatSourceId===pick.sourceId&&f.slot?.startsWith('Advancement '+draft.toLevel+' '+(i+1)+' ')):undefined;
+     const owned=options?.ok?options.character.feats.find(f=>f.publishedFeatSourceId===pick.sourceId&&(f.slot?.startsWith('Advancement '+draft.toLevel+' '+(i+1)+' ')||requirements.featSlots[i]?.kind==='free-archetype'&&f.isFreeArchetype&&f.slot==='Free Archetype '+draft.toLevel)):undefined;
      return <div key={i} className="flex justify-between items-center gap-1 text-xs"><span>{requirements.featSlots[i]?.kind}: {owned?.name??pick.sourceId}{pick.extra?' · '+pick.extra:''}</span><button type="button" className="underline" onClick={()=>update({...draft,featChoices:draft.featChoices.slice(0,i)})}>Change</button></div>;
    })}
    {stage&&!stage.ok&&<p role="status" className="text-xs text-[#E5B85C]">{stage.reason}</p>}
