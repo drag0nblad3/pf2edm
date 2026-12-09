@@ -96,7 +96,7 @@ export function settleStrikeSplash(state:readonly Combatant[],instance:ActionIns
   const result=applyPackets(working,change,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
   working=reconcileReachBoundConditions(result.state);
   changes.push(change);
-  events.push({id:change.id+':after',type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:source.id,targetIds:[id],instance,data:{amount:result.damage,hpLost:result.hpDamage,splash:true,damageType:packets[0].type}});
+  events.push({id:change.id+':after',type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:source.id,targetIds:[id],instance,data:{amount:result.damage,hpLost:result.hpDamage,splash:true,damageType:packets[0].type,packets:JSON.parse(JSON.stringify(packets))}});
  }
  return {state:working,changes,events};
 }
