@@ -88,7 +88,7 @@ interface CampaignHubProps {
   onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string, funding?:'treasury'|'personal') => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;

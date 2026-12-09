@@ -27,8 +27,8 @@ import {
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
 import { sanitizeAndMigrateSlot, clearCampaignScopedSessionStorage } from './lib/campaigns/campaignStore';
-import { matchLootToConsumable } from './data/outfitterCatalog';
-import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
+import type { MerchantOffer } from './lib/merchantStock';
+import { buyCampaignMerchantItem, claimCampaignVaultItem, type MerchantFunding } from './lib/campaignMerchantTransactions';
 import {
   applyPf2eLevelUp,
   EarnIncomeResult,
@@ -622,45 +622,9 @@ export default function App() {
     });
   };
 
-  const handleBuyLodgeSupply = (offer: MerchantOffer, targetPcId: string) => {
-    updateActiveCampaign((prev) => {
-      const treasury = prev.treasuryGp ?? 24;
-      const level=Math.max(1,...prev.roster.filter(p=>prev.activePartyIds.includes(p.id)).map(p=>p.level));
-      const item=merchantStock(prev.id,nextMerchantSession(prev),level).find(i=>i.id===offer.id);
-      if (!item || treasury < item.priceGp || !prev.activePartyIds.includes(targetPcId)) return prev;
-      const targetPc = prev.roster.find((c) => c.id === targetPcId);
-      if (!targetPc) return prev;
-
-      const purchaseId=`lodge-${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const newConsumable: ConsumableItem | undefined = item.kind==='supply' ? {
-        id: purchaseId,
-        quantity: 1,
-        usedThisSession: 0,
-        ...item.supply.template,
-      } : undefined;
-      const entry: DowntimeActivityRecord = {
-        id: `dt-buy-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        afterSessionNumber: prev.completedSessions.length,
-        characterId: targetPc.id,
-        characterName: targetPc.name,
-        activityType: 'lodge_purchase',
-        summary: `Requisitioned ${item.name} for ${targetPc.name}.`,
-        goldDeltaGp: -item.priceGp,
-      };
-
-      return {
-        ...prev,
-        treasuryGp: Math.round((treasury - item.priceGp) * 100) / 100,
-        vaultItems: item.kind==='equipment' ? [...(prev.vaultItems??[]),{...merchantEquipmentLoot(item,purchaseId,targetPcId),originSession:prev.completedSessions.length,isConsumable:false}] : prev.vaultItems,
-        roster: prev.roster.map((c) =>
-          c.id === targetPcId && newConsumable
-            ? { ...c, consumables: [...(c.consumables ?? []), newConsumable] }
-            : c
-        ),
-        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
-      };
-    });
+  const handleBuyLodgeSupply = (offer:MerchantOffer,targetPcId:string,funding:MerchantFunding='treasury') => {
+    const id='lodge-'+offer.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8), timestamp=new Date().toISOString();
+    updateActiveCampaign(prev=>{const result=buyCampaignMerchantItem(prev,offer.id,targetPcId,funding,id,timestamp);return result.ok?result.campaign:prev;});
   };
 
   const handleSellVaultItem = (itemId: string) => {
@@ -698,27 +662,8 @@ export default function App() {
     }));
   };
 
-  const handlePackVaultConsumable = (itemId: string, pcId: string) => {
-    updateActiveCampaign((prev) => {
-      const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
-      if (!item) return prev;
-      const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
-      if (!targetPc) return prev;
-      const consumable = item.equipmentSourceId ? null : matchLootToConsumable(item.name, `vault-${item.id}`);
-      if (!consumable) return prev;
-
-      return {
-        ...prev,
-        vaultItems: (prev.vaultItems ?? []).map((v) =>
-          v.id === itemId ? { ...v, sold: true } : v
-        ),
-        roster: prev.roster.map((c) =>
-          c.id === targetPc.id
-            ? { ...c, consumables: [...(c.consumables ?? []), consumable] }
-            : c
-        ),
-      };
-    });
+  const handlePackVaultConsumable = (itemId:string,pcId:string) => {
+    updateActiveCampaign(prev=>{const result=claimCampaignVaultItem(prev,itemId,pcId);return result.ok?result.campaign:prev;});
   };
 
   const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
