@@ -6,7 +6,7 @@ import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting'
 import { resliceReviewedCurriculum } from './rules/integration/curriculumResources';
 import { mergePreservedBuildRecords } from './characterBuildRecord';
 const norm = (s: string) => s.trim().toLowerCase();
-const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
+export const preserveHitPointDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
 
 function preserveSpell(old: SpellEntry[], spell: SpellEntry): SpellEntry {
   const match = old.find(s => norm(s.name) === norm(spell.name) && s.rank === spell.rank && s.tradition === spell.tradition);
@@ -127,7 +127,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
   return {
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
-    currentHp: preserveDeficit(old.currentHp, old.maxHp, next.maxHp),
+    currentHp: preserveHitPointDeficit(old.currentHp, old.maxHp, next.maxHp),
     tempHp: old.tempHp,
     heroPoints: old.heroPoints,
     focusPointsCurrent: Math.max(0, Math.min(next.focusPointsMax, next.focusPointsMax - Math.max(0, old.focusPointsMax - old.focusPointsCurrent))),

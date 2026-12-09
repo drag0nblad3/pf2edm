@@ -1,3 +1,4 @@
+import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceVerifiedArmor } from '../inventoryArmor';
 import { advanceAcquiredWeapon } from '../inventoryWeapon';
@@ -59,7 +60,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; preview: LevelUpPreview } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[]): { updated: CharacterSheet; preview: LevelUpPreview } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   if (fromLevel >= ICONIC_LEVEL_CAP) {
@@ -82,7 +83,6 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       ...sliced,
       xp: nextXp,
       pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
-      currentHp: sliced.maxHp,
     };
 
     const highlights: string[] = [`Pathbuilder Lvl ${pc.pathbuilderBlueprint.sourceLevel} Blueprint`];
@@ -137,46 +137,28 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const attrDeltas: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
 
   const iconicPartialBoosts = new Set(pc.iconicPartialBoosts ?? []);
-  if (iconicPlan && toLevel % 5 === 0) {
-    for (const key of iconicPlan.boosts) {
-      if (baseAttrs[key] >= 4 && !iconicPartialBoosts.has(key)) {
+  if (toLevel % 5 === 0) {
+    const priorityOrder: AttributeKey[] = Array.from(new Set<AttributeKey>([
+      pc.keyAbility, 'con',
+      pc.weapons.some(w=>w.isRanged || w.traits.some(t=>t.toLowerCase().includes('finesse'))) ? 'dex' : 'str',
+      'wis','dex','cha','int','str',
+    ]));
+    const choices = iconicPlan?.boosts ?? selectedBoosts ?? priorityOrder.slice(0,4);
+    if (choices.length!==4 || new Set(choices).size!==4 || choices.some(k=>!Object.prototype.hasOwnProperty.call(baseAttrs,k))) {
+      const reason='Choose four distinct valid attributes for this level';
+      return {updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}};
+    }
+    if (!iconicPlan && !selectedBoosts) highlights.push('Default attribute boost choices');
+    for (const key of choices) {
+      if (baseAttrs[key]>=4 && !iconicPartialBoosts.has(key)) {
         iconicPartialBoosts.add(key);
         highlights.push(`Partial ${key.toUpperCase()} boost`);
       } else {
         iconicPartialBoosts.delete(key);
         baseAttrs[key]++;
-        attrDeltas[key] = 1;
+        attrDeltas[key]=1;
         highlights.push(`Ability boost (+1 ${key.toUpperCase()})`);
       }
-    }
-  } else if (toLevel % 5 === 0) {
-    const priorityOrder: AttributeKey[] = Array.from(
-      new Set<AttributeKey>([
-        pc.keyAbility,
-        'con',
-        pc.weapons.some((w) => w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'))) ? 'dex' : 'str',
-        'wis',
-        'dex',
-        'cha',
-        'int',
-        'str',
-      ])
-    );
-    const boostedLabels: string[] = [];
-    let boostsGiven = 0;
-    for (const key of priorityOrder) {
-      if (boostsGiven >= 4) break;
-      const cur = baseAttrs[key];
-      // PF2e rule: +1 full boost if mod < 4; at +4 or higher, takes two boosts (granted on L10/L20)
-      if (cur < 4 || toLevel % 10 === 0) {
-        attrDeltas[key] = 1;
-        baseAttrs[key] = cur + 1;
-        boostedLabels.push(key.toUpperCase());
-        boostsGiven += 1;
-      }
-    }
-    if (boostedLabels.length > 0) {
-      highlights.push(`Ability Boosts (+1 ${boostedLabels.join('/')})`);
     }
   }
 
@@ -480,9 +462,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     attributes: baseAttrs,
     // Invalidate derived sheet facts until the advancement projection can certify them.
     sheetDetails: advanceVerifiedProficiencies(pc,toLevel,baseAttrs,{perception:newPerception,classDC:newClassDc,saves:newSaves},armorAdvance?.ranks),
-    ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
+    iconicPartialBoosts: [...iconicPartialBoosts],
     maxHp: newMaxHp,
-    currentHp: newMaxHp,
+    currentHp: preserveHitPointDeficit(pc.currentHp,pc.maxHp,newMaxHp),
     ac: newAc,
     perception: newPerception,
     classDC: newClassDc,
@@ -495,7 +477,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     spellcasters: updatedSpellcasters,
     ...(nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
-    focusPointsCurrent: pc.className.toLowerCase()==='psychic'?pc.focusPointsCurrent:pc.focusPointsMax,
+    focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
   };
   const planned = applyIconicFeatPlan(leveled);
@@ -507,7 +489,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     planned.character = { ...planned.character, companions: planned.character.companions.map(c =>
       c.kind === 'animal_companion' && !c.isMature ? rescaleCompanionToLevel(c, toLevel, newMaxHp, newAc, true) : c) };
   highlights.push(...planned.highlights);
-  const updated = applyFamiliarAbilities(applyClassSpellRules(planned.character));
+  const projected = applyFamiliarAbilities(applyClassSpellRules(planned.character));
+  const updated = {...projected,currentHp:preserveHitPointDeficit(pc.currentHp,pc.maxHp,projected.maxHp),
+    focusPointsCurrent:Math.max(0,Math.min(projected.focusPointsMax,pc.focusPointsCurrent))};
 
   const preview: LevelUpPreview = {
     fromLevel,
@@ -541,8 +525,8 @@ export function previewIconicLevelPlan(pc: CharacterSheet): LevelUpPreview[] {
   return result;
 }
 
-export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
-  return computeLevelUpDelta(pc).preview;
+export function previewPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[]): LevelUpPreview {
+  return computeLevelUpDelta(pc,selectedBoosts).preview;
 }
 
 /**
@@ -550,8 +534,8 @@ export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
  * schedules, L5/10/15/20 ability boosts, weapon specialization, skill
  * increases, sneak attack dice, spell slot/cantrip heightening, and companion scaling.
  */
-export function applyPf2eLevelUp(pc: CharacterSheet): CharacterSheet {
-  const {updated,preview}=computeLevelUpDelta(pc);
+export function applyPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[]): CharacterSheet {
+  const {updated,preview}=computeLevelUpDelta(pc,selectedBoosts);
   if(updated.level<=pc.level)return updated;
   return withLevelUpRecord(pc,updated,pc.pathbuilderBlueprint?'blueprint-slice':getIconicPlan(pc)?'iconic-plan':'level-up',preview.highlights,preview.hpGain);
 }

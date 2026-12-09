@@ -248,3 +248,28 @@ console.log('Character build & leveling choice record tests passed');
  assert.equal(pool(fresh,'herbal-items')?.current,4);
  assert.equal(pool(fresh,'poisons')?.current,4);
 }
+
+// Advancement is not recovery; zero HP and spent focus remain spent.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const wounded={...base,currentHp:base.maxHp-5,focusPointsMax:2,focusPointsCurrent:1};
+ const next=applyPf2eLevelUp(wounded);
+ assert.equal(next.maxHp-next.currentHp,5);
+ assert.equal(next.focusPointsCurrent,1);
+ assert.equal(applyPf2eLevelUp({...wounded,currentHp:0}).currentHp,0);
+}
+// Four explicit choices, including a partial boost, survive serialization.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
+ const pc={...base,attributes:{...base.attributes,str:4}};
+ const next=applyPf2eLevelUp(pc,['str','dex','con','wis']);
+ assert.equal(next.level,5);
+ assert.equal(next.attributes.str,4);
+ assert.ok(next.iconicPartialBoosts?.includes('str'));
+ assert.ok(next.levelHistory?.at(-1)?.partialBoosts?.includes('str'));
+ assert.strictEqual(applyPf2eLevelUp(pc,['str','str','con','wis']),pc);
+ const saved=JSON.parse(JSON.stringify(next));
+ const ten=applyPf2eLevelUp({...saved,level:9},['str','dex','con','wis']);
+ assert.equal(ten.attributes.str,5);
+ assert.ok(!ten.iconicPartialBoosts?.includes('str'));
+}
