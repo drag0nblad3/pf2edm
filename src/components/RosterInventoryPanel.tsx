@@ -281,6 +281,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                       ].join(', ')}
                     </div>
                   )}
+                  {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
                 </div>
 

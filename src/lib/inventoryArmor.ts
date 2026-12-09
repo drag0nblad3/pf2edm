@@ -1,4 +1,4 @@
-import { explicitRuneTier } from './rules/imports/equipmentProvenance';
+import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
 import type { CharacterSheet, InventoryItemEntry } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
@@ -77,4 +77,17 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
  const ac=knownArmorAC(next,items[0]);
  if(ac===undefined)return;
  return {ac:ac+runes.potency,ranks:prior};
+}
+
+/** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.
+ * Ambiguous, reset and down-sliced exports retain their existing opaque totals. */
+export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
+ if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return pc;
+ const source=importedArmorRunes(raw.armor);
+ if(!source.worn||source.ambiguous||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
+ const name=source.worn.name;
+ if(typeof name!=='string'||!name.trim())return pc;
+ const items=ensureCharacterInventory(pc),matches=items.filter(i=>i.category==='armor'&&i.quantity===1&&normItemName(stripItemRunes(i.name))===normItemName(stripItemRunes(name)));
+ if(matches.length!==1||worn(items).length!==1||worn(items)[0].id!==matches[0].id)return pc;
+ return {...pc,inventory:items.map(i=>i.id===matches[0].id?{...i,armorRunes:{potency:source.potency,resilient:source.resilient},investable:!!(source.potency||source.resilient)||i.investable}:i)};
 }
