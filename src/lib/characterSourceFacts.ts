@@ -133,3 +133,15 @@ export function classProficiencyDeltas(className:string,fromLevel:number,toLevel
  return Object.fromEntries([...new Set([...Object.keys(before),...Object.keys(after)])].map(k=>[k,Math.max(0,(after[k]??0)-(before[k]??0))]));
 }
 export function allClassSourceNames():string[]{return raw.classes.map(c=>c.name).sort();}
+
+/** Exact literal action children of the mandatory parent at its class-owned
+ * level. All grants must resolve; conditional grants are never flattened. */
+export function classLiteralActionGrantTargets(className:string,level:number,parentId:string){
+ const parent=classLevelFeatureRequirements(className,level)?.find(g=>g.sourceId===parentId);
+ if(!parent||parent.choices.length||!parent.grants.length)return undefined;
+ const targets=parent.grants.map(g=>{
+   const matches=raw.literalActionGrants.filter(r=>r.parentId===parentId&&r.ruleIndex===g.index&&r.uuid===g.uuid);
+   return matches.length===1?matches[0]:undefined;
+ });
+ return targets.every(t=>t!==undefined)?targets:undefined;
+}
