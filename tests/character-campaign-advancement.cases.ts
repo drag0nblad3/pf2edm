@@ -109,7 +109,7 @@ import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
  assert.ok(muse);
  const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&s.n!==muse).filter(s=>resolveSpellEntry(s.n,1,'occult',1).publishedSpellSourceId===s.sourceId);
  actor={...actor,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0),... [muse,...candidates.slice(0,2).map(s=>s.n)].map(n=>resolveSpellEntry(n,1,'occult',1))],slotsUsed:{1:1}}]};
- for(let level=2;level<=18;level++){
+ for(let level=2;level<=20;level++){
   const req=bardRepertoireRequirements(actor,level);
   assert.ok(req,'Bard '+level);
   const choices=suggestBardRepertoire(req,level);
@@ -118,12 +118,12 @@ import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
   const settled=settleBardRepertoire(req,projection,level,choices);
   assert.ok(settled.ok);
   assert.equal(settled.pool.slotsUsed[1],1);
-  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,Object.values(projection.slotsMax).reduce((a,b)=>a+b,0)+1);
-  assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.ceil(level/2):0);
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,Object.values(projection.slotsMax).reduce((a,b)=>a+b,0)+1+Number(level>=19));
+  assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.min(9,Math.ceil(level/2)):0);
   assert.equal(settleBardRepertoire(req,projection,level,{...choices,learnedSourceIds:['forged']}).ok,false);
   actor={...actor,level,spellcasters:[settled.pool]};
  }
- assert.equal(bardRepertoireRequirements(actor,19),undefined);
+ assert.equal(bardRepertoireRequirements(actor,21),undefined);
 }
 
 import {repertoireRequirements,repertoireGrantSchedule,repertoireSlotCapacity,resolveRepertoireGift,suggestRepertoire,settleRepertoire} from '../src/lib/campaigns/repertoireAdvancement';
@@ -140,7 +140,7 @@ for(const bloodline of SORCERER_BLOODLINES){
 assert.equal(oracleFreeChoiceLimit(1,1),3);
 assert.equal(oracleFreeChoiceLimit(2,1),4);
 assert.equal(oracleFreeChoiceLimit(3,2),3);
-for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',18],['Oracle','Flames',10]] as const){
+for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',20],['Oracle','Flames',10]] as const){
  let actor=buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),subclassName:subclass});
  const schedule=repertoireGrantSchedule({className,subclass})!;
  const pool=actor.spellcasters[0],gift=resolveRepertoireGift(schedule.gifts[1]!,1,schedule.tradition,1);
@@ -158,8 +158,8 @@ for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',18],['Or
   assert.equal(settled.pool.slotsUsed[1],1);
   const capacity=Object.values(req.capacity).reduce((a,b)=>a+b,0);
   const bonus=className==='Oracle'?Object.keys(schedule.gifts).filter(r=>Number(r)>0&&Number(r)<=Math.ceil(level/2)).length:0;
-  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus);
-  assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.ceil(level/2):0);
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus+Number(level>=19));
+  assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.min(9,Math.ceil(level/2)):0);
   actor={...actor,level,spellcasters:[settled.pool]};
  }
  assert.equal(repertoireRequirements(actor,stop+1),undefined);
@@ -206,7 +206,7 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
   const settled=settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,choices);
   assert.ok(settled.ok,'Psychic '+level);
   assert.equal(settled.pool.slotsUsed[1],1);
-  assert.equal(settled.pool.spells.filter(s=>s.rank>0&&!s.isCantrip).length,Object.values(req.capacity).reduce((a,b)=>a+b,0)+Math.ceil(level/2));
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0&&!s.isCantrip).length,Object.values(req.capacity).reduce((a,b)=>a+b,0)+Math.min(9,Math.ceil(level/2))+Number(level>=19));
   for(const entry of req.psiGranted){
    assert.ok(entry.manualOnly);
    assert.ok(ownsPsiCantrip({...actor,level},settled.pool,entry));
@@ -214,7 +214,7 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
   }
   actor={...actor,level,focusPointsMax:psychicFocusCapacity(level),spellcasters:[settled.pool]};
  }
- assert.equal(repertoireRequirements(actor,19),undefined);
+ assert.equal(repertoireRequirements(actor,21),undefined);
  assert.equal(psychicFocusCapacity(4),2);
  assert.equal(psychicFocusCapacity(5),3);
 }
@@ -231,4 +231,18 @@ import {heightenSpell} from '../src/lib/rules/spellcasting/preparation';
  assert.ok(sending,'Silent Whisper explicitly grants heightened Sending');
  assert.equal(sending.rank,6);
  assert.equal(resolveRepertoireGift('Sending',4,'occult',7),undefined);
+}
+
+import {buildCastOptions,expendSlot} from '../src/lib/rules/spellcasting/castOptions';
+
+{
+ const actor=buildCharacterSheetFromDraft(createRecommendedDraft('Bard',1));
+ const pool={...actor.spellcasters[0],slotsMax:{1:3,10:1},slotsUsed:{1:0,10:0},spells:[resolveSpellEntry('Soothe',1,'occult',19),resolveSpellEntry('Fabricated Truth',10,'occult',19)],signatureSpells:['Soothe','Fabricated Truth']};
+ const cast=buildCastOptions({...actor,level:19,spellcasters:[pool]});
+ const lower=cast.find(c=>c.spell.name==='Soothe')!;
+ const capstone=cast.find(c=>c.spell.name==='Fabricated Truth')!;
+ assert.deepEqual(lower.ranks.map(r=>r.rank),[1]);
+ assert.deepEqual(capstone.ranks.map(r=>r.rank),[10]);
+ assert.equal(expendSlot([pool],lower,10)[0],pool);
+ assert.equal(expendSlot([pool],capstone,10)[0].slotsUsed[10],1);
 }
