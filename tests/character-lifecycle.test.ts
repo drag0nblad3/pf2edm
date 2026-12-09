@@ -1,4 +1,4 @@
-import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools,archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
+import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools,archetypeSpellChoices,acquireArchetypeSpell,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';
 import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
 import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
@@ -185,9 +185,28 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(learned.spells.length,1);assert.equal(learned.slotsUsed[1],1);
  assert.strictEqual(acquireArchetypeSpell(learned,feats,5,{arcana:2},1,'Force Barrage'),learned);
  assert.strictEqual(acquireArchetypeSpell(learned,feats,5,{arcana:2},2,'Fireball'),learned);
- const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),freeArchetypeFeats:['Wizard Dedication','Basic Wizard Spellcasting'],dedicationChoices:{'Wizard Dedication':{cantrips:['Shield','Detect Magic','Light','Electric Arc']}}});
+ const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),ancestryFreeBoosts:['str','int'],backgroundFreeBoost:'int',freeBoostsLvl1:['str','int','con','dex'],freeArchetypeFeats:['Wizard Dedication','Basic Wizard Spellcasting'],dedicationChoices:{'Wizard Dedication':{cantrips:['Shield','Detect Magic','Light','Electric Arc']}}});
  const native=built.spellcasters.find(sc=>sc.archetypeDedicationSourceId===dedication.publishedFeatSourceId);
  assert.ok(native);assert.deepEqual(native.slotsMax,{1:1});
  const advancedSheet=applyPf2eLevelUp(built);
  assert.deepEqual(advancedSheet.spellcasters.find(sc=>sc.archetypeDedicationSourceId===dedication.publishedFeatSourceId)?.slotsMax,{1:1,2:1});
+}
+
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',6));
+ const feat=(name:string,level:number)=>({...classifyImportedFeat(name,'Archetype',level),slot:'Free Archetype '+level});
+ const wizard=feat('Wizard Dedication',2);
+ const prepared:import('../src/types/pf2e').SpellcasterProfile={name:'Wizard Dedication (Arcane)',castingSource:'archetype',archetypeDedicationSourceId:wizard.publishedFeatSourceId,castingType:'prepared',tradition:'arcane',ability:'int',attackBonus:8,spellDC:18,slotsMax:{},slotsUsed:{},spells:['Shield','Light','Detect Magic'].map(n=>({name:n,rank:0,isCantrip:true} as import('../src/types/pf2e').SpellEntry)),preparedCantrips:['Shield','Light']};
+ const pc={...base,feats:[wizard]};
+ assert.strictEqual(toggleArchetypePreparedCantrip(pc,prepared,'Detect Magic'),prepared);
+ const cleared=toggleArchetypePreparedCantrip(pc,prepared,'Light');
+ assert.deepEqual(toggleArchetypePreparedCantrip(pc,cleared,'Detect Magic').preparedCantrips,['Shield','Detect Magic']);
+ assert.strictEqual(toggleArchetypePreparedCantrip(pc,cleared,'Electric Arc'),cleared);
+ const bard=feat('Bard Dedication',2),basic=feat('Basic Bard Spellcasting',4);
+ const spontaneous={...prepared,name:'Bard Dedication (Occult)',castingType:'spontaneous' as const,tradition:'occult' as const,ability:'cha' as const,archetypeDedicationSourceId:bard.publishedFeatSourceId,spells:[{name:'Fear',rank:1},{name:'Soothe',rank:1}] as import('../src/types/pf2e').SpellEntry[],slotsMax:{1:1,2:1},signatureSpells:[]};
+ const owner={...base,feats:[bard,basic]};
+ assert.strictEqual(toggleArchetypeSignature({...owner,level:5},spontaneous,'Fear'),spontaneous);
+ const chosen=toggleArchetypeSignature(owner,spontaneous,'Fear');
+ assert.deepEqual(chosen.signatureSpells,['Fear']);
+ assert.strictEqual(toggleArchetypeSignature(owner,chosen,'Soothe'),chosen);
 }
