@@ -433,7 +433,7 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   // Old saves may predate the acquisition ID. Compare every mechanical
   // field against the same canonical materialization; an explicit foreign
   // ID still fails. Missing provenance here is not an acquisition grant.
-  const comparable={...spell,ruleStatus:'resolved',...(spell.publishedSpellSourceId===undefined?{publishedSpellSourceId:expected.publishedSpellSourceId}:{})};
+  const comparable:SpellEntry={...spell,ruleStatus:'resolved',...(spell.publishedSpellSourceId===undefined?{publishedSpellSourceId:expected.publishedSpellSourceId}:{})};
   if(!equalJson(canonical(comparable),canonical(expected)))return;
   return matches[0].id;
 }
