@@ -186,6 +186,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       const signatureSpells=[1,2].flatMap(rank=>{const choices=heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip);const chosen=choices.find(s=>sc.signatureSpells?.includes(s.name))??choices[0];return chosen?[chosen.name]:[];});
       return {...ordinary,signatureSpells};
     }
+    if(sc.curriculum&&explicitCapacity)return ordinary;
     if(sc.curriculum){
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.
