@@ -1,6 +1,19 @@
-# Sessions 1–6 enemy completion milestone
+# Campaign enemy completion milestone
 
 Independent workstream on integration/session-enemy-completion. No campaign balance edits, new ability activation or parallel rules engine.
+
+## Creature-level work order (2026-12-09)
+
+User clarification: current implementation scope remains Sessions 1–6. The active Starstone initializer contains Sessions 0–26, but those outside 1–6 are not the current implementation target. The standalone inventory defaults to the same six sessions as the player census, sourced from the production initializer. It reports effective creature-level placement counts and sorts the root worklist by minimum actual placement level, then session/exposure. Conditional enemies and weak/elite variants retain exact identities.
+
+```sh
+node scripts/run-session-enemy-audit.mjs session-enemy-audit.json
+node scripts/run-session-enemy-audit.mjs --enemy-level -1 session-enemy-level-minus-one.json
+# Optional full-roster inventory, not the current implementation target:
+node scripts/run-session-enemy-audit.mjs full-enemy-audit.json --all-sessions
+```
+
+The level-specific command attaches native Strike, ability and AI/restore execution evidence for the selected level. Missing ability probes are not passes. CI emits the level -1 evidence, and ordinary-play blockers take precedence over niche cases. The level 9 Old Saltjaw in Session 6 is an elite level 8 Krooth and a severe solo encounter for the level 6 party; do not alter its difficulty as part of the mechanical audit.
 
 ## Inventory and evidence
 
