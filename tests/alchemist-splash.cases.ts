@@ -69,9 +69,11 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const incomplete={...w,damageComponents:undefined};
  assert.ok('issue' in ownedStrikeSplash({...enemy,weapons:[incomplete]},incomplete,{...arena,enemies:[{...arena.enemies[0],weapons:[incomplete]}]}));
  {
- // Exercise the ordinary native Strike route with a complete non-consumable
- // source. The separate Bomb source remains blocked on finite stock.
- assert.equal(strikeWeaponTraitIssue(enemy,w,arena),'Splash bomb or thrown stock not migrated');
+ // Authored bomb without a stated quantity uses unlimited stock; explicit
+ // finite quantities never fall through the unlimited route.
+ assert.equal(strikeWeaponTraitIssue(enemy,w,arena),undefined);
+ const finiteArena={...arena,enemies:[{...arena.enemies[0],attackStock:{[w.id]:1}}]};
+ assert.equal(strikeWeaponTraitIssue(enemy,w,finiteArena),'Explicit or unverified NPC attack stock requires source settlement');
  const spray:WeaponAttack={...w,name:'Fire Spray',group:'other',traits:['Splash','Fire']};
  const caster={...enemy,x:2,y:1,weaknesses:[],resistances:[],weapons:[spray]};
  const sprayArena={...arena,enemies:[{...arena.enemies[0],weapons:[spray]}]};
@@ -80,6 +82,21 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const far=foe({id:'far',x:6,y:1,reactionAvailable:false});
  const geometry={encounter:sprayArena,tileMap:tiles,strike:{encounter:sprayArena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id}};
  const snap=initialCombatantSnapshot([caster,primary,near,far]);
+ const bombCaster={...caster,weapons:[w]},bombGeometry={...geometry,encounter:arena,strike:{...geometry.strike,encounter:arena}};
+ let bombSnapshot=initialCombatantSnapshot([bombCaster,{...primary,currentHp:999,maxHp:999},near,far]);
+ for(let i=0;i<3;i++){
+  const result=dispatchCombatAction(bombSnapshot,strikeRequest('unlimited-bomb-'+i,bombCaster.id,primary.id,w.id),bombSnapshot.revision,bombGeometry,rng(0.99,0.5));
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  bombSnapshot=result.snapshot;
+  const after=bombSnapshot.state.find(v=>v.id===bombCaster.id)!;
+  assert.equal(after.actionsRemaining,2-i);assert.equal(after.weapons[0].loaded,true);
+  assert.equal(after.abilityResources,undefined);
+ }
+ assert.equal(strikeSplashHistoryIssue(bombSnapshot,arena,1),undefined);
+ const thrown:WeaponAttack={...w,id:'thrown-probe',name:'Thrown Spear',group:'spear',damageType:'piercing',traits:['Thrown 20 ft.'],damageComponents:[{formula:'1d6',type:'piercing'}]};
+ const thrower={...caster,weapons:[thrown]},throwArena={...arena,enemies:[{...arena.enemies[0],weapons:[thrown]}]};
+ assert.equal(strikeWeaponTraitIssue(thrower,thrown,throwArena),undefined);
+ assert.equal(strikeWeaponTraitIssue(thrower,thrown,{...throwArena,enemies:[{...throwArena.enemies[0],attackStock:{[thrown.id]:2}}]}),'Explicit NPC attack stock requires finite settlement');
  for(const [die,primaryLoss,splashLoss] of [[0.99,13,2],[0.45,9,2],[0.2,5,2],[0,0,0]] as const){
   const request=strikeRequest('spray-'+die,caster.id,primary.id,spray.id);
   const resolved=dispatchCombatAction(snap,request,snap.revision,geometry,rng(die,0.5));

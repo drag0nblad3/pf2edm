@@ -16,6 +16,7 @@ import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
+import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 
 /** Weapon-intrinsic gates shared by the pilot Strike gate and the campaign
  * census. They depend only on the owner, weapon and encounter placement, not
@@ -31,7 +32,15 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const kickback=kickbackAdmissionTraits(a,w,encounter);
  if(normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='kickback')&&kickback===w.traits)return 'Kickback source ownership unavailable';
  const concussive=concussiveAdmissionTraits(a,w);
- const admitted=kickback.filter(t=>concussive.includes(t));
+ let admitted=kickback.filter(t=>concussive.includes(t));
+ if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isPublishedPhysicalThrowId(w.id)){
+  const stock=authoredNpcAttackStock(a,w,encounter);
+  if(stock==='finite')return 'Explicit NPC attack stock requires finite settlement';
+  if(stock==='unlimited'){
+   if(!validNpcThrownRange(w))return 'Invalid NPC thrown range';
+   admitted=admitted.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='thrown'));
+  }
+ }
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
