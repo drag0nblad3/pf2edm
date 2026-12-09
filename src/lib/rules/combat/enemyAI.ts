@@ -102,8 +102,7 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  // A crit Disarm knocked the weapon to the ground: spend 1◆ Interact to pick it up before striking.
-  // (A weakened grip, value 1, ends on its own at the start of this turn, so no action is spent on it.)
+  // Severe Disarm requires a paid Interact; weakened grip expires on its own.
   if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }

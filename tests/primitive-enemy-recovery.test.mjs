@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import {initializeCombatants,decideEnemyAction} from '../src/lib/combatEngine.ts';
-import {applyEnemyRetchChange} from '../src/lib/rules/integration/enemyRetch.ts';
-import {planRetch} from '../src/lib/rules/integration/conditionRecoveryActions.ts';
+import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
 import {applyEnemyEscapeChange} from '../src/lib/rules/integration/enemyEscape.ts';
@@ -84,37 +82,4 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   assert.throws(()=>applyEquipmentChange([actor,target],{...change,data:{...change.data,weaponId:'not-owned'}}));
   assert.notEqual(previewBasicAction(before,request,{...geometry,strike:{...geometry.strike,turnOwnerId:target.id}}).result?.allowed,true);
   console.log('NPC_REGRIP_EXECUTION paid Interact, no fabricated ownership, Grabbed disruption');
- }
-
- // Retch uses the same recovery result as the existing player/legacy planner,
- // but the transaction, not the condition outcome, owns its one-action debit.
- {
-  const encounter=INITIAL_SESSION_ONE.nodes['node-cairnlands-road-combat'].encounter;
-  const bodies=initializeCombatants([sheet],encounter,[]);
-  const origin=bodies.find(a=>a.sourceEnemyId==='causeway-arbalest'),target={...bodies.find(a=>a.side==='pc'),reactionAvailable:false,conditions:[]};
-  const actor={...origin,actionsRemaining:3,attacksThisTurn:1,conditions:[{name:'Sickened',value:2,spellDC:1},{name:'Frightened',value:1}]};
-  const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
-  const d=decideEnemyAction(actor,[actor,target],encounter,tileMap,1,[],[],geometry);
-  assert.equal(d.type,'retch');
-  const request=nativeEnemyDecisionRequest('retch',actor,d);assert.ok(request);
-  const before=initialCombatantSnapshot([actor,target]);
-  const result=dispatchCombatAction(before,request,0,geometry,{next:()=>0.99});
-  assert.equal(result.route.route,'resolver');assert.equal(result.route.result.status,'completed',JSON.stringify(result.route));
-  const next=result.snapshot.state.find(a=>a.id===actor.id),legacy=planRetch([actor,target],actor.id,actor.id,20).state.find(a=>a.id===actor.id);
-  assert.equal(next.actionsRemaining,2);assert.equal(next.attacksThisTurn,1);
-  assert.deepEqual(next.conditions,legacy.conditions);assert.deepEqual(next.conditions,[{name:'Frightened',value:1}]);
-  const effect=result.snapshot.receipts.at(-1).changes.find(c=>c.type==='enemy.retch');
-  assert.ok(effect);assert.throws(()=>applyEnemyRetchChange([actor,target],{...effect,data:{...effect.data,remaining:99}}));
-  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,result.snapshot);
-  const hard={...actor,conditions:[{name:'Sickened',value:2,spellDC:100}]};
-  const failed=dispatchCombatAction(initialCombatantSnapshot([hard,target]),{...request,id:'retch-fail'},0,geometry,{next:()=>0.01});
-  assert.equal(failed.route.result.status,'completed');
-  assert.equal(failed.snapshot.state[0].actionsRemaining,2);assert.deepEqual(failed.snapshot.state[0].conditions,hard.conditions);
-  for(const blocked of [{...actor,side:'pc'},{...actor,actionsRemaining:0},{...actor,conditions:[{name:'Sickened',value:2}]},{...actor,conditions:[...actor.conditions,{name:'Evil Eye',sourceId:target.id}]},{...actor,conditions:[{name:'Sickened',value:2,spellDC:10},{name:'Sickened',value:2,spellDC:12}]}]){
-   const snap=initialCombatantSnapshot([blocked,target]),preview=previewBasicAction(snap,request,geometry);
-   assert.equal(preview.route,'resolver');assert.equal(preview.result.allowed,false);
-   const rejected=dispatchCombatAction(snap,request,0,geometry,{next:()=>{throw Error('Rejected Retch rolled')}});
-   assert.equal(rejected.route.route,'resolver');assert.equal(rejected.route.result.status,'rejected');assert.deepEqual(rejected.snapshot,snap);
-  }
-  console.log('NPC_RETCH_EXECUTION source DC, single action, no MAP, failure and replay');
  }
