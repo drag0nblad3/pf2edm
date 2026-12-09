@@ -78,7 +78,7 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
     const existing = upgradedSessions.find(session => session.sessionNumber === builtinSession.sessionNumber);
     if (!existing) {
       // Preserve legacy Session 1 deletion behavior.
-      if (builtinSession.sessionNumber !== 1) upgradedSessions.push(builtinSession);
+      if (builtinSession.sessionNumber !== 1 && builtinSession.sessionNumber !== 0) upgradedSessions.push(builtinSession);
     } else if (existing.authoredBy === 'builtin' && !hasResumableProgress(existing) &&
       (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
       upgradedSessions = upgradedSessions.map(session => session.id === existing.id ? builtinSession : session);
