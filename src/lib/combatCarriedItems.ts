@@ -30,3 +30,22 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(Object.keys(held??{}).length&&used>2)return 'Ordinary equipment exceeds available hands.';
  }
 }
+
+export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2}
+export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
+ if(!actor.carriedItems)return;
+ return actor.carriedItems.map(i=>({itemId:i.id,held:Object.hasOwn(actor.heldItemHands??{},i.id),hands:i.hands}));
+}
+/** Apply a validated settlement to currently owned items, preserving unrelated
+ * inventory and quantities. Never reconstruct equipment from a combat payload. */
+export function applyOrdinaryCarrySettlement(pc:CharacterSheet,changes:readonly OrdinaryCarrySettlement[]):CharacterSheet{
+ const items=ensureCharacterInventory(pc),expected=ordinaryCombatItems(pc),byId=new Map(changes.map(c=>[c.itemId,c]));
+ if(changes.length!==byId.size||changes.some(c=>!expected.some(i=>i.id===c.itemId&&i.hands===c.hands)||typeof c.held!=='boolean'))return pc;
+ const inventory=items.map(i=>{
+  const change=byId.get(i.id);
+  if(!change)return i;
+  if(change.held=== (i.carryState==='held'))return i;
+  return {...i,carryState:change.held?'held' as const:'stowed' as const,hands:change.hands,containerId:undefined};
+ });
+ return {...pc,inventory};
+}

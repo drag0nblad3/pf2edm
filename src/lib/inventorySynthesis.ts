@@ -329,11 +329,12 @@ export function initialHeldEquipmentFromSheet(
   const heldWeaponHands: Record<string, number> = {};
   const heldItemHands: Record<string, number> = {};
   let used = 0;
-  const shieldEntry = pc.inventory.find((i) => i.linkedShield);
+  const items=ensureCharacterInventory(pc);
+  const shieldEntry = items.find((i) => i.linkedShield);
   const shieldHeld = Boolean(pc.shield && shieldEntry?.carryState === 'held');
   if (shieldHeld) used += 1;
 
-  for (const item of pc.inventory) {
+  for (const item of items) {
     if (!item.linkedWeaponId || item.carryState !== 'held') continue;
     const w = playerWeapons.find((wpn) => wpn.id === item.linkedWeaponId);
     if (!w || weaponHands(w) === 0 || (shieldHeld && isShieldAttachment(w))) continue;
@@ -344,7 +345,7 @@ export function initialHeldEquipmentFromSheet(
     used += needed;
   }
 
-  for (const item of pc.inventory) {
+  for (const item of items) {
     if (item.linkedWeaponId || item.linkedShield || item.carryState !== 'held' || item.quantity <= 0) continue;
     const hands = item.hands === 2 ? 2 : 1;
     if (used + hands > MAX_HELD_HANDS) continue;
