@@ -62,7 +62,7 @@ for(const [session,enemyId,name] of [
  const altered={...weapon,traits:[...weapon.traits,'Cold']};
  assert.equal(strikeWeaponTraitIssue({...actor,weapons:[altered]},altered,enc),'Unsupported weapon trait',name+' + cold');
 }
-// Real campaign Strikes outside the family keep their blocker.
+// Real campaign bomb uses published damage and the authored unlimited-stock default.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_FOUR as unknown as Session,'s4-demolitionist',"Alchemist's Fire (Moderate)");
  assert.equal(weapon.equipmentSourceId,'equipment:gWr4q4HiyGhETA8H');
@@ -72,7 +72,8 @@ for(const [session,enemyId,name] of [
  assert.equal(weapon.rangeIncrementFt,20);
  assert.equal(weapon.attackBonus,15); // authored NPC total already includes the item bonus
  assert.deepEqual(weapon.damageComponents,[{formula:'2d8',type:'fire'},{formula:'2',type:'fire',category:'persistent'},{formula:'2',type:'fire',category:'splash'}]);
- assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),'Splash bomb or thrown stock not migrated');
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined);
+ assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],'published moderate Alchemist fire mechanics settle for the authored NPC');
 }
 console.log('strike descriptor traits ok');
 
@@ -135,9 +136,12 @@ for(const [session,id,name] of [[INITIAL_SESSION_ONE,'aspis-sapper','Crossbow'],
  assert.equal(weapon.reload,1);
  assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[]);
 }
-// A thrown trait alone still cannot grant the finite carried-item route.
+// Authored unlimited thrown attacks require the actual source profile.
 {
  const {actor,weapon,enc}=placed(INITIAL_SESSION_TWO as unknown as Session,'s2-shadow-broker','Weighted Dart');
- const dart={...weapon,traits:['Agile','Thrown 20 ft.'],loaded:true};
- assert.equal(strikeWeaponTraitIssue({...actor,weapons:[dart]},dart,enc),'Unsupported weapon trait');
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,enc),undefined);
+ const forged={...weapon,traits:['Agile','Thrown 25 ft.'],rangeIncrementFt:25,loaded:true};
+ assert.equal(strikeWeaponTraitIssue({...actor,weapons:[forged]},forged,enc),'Unsupported weapon trait');
+ const finite={...enc,enemies:enc.enemies.map(e=>e.id===actor.sourceEnemyId?{...e,attackStock:{[weapon.id]:2}}:e)};
+ assert.equal(strikeWeaponTraitIssue(actor,weapon,finite),'Explicit NPC attack stock requires finite settlement');
 }

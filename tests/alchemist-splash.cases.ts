@@ -10,6 +10,7 @@ import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import {ownsAncestryAbility} from '../src/lib/ancestryReactions';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 
 export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Combatant,fire:ConsumableItem,tiles:Map<string,GridTile>,foe:(over?:Partial<Combatant>)=>Combatant,encounter:CombatEncounterData){
@@ -68,9 +69,11 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const incomplete={...w,damageComponents:undefined};
  assert.ok('issue' in ownedStrikeSplash({...enemy,weapons:[incomplete]},incomplete,{...arena,enemies:[{...arena.enemies[0],weapons:[incomplete]}]}));
  {
- // Exercise the ordinary native Strike route with a complete non-consumable
- // source. The separate Bomb source remains blocked on finite stock.
- assert.equal(strikeWeaponTraitIssue(enemy,w,arena),'Splash bomb or thrown stock not migrated');
+ // Authored bomb without a stated quantity uses unlimited stock; explicit
+ // finite quantities never fall through the unlimited route.
+ assert.equal(strikeWeaponTraitIssue(enemy,w,arena),undefined);
+ const finiteArena={...arena,enemies:[{...arena.enemies[0],attackStock:{[w.id]:1}}]};
+ assert.equal(strikeWeaponTraitIssue(enemy,w,finiteArena),'Explicit or unverified NPC attack stock requires source settlement');
  const spray:WeaponAttack={...w,name:'Fire Spray',group:'other',traits:['Splash','Fire']};
  const caster={...enemy,x:2,y:1,weaknesses:[],resistances:[],weapons:[spray]};
  const sprayArena={...arena,enemies:[{...arena.enemies[0],weapons:[spray]}]};
@@ -79,6 +82,21 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const far=foe({id:'far',x:6,y:1,reactionAvailable:false});
  const geometry={encounter:sprayArena,tileMap:tiles,strike:{encounter:sprayArena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id}};
  const snap=initialCombatantSnapshot([caster,primary,near,far]);
+ const bombCaster={...caster,weapons:[w]},bombGeometry={...geometry,encounter:arena,strike:{...geometry.strike,encounter:arena}};
+ let bombSnapshot=initialCombatantSnapshot([bombCaster,{...primary,currentHp:999,maxHp:999},near,far]);
+ for(let i=0;i<3;i++){
+  const result=dispatchCombatAction(bombSnapshot,strikeRequest('unlimited-bomb-'+i,bombCaster.id,primary.id,w.id),bombSnapshot.revision,bombGeometry,rng(0.99,0.5));
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  bombSnapshot=result.snapshot;
+  const after=bombSnapshot.state.find(v=>v.id===bombCaster.id)!;
+  assert.equal(after.actionsRemaining,2-i);assert.equal(after.weapons[0].loaded,true);
+  assert.equal(after.abilityResources,undefined);
+ }
+ assert.equal(strikeSplashHistoryIssue(bombSnapshot,arena,1),undefined);
+ const thrown:WeaponAttack={...w,id:'thrown-probe',name:'Thrown Spear',group:'spear',damageType:'piercing',traits:['Thrown 20 ft.'],damageComponents:[{formula:'1d6',type:'piercing'}]};
+ const thrower={...caster,weapons:[thrown]},throwArena={...arena,enemies:[{...arena.enemies[0],weapons:[thrown]}]};
+ assert.equal(strikeWeaponTraitIssue(thrower,thrown,throwArena),undefined);
+ assert.equal(strikeWeaponTraitIssue(thrower,thrown,{...throwArena,enemies:[{...throwArena.enemies[0],attackStock:{[thrown.id]:2}}]}),'Explicit NPC attack stock requires finite settlement');
  for(const [die,primaryLoss,splashLoss] of [[0.99,13,2],[0.45,9,2],[0.2,5,2],[0,0,0]] as const){
   const request=strikeRequest('spray-'+die,caster.id,primary.id,spray.id);
   const resolved=dispatchCombatAction(snap,request,snap.revision,geometry,rng(die,0.5));
@@ -104,6 +122,68 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
    assert.ok(strikeSplashHistoryIssue({...forged,receipts:[{...receipt,changes:[...receipt.changes,duplicate]}]},sprayArena,1));
   }
  }
+ // Independently typed splash is grouped by damage type, not by source row.
+ // Direct fire doubles on a crit; both splash types are never doubled.
+ const mixed:WeaponAttack={...spray,id:'mixed-spray',traits:['Splash'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'1',type:'fire',category:'splash'},{formula:'1',type:'fire',category:'splash'},{formula:'3',type:'cold',category:'splash'}]};
+ const mixedCaster={...caster,weapons:[mixed]};
+ const mixedArena={...sprayArena,enemies:[{...sprayArena.enemies[0],weapons:[mixed]}]};
+ const mixedGeometry={...geometry,encounter:mixedArena,strike:{...geometry.strike,encounter:mixedArena}};
+ const mixedPrimary={...primary,resistances:[{type:'cold',value:1}]};
+ const mixedNear={...near,resistances:[{type:'fire',value:1},{type:'cold',value:2}]};
+ const immune={...near,id:'immune-near',x:3,y:2,immunities:['cold'],resistances:[],weaknesses:[]};
+ assert.equal(strikeWeaponTraitIssue(mixedCaster,mixed,mixedArena),undefined);
+ for(const [die,primaryLoss,sourceLoss] of [[0.99,15,5],[0.45,11,5],[0.2,7,5],[0,0,0]] as const){
+  const start=initialCombatantSnapshot([mixedCaster,mixedPrimary,mixedNear,immune,far]);
+  const resolved=dispatchCombatAction(start,strikeRequest('mixed-'+die,mixedCaster.id,mixedPrimary.id,mixed.id),0,mixedGeometry,rng(die,0.5));
+  assert.ok(resolved.route.route==='resolver'&&resolved.route.result.status==='completed',JSON.stringify(resolved.route));
+  const hp=(id:string)=>resolved.snapshot.state.find(v=>v.id===id)!.currentHp;
+  assert.equal(hp(mixedPrimary.id),60-primaryLoss);
+  assert.equal(hp(mixedCaster.id),60-sourceLoss);
+  assert.equal(hp(mixedNear.id),60-(sourceLoss?2:0));
+  assert.equal(hp(immune.id),60-(sourceLoss?2:0));
+  assert.equal(hp(far.id),60);
+  assert.equal(strikeSplashHistoryIssue(resolved.snapshot,mixedArena,1),undefined);
+ }
+ // Descriptor-only energy traits cannot certify a mixed damage profile.
+ const bad={...mixed,traits:['Splash','Fire']};
+ assert.ok(strikeWeaponTraitIssue({...mixedCaster,weapons:[bad]},bad,{...mixedArena,enemies:[{...mixedArena.enemies[0],weapons:[bad]}]}));
+ // Secondary Ferocity triggers on mitigated damage, not the raw splash.
+ const orc=foe({id:'comb-pc-orc-probe',sourceCharacterId:'orc-probe',side:'pc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',feats:[{id:'orc-ferocity-probe',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage',ruleStatus:'automated'}],x:4,y:1,currentHp:2,weaknesses:[],resistances:[],reactionAvailable:true});
+ assert.ok(ownsAncestryAbility(orc,'Orc Ferocity'));
+ const orcGeometry={...geometry,strike:{...geometry.strike,defensiveWindows:true,outcomeWindows:true}};
+ const orcRequest=strikeRequest('splash-ferocity',caster.id,primary.id,spray.id);
+ const orcStart=initialCombatantSnapshot([caster,primary,orc,far]);
+ const orcPending=dispatchCombatAction(orcStart,orcRequest,0,orcGeometry,rng(0.99,0.5));
+ const orcPrompt=pendingCombatPrompt(orcPending.snapshot);
+ assert.ok(orcPrompt&&orcPrompt.reactorId===orc.id);
+ assert.equal(orcPrompt.choices[0].actionId,'reaction:orc-ferocity');
+ const orcAccepted=resumeCombatAction(orcPending.snapshot,combatPromptDecision(orcPrompt,orcPrompt.choices[0].id),orcPending.snapshot.revision,orcGeometry,rng(0.5));
+ const orcDeclined=resumeCombatAction(orcPending.snapshot,combatPromptDecision(orcPrompt,null),orcPending.snapshot.revision,orcGeometry,rng(0.5));
+ assert.ok(orcAccepted.route.route==='resolver'&&orcAccepted.route.result.status==='completed',JSON.stringify(orcAccepted.route));
+ assert.ok(orcDeclined.route.route==='resolver'&&orcDeclined.route.result.status==='completed',JSON.stringify(orcDeclined.route));
+ const survivor=orcAccepted.snapshot.state.find(v=>v.id===orc.id)!;
+ assert.equal(survivor.currentHp,1);
+ assert.equal(survivor.reactionAvailable,false);
+ assert.ok(survivor.daily?.ancestryUses?.includes('Orc Ferocity'));
+ assert.equal(orcDeclined.snapshot.state.find(v=>v.id===orc.id)?.currentHp,0);
+ assert.equal(strikeSplashHistoryIssue(orcAccepted.snapshot,sprayArena,1),undefined);
+ assert.equal(strikeSplashHistoryIssue(orcDeclined.snapshot,sprayArena,1),undefined);
+ const resistant=dispatchCombatAction(initialCombatantSnapshot([caster,primary,{...orc,resistances:[{type:'fire',value:1}]},far]),orcRequest,0,orcGeometry,rng(0.99,0.5));
+ assert.equal(resistant.snapshot.pending,undefined,'nonlethal mitigated splash does not offer Ferocity');
+ const lead={...orc,id:'comb-pc-orc-primary',sourceCharacterId:'orc-primary',x:3,y:1,ac:20,currentHp:10};
+ const bothRequest=strikeRequest('two-splash-ferocity',caster.id,lead.id,spray.id);
+ const both=dispatchCombatAction(initialCombatantSnapshot([caster,lead,orc,far]),bothRequest,0,orcGeometry,rng(0.99,0.5));
+ const leadPrompt=pendingCombatPrompt(both.snapshot);
+ assert.ok(leadPrompt&&leadPrompt.reactorId===lead.id);
+ const next=resumeCombatAction(both.snapshot,combatPromptDecision(leadPrompt,leadPrompt.choices[0].id),both.snapshot.revision,orcGeometry,rng(0.5));
+ const nextPrompt=pendingCombatPrompt(next.snapshot);
+ assert.ok(nextPrompt&&nextPrompt.reactorId===orc.id);
+ assert.equal(strikeSplashHistoryIssue(next.snapshot,sprayArena,1),undefined);
+ const final=resumeCombatAction(next.snapshot,combatPromptDecision(nextPrompt,nextPrompt.choices[0].id),next.snapshot.revision,orcGeometry,rng(0.5));
+ assert.ok(final.route.route==='resolver'&&final.route.result.status==='completed',JSON.stringify(final.route));
+ for(const id of [lead.id,orc.id])assert.equal(final.snapshot.state.find(v=>v.id===id)?.currentHp,1);
+ assert.equal(final.snapshot.state.find(v=>v.id===caster.id)?.actionsRemaining,2);
+ assert.equal(strikeSplashHistoryIssue(final.snapshot,sprayArena,1),undefined);
  // A secondary familiar gets an independent damage response. The primary
  // damage is settled once before the window, and declining preserves focus.
  const witch=foe({id:'witch',side:'pc',x:0,y:4,level:3,focusSpells:[resolveSpellEntry('Phase Familiar',1,'primal',3,true)],focusPointsCurrent:1,hexCastThisTurn:false,reactionAvailable:true});
