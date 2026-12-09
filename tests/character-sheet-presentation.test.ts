@@ -1,3 +1,8 @@
+import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
+import { resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionCheck } from '../src/lib/rules/combat/statistics';
+import { liveCharacterStatistics } from '../src/lib/characterSheetPresentation';
+import type { CombatEncounterData } from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import { recordedPreparation, recordedSlotUsage, recordedInventory, SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../src/lib/characterSheetPresentation';
 import type { CharacterSheet, SpellcasterProfile } from '../src/types/pf2e';
@@ -27,3 +32,18 @@ assert.equal(sheetListText([], String), 'None');
 assert.equal(sheetListText(['fire','cold'], String), 'fire · cold');
 assert.equal(sheetQuantityText(undefined, ' ft'), 'Not recorded');
 assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
+
+ // The inspector uses exactly the same live resolver as a generic actual check.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const encounter:CombatEncounterData={id:'sheet-live',title:'Sheet',subtitle:'Fixture',description:'Live projection',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ const frightened={...actor,conditions:[...actor.conditions,{name:'Frightened' as const,value:2}]};
+ const before=JSON.stringify(frightened),rows=liveCharacterStatistics(frightened);
+ assert.equal(rows.find(r=>r.selector==='fortitude')?.total,resolveEffectiveSave(frightened,'fortitude').total);
+ assert.equal(rows.find(r=>r.selector==='Perception')?.total,resolveCombatPerceptionCheck(frightened,{hearingBased:true}).total);
+ assert.equal(rows.find(r=>r.selector==='athletics')?.total,resolveCombatSkillCheck(frightened,'athletics',[],'rolled-skill').total);
+ assert.ok(rows.find(r=>r.selector==='fortitude')?.modifiers.some(m=>m.applied&&m.value===-2));
+ assert.equal(JSON.stringify(frightened),before);
+ assert.deepEqual(liveCharacterStatistics({...frightened,side:'enemy'}),[]);
+}
