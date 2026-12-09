@@ -52,7 +52,7 @@ export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subc
  * pool only under this independently identified source grant. */
 export function resolveRepertoireGift(name:string,rank:number,tradition:Tradition,level:number):SpellEntry|undefined{
  const hit=lookupCompendiumSpell(name);
- if(!hit?.sourceId||hit.r!==rank||hit.fo||hit.t.includes('ritual'))return;
+ if(!hit?.sourceId||hit.r<1||hit.r>rank||hit.fo||hit.t.includes('ritual'))return;
  const projected=resolveSpellEntry(name,rank,tradition,level);
  if(projected.publishedSpellSourceId===hit.sourceId)return projected;
  const sourceTradition=hit.tr.find((t):t is Tradition=>['arcane','divine','occult','primal'].includes(t));
