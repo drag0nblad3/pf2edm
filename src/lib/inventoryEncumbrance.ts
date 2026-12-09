@@ -4,14 +4,14 @@ import {containerRule,containerCapacityIssue,ordinaryItemDrawable} from './inven
 import { ownsWarpriestArmor } from './reviewedArmorRanks';
 import { lookupEquipment } from './equipmentCompendium';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
-import { defaultAncestrySize } from './rules/combat/gridGeometry';
+import { defaultAncestrySize,normalizeCreatureSize,type CreatureSize } from './rules/combat/gridGeometry';
 export const INVENTORY_BULK_SOURCE='inventory:encumbrance';
 
 /** One projection feeds both the roster and encounter condition. Estimates
  * are visible but cannot authorize a mechanical condition. Item size and
  * unsupported capacity effects remain explicit blockers. */
 export function characterBulkProjection(pc:CharacterSheet,items:readonly InventoryItemEntry[]=ensureCharacterInventory(pc)){
- const size=pc.size??defaultAncestrySize(pc.ancestry);
+ const size=normalizeCreatureSize(pc.size)??defaultAncestrySize(pc.ancestry);
  const hefty=lookupCompendiumFeat('Hefty Hauler');
  const heft=pc.feats.filter(f=>f.name.trim().toLowerCase()==='hefty hauler');
  const owned=hefty?.sourceId&&heft.length===1&&heft[0].publishedFeatSourceId===hefty.sourceId&&heft[0].level>=hefty.l&&heft[0].level<=pc.level&&['Skill','General'].includes(heft[0].category)&&/bulk limits by 2/i.test(hefty.d);
@@ -19,10 +19,11 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const present=carried.filter(i=>i.quantity>0);
  const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
  const bulkItems=warpriest?present.map(i=>i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i):present;
- const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0);
+ const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,owned?2:0,size);
  let issue:string|undefined;
  if(!pc.inventory||!Number.isFinite(pc.attributes.str))issue='Structured inventory or Strength not recorded.';
- else if(size!=='Small'&&size!=='Medium')issue='Size-specific item Bulk conversion not verified.';
+ else if(pc.size&&!normalizeCreatureSize(pc.size))issue='Creature size is invalid.';
+ else if(size!=='Small'&&size!=='Medium'&&present.some(i=>i.category==='container'||i.containerId))issue='Size-specific container capacity and relief are not verified.';
  else if(heft.length&&!owned)issue='Hefty Hauler acquisition is not verified.';
  else if(pc.feats.some(f=>f.name.toLowerCase()==="warpriest's armor")&&!warpriest)issue='Warpriest armor Bulk adjustment is not verified.';
  else if(pc.feats.some(f=>f.name.trim().toLowerCase()!=='hefty hauler'&&/bulk|hardy traveler|adrenaline rush|dreadnought subjectivity/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s))||present.some(i=>i.carryState==='worn'&&/lifting belt/i.test(i.name)))issue='Additional carrying-capacity effects are not verified.';
@@ -44,13 +45,12 @@ export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefi
 /** Verified starting inventory for quantity and ordinary unpacking updates.
  * Physical throws remain unsupported. */
 export interface CombatBulkBasis {
- ownerId:string;size:'Small'|'Medium';strength:number;capacityBonus:number;
+ ownerId:string;size:CreatureSize;strength:number;capacityBonus:number;
  items:InventoryItemEntry[];
  stock:{id:string;name:string;quantity:number;used:number}[];
 }
 export function combatBulkBasis(pc:CharacterSheet):CombatBulkBasis|undefined{
- const size=pc.size??defaultAncestrySize(pc.ancestry);
- if(size!=='Small'&&size!=='Medium')return;
+ const size=normalizeCreatureSize(pc.size)??defaultAncestrySize(pc.ancestry);
  const {issue,bulkItems,capacityBonus}=characterBulkProjection(pc);
  if(issue||bulkItems.some(i=>i.containerId&&!i.linkedConsumableId&&!ordinaryItemDrawable(i)&&!i.linkedWeaponId&&!i.linkedShield)||pc.weapons.some(w=>w.traits.some(t=>/^thrown\b/i.test(t))))return;
  const packed=bulkItems.filter(i=>i.containerId);
@@ -76,7 +76,7 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
  const unpacked=actor.unpackedItemIds??[];
  if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&(ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield))))return;
  const items=basis.items.map(i=>({...i,...(i.linkedConsumableId?{quantity:remaining.get(i.linkedConsumableId)??i.quantity}:{}),...(unpacked.includes(i.id)?{containerId:undefined,carryState:(i.linkedWeaponId?actor.heldWeaponHands?.[i.linkedWeaponId]:i.linkedShield?actor.shieldHeld:actor.heldItemHands?.[i.id])?'held' as const:'stowed' as const}:{})})).filter(i=>i.quantity>0);
- return computeBulkTotals(items,basis.strength,basis.capacityBonus);
+ return computeBulkTotals(items,basis.strength,basis.capacityBonus,basis.size);
 }
 export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
  const bulk=liveCombatBulk(actor);

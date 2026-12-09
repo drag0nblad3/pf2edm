@@ -1,3 +1,5 @@
+import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
+import type {CreatureSize} from './rules/combat/gridGeometry';
 import { containerBulkAdjustment } from './inventoryContainers';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import {
@@ -298,22 +300,25 @@ export interface InventoryBulkSummary {
   isOverloaded: boolean;
 }
 
-export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0): InventoryBulkSummary {
+export function computeBulkTotals(items: readonly InventoryItemEntry[], strMod: number, capacityBonus=0,size:CreatureSize='Medium'): InventoryBulkSummary {
   let whole = 0;
   let light = 0;
   for (const item of items) {
     if (item.carryState === 'dropped') continue;
     const qty = Math.max(0, item.quantity);
-    const unit = item.bulk ?? 0;
-    if (!Number.isSafeInteger(qty)||qty===0||!Number.isFinite(unit)||unit<=0) continue;
+    if (!Number.isSafeInteger(qty)||qty===0||item.bulk===undefined||!Number.isFinite(item.bulk)||item.bulk<0) continue;
+    const unit=bulkForCarrier(item.bulk,size);
+    if(unit===0)continue;
     const unitWhole = Math.floor(unit + 1e-6);
     whole += unitWhole * qty;
     light += Math.round((unit - unitWhole) * 10) * qty;
   }
-  light=Math.max(-whole*10,light+containerBulkAdjustment(items));
+  // Container relief uses its own physical capacity; nonstandard size
+  // combinations remain unverified rather than subtracting unlike units.
+  if(size==='Small'||size==='Medium')light=Math.max(-whole*10,light+containerBulkAdjustment(items));
   const totalBulk = whole + Math.floor(light / 10);
-  const encumberedLimit = Math.max(0, 5 + strMod + capacityBonus);
-  const maxBulk = Math.max(0, 10 + strMod + capacityBonus);
+  const encumberedLimit = sizeBulkLimit(5 + strMod + capacityBonus,size);
+  const maxBulk = sizeBulkLimit(10 + strMod + capacityBonus,size);
   return {
     totalBulk,
     remainderLight: ((light % 10)+10)%10,
