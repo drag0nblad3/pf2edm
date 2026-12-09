@@ -85,7 +85,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    if(item.infused||item.quickAlchemyExpiry)return next;
    const link=c.carriedItems!.find(i=>i.consumableId===itemId)!;
    const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
-   return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands})};
+   return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
   const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
   const next=reconcileCombatMutation(state,healed.state);
