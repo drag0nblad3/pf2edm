@@ -18,6 +18,7 @@ import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
 import {createEnemyEscapeHandler,ENEMY_ESCAPE} from './enemyEscape';
+import {createEnemyRetchHandler} from './enemyRetch';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {createStrikeFollowupHandler} from './strikeFollowup';
@@ -51,7 +52,7 @@ import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, payment, actionIssues, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike);
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
@@ -82,6 +83,7 @@ if(geometry?.strike){
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createEnemyEscapeHandler(geometry.strike));
+ localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
  localEffects.register(createHeldTargetDamageHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
