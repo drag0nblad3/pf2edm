@@ -77,3 +77,16 @@ test('joins exact pinned archive roots and exposes compact blind spots',()=>{
  assert.ok(auditSessionEnemies([session(1,[placement('a')])],[creature],[],[]).findings.some(f=>f.issue==='Missing pinned archived enemy root'));
  assert.throws(()=>auditSessionEnemies([],[],[],[archived,archived]),/duplicate/);
 });
+
+test('prioritizes actual creature level across the complete campaign, including tutorial and later reused roots',()=>{
+ const late={...creature,id:'pack:late',name:'Late low-level enemy'};
+ const report=auditSessionEnemies([
+  session(1,[placement('early',{level:3})]),
+  session(0,[placement('training',{level:0,compendiumId:undefined})]),
+  session(26,[placement('late',{level:-1,compendiumId:late.id}),placement('weak',{level:2})]),
+ ],[creature,late]);
+ assert.deepEqual(report.sessionNumbers,[0,1,26]);
+ assert.deepEqual(report.byLevel.map(x=>[x.level,x.placements,x.uniqueRoots]),[[-1,1,1],[0,1,1],[2,1,1],[3,1,1]]);
+ assert.deepEqual(report.worklist.map(x=>[x.name,x.minLevel,x.levels]),[['Late low-level enemy',-1,[-1]],['training',0,[0]],['Wolf',2,[2,3]]]);
+ assert.equal(report.counts.placements,report.byLevel.reduce((n,x)=>n+x.placements,0));
+});
