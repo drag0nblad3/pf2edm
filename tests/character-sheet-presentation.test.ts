@@ -1,3 +1,8 @@
+import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
+import { getEffectiveAC, resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionCheck,resolveCombatPerceptionDC } from '../src/lib/rules/combat/statistics';
+import { advanceVerifiedProficiencies,liveCharacterStatistics } from '../src/lib/characterSheetPresentation';
+import type { CombatEncounterData } from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import { recordedPreparation, recordedSlotUsage, recordedInventory, SHEET_ATTRIBUTES, sheetRankText, sheetListText, sheetQuantityText } from '../src/lib/characterSheetPresentation';
 import type { CharacterSheet, SpellcasterProfile } from '../src/types/pf2e';
@@ -27,3 +32,33 @@ assert.equal(sheetListText([], String), 'None');
 assert.equal(sheetListText(['fire','cold'], String), 'fire · cold');
 assert.equal(sheetQuantityText(undefined, ' ft'), 'Not recorded');
 assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
+
+ // The inspector uses exactly the same live resolver as a generic actual check.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const encounter:CombatEncounterData={id:'sheet-live',title:'Sheet',subtitle:'Fixture',description:'Live projection',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ const frightened={...actor,conditions:[...actor.conditions,{name:'Frightened' as const,value:2}]};
+ const before=JSON.stringify(frightened),rows=liveCharacterStatistics(frightened);
+ assert.equal(rows.find(r=>r.selector==='AC')?.total,getEffectiveAC(frightened,null,[frightened],new Map()).ac);
+ assert.equal(rows.find(r=>r.selector==='Perception DC')?.total,resolveCombatPerceptionDC(frightened).dc);
+ assert.equal(rows.find(r=>r.selector==='fortitude')?.total,resolveEffectiveSave(frightened,'fortitude').total);
+ assert.equal(rows.find(r=>r.selector==='Perception')?.total,resolveCombatPerceptionCheck(frightened,{hearingBased:true}).total);
+ assert.equal(rows.find(r=>r.selector==='athletics')?.total,resolveCombatSkillCheck(frightened,'athletics',[],'rolled-skill').total);
+ assert.ok(rows.find(r=>r.selector==='fortitude')?.modifiers.some(m=>m.applied&&m.value===-2));
+ assert.equal(JSON.stringify(frightened),before);
+ assert.deepEqual(liveCharacterStatistics({...frightened,side:'enemy'}),[]);
+ const raised={...frightened,shield:{name:'Test Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},shieldHeld:true,conditions:[...frightened.conditions,{name:'Shield Raised' as const}]};
+ const defense=liveCharacterStatistics(raised).find(r=>r.selector==='AC');
+ assert.equal(defense?.total,getEffectiveAC(raised,null,[raised],new Map()).ac);
+ assert.ok(defense?.modifiers.some(m=>m.label==='Raised shield'&&m.applied));
+ const stowed={...raised,shieldHeld:false};
+ assert.equal(liveCharacterStatistics(stowed).find(r=>r.selector==='AC')?.total,(defense?.total??0)-2);
+}
+
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const facts={...pc.sheetDetails,resistances:[{type:'fire',value:3}],weaknesses:[{type:'cold',value:2}],immunities:['sleep'],senses:[{type:'scent',acuity:'imprecise' as const,rangeFt:30}],alternateSpeeds:{swim:15},statistics:[{selector:'AC',total:99}],bulk:{carried:99}};
+ const next=advanceVerifiedProficiencies({...pc,sheetDetails:facts},2,pc.attributes,{perception:pc.perception+1,classDC:pc.classDC+1,saves:{fortitude:pc.saves.fortitude+1,reflex:pc.saves.reflex+1,will:pc.saves.will+1}});
+ assert.deepEqual(next?.resistances,facts.resistances);assert.deepEqual(next?.weaknesses,facts.weaknesses);assert.deepEqual(next?.immunities,facts.immunities);assert.deepEqual(next?.senses,facts.senses);assert.deepEqual(next?.alternateSpeeds,facts.alternateSpeeds);assert.equal(next?.statistics,undefined);assert.equal(next?.bulk,undefined);
+}

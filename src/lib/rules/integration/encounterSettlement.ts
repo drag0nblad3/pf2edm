@@ -1,3 +1,5 @@
+import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
+import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
 import {persistentElapsedCondition} from './elapsedConditions';
 import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {applyRageFatigue} from '../../playerRules';
@@ -11,6 +13,8 @@ export interface CombatCompletionPayload {
   rounds: number;
   survivingHp: Record<string, number>;
   consumablesUsedByPc: Record<string, string[]>;
+  /** Exact-ID receipts where encounter stock and use log agree. */
+  consumableExpendituresByPc?:Record<string,string[]>;
   adjudicationNotes: string[];
   summary: string;
   /** Spell slots and prepared spells after the fight, so spent slots stay spent until daily preparations. */
@@ -29,6 +33,7 @@ export interface CombatCompletionPayload {
   battleMedicineTimedExpiryRounds?: Record<string, Record<string, number>>;
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
   shieldHpByPc?: Record<string, number>;
+  carryByPc?:Record<string,CombatCarrySettlement>;
   /** Session flags earned by completing secondary combat objectives. */
   completedObjectiveFlags?: string[];
   /** Bonus loot items unlocked by completing secondary combat objectives. */
@@ -50,6 +55,8 @@ interface EncounterSettlementContext {
 /** Validate restricted resources before producing any encounter completion payload. */
 export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    const carryByPc:Record<string,CombatCarrySettlement>={};
+    if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
     if(!restrictedSettlement.ok)return restrictedSettlement;
     const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));
@@ -66,6 +73,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued', 'Cursebound'];
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
+        const carry=combatCarrySettlement(c);if(carry)carryByPc[c.sourceCharacterId]=carry;
         survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
         if (c.spellcasters) {
           const expected=initialRestrictedAuthority.get(c.id);
@@ -103,6 +111,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     }
     const completedObjs = (encounter.objectives ?? []).filter((o) => completedObjectiveIds.includes(o.id));
     return { ok: true, payload: {
+      carryByPc,
       heroPointsByPc,
       conditionsByPc,
       battleMedicineImmunity,
@@ -115,6 +124,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
       rounds: round,
       survivingHp,
       consumablesUsedByPc,
+      consumableExpendituresByPc:bindEncounterConsumableUses(party,combatants,consumablesUsedByPc),
       adjudicationNotes,
       completedObjectiveFlags: completedObjs.map((o) => o.setsFlagOnComplete).filter((f): f is string => Boolean(f)),
       bonusObjectiveLoot: completedObjs.map((o) => o.bonusLoot).filter((l): l is NonNullable<CombatObjective['bonusLoot']> => Boolean(l)),

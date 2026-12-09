@@ -8,6 +8,7 @@ import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint
 import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
+import {enemyPickupGeometry} from './enemyPhysicalPickup';
 export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
 
 /** Whole-enemy greenlight by execution (AGENTS.md, most direct path step 1).
@@ -104,7 +105,7 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
     const actor=snapshot.state.find(c=>c.id===actorIn.id)!;
     if(actor.defeated)break;
     const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
-    const geometry={encounter,tileMap,strike};
+    const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
     let decision;
     try{decision=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,strike.lightSources,strike.darknessZones,geometry as never,()=>rng.next());}
     catch(e){ai.add('AI threw: '+(e instanceof Error?e.message:String(e)).slice(0,100));break;}

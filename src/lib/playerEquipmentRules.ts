@@ -33,10 +33,13 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||hasShield&&isShieldAttachment(w)||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>;
+export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>):number{
+ return Object.values(actor.heldItemHands??{}).reduce((n,h)=>n+h,0);
+}
 export function availableHands(actor:HandState):number{
  if(!actor.heldWeaponHands)return actor.freeHands??2;
- return Math.max(0,2-(actor.combatGrabHands??0)-(everstandGrip(actor)?2:Number(actor.shieldHeld??false))-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
+ return Math.max(0,2-(actor.combatGrabHands??0)-occupiedItemHands(actor)-(everstandGrip(actor)?2:Number(actor.shieldHeld??false))-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }
 export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld===true||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponGripTraits(w:WeaponAttack){
