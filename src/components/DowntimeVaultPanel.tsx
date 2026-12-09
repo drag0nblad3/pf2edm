@@ -6,7 +6,7 @@ import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignM
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
 import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
@@ -48,6 +48,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const { longPressProps } = useInspect();
   const [boostChoices,setBoostChoices]=useState<Record<string,AttributeKey[]>>({});
   const [levelReviews,setLevelReviews]=useState<Record<string,CampaignLevelReview>>({});
+  useEffect(()=>{setLevelReviews({});},[campaign.id,campaign.roster]);
   const treasuryGp = campaign.treasuryGp ?? 24;
   const vaultItems = (campaign.vaultItems ?? []).filter((v) => !v.sold);
   const downtimeLog = campaign.downtimeLog ?? [];
@@ -155,11 +156,12 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           {activeParty.map((pc) => {
             const ready = campaignLevelReady(campaign,pc);
             const pct = milestone ? 0 : Math.min(100, Math.round((pc.xp / 1000) * 100));
-            const needsBoosts=requiresLevelBoostChoices(pc),choiceKey=pc.id+':'+(pc.level+1),boosts=boostChoices[choiceKey]??[];
+            const needsBoosts=requiresLevelBoostChoices(pc)&&!pc.levelAdvancementDraft,choiceKey=campaign.id+':'+pc.id+':'+(pc.level+1),boosts=boostChoices[choiceKey]??[];
+            const selectedBoosts=needsBoosts&&boosts.length?boosts:undefined;
             const savedPlan=hasSavedLevelPlan(pc)&&!pc.levelAdvancementDraft;
             const reviewKey=campaign.id+':'+choiceKey+':'+boosts.join(',');
             const review=levelReviews[reviewKey];
-            const preview=savedPlan?previewPf2eLevelUp(pc):review?.ok?review.preview:undefined;
+            const preview=ready?(savedPlan?previewPf2eLevelUp(pc):review?.ok?review.preview:undefined):undefined;
             const block=review&&!review.ok?review.reason:undefined;
             return (
               <div
@@ -210,7 +212,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                   </div>
 
                   {ready&&needsBoosts&&<fieldset className="space-y-1 text-xs text-[#D1D5DB]">
-                    <legend>Choose 4 attribute boosts ({boosts.length}/4)</legend>
+                    <legend>Optional: choose 4 attribute boosts ({boosts.length}/4), or leave all unselected for defaults</legend>
                     <div className="grid grid-cols-2 gap-1">
                       {(['str','dex','con','int','wis','cha'] as const).map(key=><label key={key} className="flex items-center gap-1"><input type="checkbox" checked={boosts.includes(key)} disabled={!boosts.includes(key)&&boosts.length>=4} onChange={()=>setBoostChoices(prev=>({...prev,[choiceKey]:boosts.includes(key)?boosts.filter(k=>k!==key):[...boosts,key]}))}/>{key.toUpperCase()} {pc.attributes[key]>=4&&!pc.iconicPartialBoosts?.includes(key)?'(partial)':pc.iconicPartialBoosts?.includes(key)?'(complete)':''}</label>)}
                     </div>
@@ -234,13 +236,13 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                 {ready ? (
                   <button
                     type="button"
-                    disabled={needsBoosts&&boosts.length!==4||!!preview&&preview.toLevel<=pc.level}
+                    disabled={needsBoosts&&boosts.length!==0&&boosts.length!==4||!!preview&&preview.toLevel<=pc.level}
                     onClick={() => {
                       if(savedPlan||review?.ok){
-                        onLevelUpCharacter(pc.id,needsBoosts?boosts:undefined,review?.ok?review.draft:undefined);
+                        onLevelUpCharacter(pc.id,selectedBoosts,review?.ok?review.draft:undefined);
                         setLevelReviews(prev=>{const next={...prev};delete next[reviewKey];return next;});
                       }else{
-                        const result=reviewCampaignLevelUp(campaign,pc,needsBoosts?boosts:undefined);
+                        const result=reviewCampaignLevelUp(campaign,pc,selectedBoosts);
                         setLevelReviews(prev=>({...prev,[reviewKey]:result}));
                       }
                     }}
