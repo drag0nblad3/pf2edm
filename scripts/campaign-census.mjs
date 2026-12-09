@@ -54,7 +54,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   // Spell greenlight results are per character and campaign level; undefined
   // when probes were not supplied (older inputs keep evidence-only status).
   const spellProbe=(probes,pcId,name)=>probes?arr(probes[pcId]).find(p=>p.name===name)??{issues:['bind:not-castable']}:undefined;
-  function player(where,kind,occurrence,entry,sourceId,admission,details={},probe) {
+  const reactionProbe=(defense,sourceId)=> {
+    if(!sourceId)return undefined;
+    const matches=arr(defense?.reactions).filter(p=>p.sourceId===sourceId);
+    return matches.length===1?matches[0]:matches.length?{issues:['bind:ambiguous-reaction-evidence']}:undefined;
+  };
+  function player(where,kind,occurrence,entry,sourceId,admission,details={},probe,actionProbe) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
     const valid = row && row.name===entry.name && (kind==='spell' ? row.kind==='spell' : row.kind==='feat'||row.kind==='archive');
     let status='manual', blockers=[], textGaps;
@@ -88,6 +93,15 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       else { status=status==='partial'?'partial':'manual'; blockers=[...blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence'),...probe.issues]; }
       details={...details,spellRoute:probe.route??null};
     }
+    if(actionProbe){
+      const source=ownedSources.get(sourceId);
+      const issues=[...actionProbe.issues,
+        ...(!source||nameKey(source.name)!==nameKey(entry.name)?['bind:reaction-source-not-exact']:[]),
+        ...(arr(source?.system?.rules).length?['bind:additional-rule-elements-unverified']:[])];
+      if(!issues.length){status='automated';blockers=[];}
+      else if(status!=='automated')blockers.push(...issues);
+      details={...details,actionRoute:actionProbe.route??null,actionProbe:issues};
+    }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
     if (status==='automated'&&blockers.length) status='partial';
     add(where,kind,occurrence,entry.name,sourceId,status,blockers,{
@@ -98,11 +112,15 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes,defenseProbes} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
-        for (const [i,f] of arr(pc.feats).entries()) player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&f.id.startsWith('feats:')?f.id:undefined),admission?.[pc.id]?.[i]);
+        const defense=defenseProbes?.[pc.id];
+        for (const [i,f] of arr(pc.feats).entries()){
+          const sourceId=f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&f.id.startsWith('feats:')?f.id:undefined);
+          player(where,f.category==='Feature'?'feature':'feat','feat:'+i,f,sourceId,admission?.[pc.id]?.[i],{},undefined,reactionProbe(defense,sourceId));
+        }
         // Mandatory class progression edges supply exact identity independently
         // of whether the sheet stores the feature as a derived special label.
         const implied=arr(classFeatures?.[pc.id]);
@@ -115,12 +133,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           const exactLabels=matches.filter(name=>implied.filter(row=>labelOf(name,row.edge)).length===1);
           for(const name of exactLabels)names.add(name);
           player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
-            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels});
+            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,reactionProbe(defense,edge.id));
         }
         // Decorated specials need an exact authored identity.
         for (const [i,name] of labels.entries()) {
           const linked=identity.special(pc,name);
-          if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{});
+          if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{},undefined,reactionProbe(defense,linked?.id));
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
           for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
@@ -149,15 +167,25 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues}:{})});
           for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
         }
+        function shieldEvidence(sourceId,label){
+          const probe=defense?.shield;
+          if(!probe||!sourceId||probe.sourceId!==sourceId||pc.shield?.equipmentSourceId!==sourceId||pc.shield?.name!==label)return undefined;
+          const source=equipmentSources.get(sourceId);
+          const issues=[...probe.issues,
+            ...(!source||!(source.type==='shield'||source.type==='armor'&&source.system?.category==='shield')||nameKey(source.name)!==nameKey(label)?['bind:shield-source-not-exact']:[]),
+            ...(arr(source?.system?.rules).length||/@(?:UUID|Check|Damage|Template)\[|<hr\b/i.test(source?.system?.description?.value??'')?['bind:additional-equipment-mechanics-unverified']:[])];
+          return {issues};
+        }
         for (const [i,name] of arr(pc.equipment).entries()) {
           const label=name.replace(/\s*\(×\d+\)\s*$/,'');
           const exactSource=(pc.shield?.name===label?pc.shield.equipmentSourceId:undefined)??identity.equipment(pc,label);
-          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,'manual',[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
-            exactSource?{}:{sourceReview:sourceReview('item',{name:label})});
+          const proof=shieldEvidence(exactSource,label);
+          if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length?'automated':'manual',proof?proof.issues:[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
+            {...(exactSource?{}:{sourceReview:sourceReview('item',{name:label})}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:{})});
         }
         if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) {
-          const sourceId=pc.shield.equipmentSourceId;
-          add(where,'item','shield',pc.shield.name,sourceId??null,'manual',[sourceId?'equipment-runtime-verification-required':'missing-exact-source-identity'],sourceId?{}:{sourceReview:sourceReview('item',pc.shield,'shield')});
+          const sourceId=pc.shield.equipmentSourceId,proof=shieldEvidence(sourceId,pc.shield.name);
+          add(where,'item','shield',pc.shield.name,sourceId??null,proof&&!proof.issues.length?'automated':'manual',proof?proof.issues:[sourceId?'equipment-runtime-verification-required':'missing-exact-source-identity'],{...(sourceId?{}:{sourceReview:sourceReview('item',pc.shield,'shield')}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:{})});
         }
       }
     }
