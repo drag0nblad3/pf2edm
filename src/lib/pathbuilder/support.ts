@@ -1,3 +1,4 @@
+import { readRecordedWallet } from '../characterWallet';
 import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
 import {
   AttributeKey,
@@ -276,10 +277,10 @@ export function importedMaximumHp(rawAttrs:Record<string,unknown>,con:number,lev
 }
 
 /** Keep explicit Pathbuilder ranks separate from guessed legacy fallback totals. */
-export function importedSheetProficiencies(raw: Record<string,unknown>, sliced: boolean, ranks: readonly [ProficiencyRank,ProficiencyRank,ProficiencyRank,ProficiencyRank,ProficiencyRank], doctrine: boolean): CharacterSheet['sheetDetails'] {
+export function importedSheetProficiencies(raw: Record<string,unknown>, sliced: boolean, ranks: readonly [ProficiencyRank,ProficiencyRank,ProficiencyRank,ProficiencyRank,ProficiencyRank], doctrine: boolean, money?:unknown): CharacterSheet['sheetDetails'] {
   const explicit = (key: string): ProficiencyRank|undefined => typeof raw[key]==='number' && [0,2,4,6,8].includes(raw[key] as number) ? raw[key] as ProficiencyRank : undefined;
   const [perception,classDC,fortitude,reflex,will]=ranks;
-  return {proficiencies:{
+  return {currency:sliced?undefined:readRecordedWallet(money),proficiencies:{
     perception:explicit('perception')===undefined?undefined:perception,
     classDC:explicit('classDC')===undefined?undefined:classDC,
     saves:{fortitude:explicit('fortitude')===undefined&&!doctrine?undefined:fortitude,reflex:explicit('reflex')===undefined?undefined:reflex,will:explicit('will')===undefined?undefined:will},

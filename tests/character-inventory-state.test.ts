@@ -1,3 +1,5 @@
+import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
+import { lookupEquipmentByName, equipmentUnitPrice } from '../src/lib/equipmentCompendium';
 import { resolveEquipmentReference } from '../src/lib/equipmentCompendium';
 import { availableHands } from '../src/lib/playerEquipmentRules';
 import assert from 'node:assert/strict';
@@ -308,4 +310,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   assert.equal(weapon.equipmentSourceId,rec.id);
   const next=addInventoryItem(added.sheet,{name:'Dagger',equipmentSourceId:rec.id,carryState:'stowed'});assert.ok(next.ok);
   assert.equal(new Set(next.sheet.weapons.filter(w=>w.name==='Dagger').map(w=>w.id)).size,2);
+}
+
+{
+  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),shieldId:'none'});
+  const record=lookupEquipmentByName('Dagger');assert.ok(record);
+  const input={name:record.n,equipmentSourceId:record.id,quantity:1,carryState:'stowed' as const};
+  assert.equal(purchaseInventoryItem(pc,input).ok,false);
+  const funded={...pc,sheetDetails:{...pc.sheetDetails,currency:{pp:0,gp:10,sp:0,cp:0}}};
+  const result=purchaseInventoryItem(funded,input);assert.ok(result.ok);
+  assert.equal(walletCopper(readRecordedWallet(result.sheet.sheetDetails?.currency)!),1000-Math.round(equipmentUnitPrice(record)!*100));
+  assert.equal(funded.sheetDetails.currency.gp,10);
+  assert.equal(purchaseInventoryItem(funded,{...input,equipmentSourceId:'unknown'}).ok,false);
+  assert.equal(readRecordedWallet({gp:0}),undefined);
 }

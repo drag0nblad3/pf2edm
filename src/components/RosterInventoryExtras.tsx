@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
+import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../lib/characterWallet';
 import { addInventoryItem } from '../lib/inventoryState';
 import { searchEquipment } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
@@ -28,6 +29,8 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
 }) => {
   const [newName, setNewName] = useState('');
   const [sourceId,setSourceId]=useState<string>();
+  const [purchase,setPurchase]=useState(false);
+  const wallet=readRecordedWallet(selected.sheetDetails?.currency);
   const [newQty, setNewQty] = useState(1);
   const [newCarryState, setNewCarryState] = useState<ItemCarryState>('stowed');
   const [newHands, setNewHands] = useState<1 | 2>(1);
@@ -45,7 +48,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
     e.preventDefault();
     const rawBulk = newBulk.trim().toUpperCase();
     const parsedBulk = rawBulk === 'L' ? 0.1 : rawBulk === '-' || rawBulk === '' ? 0 : Math.max(0, Number(rawBulk) || 0);
-    const result = addInventoryItem(selected, {
+    const result = (purchase?purchaseInventoryItem:addInventoryItem)(selected, {
       name: newName,
       equipmentSourceId:sourceId,
       quantity: newQty,
@@ -183,12 +186,16 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
           <input type="checkbox" checked={newInvestable} onChange={(e) => setNewInvestable(e.target.checked)} />
           <span>Investable / Attunable</span>
         </label>
+        <label className="inline-flex items-center gap-2 text-[#B4BAC6] pt-3">
+          <input type="checkbox" checked={purchase} onChange={e=>setPurchase(e.target.checked)}/>
+          <span>Record purchase using personal funds ({wallet?((walletCopper(wallet)??0)/100)+' gp equivalent':'not recorded'})</span>
+        </label>
         <div className="flex justify-end gap-2 pt-3">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded bg-white/5 text-[#B4BAC6] cursor-pointer">
             Cancel
           </button>
           <button type="submit" className="px-3 py-1.5 rounded bg-[#D4A24C] text-[#11141B] font-semibold cursor-pointer">
-            Add Item
+            {purchase?'Purchase Item':'Add Item'}
           </button>
         </div>
       </div>

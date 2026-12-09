@@ -1,0 +1,27 @@
+name: Character system regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/inventory*.ts'
+      - 'src/lib/character*.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pathbuilder/**'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/components/Roster*.tsx'
+      - 'tests/character-*.test.ts'
+      - 'tests/roster-integration.test.mjs'
+      - '.github/workflows/character-system-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/character-build-record.test.ts
+      - run: bun tests/character-inventory-state.test.ts
+      - run: bun tests/character-sheet-presentation.test.ts
+      - run: node tests/roster-integration.test.mjs

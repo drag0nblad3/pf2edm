@@ -471,7 +471,7 @@ export function parsePathbuilderJson(
     speedFt,
     perception,
     classDC,
-    sheetDetails: importedSheetProficiencies(rawProfs, isSlicedDown, [percRank,classDcRank,fortRank,refRank,willRank], Boolean(doctrineRanks)),
+    sheetDetails: importedSheetProficiencies(rawProfs, isSlicedDown, [percRank,classDcRank,fortRank,refRank,willRank], Boolean(doctrineRanks), startingWealthStipendGp===undefined?build.money:undefined),
     saves: finalSaves,
     skills,
     lores,
