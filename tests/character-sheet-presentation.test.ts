@@ -1,3 +1,4 @@
+import { recordedRankResource } from '../src/lib/characterSheetPresentation';
 import { publishedHeritageSheetFacts } from '../src/lib/characterSheetPresentation';
 import { getReviewedClassWeaponTraining } from '../src/lib/pf2eClassProgression';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
@@ -95,4 +96,23 @@ assert.equal(sheetQuantityText(0, ' ft'), '0 ft');
  assert.equal(publishedHeritageSheetFacts({ancestry:'Gnome',heritage:'Kijimuna Gnome',level:1}),undefined);
  assert.equal(publishedHeritageSheetFacts({ancestry:'Poppet',heritage:'Tsukumogami Poppet',level:1}),undefined);
  assert.equal(publishedHeritageSheetFacts({ancestry:'Elf',heritage:'Whisper Elf',level:1}),undefined);
+}
+
+// Read-only resource projection: empty prepared slots cannot be cast, and
+// missing/conflicting usage is never silently repaired.
+{
+ const base:SpellcasterProfile={name:'Wizard',tradition:'arcane',castingType:'prepared',ability:'int',attackBonus:7,spellDC:17,spells:[],slotsMax:{1:3},slotsUsed:{1:1},preparedSlots:{1:[{spellName:'Force Barrage',expended:false},{spellName:'Force Barrage',expended:true},{spellName:null,expended:false}]}};
+ const before=JSON.stringify(base);
+ assert.deepEqual(recordedRankResource(base,1),{state:'recorded',capacity:3,used:1,available:1,empty:1});
+ assert.equal(JSON.stringify(base),before);
+ assert.equal(recordedRankResource({...base,slotsUsed:{1:0}},1).state,'conflict');
+ assert.equal(recordedRankResource({...base,preparedSlots:undefined},1).state,'incomplete');
+ assert.equal(recordedRankResource({...base,preparedSlots:{1:[]}},1).state,'incomplete');
+ assert.equal(recordedRankResource({...base,slotsUsed:{}},1).state,'recorded');
+ const spontaneous={...base,castingType:'spontaneous' as const,preparedSlots:undefined};
+ assert.deepEqual(recordedRankResource(spontaneous,1),{state:'recorded',capacity:3,used:1,available:2});
+ assert.equal(recordedRankResource({...spontaneous,slotsUsed:{}},1).state,'unknown');
+ assert.equal(recordedRankResource({...spontaneous,slotsUsed:{1:4}},1).state,'conflict');
+ assert.equal(recordedRankResource({...spontaneous,slotsUsed:{1:-1}},1).state,'conflict');
+ assert.equal(recordedRankResource({...spontaneous,castingType:'innate'},1).state,'unknown');
 }
