@@ -87,6 +87,7 @@ export function useBattleMapSpritePlacements(
     mapLayerMode,
     combatantSnapshot,
     storedCombatants,
+    dmMode,
     round,
   } = context;
 
@@ -125,6 +126,7 @@ export function useBattleMapSpritePlacements(
       mapLayerMode,
       physicalGroundCopies,
       occupiedTileKeys,
+      summonedUnits: storedCombatants.filter(actor => actor.isSummoned && !actor.defeated && (dmMode || actor.side !== 'enemy')),
     });
     const underlay: BattleMapSpritePlacement[] = [];
     const overlay: BattleMapSpritePlacement[] = [];
@@ -144,6 +146,8 @@ export function useBattleMapSpritePlacements(
     mapLayerMode,
     physicalGroundCopies,
     occupiedTileKeys,
+    storedCombatants,
+    dmMode,
   ]);
 }
 
