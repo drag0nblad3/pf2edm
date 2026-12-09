@@ -1,0 +1,65 @@
+import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
+import {ALL_SKILLS} from './pf2eRules';
+import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice} from './rules/exploration/skillTrainingFeats';
+import {assuranceSkill} from './rules/exploration/medicineFeats';
+import type {CompendiumFeat} from './pf2eRulesCompendium';
+
+type ParameterKind='assurance'|'additional-lore'|'skill-training';
+/** Exact pinned published identities; a same-name legacy record is not
+ * sufficient to grant training. Other ChoiceSets remain unresolved. */
+const supported:Readonly<Record<string,ParameterKind>>={
+ 'feats:W6Gl9ePmItfDHji0':'assurance',
+ 'feats:BocFD2KV0qgUC76x':'additional-lore',
+ 'feats:P6icK2DbRoZ3H6kc':'skill-training',
+};
+export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
+ const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
+ return feat.rm&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')?kind:undefined;
+}
+function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|undefined{
+ if(kind==='assurance'){
+   const skill=assuranceSkill(name,extra),lore=loreAssuranceChoice(name,extra);
+   return skill?'skill:'+skill:lore?'lore:'+lore:undefined;
+ }
+ if(kind==='skill-training')return skillTrainingChoice(name,extra);
+ return additionalLoreChoice(name,extra);
+}
+export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
+ const kind=advancementParameterKind(feat);
+ if(!kind)return undefined;
+ const used=new Set(pc.feats.map(f=>chosenIdentity(kind,f.name,f.extra)).filter(Boolean));
+ const options=kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
+  ...pc.lores.filter(l=>l.profRank>=2&&!used.has('lore:'+loreIdentity(l.name))&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1).map(l=>loreIdentity(l.name)+' Lore')]:
+  kind==='skill-training'&&pc.attributes.int>=1?ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0&&!used.has(s.key)).map(s=>s.key):[];
+ return {options,allowNewLore:kind==='additional-lore'&&pc.source==='builder'};
+}
+export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,value:string|undefined):
+ {ok:true;extra:string;identity:string}|{ok:false;reason:string}{
+ const kind=advancementParameterKind(feat);
+ if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
+ const extra=value.trim(),identity=chosenIdentity(kind,feat.n,extra);
+ if(!identity)return {ok:false,reason:'Invalid feat choice'};
+ if(pc.feats.some(f=>chosenIdentity(kind,f.name,f.extra)===identity))return {ok:false,reason:'Feat choice already acquired'};
+ const options=advancementParameterOptions(pc,feat)!;
+ if(kind==='additional-lore'){
+   if(!options.allowNewLore||pc.lores.some(l=>loreIdentity(l.name)===identity))return {ok:false,reason:'Choose a new specific Lore'};
+   return {ok:true,extra:identity,identity};
+ }
+ const option=options.options.find(o=>chosenIdentity(kind,feat.n,o)===identity);
+ return option?{ok:true,extra:option,identity}:{ok:false,reason:'Skill or Lore is not eligible for this feat'};
+}
+/** Apply only the acquisition-time effect. Existing rules own Assurance
+ * resolution and automatic Additional Lore progression. */
+export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
+ const kind=advancementParameterKind(feat);
+ if(kind==='assurance')return pc;
+ if(kind==='additional-lore'){
+   const lores=builderAdditionalLores([record],pc.lores,pc.level,pc.attributes.int);
+   return lores.length===pc.lores.length+1?{...pc,lores}:undefined;
+ }
+ if(kind==='skill-training'){
+   const skill=skillTrainingChoice(record.name,record.extra);
+   if(!skill||pc.skills[skill]?.profRank!==0)return undefined;
+   return {...pc,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+ }
+}
