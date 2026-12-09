@@ -3,7 +3,7 @@ import type {ActionRequest} from '../core/contracts';
 import {strikeRequest,standRequest} from './basicCombatActions';
 import type {EnemyDecision} from '../combat/enemyAI';
 import {equipmentRequest} from './basicCombatActions';
-import {enemyReloadRequest} from './equipmentActions';
+import {enemyReloadRequest,ENEMY_REGRIP,enemyRegripWeapon} from './enemyEquipmentRecovery';
 import {enemyEscapeRequest} from './enemyEscape';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
@@ -29,6 +29,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'strike':return t&&d.weapon?strikeRequest(id,actor.id,t,d.weapon.id):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id);
+  case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
   case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);

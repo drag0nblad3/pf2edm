@@ -1,5 +1,6 @@
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
 import {nativeEnemyEscapeChoice} from '../lib/rules/integration/enemyEscape';
+import {enemyRegripWeapon} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
@@ -178,6 +179,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return;
     }
     if(decision.type==='regrip'){
+      if(enemyRegripWeapon(activeCombatant)){if(!dispatchDecision('regrip'))handleEndTurn();return;}
       spendActions(activeCombatant.id,1);
       if(hasCondition(activeCombatant,'Grabbed')){
         const flat=rollD20();
