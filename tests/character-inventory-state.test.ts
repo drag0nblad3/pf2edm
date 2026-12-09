@@ -1,3 +1,4 @@
+import { containerCapacityIssue } from '../src/lib/inventoryContainers';
 import { setInventoryContainer } from '../src/lib/inventoryState';
 import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
 import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
@@ -391,4 +392,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
  assert.equal(computeInventorySummary(packed.sheet).bulk.totalBulk,computeInventorySummary(pc).bulk.totalBulk);
  const unpacked=setInventoryContainer(packed.sheet,item.id);assert.ok(unpacked.ok);
  assert.equal(setInventoryItemCarryState(unpacked.sheet,container.id,'dropped').ok,true);
+}
+
+// Exact reviewed source container capacity and relief; unpacked objects retain full Bulk.
+{
+ const backpack:InventoryItemEntry={id:'bag',name:'Backpack',equipmentSourceId:'equipment:3lgwjrFEsQVKzhh7',quantity:1,category:'container',carryState:'worn',bulk:0};
+ const cargo:InventoryItemEntry={id:'cargo',name:'Cargo',quantity:1,category:'other',carryState:'stowed',bulk:4,containerId:'bag'};
+ assert.equal(computeBulkTotals([backpack,cargo],0).totalBulk,2);
+ assert.equal(computeBulkTotals([{...backpack,carryState:'stowed'},cargo],0).totalBulk,4);
+ assert.equal(computeBulkTotals([{...backpack,carryState:'stowed'},cargo],0).remainderLight,1);
+ assert.ok(containerCapacityIssue([backpack,{...cargo,bulk:5}],'bag'));
+ const pouch={...backpack,name:'Spacious Pouch (Type I)',equipmentSourceId:'equipment:jaEEvuQ32GjAa8jy',bulk:1};
+ assert.equal(computeBulkTotals([pouch,{...cargo,bulk:25}],0).totalBulk,1);
+ assert.equal(computeBulkTotals([pouch,{...cargo,bulk:26}],0).totalBulk,27);
 }

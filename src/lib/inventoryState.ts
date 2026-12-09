@@ -1,3 +1,4 @@
+import { containerCapacityIssue } from './inventoryContainers';
 import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { acquiredMundaneWeapon, acquiredMundaneShield } from './inventoryWeapon';
 import { reconcileWornArmor } from './inventoryArmor';
@@ -165,6 +166,8 @@ export function setInventoryItemCarryState(
       : i
   );
 
+  const capacityIssue=target.category==='container'?containerCapacityIssue(nextItems,target.id):undefined;
+  if(capacityIssue)return {ok:false,reason:capacityIssue};
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
     if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
@@ -296,6 +299,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     invested: false,
     investable: investable || Boolean(wornSource?.invested),
     bulk: input.bulk ?? parseCompendiumBulk(rec?.bulk ?? 'L'),
+    bulkVerified:input.bulk!==undefined&&Number.isFinite(input.bulk)&&input.bulk>=0,
     itemLevel: rec?.l,
     priceGp: equipmentUnitPrice(rec),
     traits: rec?.t,
@@ -346,6 +350,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
   if(items.some(i=>i.containerId===itemId)&&nextQty!==1)return sheet;
+  if(target.containerId&&nextQty>target.quantity&&containerCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
 
   if (target.linkedConsumableId) {
     const nextConsumables = sheet.consumables.map((c) =>
@@ -370,5 +375,8 @@ export function setInventoryContainer(sheet:CharacterSheet,itemId:string,contain
   if(!container||container.id===itemId||container.category!=='container'||container.quantity!==1||container.carryState==='dropped'||container.containerId)return {ok:false,reason:'Choose a single carried container.'};
   if(item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
  }
- return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,containerId}:i)}};
+ const next=items.map(i=>i.id===itemId?{...i,containerId}:i);
+ const issue=containerId?containerCapacityIssue(next,containerId):undefined;
+ if(issue)return {ok:false,reason:issue};
+ return {ok:true,sheet:{...sheet,inventory:next}};
 }
