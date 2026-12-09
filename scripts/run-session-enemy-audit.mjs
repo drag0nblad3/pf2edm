@@ -38,6 +38,8 @@ try{
     const spellProbesFor=characters=>Object.fromEntries(initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId).map(c=>[c.sourceCharacterId,probeCasterSpells(c)]));
     import {spawnEncounterEnemies} from './src/lib/rules/combat/encounterEnemies';
     import {strikeGreenlightIssues} from './src/lib/rules/integration/strikeGreenlight';
+    import {probePartyWeapons} from './src/lib/rules/integration/partyWeaponGreenlight';
+    const weaponProbesFor=characters=>Object.fromEntries(initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId).map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)]));
     import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
     // projection (both conditional-flag states) must pass the static native
@@ -91,7 +93,7 @@ try{
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
       const characters=defaultParty.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}return pc;});
-      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters)};
+      return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters),weaponProbes:weaponProbesFor(characters)};
     }));
     `:''}
   `},
