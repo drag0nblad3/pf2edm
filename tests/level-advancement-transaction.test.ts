@@ -40,3 +40,20 @@ if(result.ok){
 }
 assert.equal(JSON.stringify(reloaded),before);
 console.log('Shared explicit advancement transaction, persistence, authorization boundary, rollback and level history passed');
+
+import {settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+const assurance=lookupCompendiumFeat('Assurance')!,additionalLore=lookupCompendiumFeat('Additional Lore')!,training=lookupCompendiumFeat('Skill Training')!;
+const target={...pc,level:3,attributes:{...pc.attributes,int:1},skills:{...pc.skills,arcana:{profRank:2 as const,modifier:6},athletics:{profRank:0 as const,modifier:2}},lores:[]};
+const assure=settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:assurance.sourceId!,extra:'arcana'}]);
+assert.equal(assure.ok,true);
+if(assure.ok)assert.equal(assure.acquired[0].extra,'arcana');
+assert.equal(settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:assurance.sourceId!,extra:'athletics'}]).ok,false);
+assert.equal(settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:assurance.sourceId!}]).ok,false);
+const loreGrant=settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:additionalLore.sourceId!,extra:'Sailing Lore'}]);
+assert.equal(loreGrant.ok,true);
+if(loreGrant.ok)assert.deepEqual(loreGrant.character.lores,[{name:'Sailing Lore',profRank:4,modifier:8}]);
+const train=settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:training.sourceId!,extra:'athletics'}]);
+assert.equal(train.ok,true);
+if(train.ok)assert.deepEqual(train.character.skills.athletics,{profRank:2,modifier:7});
+assert.equal(settleAdvancementFeatChoices(target,[{slotIndex:0,sourceId:training.sourceId!,extra:'arcana'}]).ok,false);
+assert.equal(target.skills.athletics.profRank,0);
