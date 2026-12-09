@@ -263,7 +263,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       {showIconicPicker && (() => {
         const existingNames = new Set(roster.map((r) => r.name.toLowerCase()));
         const existingIds = new Set(roster.map((r) => r.id));
-        const availableIconics = createStarterRoster().filter(
+        const availableIconics = createStarterRoster(1).filter(
           (ic) => !existingIds.has(ic.id) && !existingNames.has(ic.name.toLowerCase())
         );
         return (
