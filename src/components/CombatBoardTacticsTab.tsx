@@ -89,10 +89,12 @@ import {
   buildWeaponInspect,
   useInspect,
 } from './InspectOverlay';
+import {isOrdinaryHealingConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
+import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
-  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos } = context;
+  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Tactics, Secret Checks & Consumables */}
@@ -209,22 +211,33 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                 </div>
                                 {activeCombatant.consumables
                                   .filter((i) => i.quantity > i.usedThisSession)
-                                  .map((item) => (
+                                  .map((item) => {
+                                    const healing=isOrdinaryHealingConsumable(item),ready=healing?healingDoseReadiness(activeCombatant,item):undefined;
+                                    const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
+                                    const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
+                                    const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
+                                    const availableRecipient=!recipient.defeated&&!recipient.voidHealing&&!hasCondition(recipient,'Sickened')&&(recipient.id===activeCombatant.id||withinCreatureReach(activeCombatant,recipient,5)&&!checkCreatureLine(activeCombatant,recipient,boardStrikeGeometry().tileMap,5,true).blocked);
+                                    return <div key={item.id} className="space-y-1">
                                     <button
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={activeActionsRemaining < 1}
+                                      disabled={activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)}
                                       onClick={() => handleUseConsumable(item.id)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}</span>
+                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:item.name}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
-                                  ))}
+                                    {healing&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
+                                      <span>{ready?.held?'Ready · '+recipient.name:link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
+                                      {link&&!ready?.held&&selection&&<button type="button" disabled={!drawAllowed} className="border border-white/15 rounded px-2 py-1 min-h-[32px] disabled:opacity-40" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',selection)}>Draw 1◆</button>}
+                                    </div>}
+                                    </div>;
+                                  })}
                               </div>
                             )}
                           </div>
