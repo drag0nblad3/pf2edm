@@ -47,7 +47,7 @@ import type { CampaignHubViewContext, LodgeTab } from './CampaignHub';
 export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}) {
   const { campaign, activeParty, onStartSession, onContinueToNextSession, onImportNextSession, onGoToRoster, onEarnIncome, onRecordDowntimeProject, onLevelUpCharacter, onBuyLodgeSupply, onSellVaultItem, onAssignVaultItem, onPackVaultConsumable, onTransferRune, onRestoreCampaignBackup, onSyncBlueprintsToLevel, lodgeTab, setLodgeTab, setSelectedSessionId, copiedPacket, copiedPartyExport, tokenPrepNotice, showImportSession, setShowImportSession, sessionJsonText, setSessionJsonText, importError, importPreview, showHandoffSection, setShowHandoffSection, showLedgerSection, setShowLedgerSection, showFactionsSection, setShowFactionsSection, showContactsSection, setShowContactsSection, longPressProps, treasuryGp, pendingLevelCount, completedSessionNums, nextRoadmapSession, activeSession, gate, tokenStatus, handleCopyHandoff, handleCopyPartyExport, handleDownloadPartyMd, handleDownloadPartyJson, handlePrepareTokensClick, handlePreviewSessionImport, handleFileImport, handleConfirmImport, discoveredClues, hiddenClues } = context;
   return (<>
-      {/* ==================== SELECTED SAVE SLOT WORKSPACE ==================== */}
+      
       <div className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div>
@@ -82,7 +82,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
           </div>
         </div>
 
-        {/* Campaign Framework Sub-Navigation */}
+        
         <nav
           aria-label="Grand Lodge Campaign Sections"
           className="flex items-center gap-1 border-b border-white/10 overflow-x-auto no-scrollbar"
@@ -122,7 +122,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
           })}
         </nav>
 
-        {/* Tab 2: Multi-Act Campaign Arc Roadmap & Session Module Validator */}
+        
         {lodgeTab === 'roadmap' && (
           <ArcRoadmapPanel
             campaign={campaign}
@@ -136,7 +136,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
           />
         )}
 
-        {/* Tab 3: Between-Session Downtime, Level-Up Bench, Quartermaster & Party Vault */}
+        
         {lodgeTab === 'downtime' && campaign.activeSessionId && <p className="rounded-lg bg-[#1F2636] p-4 text-sm">Finish the active expedition before using the Lodge treasury, downtime or leveling services. <button className="text-[#E5B85C] underline" onClick={()=>onStartSession(campaign.activeSessionId!)}>Resume expedition</button></p>}
         {lodgeTab === 'downtime' && !campaign.activeSessionId && (
           <DowntimeVaultPanel
@@ -153,7 +153,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
           />
         )}
 
-        {/* Tab 4: Completed Chronicles, World Flags & Portable Save Backups */}
+        
         {lodgeTab === 'chronicle' && (
           <ChronicleSavesPanel
             campaign={campaign}
@@ -162,12 +162,12 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
           />
         )}
 
-        {/* Tab 1: Expedition Desk (Active Session Launcher, Squad & Contacts) */}
+        
         {lodgeTab === 'desk' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-            {/* Left 7 Columns: Active Session Launcher + Squad + Handoff */}
+            
             <div className="lg:col-span-7 space-y-3.5">
-              {/* Session Selector & Enforced Level-Range Launch */}
+              
               {activeSession && (
                 <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3.5 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -202,7 +202,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                     {activeSession.summary}
                   </p>
 
-                  {/* Level-Range / 4-PC Validation Alert */}
+                  
                   {!gate.valid && (() => {
                     const syncableCount = activeParty.filter(
                       (pc) =>
@@ -238,7 +238,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                     );
                   })()}
 
-                  {/* Session Preparation: Token Readiness */}
+                  
                   {tokenStatus && (
                     <div className="rounded-lg bg-[#11141B] border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="text-[#F3F4F6] font-medium tabular-nums">
@@ -313,7 +313,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                     </div>
                   </div>
 
-                  {/* Direct Zero-Upload Next Session Banner when latest loaded chapter is completed */}
+                  
                   {nextRoadmapSession &&
                     !nextRoadmapSession.existingSession &&
                     completedSessionNums.has(activeSession.sessionNumber) && (
@@ -348,7 +348,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                 </section>
               )}
 
-              {/* Active Party Details (Long-press to inspect full stats) */}
+              
               <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">
@@ -403,7 +403,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                 </div>
               </section>
 
-              {/* Session Handoff & Module Import */}
+              
               <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
                 <button
                   type="button"
@@ -544,9 +544,9 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
               </section>
             </div>
 
-            {/* Right 5 Columns: Uncovered Clues, Faction Reputation & NPC Memory */}
+            
             <div className="lg:col-span-5 space-y-3.5">
-              {/* Uncovered Clues & Field Notes */}
+              
               <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
                 <button
                   type="button"
@@ -611,7 +611,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                 )}
               </section>
 
-              {/* Pathfinder Society Faction Standings */}
+              
               <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
                 <button
                   type="button"
@@ -670,7 +670,7 @@ export function CampaignHubWorkspace({context}: {context:CampaignHubViewContext}
                 )}
               </section>
 
-              {/* Golarion Contacts Memory */}
+              
               <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
                 <button
                   type="button"

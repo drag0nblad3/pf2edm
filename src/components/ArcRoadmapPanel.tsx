@@ -531,13 +531,13 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                               </span>
                               <button
                                 type="button"
-                                disabled={!gate?.valid}
+                                disabled={!isActive&&(!gate?.valid||isCompleted||!!campaign.activeSessionId)}
                                 onClick={() => onStartSession(linkedSession.id)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                               >
                                 <Play className="w-3.5 h-3.5" />
                                 <span>
-                                  {isActive ? 'Resume' : isCompleted ? 'Replay' : 'Launch'}
+                                  {isActive ? 'Resume' : isCompleted ? 'Completed' : 'Launch'}
                                 </span>
                               </button>
                             </>
@@ -545,7 +545,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                             <>
                               <button
                                 type="button"
-                                disabled={activeParty.length !== 4}
+                                disabled={activeParty.length !== 4||!!campaign.activeSessionId}
                                 onClick={() => onContinueToNextSession(chapter.sessionNumber)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
                               >
@@ -600,7 +600,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                     <div className="flex justify-end">
                       <button
                         type="button"
-                        disabled={!gate.valid}
+                        disabled={campaign.activeSessionId===s.id?false:!gate.valid||!!campaign.activeSessionId||campaign.completedSessions.some(r=>r.sessionNumber===s.sessionNumber)}
                         onClick={() => onStartSession(s.id)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer"
                       >

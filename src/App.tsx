@@ -6,7 +6,7 @@ import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeA
 import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
-import {persistCampaignStore} from './lib/campaigns/storageKeys';
+import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
 import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
@@ -583,6 +583,7 @@ export default function App() {
       const finalized={...next,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),lastPlayedAt:new Date().toISOString()};
       const nextStore={...store,campaigns:store.campaigns.map(slot=>slot.id===campaign.id?finalized:slot)};
       await replaceCampaignStorage(draft=>{
+        if(draft.getItem(SLOT_KEY)!==JSON.stringify(store))throw Error('Campaign changed during settlement; retry from the checkpoint');
         persistCampaignStore(nextStore,draft);
         clearSessionProgress(campaign.id,record.sessionId,draft,true);
       });
@@ -690,7 +691,7 @@ export default function App() {
   };
 
   const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
-    if(campaign.activeSessionId)return {ok:false,reason:'Finish the active expedition before transferring runes.'} as RuneTransferResult;
+    if(campaign.activeSessionId)return {ok:false,error:'Finish the active expedition before transferring runes.'};
     const result = executeFundamentalRuneTransfer(campaign, req);
     if (result.ok && result.updatedCampaign) {
       updateActiveCampaign(() => result.updatedCampaign!);
@@ -708,6 +709,7 @@ export default function App() {
           activeSlotName={campaign.partyName}
           hideMobileBottomNav={activeView === 'session' || activeView === 'arena'}
           onOpenImport={() => {
+            if(settlementBusy.current)return;
             setOpenImportModal(true);
             setActiveView('roster');
           }}
@@ -779,7 +781,7 @@ export default function App() {
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
                 onUpdateCharacter={handleUpdateCharacter}
-                onCompleteSession={handleCompleteSession}
+                settling={settling} onCompleteSession={handleCompleteSession}
                 onExitToLodge={() => setActiveView('lodge')}
               />
             ) : (
