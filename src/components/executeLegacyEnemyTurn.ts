@@ -161,7 +161,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(freeGrab){
       if(!dispatchBoardTransaction(improvedGrabRequest('board:improved-grab:'+(++pilotSequence.current),activeCombatant.id,freeGrab),freeGeometry))handleEndTurn();return;
     }
-    if(canNativeEnemyRetch(activeCombatant,freeGeometry.strike)){
+    if(canNativeEnemyRetch(activeCombatant,freeGeometry.strike,combatants)){
       const request=nativeEnemyDecisionRequest('board:retch:'+(++pilotSequence.current),activeCombatant,{type:'retch'});
       if(!request||!dispatchBoardTransaction(request,freeGeometry))handleEndTurn();return;
     }

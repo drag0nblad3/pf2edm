@@ -32,11 +32,29 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   const failed=dispatchCombatAction(initialCombatantSnapshot([hard,target]),{...request,id:'retch-fail'},0,geometry,{next:()=>0.01});
   assert.equal(failed.route.result.status,'completed');
   assert.equal(failed.snapshot.state[0].actionsRemaining,2);assert.deepEqual(failed.snapshot.state[0].conditions,hard.conditions);
-  for(const blocked of [{...actor,side:'pc'},{...actor,actionsRemaining:0},{...actor,conditions:[{name:'Sickened',value:2}]},{...actor,conditions:[...actor.conditions,{name:'Evil Eye',sourceId:target.id}]},{...actor,conditions:[{name:'Sickened',value:2,spellDC:10},{name:'Sickened',value:2,spellDC:12}]}]){
+  for(const blocked of [{...actor,side:'pc'},{...actor,actionsRemaining:0},{...actor,conditions:[{name:'Sickened',value:2}]},{...actor,conditions:[{name:'Sickened',value:2,spellDC:10},{name:'Sickened',value:2,spellDC:12}]}]){
    const snap=initialCombatantSnapshot([blocked,target]),preview=previewBasicAction(snap,request,geometry);
    assert.equal(preview.route,'resolver');assert.equal(preview.result.allowed,false);
    const rejected=dispatchCombatAction(snap,request,0,geometry,{next:()=>{throw Error('Rejected Retch rolled')}});
    assert.equal(rejected.route.route,'resolver');assert.equal(rejected.route.result.status,'rejected');assert.deepEqual(rejected.snapshot,snap);
   }
-  console.log('NPC_RETCH_EXECUTION source DC, single action, no MAP, failure and replay');
+  // Visible Evil Eye caps recovery at 1, even on a critical success.
+  const eye={name:'Evil Eye',sourceId:target.id},sickened={name:'Sickened',value:2,spellDC:1,sourceId:target.id};
+  const witch={...target,x:actor.x-1,y:actor.y,zFt:actor.zFt,vision:'darkvision'};
+  const cursed={...actor,conditions:[sickened,eye]};
+  const bound=dispatchCombatAction(initialCombatantSnapshot([cursed,witch]),{...request,id:'retch-eye'},0,geometry,{next:()=>0.99});
+  assert.equal(bound.route.route,'resolver');assert.equal(bound.route.result.status,'completed',JSON.stringify(bound.route));
+  const remaining=bound.snapshot.state.find(a=>a.id===actor.id);
+  assert.deepEqual(remaining.conditions,[{...sickened,value:1},eye]);
+  const receipt=bound.snapshot.receipts.at(-1).changes.find(c=>c.type==='enemy.retch');
+  assert.equal(receipt.data.floor,1);
+  assert.throws(()=>applyEnemyRetchChange([cursed,witch],receipt));
+  assert.throws(()=>applyEnemyRetchChange([cursed,witch],{...receipt,data:{...receipt.data,floor:0}},geometry.strike));
+  const still=previewBasicAction(bound.snapshot,{...request,id:'retch-floor'},geometry);
+  assert.equal(still.route,'resolver');assert.equal(still.result.allowed,false);
+  const blinded={...witch,conditions:[{name:'Blinded'}]};
+  const released=dispatchCombatAction(initialCombatantSnapshot([cursed,blinded]),{...request,id:'retch-blind'},0,geometry,{next:()=>0.99});
+  assert.equal(released.route.result.status,'completed');
+  assert.deepEqual(released.snapshot.state.find(a=>a.id===actor.id).conditions,[eye]);
+  console.log('NPC_RETCH_EXECUTION source DC, single action, no MAP, failure, replay and Evil Eye floor');
  }

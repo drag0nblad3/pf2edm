@@ -87,7 +87,7 @@ export function decideEnemyAction(
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
-  if(canNativeEnemyRetch(enemy,nativeGeometry?.strike))return {type:'retch'};
+  if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
 
   // Restrained creatures cannot attack or move — must Escape first!
   if (hasCondition(enemy, 'Restrained')) {
