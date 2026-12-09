@@ -1,4 +1,4 @@
-import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools} from '../src/lib/rules/spellcasting/archetypeSlots';
+import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools,archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';
 import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
 import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
@@ -180,4 +180,9 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(bindImportedArchetypePools([imported],feats,'Fighter',5,{arcana:2})[0].archetypeDedicationSourceId,dedication.publishedFeatSourceId);
  assert.equal(bindImportedArchetypePools([{...imported,slotsMax:{1:2}}],feats,'Fighter',5,{arcana:2})[0].archetypeDedicationSourceId,undefined);
  assert.equal(bindImportedArchetypePools([imported,imported],feats,'Fighter',5,{arcana:2})[0].archetypeDedicationSourceId,undefined);
+ assert.deepEqual(archetypeSpellChoices(pool,feats,5,{arcana:2}),[{rank:1,remaining:2}]);
+ const learned=acquireArchetypeSpell(pool,feats,5,{arcana:2},1,'Force Barrage');
+ assert.equal(learned.spells.length,1);assert.equal(learned.slotsUsed[1],1);
+ assert.strictEqual(acquireArchetypeSpell(learned,feats,5,{arcana:2},1,'Force Barrage'),learned);
+ assert.strictEqual(acquireArchetypeSpell(learned,feats,5,{arcana:2},2,'Fireball'),learned);
 }

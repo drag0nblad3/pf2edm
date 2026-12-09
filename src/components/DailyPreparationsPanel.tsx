@@ -1,3 +1,4 @@
+import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
 import { selectArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
 
@@ -269,6 +270,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           <p className="text-[11px] text-[#9CA3AF]">{pc.wizardThesis==='Improved Familiar Attunement'?'Drain Familiar':'Drain Bonded Item'} recasts a spell already cast today. Confirm your bonded item or familiar is available before use. {pc.subclass==='School of Unified Magical Theory'?'One use per spell rank each day.':'One use each day.'} Used ranks: {daily.arcaneBond?.usedRanks.join(', ')||'none'}.</p>
         </div>
       )}
+      {mode==='manage'&&draft.spellcasters.map((sc,i)=><ArchetypeSpellAcquisitionPanel key={pc.id+':'+i} pc={{...pc,feats:draft.feats}} caster={sc} onChange={fn=>updateCaster(i,fn)}/>)}
       {/* Prepared casters */}
       {opts.preparedCasters.map((ci) => {
         const sc = draft.spellcasters[ci];

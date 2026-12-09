@@ -1,6 +1,7 @@
 import type {ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
 import {findDedication} from '../../../data/archetypes/dedications';
-import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
+import {resolveSpellEntry} from '../../pf2eCompendium';
 import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 
 type Skills=Partial<Record<SkillKey,number>>;
@@ -39,7 +40,7 @@ export function reviewedArchetypeSlots(sc:SpellcasterProfile,feats:readonly Impo
  const extra=breadth[name]&&acquired(feats,breadth[name],level);
  const highest=Math.max(0,...Object.keys(slotsMax).map(Number));
  if(basic&&extra&&extra.level>base!.level&&distinct(dedication,base,extra)&&extra.slot!==expert?.slot&&extra.slot!==master?.slot)for(let r=1;r<=highest-2;r++)if(slotsMax[r])slotsMax[r]++;
- return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank};
+ return {slotsMax,rank:(masterOwned?6:expertOwned?4:2) as ProficiencyRank,owner:name,fullList:basic&&['Animist','Cleric','Druid'].includes(name)};
 }
 export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:ReturnType<typeof reviewedArchetypeSlots>,after:ReturnType<typeof reviewedArchetypeSlots>,highlights:string[]):SpellcasterProfile{
  if(!before||!after||sc.fontSlots||sc.curriculum||sc.batterySlotRank)return sc;
@@ -52,7 +53,7 @@ export function advanceArchetypeSlotCapacity(sc:SpellcasterProfile,before:Return
   if(capacity<previous)return sc;
   if(capacity>previous){slotsUsed[r]??=0;highlights.push(sc.name+': +'+(capacity-previous)+' rank '+r+' slot(s); choose eligible spells');}
  }
- return {...sc,slotsMax,slotsUsed};
+ return {...sc,slotsMax,slotsUsed,...(after.fullList?{preparationAccess:'tradition' as const}:{})};
 }
 
 /** Imported profiles may bind only an exact, unambiguous dedication label,
@@ -73,7 +74,28 @@ export function bindImportedArchetypePools(pools:readonly SpellcasterProfile[],f
   const entitlement=reviewedArchetypeSlots(candidate,feats,level,skills);
   if(!entitlement||sc.fontSlots||sc.curriculum||sc.batterySlotRank)return sc;
   const ranks=new Set([...Object.keys(sc.slotsMax),...Object.keys(entitlement.slotsMax)]);
-  return [...ranks].every(k=>(sc.slotsMax[Number(k)]??0)===(entitlement.slotsMax[Number(k)]??0))?candidate:sc;
+  return [...ranks].every(k=>(sc.slotsMax[Number(k)]??0)===(entitlement.slotsMax[Number(k)]??0))?{...candidate,...(entitlement.fullList?{preparationAccess:'tradition' as const}:{})}:sc;
  });
  return candidates.map((sc,i)=>sc.archetypeDedicationSourceId&&candidates.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length!==1?pools[i]:sc);
+}
+
+/** Unfilled, source-owned acquisition choices, not free daily repertoire
+ * replacement. Spellbooks with broader lower-rank choices use the conservative
+ * exact-rank path; learned extras are never deleted. */
+export function archetypeSpellChoices(sc:SpellcasterProfile,feats:readonly ImportedFeat[],level:number,skills:Skills){
+ const entitlement=reviewedArchetypeSlots(sc,feats,level,skills);
+ if(!entitlement||entitlement.fullList)return [];
+ return Object.entries(entitlement.slotsMax).flatMap(([key,slots])=>{
+  const rank=Number(key);
+  if((sc.slotsMax[rank]??0)!==slots)return [];
+  const limit=sc.castingType==='spontaneous'?slots:['Wizard','Magus','Witch'].includes(entitlement.owner)?2:0;
+  const known=sc.spells.filter(s=>s.rank===rank&&!s.isFocus&&!s.isCantrip&&!s.isInnate).length;
+  return limit>known?[{rank,remaining:limit-known}]:[];
+ });
+}
+export function acquireArchetypeSpell(sc:SpellcasterProfile,feats:readonly ImportedFeat[],level:number,skills:Skills,rank:number,name:string):SpellcasterProfile{
+ if(!archetypeSpellChoices(sc,feats,level,skills).some(c=>c.rank===rank))return sc;
+ const spell=lookupCompendiumSpell(name);
+ if(!spell?.sourceId||spell.r!==rank||spell.fo||!spell.tr.includes(sc.tradition)||spell.ra&&spell.ra!=='common'||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
+ return {...sc,spells:[...sc.spells,resolveSpellEntry(spell.n,rank,sc.tradition,level)]};
 }
