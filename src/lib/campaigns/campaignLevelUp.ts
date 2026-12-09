@@ -15,13 +15,11 @@ export function hasSavedLevelPlan(pc:CharacterSheet):boolean{
 function campaignIssue(campaign:CampaignState,pc:CharacterSheet):string|undefined{
  if(campaign.activeSessionId)return 'Finish the active expedition before advancing.';
  if(!campaignLevelReady(campaign,pc))return 'This character has not earned another level.';
- // The current ordinary draft has no independent Free Archetype entitlement.
- if(campaign.variantRules?.freeArchetype&&(pc.level+1)%2===0&&!hasSavedLevelPlan(pc))
-  return 'Free Archetype advancement requires an additional validated feat choice.';
+
 }
-function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'manual'|'automatic'):CampaignLevelReview{
+function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'manual'|'automatic',freeArchetype:boolean):CampaignLevelReview{
  if(!levelDraftMatchesActor(pc,draft))return {ok:false,reason:'Stale advancement draft; review this level again.'};
- const preview=previewPf2eLevelUpDraft(pc,draft);
+ const preview=previewPf2eLevelUpDraft(pc,draft,freeArchetype);
  return preview.toLevel===pc.level+1?{ok:true,mode,preview,draft}:{ok:false,reason:preview.proficiencyNote};
 }
 
@@ -30,13 +28,14 @@ function validatedPreview(pc:CharacterSheet,draft:LevelAdvancementDraft,mode:'ma
 export function reviewCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,boosts?:readonly AttributeKey[],draft?:LevelAdvancementDraft):CampaignLevelReview{
  const issue=campaignIssue(campaign,pc);
  if(issue)return {ok:false,reason:issue};
- if(draft)return validatedPreview(pc,draft,'manual');
- if(pc.levelAdvancementDraft)return validatedPreview(pc,pc.levelAdvancementDraft,'manual');
+ const freeArchetype=!!campaign.variantRules?.freeArchetype;
+ if(draft)return validatedPreview(pc,draft,'manual',freeArchetype);
+ if(pc.levelAdvancementDraft)return validatedPreview(pc,pc.levelAdvancementDraft,'manual',freeArchetype);
  if(hasSavedLevelPlan(pc)){
   const preview=previewPf2eLevelUp(pc,boosts);
   return preview.toLevel===pc.level+1?{ok:true,mode:'saved-plan',preview}:{ok:false,reason:preview.proficiencyNote};
  }
- const automatic=planAutomaticPf2eLevelUp(pc,boosts);
+ const automatic=planAutomaticPf2eLevelUp(pc,boosts,freeArchetype);
  return automatic.ok?{ok:true,mode:'automatic',draft:automatic.draft,preview:automatic.preview}:automatic;
 }
 
@@ -49,7 +48,7 @@ export function settleCampaignLevelUp(campaign:CampaignState,pc:CharacterSheet,b
  let failure:string|undefined;
  const advance=(current:CharacterSheet)=>{
   if(!review.draft)return applyPf2eLevelUp(current,boosts);
-  const settled=applyPf2eLevelUpDraft(current,review.draft);
+  const settled=applyPf2eLevelUpDraft(current,review.draft,!!campaign.variantRules?.freeArchetype);
   if(!settled.ok){failure=settled.reason;return current;}
   return settled.character;
  };
