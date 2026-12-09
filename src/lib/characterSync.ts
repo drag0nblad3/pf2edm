@@ -92,6 +92,26 @@ function preserveKnownFont(old: SpellcasterProfile, next: SpellcasterProfile, ol
 
 /** Pathbuilder supplies planned mechanics; the campaign remains authoritative for live resources and inventory. */
 export function preserveCampaignCharacterState(old: CharacterSheet, next: CharacterSheet): CharacterSheet {
+  if(old.id!==next.id)return old;
+  // Legacy exports do not expose stable caster IDs. Only a unique, complete
+  // entry signature may inherit spent resources; do not pick by array order.
+  const casterKey=(s:SpellcasterProfile)=>JSON.stringify([norm(s.name),s.tradition,s.castingType,s.ability]);
+  const unique=(keys:string[])=>new Set(keys).size===keys.length;
+  if(!unique(old.spellcasters.map(casterKey))||!unique(next.spellcasters.map(casterKey)))return old;
+  const companions=next.companions;
+  const priorCompanions=old.companions??[];
+  if(companions&&(!unique(companions.map(c=>c.id))||!unique(priorCompanions.map(c=>c.id))))return old;
+  const mergedCompanions=companions?.map(c=>{
+    const exact=priorCompanions.find(o=>o.id===c.id&&o.kind===c.kind);
+    const matches=priorCompanions.filter(o=>o.kind===c.kind&&norm(o.name)===norm(c.name));
+    // A unique legacy signature is a compatibility bridge for regenerated
+    // Pathbuilder companion IDs, not a general same-kind ownership grant.
+    const prior=exact??(old.source==='pathbuilder'&&next.source==='pathbuilder'&&matches.length===1?matches[0]:undefined);
+    if(!prior)return c;
+    return {...c,id:prior.id,portraitUrl:prior.portraitUrl??c.portraitUrl,tokenArtRequest:prior.tokenArtRequest,dailyAbilities:prior.dailyAbilities};
+  });
+  if(mergedCompanions&&!unique(mergedCompanions.map(c=>c.id)))return old;
+  if(companions&&companions.some(c=>!priorCompanions.some(o=>o.id===c.id&&o.kind===c.kind)&&priorCompanions.filter(o=>o.kind===c.kind&&norm(o.name)===norm(c.name)).length>1))return old;
   // Candidate reslicing is limited to the same stored blueprint and owner.
   // A changed import or lossy downslice requires adjudication before mutation.
   const curriculumCasters=old.spellcasters.filter(s=>s.curriculum);
@@ -110,7 +130,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
   const usedCasters = new Set<number>();
   const spellcasters = next.spellcasters.map(c => {
     const curriculum=curriculumUpdates.get(c);if(curriculum){usedCasters.add(old.spellcasters.indexOf(curriculumCasters[0]));return curriculum;}
-    const i = old.spellcasters.findIndex((s,i) => !usedCasters.has(i) && norm(s.name) === norm(c.name) && s.tradition === c.tradition && s.castingType === c.castingType);
+    const i = old.spellcasters.findIndex((s,i) => !usedCasters.has(i) && casterKey(s)===casterKey(c));
     if (i >= 0) usedCasters.add(i);
     const prior=i<0?undefined:old.spellcasters[i];
     if(prior&&typeof old.className==='string'&&typeof next.className==='string'&&norm(old.className)==='cleric'&&norm(next.className)==='cleric'){
@@ -164,9 +184,6 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     feats: carryFeatSourceHints(old.id === next.id ? old.feats : [], feats),
     intrinsicGrantChoices: carryIntrinsicChoiceHints(old,next),
     ...mergePreservedBuildRecords(old, next),
-    companions: next.companions?.length ? next.companions.map(c => {
-      const prior = old.companions?.find(o => o.id === c.id || (o.kind === c.kind && norm(o.name) === norm(c.name)));
-      return prior ? { ...c, id: prior.id, portraitUrl: prior.portraitUrl ?? c.portraitUrl, tokenArtRequest: prior.tokenArtRequest, dailyAbilities: prior.dailyAbilities } : c;
-    }) : old.companions,
+    companions: mergedCompanions ?? old.companions,
   };
 }

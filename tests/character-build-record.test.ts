@@ -273,3 +273,27 @@ console.log('Character build & leveling choice record tests passed');
  assert.equal(ten.attributes.str,5);
  assert.ok(!ten.iconicPartialBoosts?.includes('str'));
 }
+
+ // A duplicate legacy casting signature cannot inherit a first-match pool.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
+ const caster=pc.spellcasters[0];assert.ok(caster);
+ const ambiguous={...pc,spellcasters:[caster,{...caster}]};
+ assert.strictEqual(preserveCampaignCharacterState(ambiguous,pc),ambiguous);
+ assert.strictEqual(preserveCampaignCharacterState(pc,{...pc,id:'other-owner'}),pc);
+ const spent={...caster,slotsUsed:{1:1}};
+ const other={...caster,ability:'cha' as const,slotsUsed:{1:0}};
+ const old={...pc,spellcasters:[spent,other]};
+ const rebuilt={...pc,spellcasters:[other,caster]};
+ const merged=preserveCampaignCharacterState(old,rebuilt);
+ assert.equal(merged.spellcasters[0].slotsUsed[1],0);
+ assert.equal(merged.spellcasters[1].slotsUsed[1],1);
+}
+// Missing companion data preserves ownership; explicit empty removes it.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const companion={id:'companion-a',kind:'familiar',name:'Audit Familiar',dailyAbilities:['Tough']} as NonNullable<typeof pc.companions>[number];
+ const old={...pc,companions:[companion]};
+ assert.equal(preserveCampaignCharacterState(old,{...pc,companions:undefined}).companions?.[0].id,companion.id);
+ assert.deepEqual(preserveCampaignCharacterState(old,{...pc,companions:[]}).companions,[]);
+}
