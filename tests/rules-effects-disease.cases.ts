@@ -83,3 +83,37 @@ const recovery=advancePersistentAfflictions(at2.conditions,'victim',time1+86400,
 assert.equal(recovery.dead,false);
 assert.deepEqual(recovery.conditions,[extra]);
 console.log('Persistent disease conditions, restore, repeat exposure, locked recovery, advancement and cure passed.');
+
+import {instantiateCreature} from '../src/lib/bestiary';
+import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
+import type {CombatEncounterData} from '../src/types/pf2e';
+
+const placedRat=instantiateCreature({compendiumId:rat.source.rootId,id:'disease-rat',spawnX:1,spawnY:1});
+const encounter={id:'rat-disease-native',title:'Rat exposure',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placedRat],tiles:[],xpReward:10} as CombatEncounterData;
+const nativeRat=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+const nativeVictim={id:'comb-pc-disease-victim',name:'Disease victim',side:'pc',level:2,size:'Medium',x:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:0,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+const tileMap=buildTileMap([]);
+const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:nativeRat.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}};
+function runBite(target:Combatant,attack:number,save:number){
+ const snapshot=initialCombatantSnapshot([{...nativeRat,actionsRemaining:3,attacksThisTurn:0},target]);
+ // First die is attack, second damage, third exposure save, fourth interval.
+ const dice=[attack,0.4,save,0.5];
+ const result=dispatchCombatAction(snapshot,strikeRequest('rat-bite',nativeRat.id,target.id,nativeRat.weapons[0].id),snapshot.revision,g,{next:()=>dice.shift()??0.5});
+ assert.equal(result.route.route,'resolver');
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed');
+ const after=result.snapshot.state.find(c=>c.id===target.id)!;
+ return {after,receipt:result.snapshot.receipts.at(-1)!};
+}
+const bitten=runBite(nativeVictim,0.6,0.3);
+assert.ok(bitten.after.currentHp<nativeVictim.currentHp);
+assert.ok(bitten.after.conditions.some(c=>c.affliction?.sourceItemId===sourceItemId));
+assert.ok(bitten.receipt.changes.some(c=>c.type===STRIKE_AFFLICTION));
+const resisted=runBite({...nativeVictim,saves:{...nativeVictim.saves,fortitude:30}},0.6,0.6);
+assert.ok(resisted.after.currentHp<nativeVictim.currentHp);
+assert.ok(!resisted.after.conditions.some(c=>c.affliction));
+const immune=runBite({...nativeVictim,immunities:['disease']},0.6,0.3);
+assert.ok(immune.after.currentHp<nativeVictim.currentHp);
+assert.ok(!immune.receipt.changes.some(c=>c.type===STRIKE_AFFLICTION));
+console.log('Native Giant Rat Strike: hit, disease save, resistance, immunity and receipt passed.');
