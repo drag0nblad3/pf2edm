@@ -10,6 +10,7 @@ import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {guardRootId,reviewedGuardCrossbow,guardBoltIssue} from '../src/lib/rules/integration/guardWeapons.ts';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight.ts';
+import {canEnemyReload} from '../src/lib/rules/integration/equipmentActions.ts';
 import {npcCombatInventory,npcStockKey} from '../src/lib/rules/integration/npcCombatInventory.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,dispatchCombatAction,strikeRequest,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
@@ -177,6 +178,12 @@ console.log('PUBLISHED_RELOAD_EXECUTION '+JSON.stringify({verified,scope:'Explic
   const request=nativeEnemyDecisionRequest('reload-two',actor,{type:'reload',weapon});
   assert.ok(request);assert.equal(request.actionId,'basic:enemy-reload-two');
   const before=initialCombatantSnapshot([actor,target]);
+  assert.equal(canEnemyReload([actor,target],actor,weapon,geometry),true);
+  for(const blocked of [{...actor,actionsRemaining:1},{...actor,heldWeaponHands:{}},{...actor,conditions:[{name:'Confused'}]}]){
+   assert.equal(canEnemyReload([blocked,target],blocked,weapon,geometry),false);
+  }
+  const special={...weapon,traits:[...weapon.traits,'repeating']},specialActor={...actor,weapons:[special]};
+  assert.equal(canEnemyReload([specialActor,target],specialActor,special,geometry),false);
   const cheap=equipmentRequest('cheap-reload',actor.id,'basic:reload',{kind:'weapon',weaponId:weapon.id});
   assert.notEqual(previewBasicAction(before,cheap,geometry).result?.allowed,true);
   const short=initialCombatantSnapshot([{...actor,actionsRemaining:1},target]);

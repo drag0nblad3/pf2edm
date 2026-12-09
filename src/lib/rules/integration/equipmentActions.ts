@@ -49,6 +49,15 @@ export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['w
  if(!ordinaryEnemyReload(weapon))return;
  return {id,actorId:actor.id,actionId:weapon.reload===2?ENEMY_RELOAD_TWO:'basic:reload',targetIds:[],choices:{kind:'weapon',weaponId:weapon.id}};
 }
+/** AI planning shares the native admission gate, rather than repeatedly
+ * proposing an unloaded weapon that cannot be legally readied. */
+export function canEnemyReload(state:readonly Combatant[],actor:Combatant,w:Combatant['weapons'][number],geometry?:GroundGeometry):boolean{
+ if(actor.actionsRemaining<w.reload||w.loaded!==false)return false;
+ if(!geometry||w.reload>2)return true; // Retain unsupported legacy decisions.
+ const request=enemyReloadRequest('reload-preview',actor,w);
+ return !!request&&(request.actionId==='basic:reload'||request.actionId===ENEMY_RELOAD_TWO)&&
+  planEquipmentAction(state,actor.id,request.actionId,{kind:'weapon',weaponId:w.id},geometry).route==='resolver';
+}
 export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'weapon';weaponId:string;diversionTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
 const label=(id:EquipmentActionId)=>id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
