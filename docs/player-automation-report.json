@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "6876644bf14ff516b4319c68bc8d2df05496316d",
+  "sourceCommit": "9a62060d1b36b4b2ac9910a1ae8d6fc75a312339",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -165933,7 +165933,7 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "b2097f62006326913425c645836779172386076f96656e8174e24485c799c829",
+    "sharedFingerprint": "45e02d01c255e951a8cbbdd7132203185e734be9c11f904546da778c01420bcd",
     "counts": {
       "never": 937,
       "stale": 3672
