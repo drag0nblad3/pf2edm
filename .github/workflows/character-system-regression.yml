@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'src/lib/inventory*.ts'
+      - 'src/lib/runeTransfer.ts'
       - 'src/lib/character*.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pf2eCompanions.ts'

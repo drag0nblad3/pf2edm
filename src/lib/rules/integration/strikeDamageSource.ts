@@ -31,6 +31,16 @@ export function mysticStrikeIsMagical(attacker:Partial<Pick<Combatant,'side'|'cl
  return traits.includes('unarmed')||traits.includes('monk')&&
   !!attacker.feats?.some(f=>runeKey(f.name)==='monastic-weaponry'&&f.level<= (attacker.level??0));
 }
+/** Explicit alchemical bomb damage is nonmagical, not merely an unknown
+ * ranged source. Do not infer this from a bomb name, energy type or empty
+ * imported rune list. This does not establish its material inventory. */
+export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'>>,weapon:WeaponAttack):DamageSourceContext|undefined{
+ const traits=weapon.traits.map(runeKey);
+ if(attacker.side!=='enemy'||!weapon.isRanged||weapon.reload!==0||!traits.includes('alchemical')||!traits.includes('bomb')||!traits.includes('splash')||
+  traits.some(t=>['magical','arcane','divine','occult','primal','holy','unholy'].includes(t))||weapon.propertyRunes.length||
+  (weapon.potency??0)!==0||(weapon.striking??0)!==0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id))return;
+ return {magical:false,ghostTouch:false};
+}
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
@@ -50,7 +60,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
    const magical=exploit||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
-  return exploit?{magical:true}:undefined;
+  return exploit?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
  }
  if(reviewedSedacthyTrident(attacker,weapon)||reviewedClockworkHalberd(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};

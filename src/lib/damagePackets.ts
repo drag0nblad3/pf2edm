@@ -1,7 +1,7 @@
+import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
-import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {oracleCurseDefenses} from './oracleClass';
 import {mitigateSourceDamage,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {damageSourceTraitTags,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
@@ -37,10 +37,11 @@ export function damageTypeMatches(defense:string,type:string):boolean{
 export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'>,type:string):string|undefined{
  return (target.immunities??[]).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
 }
-export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
- // Exact-source cohort uses the generalized IWR core, never a second pass.
- const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
- if(reviewed)return reviewed;
+
+const defenseSelector=(type:string)=>type==='all'?'all-damage':type;
+/** Shared packet-stage defense candidates, before attack/effect-specific
+ * modifiers supplied by the event owner. Same-type grants are alternatives. */
+export function projectPacketDefenses(target:Defenses){
  const psychic=temporaryPsychicDefenses(target.conditions,target);
  const owned=ownedDamageDefenses(target);
  // The actor's curse takes precedence over any newly projected resistance.
@@ -48,16 +49,29 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const suppressed=target.level!==undefined&&target.conditions!==undefined
   ?oracleCurseDefenses({...target,level:target.level,conditions:target.conditions}).suppressed:[];
  const ownedResistances=owned.resistances.filter(r=>!suppressed.includes(r.type));
- const labels=new Map<string,string>();
- const selector=(type:string)=>type==='all'?'all-damage':type;
- // Repeated grants of the same defense are alternatives, not distinct weaknesses.
- const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>{
-  const strongest=new Map<string,number>();
-  for(const row of rows){const type=selector(canonicalDamageType(row.type));strongest.set(type,Math.max(strongest.get(type)??0,row.value));}
-  return [...strongest].map(([type,value],i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[type]};});
+
+ const strongest=(rows:readonly {type:string;value:number}[])=>{
+  const byType=new Map<string,number>();
+  for(const row of rows){const type=defenseSelector(canonicalDamageType(row.type));byType.set(type,Math.max(byType.get(type)??0,row.value));}
+  return [...byType].map(([type,value])=>({type,value}));
  };
- const immuneTypes=[...new Set([...(target.immunities??[]).map(t=>selector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
- const immunities=immuneTypes.map((type,i)=>{const id='immune:'+i;labels.set(id,type);return {id,require:[type]};});
+ const immunities=[...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
+ const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
+ const resistances=strongest([...(target.resistances??[]),...ownedResistances,...kineticistJunctionResistances(target),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+
+ return {immunities,weaknesses,resistances};
+}
+
+export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
+ // Exact-source cohort uses the generalized IWR core, never a second pass.
+ const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
+ if(reviewed)return reviewed;
+ const projectedDefenses=projectPacketDefenses(target);
+ const labels=new Map<string,string>();
+ const selector=defenseSelector;
+ const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>rows.map(({type,value},i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[type]};});
+ const immunities=projectedDefenses.immunities.map((type,i)=>{const id='immune:'+i;labels.set(id,type);return {id,require:[type]};});
  const localIgnores=indexPacketResistanceIgnores(packets.length,context?.packetResistanceIgnores);
  // Preserve packet order when individual incoming packets have source facts.
  const projected=localIgnores.size?packets.map(p=>({...p,type:canonicalDamageType(p.type),amount:Math.max(0,p.amount)})):groupDamage(packets);
@@ -66,9 +80,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const resistanceIgnores=localIgnores.get(i);
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores}]:[])];
  });
- const weaknesses=valued('weakness',[...(target.weaknesses??[]),...owned.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
- const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
- const resistances=valued('resistance',[...(target.resistances??[]),...ownedResistances,...kineticistJunctionResistances(target),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const weaknesses=valued('weakness',projectedDefenses.weaknesses);
+ const resistances=valued('resistance',projectedDefenses.resistances);
  const defenses:DamageDefenses={immunities,weaknesses,resistances};
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);
