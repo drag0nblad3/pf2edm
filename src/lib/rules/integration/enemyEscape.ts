@@ -1,0 +1,48 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
+import type {EffectHandler} from '../core/effectRegistry';
+import type {StrikeGeometry} from './atomicStrike';
+import {escapeChoices,settleEscapeConditions} from './conditionRecoveryActions';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {cannotAct,resolveCombatSkillCheck} from '../../combatEngine';
+import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {pharyngealJawsBonus} from './monsterGrab';
+import {dieRollerFromRandom} from '../resolution/checks';
+
+export const ENEMY_ESCAPE='basic:enemy-escape';
+const source={id:ENEMY_ESCAPE,kind:'basic' as const,name:'Escape'};
+export const enemyEscapeDefinition:ActionDefinition={id:ENEMY_ESCAPE,source,automation:'automated',traits:{action:[{id:'attack'}]},costs:[{id:ENEMY_ESCAPE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:ENEMY_ESCAPE+':effect',type:ENEMY_ESCAPE,data:{}}]};
+export function enemyEscapeRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:ENEMY_ESCAPE,targetIds:[]};}
+
+/** Preserve the live source's Escape DC and existing enemy skill selection.
+ * Shared-MAP mounted/companion cases require their own binding. */
+export function nativeEnemyEscapeChoice(state:readonly Combatant[],actorId:string){
+ const a=state.find(c=>c.id===actorId);
+ if(!a||a.side!=='enemy'||cannotAct(a)||a.escapeLockedThisTurn||a.finisherUsed||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(c=>c.masterCombatantId===a.id&&c.companionKind==='eidolon')||
+  combatActionRestrictions(a,{id:'escape',traits:['attack']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
+ const choice=escapeChoices(a,state,s=>10+resolveCombatSkillCheck(s,'athletics',[]).total+pharyngealJawsBonus(s,a))[0];
+ return choice?{a,choice}:undefined;
+}
+function resultFor(a:Combatant,dc:number,natural:number){
+ const modifier=Math.max(resolveCombatSkillCheck(a,'athletics',[],'escape').total,resolveCombatSkillCheck(a,'acrobatics',[],'escape').total)+computeMAP(a.attacksThisTurn,[]);
+ const total=natural+modifier;
+ return {total,degree:evaluateDegreeOfSuccess(natural,total,dc)};
+}
+export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+ const read=(state:readonly Combatant[],id:string)=>g.turnOwnerId===id?nativeEnemyEscapeChoice(state,id):undefined;
+ return {type:ENEMY_ESCAPE,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'escape-unavailable',ruleId:ENEMY_ESCAPE,message:'Requires source-backed restraint and eligible enemy acting turn',source}];},
+ begin(state,i,random){
+  const row=read(state,i.action.context.actorId);if(!row)throw Error('Escape unavailable');
+  const {a,choice}=row,natural=dieRollerFromRandom(random)(20),{total,degree}=resultFor(a,choice.dc,natural);
+  return {status:'continue',changes:[{id:i.occurrenceId,type:'enemy.escape',entityId:a.id,source,data:{condition:JSON.stringify(choice.condition),dc:choice.dc,natural,total,degree}}],
+   events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:ENEMY_ESCAPE,targetIds:[],data:{degree,natural,total,dc:choice.dc}}],
+   trace:[{phase:'effect',ruleId:ENEMY_ESCAPE,outcome:'applied',detail:'Escape against source-backed restraint with MAP',source}]};
+ }};
+}
+export function applyEnemyEscapeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const row=nativeEnemyEscapeChoice(state,change.entityId),d=change.data;
+ if(!row||change.type!=='enemy.escape'||change.source.id!==ENEMY_ESCAPE||d.condition!==JSON.stringify(row.choice.condition)||d.dc!==row.choice.dc||typeof d.natural!=='number'||!Number.isInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Escape receipt');
+ const {total,degree}=resultFor(row.a,row.choice.dc,d.natural);
+ if(d.total!==total||d.degree!==degree)throw Error('Escape outcome differs from live check');
+ return state.map(c=>c.id===row.a.id?{...settleEscapeConditions(c,row.choice.condition,degree),attacksThisTurn:c.attacksThisTurn+1}:c);
+}

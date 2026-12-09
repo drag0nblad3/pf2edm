@@ -1,4 +1,5 @@
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
+import {nativeEnemyEscapeChoice} from '../lib/rules/integration/enemyEscape';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
@@ -187,6 +188,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Interact (Pick Up)',detail:'Spent 1◆ to pick its dropped weapon back up from its space.'});return;
     }
     if(decision.type==='escape'){
+      if(nativeEnemyEscapeChoice(combatants,activeCombatant.id)){if(!dispatchDecision('escape'))handleEndTurn();return;}
       const choice=escapeChoices(activeCombatant,combatants,source=>10+resolveCombatSkillCheck(source,'athletics',[]).total+pharyngealJawsBonus(source,activeCombatant))[0];
       if(!choice){pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});handleEndTurn();return;}
       const escapeDc=choice.dc,mapPen=computeMAP(activeCombatant.attacksThisTurn,[]);
