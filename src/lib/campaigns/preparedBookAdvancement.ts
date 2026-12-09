@@ -95,7 +95,7 @@ function settleBoundedPreparations(previous:SpellcasterProfile,projected:Spellca
  for(const [key,count] of Object.entries(capacity)){
   const rank=Number(key),old=previous.preparedSlots[rank]??[];
   if(old.length>count)return;
-  preparedSlots[rank]=[...old.map(s=>({...s})),...Array.from({length:count-old.length},()=>({spellName:null,expended:debt>0?!!debt--:false}))];
+  preparedSlots[rank]=[...old.map(s=>({...s})),...Array.from({length:count-old.length},()=>{const expended=debt>0;if(expended)debt--;return {spellName:null,expended};})];
  }
  if(debt)return;
  return {...projected,preparedSlots,preparedCantrips:[...previous.preparedCantrips!],slotsUsed:Object.fromEntries(Object.entries(preparedSlots).map(([r,s])=>[r,s.filter(x=>x.expended).length]))};
