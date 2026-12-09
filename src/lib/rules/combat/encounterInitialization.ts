@@ -340,7 +340,7 @@ export function initializeEncounterWithExploration(
       thaumaturgeImplement,
       thaumaturgeImplementWeaponId,
       thaumaturgeWandType:thaumaturgeImplement==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined,
-      shield: availableEncounterShield(pc),
+      shield: availableEncounterShield(pc)?{...pc.shield!}:undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
         slotsUsed: { ...sc.slotsUsed },

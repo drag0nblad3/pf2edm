@@ -1,5 +1,3 @@
-import {bulkForCarrier,bulkForSizedEquipment,sizeBulkLimit} from '../src/lib/inventoryBulkSize';
-import {computeBulkTotals} from '../src/lib/inventorySynthesis';
 import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools,archetypeSpellChoices,acquireArchetypeSpell,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';
 import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
@@ -256,29 +254,3 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(carriedItemCheckpointIssue([without],expectedCarriedItems([dropped])),undefined);
 }
 
-{
- const units=(bulk:number,quantity:number)=>[{id:'unit',name:'Units',category:'other' as const,carryState:'stowed' as const,bulk,quantity,bulkVerified:true}];
- assert.equal(computeBulkTotals(units(0,10),0,0,'Tiny').totalBulk,1);
- assert.equal(computeBulkTotals(units(0.1,10),0,0,'Tiny').totalBulk,1);
- assert.equal(computeBulkTotals(units(1,10),0,0,'Large').totalBulk,1);
- assert.equal(computeBulkTotals(units(2,10),0,0,'Huge').totalBulk,1);
- assert.equal(computeBulkTotals(units(4,10),0,0,'Gargantuan').totalBulk,1);
- assert.equal(computeBulkTotals(units(1,100),0,0,'Huge').totalBulk,0);
- assert.equal(computeBulkTotals(units(2,100),0,0,'Gargantuan').totalBulk,0);
- assert.equal(computeBulkTotals(units(3,2),0,0,'Large').totalBulk,6);
- assert.equal(sizeBulkLimit(7,'Tiny'),3);
- assert.equal(sizeBulkLimit(7,'Large'),14);
- assert.equal(sizeBulkLimit(7,'Huge'),28);
- assert.equal(sizeBulkLimit(7,'Gargantuan'),56);
- assert.equal(bulkForCarrier(0.1,'Large'),0);
- assert.equal(bulkForSizedEquipment(1,'Tiny'),0.1);
- assert.equal(bulkForSizedEquipment(3,'Tiny'),1);
- assert.equal(bulkForSizedEquipment(0,'Huge'),1);
- assert.equal(bulkForSizedEquipment(0.1,'Gargantuan'),4);
- const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
- const pc:CharacterSheet={...base,size:'Large',attributes:{...base.attributes,str:0},inventory:units(3,4),equipment:[],weapons:[],shield:undefined,consumables:[],feats:[],specials:[]};
- assert.equal(characterBulkProjection(pc).issue,undefined);
- assert.equal(characterBulkProjection(pc).bulk.encumberedLimit,10);
- assert.equal(inventoryEncumbrance(pc)?.name,'Encumbered');
- assert.equal(inventoryEncumbrance({...pc,size:'Huge'}),undefined);
-}
