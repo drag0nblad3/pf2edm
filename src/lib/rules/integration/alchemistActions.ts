@@ -20,6 +20,7 @@ import type { RandomSource } from '../core/contracts';
 import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
 import { cannotAct } from '../combat/conditionState';
 import { creatureDistanceFt } from '../combat/gridGeometry';
+import { splashRecipients } from '../combat/splashTargets';
 import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
@@ -161,7 +162,8 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   let type = item.damageType ?? 'acid';
   if (item.versatileVial && opts.damageType && field && ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes.includes(opts.damageType)) type = opts.damageType;
   const typeFor = (c: Combatant) => type === 'poison' && field === 'Toxicologist' && item.versatileVial && c.immunities?.some(i => norm(i) === 'poison') ? 'acid' : type;
-  const selective = opts.selectiveSplash ?? field === 'Bomber';
+  // The request may opt out, but cannot grant a research field benefit.
+  const selective = field === 'Bomber' && (opts.selectiveSplash ?? true);
   const hit = degree === 'success' || degree === 'criticalSuccess', crit = degree === 'criticalSuccess';
   const splash = item.splashDamage ?? 0;
   const damage: BombDamage[] = [];
@@ -170,8 +172,10 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
   } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });
-  if (degree !== 'criticalFailure' && splash > 0 && !selective)
-    for (const c of state) if (c.id !== targetId && c.id !== actorId && !c.defeated && creatureDistanceFt(c, t) <= 5) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
+  if (splash > 0)
+    for (const c of splashRecipients(state, t, degree, selective)) {
+      if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
+    }
   next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
   const harmed = !item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead'));
   const rider = item.appliesConditionToTarget;
