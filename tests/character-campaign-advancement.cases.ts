@@ -275,3 +275,23 @@ for(const cls of ['Magus','Summoner']){
   assert.deepEqual(pool.slotsMax,slots);
  }
 }
+
+{
+ let actor=buildCharacterSheetFromDraft(createRecommendedDraft('Summoner',1));
+ const initial=actor.spellcasters[0];
+ actor={...actor,spellcasters:[{...initial,slotsUsed:{1:1}}]};
+ for(let level=2;level<=20;level++){
+  const req=repertoireRequirements(actor,level);
+  assert.ok(req,'Summoner admission '+level);
+  const choices=suggestRepertoire(req,level);
+  assert.ok(choices,'Summoner choices '+level);
+  const result=settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,choices);
+  assert.ok(result.ok,'Summoner settlement '+level);
+  const ranked=result.pool.spells.filter(s=>s.rank>0&&!s.isCantrip);
+  assert.equal(ranked.length,Math.min(5,level+1));
+  assert.equal(Object.values(result.pool.slotsUsed).reduce((a,b)=>a+b,0),1);
+  assert.equal(result.pool.signatureSpells?.length,level>=3?ranked.length:0);
+  if(req.forgetCount)assert.equal(settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,{...choices,forgottenSourceIds:[]}).ok,false);
+  actor={...actor,level,spellcasters:[result.pool]};
+ }
+}
