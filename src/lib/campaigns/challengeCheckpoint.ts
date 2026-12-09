@@ -34,7 +34,9 @@ export function challengeCheckpointValid(node:import('../../types/pf2e').Session
  const pending=value.pendingReroll;
  if(pending!=null&&(!obj(pending)||typeof pending.pcId!=='string'||typeof pending.skill!=='string'||!count(pending.dc)))return false;
  if(parent){
+  if(!obj(parent.partyHp)||(parent.partyIds!==undefined&&!list(parent.partyIds))||(parent.partyHeroPoints!==undefined&&!heroes(parent.partyHeroPoints)))return false;
   const ids=parent.partyIds??Object.keys(parent.partyHp),acted=node.type==='influence'?value.actedThisRound:value.actedIds;
+  if(ids.length!==Object.keys(parent.partyHp).length||ids.some(id=>!Object.hasOwn(parent.partyHp,id))||(parent.partyHeroPoints&&Object.keys(parent.partyHeroPoints).some(id=>!ids.includes(id))))return false;
   const points=node.type==='influence'?value.heroPointsByPc:value.heroPoints;
   if(!challengeHeroPointsValid(points,ids,parent.partyHeroPoints)||!list(acted)||new Set(acted).size!==acted.length||acted.some(id=>!ids.includes(id))||(obj(pending)&&!ids.includes(String(pending.pcId))))return false;
  }

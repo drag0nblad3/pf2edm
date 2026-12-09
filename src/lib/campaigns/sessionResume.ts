@@ -22,6 +22,7 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
   const value=saved[key];
   if(value!==undefined&&(!record(value)||Object.keys(value).some(id=>!owners.has(id))))return 'Unexpected resource owner: '+key;
  }
+ if(saved.partyHeroPoints!==undefined&&Object.values(saved.partyHeroPoints).some(v=>!nonnegative(v)||v>3))return 'Invalid saved Hero Points';
  if(Object.values(saved.consumablesUsedByPc).some(v=>!strings(v)))return 'Malformed consumable expenditures';
  if(saved.goldPurseGp!==undefined&&(!Number.isFinite(saved.goldPurseGp)||saved.goldPurseGp<0))return 'Invalid saved purse';
  if(!nonnegative(saved.timeSegmentsUsed)||typeof saved.convCompleted!=='boolean')return 'Invalid scene progression';

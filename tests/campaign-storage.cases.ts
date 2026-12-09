@@ -150,6 +150,7 @@ assert.ok(sessionResumeIssue({...checkpoint,partyIds:['other']},resumeModule,res
 assert.ok(sessionResumeIssue({...checkpoint,partyHp:{one:21}},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,partyHp:{one:-1}},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,partyFocus:{one:2}},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,partyHeroPoints:{one:4}},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,goldPurseGp:-0.01},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,sessionFlags:null} as unknown as SavedSessionProgress,resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,consumablesUsedByPc:{other:['supply']}},resumeModule,resumeParty));
@@ -177,6 +178,8 @@ export function checkChallengeBackup(campaign:CampaignState){
    assert.equal(challengeCheckpointValid(node,{...saved,[heroKey]:{one:1,foreign:1}},progress),false);
    assert.equal(challengeCheckpointValid(node,{...saved,[heroKey]:{one:2}},progress),false);
    assert.equal(challengeCheckpointValid(node,{...saved,[heroKey]:{}},progress),false);
+   assert.equal(challengeCheckpointValid(node,saved,{...progress,partyIds:['foreign']}),false);
+   assert.equal(challengeCheckpointValid(node,saved,{...progress,partyHeroPoints:{one:0}}),false);
    assert.equal(challengeHeroPointsValid({one:0},['one'],{one:1}),true);
    if(node.type==='infiltration'){
     const obstacle=node.obstacles[0],approach=obstacle.approaches[0];
