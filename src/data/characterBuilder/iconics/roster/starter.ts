@@ -10,7 +10,8 @@ import { createTalia } from './talia';
 import { createExtendedIconics } from './extended';
 import { levelOneIconic } from './levelOne';
 
-export function createStarterRoster(level: 1 | 2 = 1): CharacterSheet[] {
+// Preserve the legacy factory contract for existing consumers; new campaigns explicitly request level 1.
+export function createStarterRoster(level: 1 | 2 = 2): CharacterSheet[] {
   const [valeros, kyra, ezren, merisiel, harsk, talia] = [createValeros(), createKyra(), createEzren(), createMerisiel(), createHarsk(), createTalia()];
   return [valeros, kyra, ezren, merisiel, ...createExtendedIconics(), harsk, talia].map(pc=>linkAuthoredEquipment(linkAuthoredClassFeatures(level===1?levelOneIconic(pc):pc)));
 }
