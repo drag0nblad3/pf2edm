@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import {allClassSourceNames,classAdvancementEntitlements} from '../src/lib/characterSourceFacts';
+import {BUILDER_CLASSES,buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {advancementSlotLabel} from '../src/lib/advancementFeatChoices';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import {CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definitions';
+import {reviewCampaignLevelUp,commitCampaignLevelUp,persistCampaignLevelDraft} from '../src/lib/campaigns/campaignLevelUp';
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+import {applyPf2eLevelUp,previewPf2eLevelUp} from '../src/lib/campaigns/characterAdvancement';
+import type {CharacterSheet} from '../src/types/pf2e';
+
+// Executable readiness census, not a claim that recommended creation drafts
+// are complete RAW builds. Follow real consecutive actors; never manufacture
+// a higher-level sheet to skip a blocked lower-level acquisition.
+const names=allClassSourceNames();
+assert.equal(names.length,29);
+const results:{className:string;reached:number;verified:number;blockedAt:number|null;reason:string}[]=[];
+const timestamp='2026-12-09T00:00:00.000Z';
+for(const className of names){
+ if(!BUILDER_CLASSES.some(c=>c.name===className)){
+  results.push({className,reached:0,verified:0,blockedAt:1,reason:'No matching native builder class'});
+  continue;
+ }
+ let actor=buildCharacterSheetFromDraft(createRecommendedDraft(className,1));
+ assert.equal(actor.className,className,'Builder must not substitute another class');
+ assert.equal(actor.level,1);
+ let reached=1,verified=0,blockedAt:number|null=null,reason='';
+ for(let target=2;target<=5;target++){
+  actor={...actor,xp:1000,pendingLevelUp:true};
+  const campaign={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null,roster:[actor],variantRules:{freeArchetype:false}};
+  const original=JSON.stringify(campaign);
+  const review=reviewCampaignLevelUp(campaign,actor);
+  assert.equal(JSON.stringify(campaign),original,className+' review mutated live state');
+  if(!review.ok){
+   blockedAt=target;reason=review.reason;
+   assert.ok(reason.trim(),className+' blocked without reason');
+   assert.equal(commitCampaignLevelUp(campaign,actor.id,undefined,undefined,timestamp),campaign);
+   break;
+  }
+  assert.equal(review.mode,'automatic');
+  assert.ok(review.draft,className+' no serializable choices');
+  const saved=persistCampaignLevelDraft(campaign,actor.id,review.draft);
+  assert.equal(saved.roster[0].level,actor.level);
+  const restored=JSON.parse(JSON.stringify(saved)) as typeof campaign;
+  const upgraded=commitCampaignLevelUp(restored,actor.id,undefined,undefined,timestamp);
+  assert.notEqual(upgraded,restored,className+' reviewed choices failed after reload');
+  const next=upgraded.roster[0];
+  assert.equal(next.id,actor.id);
+  assert.equal(next.className,className);
+  assert.equal(next.level,target);
+  assert.equal(next.maxHp,review.preview.newMaxHp);
+  assert.equal(next.xp,0);
+  assert.equal(next.levelAdvancementDraft,undefined);
+  assert.equal(next.levelHistory?.at(-1)?.level,target);
+  assert.equal(upgraded.downtimeLog?.[0]?.activityType,'level_up');
+  assert.deepEqual(next.weapons.map(w=>[w.potency,w.striking]),actor.weapons.map(w=>[w.potency,w.striking]),className+' unintended rune progression');
+  const slots=classAdvancementEntitlements(className,target)!.featSlots;
+  for(const [index,slot] of slots.entries()){
+   const label=advancementSlotLabel(target,index,slot);
+   const acquired=next.feats.filter(f=>f.slot===label);
+   assert.equal(acquired.length,1,className+' '+label);
+   assert.ok(acquired[0].publishedFeatSourceId,className+' missing source identity');
+  }
+  assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,timestamp),upgraded,'Stale draft replay');
+  assert.equal(JSON.stringify(campaign),original);
+  actor=next;reached=target;verified++;
+ }
+ results.push({className,reached,verified,blockedAt,reason});
+}
+assert.equal(results.length,29);
+console.log('Native consecutive advancement census (recommended level-one builds; levels 2–5)');
+console.table(results);
+console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,verifiedTransitions:results.reduce((sum,r)=>sum+r.verified,0),possibleTransitions:names.length*4}));
+
+// Audit the saved-plan compatibility path independently. Gaps remain visible
+// rather than counting a higher displayed level as a complete advancement.
+const iconics:{name:string;className:string;unfilled:number;firstGap:number|null;details:string[]}[]=[];
+for(const hero of createStarterRoster(1)){
+ let actor:CharacterSheet=hero;
+ const details:string[]=[];
+ let firstGap:number|null=null;
+ let unfilled=0;
+ for(let target=2;target<=5;target++){
+  const preview=previewPf2eLevelUp(actor);
+  const gaps=preview.highlights.filter(h=>h.startsWith('Unfilled '));
+  if(gaps.length){firstGap??=target;unfilled+=gaps.length;details.push(...gaps.map(g=>'L'+target+': '+g));}
+  const next=applyPf2eLevelUp(actor);
+  assert.equal(next.level,target,hero.name+' compatibility forecast');
+  actor=next;
+ }
+ iconics.push({name:hero.name,className:hero.className,unfilled,firstGap,details});
+}
+assert.equal(iconics.length,14);
+console.log('Iconic early elective gaps (not a full class-feature or spell audit)');
+console.table(iconics);
+console.log(JSON.stringify({kind:'iconic-elective-readiness',iconics}));
