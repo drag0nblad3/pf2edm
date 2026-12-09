@@ -98,6 +98,10 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
    const receipt=forged.receipts[0];
    const tampered={...receipt,changes:receipt.changes.filter(v=>v.type!=='strike.splash'||v.entityId!==near.id)};
    assert.ok(strikeSplashHistoryIssue({...forged,receipts:[tampered]},sprayArena,1));
+   const changed=receipt.changes.map(v=>v.type==='strike.splash'&&v.entityId===near.id?{...v,data:{...v.data,packets:[{type:'fire',amount:99}]}}:v);
+   assert.ok(strikeSplashHistoryIssue({...forged,receipts:[{...receipt,changes:changed}]},sprayArena,1));
+   const duplicate=receipt.changes.find(v=>v.type==='strike.splash')!;
+   assert.ok(strikeSplashHistoryIssue({...forged,receipts:[{...receipt,changes:[...receipt.changes,duplicate]}]},sprayArena,1));
   }
  }
  // A secondary familiar gets an independent damage response. The primary
@@ -111,14 +115,22 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const prompt=pendingCombatPrompt(pending.snapshot);
  assert.ok(prompt&&prompt.reactorId===witch.id);
  assert.equal(strikeSplashHistoryIssue(pending.snapshot,sprayArena,1),undefined);
+ const saved=JSON.parse(JSON.stringify(pending.snapshot)) as typeof pending.snapshot;
+ assert.equal(strikeSplashHistoryIssue(saved,sprayArena,1),undefined);
+ const pendingRecord=saved.pending!;
+ const changedManifest=pendingRecord.changes.map(v=>v.type==='strike.check'?{...v,data:{...v.data,splashRecipients:[caster.id,familiar.id,far.id]}}:v);
+ assert.ok(strikeSplashHistoryIssue({...saved,pending:{...pendingRecord,changes:changedManifest}},sprayArena,1),'pending geometry rejects added distant creature');
  assert.equal(prompt.choices[0].actionId,'reaction:phase-familiar');
- const accepted=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,prompt.choices[0].id),pending.snapshot.revision,defensive,rng(0.5));
+ const accepted=resumeCombatAction(saved,combatPromptDecision(prompt,prompt.choices[0].id),saved.revision,defensive,rng(0.5));
  const declined=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,defensive,rng(0.5));
  assert.ok(accepted.route.route==='resolver'&&accepted.route.result.status==='completed',JSON.stringify(accepted.route));
  assert.ok(declined.route.route==='resolver'&&declined.route.result.status==='completed',JSON.stringify(declined.route));
  assert.equal(accepted.snapshot.state.find(c=>c.id===familiar.id)?.currentHp,60);
  assert.equal(declined.snapshot.state.find(c=>c.id===familiar.id)?.currentHp,58);
  assert.equal(accepted.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,0);
+ const paidReceipt=accepted.snapshot.receipts[0];
+ const unpaid={...paidReceipt,changes:paidReceipt.changes.filter(v=>v.type!=='strike.phase-familiar')};
+ assert.ok(strikeSplashHistoryIssue({...accepted.snapshot,receipts:[unpaid]},sprayArena,1),'a claimed resistance needs its paid reaction');
  assert.equal(declined.snapshot.state.find(c=>c.id===witch.id)?.focusPointsCurrent,1);
  for(const result of [accepted,declined]){
   assert.equal(strikeSplashHistoryIssue(result.snapshot,sprayArena,1),undefined);
