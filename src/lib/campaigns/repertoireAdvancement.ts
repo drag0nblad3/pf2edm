@@ -4,6 +4,7 @@ import {resolveSpellEntry} from '../pf2eCompendium';
 import giftSchedules from '../../data/compendium/sorcerer-gift-schedules.json';
 import {sorcererBloodline} from '../rules/spellcasting/sorcererAcquisition';
 import {oracleMysteryName,ORACLE_MYSTERIES} from '../oracleClass';
+import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition,psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
 import {bardMuseSpell} from '../rules/spellcasting/bardAcquisition';
 import {ordinaryFullListCapacity} from './preparedSpellAdvancement';
 import {slotRanks} from '../spellcasting';
@@ -13,12 +14,13 @@ export interface RepertoireAdvanceChoices{
  signatures:{rank:number;sourceId:string}[];
 }
 type Choice={sourceId:string;name:string;baseRank:number};
-type Requirement={rank:number;learnCount:number;signatureRanks:number[];candidates:Choice[];pool:SpellcasterProfile;capacity:Record<number,number>;granted:SpellEntry[]};
+type Requirement={rank:number;learnCount:number;signatureRanks:number[];candidates:Choice[];pool:SpellcasterProfile;capacity:Record<number,number>;granted:SpellEntry[];psiGranted:SpellEntry[]};
 const ranked=(pool:SpellcasterProfile)=>pool.spells.filter(s=>s.rank>0&&!s.isCantrip&&!s.isFocus&&!s.isInnate);
 const norm=normalizeRulesName;
 export function repertoireSlotCapacity(className:string,level:number):Record<number,number>{
  const ordinary=ordinaryFullListCapacity(level);
- return ['Sorcerer','Oracle'].includes(className)?Object.fromEntries(Object.entries(ordinary).map(([rank,n])=>[rank,Number(rank)===10?n:n+1])):ordinary;
+ const delta=['Sorcerer','Oracle'].includes(className)?1:className==='Psychic'?-1:0;
+ return Object.fromEntries(Object.entries(ordinary).map(([rank,n])=>[rank,Number(rank)===10?n:n+delta]));
 }
 type Tradition='arcane'|'divine'|'occult'|'primal';
 type Schedule={tradition:Tradition;gifts:Partial<Record<number,string>>;included:boolean;maxLevel:number};
@@ -35,6 +37,10 @@ export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subc
   // Form gifts constrained by exemplar/element need independent cast-option authority.
   const maxLevel=bloodline.label.startsWith('Elemental')?8:bloodline.label.startsWith('Draconic')?10:18;
   return {tradition:bloodline.tradition,gifts:schedule.gifts,included:true,maxLevel};
+ }
+ if(pc.className==='Psychic'){
+  const mind=psychicAcquisitionSchedule(pc.subclass??'');
+  return mind?{tradition:'occult',gifts:mind.gifts,included:false,maxLevel:18}:undefined;
  }
  if(pc.className==='Oracle'){
   const mystery=oracleMysteryName(pc.subclass);
@@ -64,8 +70,23 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Req
  const schedule=repertoireGrantSchedule(pc);
  if(!schedule||pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>schedule.maxLevel||pc.spellcasters.length!==1)return;
  const sc=pc.spellcasters[0],{tradition,gifts,included}=schedule;
- if(sc.castingSource!=='class'||sc.tradition!==tradition||sc.castingType!=='spontaneous'||sc.ability!=='cha'||
+ const psychic=pc.className==='Psychic';
+ const oscillating=psychic&&pc.subclass==='The Oscillating Wave';
+ if(sc.castingSource!=='class'||sc.tradition!==tradition||sc.castingType!=='spontaneous'||(psychic?sc.ability!==pc.keyAbility||!['cha','int'].includes(sc.ability):sc.ability!=='cha')||
  sc.archetypeDedicationSourceId||sc.preparedSlots||sc.fontSlots||sc.curriculum||sc.batterySlotRank||sc.polymathBook?.length||sc.polymathPrepared)return;
+ const psiGranted:SpellEntry[]=[];
+ if(psychic){
+  if(pc.focusPointsMax!==psychicFocusCapacity(pc.level)||!Number.isSafeInteger(pc.focusPointsCurrent)||pc.focusPointsCurrent<0||pc.focusPointsCurrent>pc.focusPointsMax)return;
+  const expected=psychicPsiNames(pc.subclass??'',pc.level);
+  const cantrips=sc.spells.filter(s=>s.isCantrip||s.rank===0);
+  if(new Set(cantrips.map(s=>norm(s.name))).size!==cantrips.length||expected.some(n=>!cantrips.some(s=>norm(s.name)===norm(n))))return;
+  for(const n of psychicPsiNames(pc.subclass??'',toLevel).filter(n=>!expected.includes(n))){
+   if(cantrips.some(s=>norm(s.name)===norm(n)))return;
+   const entry=resolvePsiAcquisition(n,toLevel);
+   if(!entry)return;
+   psiGranted.push(entry);
+  }
+ }
  const before=repertoireSlotCapacity(pc.className,pc.level),after=repertoireSlotCapacity(pc.className,toLevel),ranks=Object.keys(before);
  if(slotRanks(sc).join(',')!==ranks.join(',')||Object.keys(sc.slotsMax).some(k=>!ranks.includes(k))||
  Object.entries(sc.slotsUsed).some(([k,n])=>!Number.isSafeInteger(n)||n<0||n>(before[Number(k)]??0)))return;
@@ -79,7 +100,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Req
   if(isGift){
    const resolved=resolveRepertoireGift(gift!,spell.rank,tradition,pc.level);
    if(!resolved||spell.ruleStatus==='custom'||spell.sourceBook!==resolved.sourceBook||spell.publishedSpellSourceId&&spell.publishedSpellSourceId!==resolved.publishedSpellSourceId)return;
-   owned.push({...spell,publishedSpellSourceId:resolved.publishedSpellSourceId});
+   owned.push({...spell,publishedSpellSourceId:resolved.publishedSpellSourceId,...(oscillating?{manualOnly:true}:{})});
   }else{
    if(hit.sourceId!==spell.publishedSpellSourceId||!hit.tr.includes(tradition))return;
    owned.push(spell);
@@ -98,13 +119,13 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1):Req
  if(newGift){
   const entry=resolveRepertoireGift(newGift,rank,tradition,toLevel);
   if(!entry||names.includes(norm(entry.name)))return;
-  granted.push(entry);
+  granted.push(oscillating?{...entry,manualOnly:true}:entry);
  }
  const learnCount=after[rank]-(before[rank]??0)-Number(included&&granted.length>0);
  const giftNames=Object.values(gifts).map(n=>norm(n!));
  const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
  .map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId));
- return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1?[rank]:[],candidates,pool:{...sc,spells:[...sc.spells.filter(s=>s.rank===0||s.isCantrip),...owned]},capacity:after,granted};
+ return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1?[rank]:[],candidates,pool:{...sc,spells:[...sc.spells.filter(s=>s.rank===0||s.isCantrip),...owned]},capacity:after,granted,psiGranted};
 }
 export function bardRepertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1){return pc.className==='Bard'?repertoireRequirements(pc,toLevel):undefined;}
 
@@ -157,9 +178,9 @@ export function settleRepertoire(req:Requirement,projected:SpellcasterProfile,le
  const capacity=req.capacity;
  if(projected.name!==req.pool.name||projected.tradition!==req.pool.tradition||slotRanks(projected).join(',')!==Object.keys(capacity).join(',')||
  Object.entries(capacity).some(([rank,count])=>projected.slotsMax[Number(rank)]!==count))return failure('Spell pool capacity changed unexpectedly');
- const spells=[...projected.spells.filter(s=>s.isCantrip||s.rank===0),...ranked(req.pool),...req.granted,...added];
+ const spells=[...projected.spells.filter(s=>s.isCantrip||s.rank===0),...req.psiGranted,...ranked(req.pool),...req.granted,...added];
  const slotsUsed=Object.fromEntries(Object.keys(capacity).map(r=>[r,req.pool.slotsUsed[Number(r)]??0]));
- return {ok:true as const,pool:{...projected,spells,slotsUsed,signatureSpells:[...(req.pool.signatureSpells??[]),...names]},highlights:[...req.granted.map(s=>'Granted: '+s.name),...added.map(s=>'Learned: '+s.name),...names.map(n=>'Signature: '+n)]};
+ return {ok:true as const,pool:{...projected,spells,slotsUsed,signatureSpells:[...(req.pool.signatureSpells??[]),...names]},highlights:[...req.psiGranted.map(s=>'Psi cantrip: '+s.name),...req.granted.map(s=>'Granted: '+s.name),...added.map(s=>'Learned: '+s.name),...names.map(n=>'Signature: '+n)]};
 }
 
 // Compatibility for the existing Bard-only regression callers.
