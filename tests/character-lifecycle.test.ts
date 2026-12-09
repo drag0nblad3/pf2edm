@@ -306,3 +306,35 @@ assert.deepEqual(ordinaryFullListCapacity(20),{1:3,2:3,3:3,4:3,5:3,6:3,7:3,8:3,9
  assert.equal(advanced.weapons[0].attackAttribute,'str');
  assert.equal(advanced.weapons[0].damageBonus,weapon.damageBonus+(advanced.attributes.str-actor.attributes.str));
 }
+
+import {planAutomaticPf2eLevelUp,applyAutomaticPf2eLevelUp,applyPf2eLevelUpDraft} from '../src/lib/campaigns/characterAdvancement';
+import {createLevelAdvancementDraft,saveLevelAdvancementDraft} from '../src/lib/campaigns/levelAdvancementDraft';
+
+// Automatic intent must round-trip through explicit settlement, acquire
+// all source entitlements, preserve ownership, and not modify the old actor.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const actor:CharacterSheet={...base,feats:[],specials:[],spellcasters:[],xp:1000};
+ const snapshot=JSON.stringify(actor);
+ const plan=planAutomaticPf2eLevelUp(actor);
+ assert.ok(plan.ok);
+ assert.deepEqual(planAutomaticPf2eLevelUp(actor),plan);
+ if(plan.ok){
+  const manual=applyPf2eLevelUpDraft(actor,plan.draft);
+  const auto=applyAutomaticPf2eLevelUp(actor);
+  assert.ok(manual.ok&&auto.ok);
+  assert.equal(auto.character.level,3);
+  assert.deepEqual(auto.character.feats,manual.character.feats);
+  assert.deepEqual(auto.character.skills,manual.character.skills);
+  assert.deepEqual(auto.character.weapons,manual.character.weapons);
+  assert.ok(auto.character.feats.some(f=>f.name==='Bravery'));
+  assert.equal(plan.draft.featChoices.length,1);
+  assert.equal(plan.draft.skillChoices.length,1);
+  assert.equal(applyPf2eLevelUpDraft(auto.character,plan.draft).ok,false);
+ }
+ assert.equal(JSON.stringify(actor),snapshot);
+ const saved=saveLevelAdvancementDraft(actor,createLevelAdvancementDraft(actor)!);
+ assert.equal(planAutomaticPf2eLevelUp(saved).ok,false);
+ const blocked=applyAutomaticPf2eLevelUp({...actor,level:20});
+ assert.equal(blocked.ok,false);
+}
