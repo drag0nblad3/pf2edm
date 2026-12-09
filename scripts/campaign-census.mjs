@@ -52,7 +52,16 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   };
   // Spell greenlight results are per character and campaign level; undefined
   // when probes were not supplied (older inputs keep evidence-only status).
-  const spellProbe=(probes,pcId,name)=>probes?arr(probes[pcId]).find(p=>p.name===name)??{issues:['bind:not-castable']}:undefined;
+  const spellProbe=(probes,pcId,entry,casterIndex)=>{
+    if(!probes)return undefined;
+    const matches=arr(probes[pcId]).filter(p=>p.name===entry.name&&
+      (p.casterIndex===undefined||p.casterIndex===casterIndex)&&
+      (!p.sourceId||!entry.publishedSpellSourceId||p.sourceId===entry.publishedSpellSourceId));
+    if(!matches.length)return {issues:['bind:not-castable']};
+    const routes=unique(matches.map(p=>p.route).filter(Boolean));
+    return {issues:unique(matches.flatMap(p=>p.issues)),route:routes.length===1?routes[0]:undefined,
+      testedModes:matches.flatMap(p=>arr(p.testedModes))};
+  };
   function player(where,kind,occurrence,entry,sourceId,admission,details={},probe) {
     const row = sourceId ? evidence.get(sourceId) : undefined;
     const valid = row && row.name===entry.name && (kind==='spell' ? row.kind==='spell' : row.kind==='feat'||row.kind==='archive');
@@ -85,7 +94,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       // Proof by execution replaces evidence review for spells.
       if (!probe.issues.length) { status='automated'; blockers=[]; }
       else { status=status==='partial'?'partial':'manual'; blockers=[...blockers.filter(b=>!b.startsWith('player-evidence:')&&b!=='no-matching-player-evidence'),...probe.issues]; }
-      details={...details,spellRoute:probe.route??null};
+      details={...details,spellRoute:probe.route??null,...(probe.testedModes?.length?{spellModes:probe.testedModes}:{})};
     }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
     if (status==='automated'&&blockers.length) status='partial';
@@ -122,9 +131,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{});
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
-          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
+          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,i));
         }
-        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s.name));
+        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,-1));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
         // Prefer structured inventory records. The equipment array is a display
         // inventory; retain unmatched labels without pretending they have IDs.
