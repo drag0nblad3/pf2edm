@@ -34,7 +34,7 @@ const EARN_INCOME_DAILY_GP: Record<
   21: { fail: 0, T: 50, E: 90, M: 175, L: 300 },
 };
 
-/** Daily gp for one Earn Income result. Untrained characters can't Earn Income. */
+/** Daily gp from the published table. Rank zero has no table column. */
 export function earnIncomeDailyGp(taskLevel: number, prof: ProficiencyRank, degree: DegreeOfSuccess): number {
   if (![2,4,6,8].includes(prof)) return 0;
   if(!Number.isSafeInteger(taskLevel)||taskLevel<0||taskLevel>20)throw Error('Invalid Earn Income task level');
@@ -53,6 +53,8 @@ export function earnIncomeDailyGp(taskLevel: number, prof: ProficiencyRank, degr
 export interface EarnIncomeTask {
  taskLevel:number; proficiency:ProficiencyRank; modifier:number; dc:number;
  requestedDays:number; availableDays:number; fixedTotal?:number;
+ /** Caller has established source-owned permission to attempt trained actions. */
+ untrainedActionPermission?:true;
 }
 export function resolveEarnIncomeTask(task:EarnIncomeTask,roll:DieRoller){
  if(!Number.isSafeInteger(task.taskLevel)||task.taskLevel<0||task.taskLevel>20||
@@ -61,9 +63,12 @@ export function resolveEarnIncomeTask(task:EarnIncomeTask,roll:DieRoller){
     !Number.isSafeInteger(task.modifier)||!Number.isSafeInteger(task.dc)||
     ![0,2,4,6,8].includes(task.proficiency))throw Error('Invalid Earn Income task');
  if(task.fixedTotal!==undefined&&!Number.isSafeInteger(task.fixedTotal))throw Error('Invalid fixed income check');
- if(task.proficiency===0)return {natural:null,total:task.modifier,degree:'failure' as const,dailyGp:0,totalGp:0,daysSpent:0,jobEnded:true};
+ if(task.proficiency===0&&task.untrainedActionPermission!==true)return {natural:null,total:task.modifier,degree:'failure' as const,dailyGp:0,totalGp:0,daysSpent:0,jobEnded:true};
+ // PF2EDM alternative: a permitted untrained attempt uses the lowest
+ // earnings column, never a trained check modifier or proficiency rank.
+ if(task.proficiency===0&&task.fixedTotal!==undefined)throw Error('Untrained income cannot use a fixed proficiency result');
  const check=task.fixedTotal===undefined?resolveCheck({baseModifier:task.modifier,dc:task.dc},roll):{natural:null,total:task.fixedTotal,degree:evaluateCheckDegree(10,task.fixedTotal,task.dc)};
  const daysSpent=check.degree==='criticalFailure'?1:Math.min(task.requestedDays,task.availableDays);
- const dailyGp=earnIncomeDailyGp(task.taskLevel,task.proficiency,check.degree);
+ const dailyGp=earnIncomeDailyGp(task.taskLevel,task.proficiency===0?2:task.proficiency,check.degree);
  return {natural:check.natural,total:check.total,degree:check.degree,dailyGp,totalGp:Math.round(dailyGp*100)*daysSpent/100,daysSpent,jobEnded:check.degree==='criticalFailure'||daysSpent===task.availableDays};
 }

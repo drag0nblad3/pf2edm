@@ -125,7 +125,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Compact Campaign Arc Summary Strip */}
+      
       <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
@@ -195,7 +195,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
       {dmMode && <BestiaryPanel partyLevel={Math.round(Number(avgLevel))} />}
       {dmMode && <EquipmentCompendiumPanel />}
 
-      {/* Deep Session Module Importer & Graph Validator */}
+      
       {showImporter && (
         <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -336,7 +336,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
         </section>
       )}
 
-      {/* Multi-Act Roadmap Grid */}
+      
       <div className="space-y-3.5">
         {arc.map((act) => {
           const isCurrentAct = campaign.currentAct === act.actNumber;
@@ -573,7 +573,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
           );
         })}
 
-        {/* Custom Extra Sessions Beyond Planned 26-Chapter Roadmap */}
+        
         {customExtraSessions.length > 0 && (
           <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-3">
             <h3 className="font-display text-base font-bold text-[#F3F4F6]">

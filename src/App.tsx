@@ -604,7 +604,7 @@ export default function App() {
     const pc = campaign.roster.find((c) => c.id === pcId);
     if (!pc||campaign.activeSessionId||!canParticipate(pc)||!Number.isSafeInteger(taskLevel)||taskLevel<0||taskLevel>Math.min(20,pc.level)||(useAssurance&&incomeAssuranceTotal(pc,skill)===undefined))return null;
     const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
-    if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !((incomeSkillData(pc, skill)?.profRank ?? 0) >= 2)) return null;
+    if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !incomeSkillData(pc,skill)?.eligible) return null;
 
     const result = runEarnIncomeCheck(pc,skill,taskLevel,days,afterSessionNumber,useAssurance);
     updateActiveCampaign(prev=>settleDowntimeActivity(prev,result.record,used));

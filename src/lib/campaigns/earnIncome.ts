@@ -1,3 +1,5 @@
+import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
+import {explorationSkillModifier,explorationLoreModifier} from '../rules/exploration/untrainedImprovisation';
 import {sessionSkillModifiers} from './challengeChecks';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import {assuranceResult} from '../rules/exploration/medicineFeats';
@@ -48,17 +50,17 @@ export function formatGpAmount(gp: number): string {
 /** Earn Income is a Crafting, Lore or Performance action (Player Core).
  * A Lore is addressed by its index in the sheet's lores. */
 export type IncomeSkill = 'crafting' | 'performance' | `lore:${number}`;
-export interface IncomeSkillOption { key: IncomeSkill; label: string; modifier: number; profRank: ProficiencyRank }
+export interface IncomeSkillOption { key: IncomeSkill; label: string; modifier: number; profRank: ProficiencyRank; eligible:boolean }
 
 export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeSkillOption | undefined {
   if (skill.startsWith('lore:')) {
     const index = Number(skill.slice(5));
     const lore = Number.isSafeInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
-    return lore ? { key: skill, label: lore.name, modifier: lore.modifier+stackModifiers(sessionSkillModifiers(pc,'lore')).total, profRank: lore.profRank } : undefined;
+    return lore ? { key: skill, label: lore.name, modifier: explorationLoreModifier(pc,lore)+stackModifiers(sessionSkillModifiers(pc,'lore')).total, profRank: lore.profRank,eligible:canAttemptSkillAction(pc,lore.profRank,2) } : undefined;
   }
   if (skill !== 'crafting' && skill !== 'performance') return undefined;
   const entry = pc.skills[skill];
-  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: entry.modifier+stackModifiers(sessionSkillModifiers(pc,skill)).total, profRank: entry.profRank } : undefined;
+  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: explorationSkillModifier(pc,skill)+stackModifiers(sessionSkillModifiers(pc,skill)).total, profRank: entry.profRank,eligible:canAttemptSkillAction(pc,entry.profRank,2) } : undefined;
 }
 
 /** Trained Crafting, Performance and Lore options, best modifier first. */
@@ -66,13 +68,13 @@ export function trainedIncomeSkills(pc: CharacterSheet): IncomeSkillOption[] {
   const keys: IncomeSkill[] = ['crafting', 'performance', ...(pc.lores ?? []).map((_, i): IncomeSkill => `lore:${i}`)];
   return keys.flatMap((key) => {
     const data = incomeSkillData(pc, key);
-    return data && data.profRank >= 2 ? [data] : [];
+    return data?.eligible ? [data] : [];
   }).sort((a, b) => b.modifier - a.modifier);
 }
 
 export function incomeAssuranceTotal(pc:CharacterSheet,skill:IncomeSkill){
  const data=incomeSkillData(pc,skill);
- if(!data)return;
+ if(!data?.eligible||data.profRank<2)return;
  return skill==='crafting'||skill==='performance'?assuranceResult(pc,skill,pc.level,data.profRank):loreAssuranceResult(pc,data.label);
 }
 
@@ -94,7 +96,7 @@ export function runEarnIncomeCheck(
   const dc = getLevelDC(clampedLevel);
   const fixedTotal=useAssurance?incomeAssuranceTotal(pc,skill):undefined;
   if(useAssurance&&fixedTotal===undefined)throw Error('Earn Income Assurance is unavailable');
-  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal},()=>rollD20());
+  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,untrainedActionPermission:prof===0&&skillData?.eligible===true},()=>rollD20());
   const {total,degree,dailyGp,totalGp,daysSpent}=resolved;
   const naturalRoll=resolved.natural??0;
   const degreeText =

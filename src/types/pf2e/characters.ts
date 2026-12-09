@@ -485,6 +485,8 @@ export interface CharacterSheet {
   creationRecord?: CharacterCreationRecord;
   /** Chronological level-by-level log of attribute boosts, skill increases, feats, spells, and features. */
   levelHistory?: CharacterLevelChoiceRecord[];
+  /** Uncommitted level-up intent; validated again against the current actor at settlement. */
+  levelAdvancementDraft?: import('../../lib/campaigns/levelAdvancementDraft').LevelAdvancementDraft;
 }
 
 export interface CharacterDiffItem {
