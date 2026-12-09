@@ -309,3 +309,28 @@ import {campaignRoadmap,CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definiti
  assert.equal(advanced.character.maxHp-advanced.character.currentHp,5);
  assert.equal(reviewCampaignLevelUp(campaign,advanced.character).ok,false);
 }
+
+import {projectLevelFeatStage} from '../src/lib/campaigns/characterAdvancement';
+import {nextAdvancementFeatOptions} from '../src/lib/advancementFeatChoices';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const actor:CharacterSheet={...base,feats:[],specials:[],spellcasters:[],xp:1000};
+ const campaign=createCampaignState(CUSTOM_CAMPAIGN_ID);
+ const review=reviewCampaignLevelUp(campaign,actor);
+ assert.ok(review.ok&&review.draft);
+ const before=JSON.stringify(actor);
+ const partial={...review.draft,featChoices:[]};
+ const stage=projectLevelFeatStage(actor,partial);
+ assert.ok(stage.ok);
+ assert.equal(stage.character.level,3);
+ assert.ok(stage.character.feats.some(f=>f.name==='Bravery'));
+ const options=nextAdvancementFeatOptions(stage.character,[]);
+ assert.ok(options.ok&&!options.complete);
+ assert.ok(options.candidates.some(c=>c.feat.sourceId===review.draft!.featChoices[0].sourceId));
+ const done=nextAdvancementFeatOptions(stage.character,review.draft.featChoices);
+ assert.ok(done.ok&&done.complete);
+ assert.equal(nextAdvancementFeatOptions(stage.character,[{slotIndex:0,sourceId:'forged'}]).ok,false);
+ assert.equal(projectLevelFeatStage(actor,{...partial,skillChoices:[]}).ok,false);
+ assert.equal(settleCampaignLevelUp(campaign,actor,undefined,partial).ok,false);
+ assert.equal(JSON.stringify(actor),before);
+}
