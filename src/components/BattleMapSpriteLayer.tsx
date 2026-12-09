@@ -39,7 +39,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
 
   const zClass =
     placement.renderBand === 'overlay'
-      ? 'z-[11]'
+      ? 'z-[40]'
       : placement.layer === 'object'
       ? 'z-[5]'
       : 'z-[4]';
@@ -107,11 +107,17 @@ export function useBattleMapSpritePlacements(
     return keys;
   }, [storedCombatants]);
 
+  const positionedLights = useMemo(() => lightSources.flatMap(light => {
+    if (!light.attachedToCombatantId) return [light];
+    const actor = storedCombatants.find(c => c.id === light.attachedToCombatantId && !c.defeated);
+    return actor ? [{ ...light, x: actor.x, y: actor.y }] : [];
+  }), [lightSources, storedCombatants]);
+
   return useMemo(() => {
     const all = collectBattleMapSpritePlacements({
       encounter,
       visibleTiles: visibleTileMap.values(),
-      lightSources,
+      lightSources: positionedLights,
       areas,
       showEffectAreas,
       completedObjectiveIds,
@@ -130,7 +136,7 @@ export function useBattleMapSpritePlacements(
   }, [
     encounter,
     visibleTileMap,
-    lightSources,
+    positionedLights,
     areas,
     showEffectAreas,
     completedObjectiveIds,
