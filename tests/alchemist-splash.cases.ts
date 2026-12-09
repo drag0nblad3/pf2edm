@@ -6,6 +6,8 @@ import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
 import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
 import {strikeSplashHistoryIssue} from '../src/lib/rules/integration/strikeSplashHistory';
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
+import {strikeSplashContextIssue} from '../src/lib/rules/integration/strikeSplashSettlement';
+import {monsterDamageRevision} from '../src/lib/rules/imports/monsterDamageDefenses';
 import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -82,6 +84,12 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const far=foe({id:'far',x:6,y:1,reactionAvailable:false});
  const geometry={encounter:sprayArena,tileMap:tiles,strike:{encounter:sprayArena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id}};
  const snap=initialCombatantSnapshot([caster,primary,near,far]);
+ // Conditional source facts cannot be invented for a secondary splash.
+ const shadow:Combatant={...near,side:'enemy',sourceEnemyId:'shadow-probe',monsterSaveRoot:{actorId:near.id,placementId:'shadow-probe',parentId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',revision:monsterDamageRevision}};
+ const contextIssue=(actors:Combatant[])=>strikeSplashContextIssue(actors,caster,primary,spray,geometry.strike,'ordinary','basic:strike');
+ assert.equal(contextIssue([caster,primary,shadow,far]),'Splash recipient conditional damage defense requires source context');
+ assert.equal(contextIssue([caster,primary,{...shadow,x:6},far]),undefined,'out of splash range does not block the attack');
+ assert.equal(contextIssue([caster,primary,{...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,parentId:'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG'}},far]),undefined,'energy splash has no unresolved physical-material exception');
  const bombCaster={...caster,weapons:[w]},bombGeometry={...geometry,encounter:arena,strike:{...geometry.strike,encounter:arena}};
  let bombSnapshot=initialCombatantSnapshot([bombCaster,{...primary,currentHp:999,maxHp:999},near,far]);
  for(let i=0;i<3;i++){
