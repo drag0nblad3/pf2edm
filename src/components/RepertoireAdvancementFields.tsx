@@ -1,15 +1,16 @@
 import React,{useMemo} from 'react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
-import {bardRepertoireRequirements,repertoireSignatureOptions,type RepertoireAdvanceChoices} from '../lib/campaigns/repertoireAdvancement';
+import {repertoireRequirements,repertoireSignatureOptions,type RepertoireAdvanceChoices} from '../lib/campaigns/repertoireAdvancement';
 const field='w-full rounded-md bg-[#11141B] border border-white/20 p-2 text-xs text-[#F3F4F6]';
 
 export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterSheet;draft:LevelAdvancementDraft;onChange:(value:RepertoireAdvanceChoices)=>void}){
- const req=useMemo(()=>bardRepertoireRequirements(pc,draft.toLevel),[pc,draft.toLevel]);
+ const req=useMemo(()=>repertoireRequirements(pc,draft.toLevel),[pc,draft.toLevel]);
  if(!req)return null;
  const choices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
  const signatureOptions=repertoireSignatureOptions(req,choices.learnedSourceIds,draft.toLevel);
  return <fieldset className="space-y-2"><legend className="text-xs text-[#B4BAC6]">Learn rank {req.rank} repertoire spells ({choices.learnedSourceIds.length}/{req.learnCount})</legend>
+  {req.granted.map(s=><p key={s.id} className="text-xs text-[#B4BAC6]">Automatic subclass gift: {s.name}</p>)}
   {Array.from({length:req.learnCount},(_,i)=><select key={i} aria-label={'Repertoire spell '+(i+1)} className={field} value={choices.learnedSourceIds[i]??''}
    disabled={i>choices.learnedSourceIds.length}
    onChange={e=>onChange({learnedSourceIds:[...choices.learnedSourceIds.slice(0,i),...(e.target.value?[e.target.value]:[])],signatures:[]})}>
