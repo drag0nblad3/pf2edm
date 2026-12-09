@@ -244,6 +244,24 @@ export function setInventoryItemInvested(
   return { ok: true, sheet: recordInvestmentSpend(sheet,armorResult.sheet,spend,summary.investedCount) };
 }
 
+/** The legacy source checkbox is a view of the same physical inventory
+ * transaction. Never activate a dropped or ambiguous item by its name alone. */
+export function setInventoryWornSource(sheet:CharacterSheet,sourceId:string,enabled:boolean):InventoryMutationResult {
+  if(sheet.passiveItemBase!=='pathbuilder-skill-perception-v1')return {ok:false,reason:'Item bonus provenance is not verified.'};
+  const source=ownedWornItemSources(sheet).find(s=>s.id===sourceId);
+  const matches=ensureCharacterInventory(sheet).filter(i=>i.wornRuleSourceId===sourceId&&i.quantity>0);
+  if(!source||matches.length!==1||matches[0].quantity!==1)return {ok:false,reason:'Resolve the exact owned item in inventory before changing its bonus.'};
+  const item=matches[0];
+  if(enabled&&item.carryState==='dropped')return {ok:false,reason:'Pick up the dropped item before wearing or investing it.'};
+  const result=source.invested
+    ? setInventoryItemInvested(sheet,item.id,enabled)
+    : setInventoryItemCarryState(sheet,item.id,enabled?'worn':'stowed');
+  if(!result.ok)return result;
+  const confirmed=!!result.sheet.wornItemRules?.some(r=>r.sourceId===sourceId&&(!source.invested||r.invested));
+  if(confirmed!==enabled)return {ok:false,reason:'The reviewed item bonus could not be synchronized with inventory.'};
+  return result;
+}
+
 export function clearDailyInvestments(sheet: CharacterSheet): CharacterSheet {
   const items = ensureCharacterInventory(sheet).map((i) => (i.invested ? { ...i, invested: false } : i));
   const nextRules = (sheet.wornItemRules ?? []).filter((r) => !r.invested);
