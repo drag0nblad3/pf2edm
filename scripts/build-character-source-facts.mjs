@@ -14,7 +14,7 @@ const criticalGrants=(g)=>{
  const source=matches[0];
  return (source.system.rules??[]).filter(r=>r.key==='CriticalSpecialization').map(r=>({sourceId:source.id,predicate:r.predicate??[]}));
 };
-const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting,grants:Object.entries(r.system.items??{}).map(([key,g])=>({key,name:g.name,level:g.level,uuid:g.uuid,critical:criticalGrants(g)})).sort((a,b)=>a.key.localeCompare(b.key))})).sort(byId);
+const classes=rows('classes').map(r=>({id:r.id,name:r.name,hp:r.system.hp,attacks:r.system.attacks,defenses:r.system.defenses,perception:r.system.perception,savingThrows:r.system.savingThrows,spellcasting:r.system.spellcasting,advancement:Object.fromEntries(['ancestryFeatLevels','classFeatLevels','generalFeatLevels','skillFeatLevels','skillIncreaseLevels'].map(k=>[k,r.system[k]?.value??[]])),grants:Object.entries(r.system.items??{}).map(([key,g])=>({key,name:g.name,level:g.level,uuid:g.uuid,critical:criticalGrants(g)})).sort((a,b)=>a.key.localeCompare(b.key))})).sort(byId);
 const heritages=rows('heritages').map(r=>({
  id:r.id,name:r.name,ancestry:r.system.ancestry?.slug??null,
  traits:r.system.traits?.value??[],

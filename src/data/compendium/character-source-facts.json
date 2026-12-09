@@ -1421,6 +1421,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "7nvmf",
@@ -1586,6 +1637,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "2tPnm",
@@ -1758,6 +1861,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "1doue",
@@ -1978,6 +2133,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "06b94",
@@ -2150,6 +2356,77 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "skillIncreaseLevels": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
       "grants": [
         {
           "key": "0abc3",
@@ -2343,6 +2620,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "4FYFC",
@@ -2508,6 +2837,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "5zf6s",
@@ -2673,6 +3053,58 @@
         "will": 1
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "0c3e5",
@@ -2827,6 +3259,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "0uhZ8",
@@ -2962,6 +3445,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "568ec",
@@ -3113,6 +3647,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "365ut",
@@ -3255,6 +3840,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "06frE",
@@ -3434,6 +4070,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "0x9ff",
@@ -3620,6 +4307,78 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "skillIncreaseLevels": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
       "grants": [
         {
           "key": "0kdn2",
@@ -3803,6 +4562,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "6bfwR",
@@ -3971,6 +4782,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "4FyXX",
@@ -4164,6 +5026,58 @@
         "will": 1
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "5itvx",
@@ -4371,6 +5285,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "13v1o",
@@ -4522,6 +5487,61 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          10,
+          12,
+          14,
+          15,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "2v2xl",
@@ -4736,6 +5756,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "0Y2AR",
@@ -4922,6 +5994,57 @@
         "will": 1
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "0prRW",
@@ -5101,6 +6224,58 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "06620",
@@ -5294,6 +6469,58 @@
         "will": 1
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "4bdrn",
@@ -5457,6 +6684,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "1LMTz",
@@ -5671,6 +6950,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "23vme",
@@ -5842,6 +7173,58 @@
         "will": 1
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "07lzm",
@@ -6026,6 +7409,58 @@
         "will": 2
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "1fw9s",
@@ -6190,6 +7625,57 @@
         "will": 2
       },
       "spellcasting": 1,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "0669p",
@@ -6388,6 +7874,58 @@
         "will": 1
       },
       "spellcasting": 0,
+      "advancement": {
+        "ancestryFeatLevels": [
+          1,
+          5,
+          9,
+          13,
+          17
+        ],
+        "classFeatLevels": [
+          1,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "generalFeatLevels": [
+          3,
+          7,
+          11,
+          15,
+          19
+        ],
+        "skillFeatLevels": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ],
+        "skillIncreaseLevels": [
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17,
+          19
+        ]
+      },
       "grants": [
         {
           "key": "182it",
