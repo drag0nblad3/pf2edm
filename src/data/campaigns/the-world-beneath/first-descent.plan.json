@@ -12,7 +12,7 @@
       "region": "gateworks",
       "name": "Surface Expedition Camp",
       "kind": "haven",
-      "hook": "Quartermaster Sella Marr; supplies, rumors, surface recovery.",
+      "hook": "Quartermaster Sella Marr's Five Kings supply tents above the Nar-Voth sinkhole; brass wayfinders, torches, rumors, and safe surface recovery.",
       "status": "keyed-draft"
     },
     {
@@ -20,7 +20,7 @@
       "region": "gateworks",
       "name": "Outer Gatehouse",
       "kind": "combat",
-      "hook": "Scavengers defend the gate; scout from parapet or use culvert.",
+      "hook": "Weathered Quest-for-Sky dwarven archway where Nar-Voth scavengers guard the portcullis; scout from the broken parapet or slip through the drain culvert.",
       "status": "keyed-draft"
     },
     {
@@ -36,7 +36,7 @@
       "region": "gateworks",
       "name": "Abandoned Survey Station",
       "kind": "discovery",
-      "hook": "First expedition log and False Constellation diagram.",
+      "hook": "Abandoned Pathfinder-style survey table holding the First Expedition oilcloth log and a brass rubbing of the False Constellation.",
       "status": "keyed-draft"
     },
     {
@@ -44,7 +44,7 @@
       "region": "gateworks",
       "name": "Old Guard Tower",
       "kind": "secret",
-      "hook": "Three silent bells; inscriptions point toward Lastlight Shrine.",
+      "hook": "Three silent bronze Pharasmin watch-bells hung in a damp stone belfry; chipped runes point toward Lastlight Shrine.",
       "status": "keyed-draft"
     },
     {
@@ -52,7 +52,7 @@
       "region": "gateworks",
       "name": "Lantern Refuge",
       "kind": "haven",
-      "hook": "Mara Flint offers shelter after evidence or scout rescue.",
+      "hook": "Lantern Company's lamp-lit Nar-Voth stronghold; Mara Flint grants bunk space and gear repair after a rescued scout or verified survey log.",
       "status": "keyed-draft"
     },
     {
@@ -164,7 +164,7 @@
       "region": "waterways",
       "name": "Flooded Shrine",
       "kind": "optional",
-      "hook": "Elemental wardens; separate inner crypt and high ledge.",
+      "hook": "Lastlight Shrine—a quiet Pharasma and Sarenrae candle-niche where delvers leave silver coins and copy funerary litanies.",
       "status": "keyed-draft"
     },
     {
@@ -284,7 +284,7 @@
       "region": "rootworks",
       "name": "Abandoned Prospectors' Camp",
       "kind": "social",
-      "hook": "Jorek Slate negotiates shared routes and rescue.",
+      "hook": "Iron Compact survey camp where Five Kings dwarf foreman Jorek Slate taps ancient Veyran ironwork for salvage and safe rail links.",
       "status": "keyed-draft"
     },
     {
@@ -316,7 +316,7 @@
       "region": "rootworks",
       "name": "Pale Grove",
       "kind": "social",
-      "hook": "Leshy defenders; negotiate passage or fight.",
+      "hook": "Bioluminescent Nar-Voth root-glade tended by fungus leshy Moss-on-Stone; honoring Green Faith borders wins safe passage and later Concord backing.",
       "status": "keyed-draft"
     },
     {
@@ -1012,5 +1012,6 @@
     "bridge.gateworks--iron-roads",
     "bridge.waterways--sporewild",
     "bridge.rootworks--under-veyr"
-  ]
+  ],
+  "golarionStratum": "Nar-Voth (Upper Darklands — Gateworks, Buried Waterways & Rootworks)"
 }

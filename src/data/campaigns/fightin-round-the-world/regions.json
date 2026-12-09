@@ -60,7 +60,11 @@
         "opposition": "red-tide",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Smokeside Foundry Pits & Shieldmarshal Proving Floor, Alkenstar",
+    "hostPatron": "Grand Duchy of Alkenstar, Shieldmarshal Referees & Church of Brigh",
+    "golarionLore": "Perched above the Mana Wastes, Alkenstar's coal-smudged foundry pits ring with black-powder smoke, brass gong timers, and whistling steam vents—where steel, grit, and clockwork outshine unreliable spellwork.",
+    "crowdFlavor": "Dwarven gunsmiths from Dongun Hold, soot-streaked Smokeside dockhands, and Goblin scrap-peddlers roar whenever a brass-plate door slams shut."
   },
   {
     "id": "free-captains-cup",
@@ -122,7 +126,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Port Peril Lashed-Hulk Tide Arena, The Shackles",
+    "hostPatron": "Free Captains of the Shackles & Besmaran Ringmasters",
+    "golarionLore": "Four decommissioned Chelish galleons chained together in Port Peril's harbor create a rocking timber-and-rigging colosseum drenched by Gozreh's squalls and Besmara's rum-soaked cheers.",
+    "crowdFlavor": "Tengu deckhands hang from the crow's nests placing silver-piece side-bets while Free Captains toss gold doubloons for daring swings."
   },
   {
     "id": "golden-gauntlet",
@@ -184,7 +192,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Pactmasters' Sunstone Colosseum beside the Grand Bazaar, Katapesh",
+    "hostPatron": "The Masked Pactmasters & Church of Sarenrae",
+    "golarionLore": "Beneath silk sun-awnings scented with saffron, pesh smoke, and oasis cedar, Katapesh's sandstone arena hosts opulent exhibition bouts sponsored by spice-princes and geniekin brokers.",
+    "crowdFlavor": "Kholo beast-handlers, Qadiran duelists, and Abadaran purse-clerks applaud clean bladework and bold gambits under the blazing Garundi noon."
   },
   {
     "id": "crowns-challenge",
@@ -247,7 +259,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Grand Amphitheater of Oppara, Taldor",
+    "hostPatron": "Grand Princess Eutropia's Reformed Court, Lion Blade Scouts & Church of Shelyn",
+    "golarionLore": "Polished Taldan marble, gilded lion banners, and trumpet fanfares define Oppara's storied tournament—where rondelero footwork and noble patronage collide with scrappy commoner rosters.",
+    "crowdFlavor": "Silk-draped senators, Ulfen Guard veterans, and Opparan theater critics critique every parry like an opera premiere."
   },
   {
     "id": "trial-of-ancestors",
@@ -309,7 +325,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Tolal Tusk-Ring & Aurora Ice Field, Realm of the Mammoth Lords",
+    "hostPatron": "Kellid Following Elders & Heralds of Erastil and Kurgess",
+    "golarionLore": "Carved into glacial ice inside a ring of towering megafauna tusks, the northern trial tests frost-bitten endurance beneath shimmering auroras and echoing war-horns.",
+    "crowdFlavor": "Fur-cloaked Kellid riders beat mammoth-hide drums in cadence with every heavy blow and brave recovery."
   },
   {
     "id": "five-winds",
@@ -372,7 +392,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Suspended Spire Rings of Quantium, Nex",
+    "hostPatron": "Council of Three and Nine, Arclords of Nex & Church of Nethys",
+    "golarionLore": "Floating basalt platforms tethered above Quantium's terraced spires pulse with elemental ley-conduits, letting spectators witness dazzling spellcraft and planar-forged constructs.",
+    "crowdFlavor": "Masked Quantium arcanists, fleshwarp tinkerers, and janni emissaries weigh every counterspell with scholarly fervor."
   },
   {
     "id": "emerald-crucible",
@@ -435,7 +459,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Nantambu Canopy Platforms & Kibwe Jade Amphitheater, Mwangi Expanse",
+    "hostPatron": "Magaambya Sun-Tempest Fellows & Kibwe Merchant Councils",
+    "golarionLore": "Honoring Old-Mage Jatembe's Ten Magic Warriors, matches unfold across living ironwood sky-bridges and moss-lined jade terraces humming with primal vitality.",
+    "crowdFlavor": "Anadi weavers, iruxi champions, tripkee scouts, and Magaambya students celebrate teamwork and clever terrain mastery."
   },
   {
     "id": "celestial-masters",
@@ -497,7 +525,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Lantern-Lit Cliff Pavilions of Goka, Tian Xia",
+    "hostPatron": "Goka Guildmasters, Irori Monasteries & Admirers of the Ruby Phoenix Tradition",
+    "golarionLore": "Inspired by Hao Jin's legendary Ruby Phoenix Tournament, Goka's tiered cliffside pavilions shimmer with silk lanterns, lacquered bridges, and razor-sharp martial artistry.",
+    "crowdFlavor": "Kitsune strategists, nagaji temple guards, tengu sword-saints, and Tian merchants hush to hear the chime before every clash."
   },
   {
     "id": "dragons-crown",
@@ -559,7 +591,11 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "Wardstone Bastion Arena of Nerosyan, Mendev",
+    "hostPatron": "Mendevian Crusade Veterans & Church of Iomedae",
+    "golarionLore": "Built from purified Sarkoris Scar stone along Nerosyan's ramparts, the Dragon's Crown honors the resilience of the north with fortress sieges and apex monster trials.",
+    "crowdFlavor": "Scarred paladins, Sarkorian god-callers, and silver-armored marshals salute courage under impossible odds."
   },
   {
     "id": "world-grand-championship",
@@ -613,6 +649,10 @@
         "opposition": "seeded rival",
         "status": "concept"
       }
-    ]
+    ],
+    "venue": "The Irorium, Absalom — City at the Center of the World",
+    "hostPatron": "Grand Golarion Circuit, Heralds of Kurgess, Arbiters of Abadar & Grand Lodge Venture-Captains",
+    "golarionLore": "Beneath the open sky of Absalom's Foreign Quarter and within sight of the Starstone Cathedral, sixteen elite teams battle for the Golden Laurel of Kurgess and immortality in the Pathfinder Chronicles.",
+    "crowdFlavor": "Spectators from every corner of Avistan, Garund, and Tian Xia pack the tiered limestone benches as magic horns announce the Grand Final."
   }
 ]

@@ -6,56 +6,64 @@
       "name": "Goldenfields",
       "minLevel": 1,
       "maxLevel": 20,
-      "theme": "Farms and homesteads"
+      "theme": "Erastil-blessed river farmsteads, halfling orchards, and Taldan survey roads",
+      "golarionLore": "Fertile terraces along the Ashwater tributary of the Sellen River, where Old Deadeye shrines mark every hedgerow and abandoned Taldan Army of Exploration milestones point toward the reopened pass."
     },
     {
       "id": "greenveil",
       "name": "Greenveil Forest",
       "minLevel": 1,
       "maxLevel": 12,
-      "theme": "Timber, herbs, fey"
+      "theme": "First World-touched old-growth timber, Green Faith groves, and fey crossings",
+      "golarionLore": "An ancient borderwood where the veil to the First World wears thin; leshy wardens, gnome naturalists warding off the Bleaching, and wary sprites watch every axe brought near the Rootwatch."
     },
     {
       "id": "southern-reach",
       "name": "Southern Reach",
       "minLevel": 1,
       "maxLevel": 19,
-      "theme": "Trade and roads"
+      "theme": "Sellen caravan roads, Abadar tollhouses, and River Kingdoms barge trade",
+      "golarionLore": "The bustling merchant corridor linking Fort Wayfarer to Southgate and Crosswater, governed by the Six River Freedoms, Cayden Cailean riverside inns, and Abadaran gold-scale contracts."
     },
     {
       "id": "ironridge",
       "name": "Ironridge",
       "minLevel": 4,
       "maxLevel": 13,
-      "theme": "Mining and metallurgy"
+      "theme": "Five Kings dwarven metallurgy, kobold trap-warrens, and Nar-Voth border shafts",
+      "golarionLore": "Rugged granite spurs extending west from the Five Kings Mountains, rich with iron and cold iron seams disputed by Torag-honoring guild factors, industrious kobold trap-smiths, and deep Darklands tremors."
     },
     {
       "id": "blackwater",
       "name": "Blackwater Fen",
       "minLevel": 5,
       "maxLevel": 18,
-      "theme": "Alchemy and lost villages"
+      "theme": "Alchemical peat bogs, Pharasma-shunned barrows, and drowned river hamlets",
+      "golarionLore": "Mist-choked wetlands steeped in bitter reagents and forgotten burial mounds; Pharasmin mortuary bells still chime above submerged chapels where the Drowned Court demands lawful restitution."
     },
     {
       "id": "empire-ruins",
       "name": "Old Empire Ruins",
       "minLevel": 7,
       "maxLevel": 20,
-      "theme": "Artifacts and infrastructure"
+      "theme": "Jistka Imperium golemworks, shattered Taldan aqueducts, and brass automa relays",
+      "golarionLore": "Weathered relics of an ancient Jistkan frontier enclave overlaid with Taldan masonry—home to dormant brass constructs, runic conduits, and the Brass Regent reclaiming lost Imperium patents."
     },
     {
       "id": "frostspine",
       "name": "Frostspine Mountains",
       "minLevel": 8,
       "maxLevel": 18,
-      "theme": "Rare metals and clans"
+      "theme": "Kellid oath-clans, high alpine passes, and cold-iron & skymetal ridges",
+      "golarionLore": "Wind-scoured peaks guarded by proud Kellid hearth-clans who honor Desna, Erastil, and ancestral oath-stones, negotiating seasonal passage without surrendering mountain sovereignty."
     },
     {
       "id": "shattered-wastes",
       "name": "Shattered Wastes",
       "minLevel": 14,
       "maxLevel": 20,
-      "theme": "Planar resources"
+      "theme": "Numerian-style Starfall craters, skymetal veins, and Dark Tapestry fractures",
+      "golarionLore": "A vitrified badland scarred by an Earthfall-era meteorite shard where raw skymetal bleeds through basalt and the Hollow Star thins the boundary between the Universe and the Dark Tapestry."
     }
   ],
   "sites": [
@@ -2154,42 +2162,48 @@
       "name": "Ironhold Consortium",
       "homeLocationId": "ironhold",
       "goal": "Mining rights and profit",
-      "initialRelationship": "neutral"
+      "initialRelationship": "neutral",
+      "golarionFlavor": "Five Kings Mountains dwarven mining syndicate honoring Torag and Abadar; seeks profitable, safe metallurgy under formal concessions."
     },
     {
       "id": "crosswater-free-company",
       "name": "Crosswater Free Company",
       "homeLocationId": "crosswater",
       "goal": "Safe trade and neutrality",
-      "initialRelationship": "neutral"
+      "initialRelationship": "neutral",
+      "golarionFlavor": "River Kingdoms bargemasters upholding the Six River Freedoms and Gozreh/Cayden Cailean river customs; protects neutral trade."
     },
     {
       "id": "rootwatch-circle",
       "name": "Rootwatch Circle",
       "homeLocationId": "rootwatch",
       "goal": "Sustainable harvesting and preservation",
-      "initialRelationship": "neutral"
+      "initialRelationship": "neutral",
+      "golarionFlavor": "Green Faith druids, leshy speakers, and First World border wardens guarding sustainable harvests and old-growth treaties."
     },
     {
       "id": "southgate-authority",
       "name": "Southgate Authority",
       "homeLocationId": "southgate",
       "goal": "Law, taxation and political control",
-      "initialRelationship": "neutral"
+      "initialRelationship": "neutral",
+      "golarionFlavor": "Abadaran Vault magistrates and Brevic-aligned charter clerks pushing predictable law, toll courts, and stamped frontier deeds."
     },
     {
       "id": "red-banner-company",
       "name": "Red Banner Company",
       "homeLocationId": "red-banner-camp",
       "goal": "Contracts, territory and defense",
-      "initialRelationship": "neutral"
+      "initialRelationship": "neutral",
+      "golarionFlavor": "Disciplined free company of orc, hobgoblin, and human veterans from Brevoy and Oprak borderlands seeking honest contracts and a defensible foothold."
     },
     {
       "id": "frostspine-clans",
       "name": "Frostspine Clans",
       "homeLocationId": "frostspine-pass",
       "goal": "Sovereignty and ancestral territory",
-      "initialRelationship": "neutral"
+      "initialRelationship": "neutral",
+      "golarionFlavor": "Sovereign Kellid mountain clans honoring Desna and ancestral oath-stones; guards seasonal passes against uninvited occupation."
     }
   ],
   "threats": [
@@ -2205,7 +2219,8 @@
       "escalation": "Road raids disrupt trade",
       "resolution": "Defeat, disband or negotiate",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "Outlaw River Kingdoms toll-jumpers and ex-Brevic deserters preying on Sellen tributary caravans."
     },
     {
       "id": "greenveil-blight",
@@ -2219,7 +2234,8 @@
       "escalation": "Blight disrupts production",
       "resolution": "Trace and cleanse source",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "A creeping First World / fungal corruption seeping from a tainted spring into Green Faith timberland."
     },
     {
       "id": "drowned-court",
@@ -2232,7 +2248,8 @@
       "escalation": "Undead expand",
       "resolution": "Break source or settle unrest",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "Restless bog-dead and forgotten marsh nobility clamoring for Pharasmin rites and returned burial deeds."
     },
     {
       "id": "ironridge-below",
@@ -2245,7 +2262,8 @@
       "escalation": "Incursions interrupt mining",
       "resolution": "Negotiate or defend",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "Nar-Voth Darklands fissures releasing xulgath and subterranean burrowers into Ironridge mine galleries."
     },
     {
       "id": "frostspine-warbands",
@@ -2258,7 +2276,8 @@
       "escalation": "Contest mountain access",
       "resolution": "Treaty or combat",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "Rival Kellid raiders and winter-hardened outriders testing Frostspine pass sovereignty."
     },
     {
       "id": "brass-regent",
@@ -2271,7 +2290,8 @@
       "escalation": "Constructs awaken",
       "resolution": "Defeat or redirect",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "An awakened Jistka Imperium automa-governor reactivating ancient brass constructs to reassert imperial charters."
     },
     {
       "id": "hollow-star",
@@ -2285,7 +2305,8 @@
       "escalation": "Planar instability",
       "resolution": "Contain or close rifts",
       "initialState": "dormant",
-      "maxPressure": 6
+      "maxPressure": 6,
+      "golarionFlavor": "An Earthfall-era Dark Tapestry star-shard whose widening planar fissures threaten the Ashwater Marches."
     }
   ]
 }

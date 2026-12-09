@@ -2,7 +2,7 @@
 
 **Design only. Not selectable or playable. Keep isolated on this campaign branch; do not merge or integrate into main without user direction.** See [campaign design](../../../../docs/THE_WORLD_BENEATH_DESIGN.md).
 
-Stable future campaign ID: `the-world-beneath`. Planning data deliberately not imported by the campaign registry or engine.
+Stable future campaign ID: `the-world-beneath`. Set across **Golarion's Darklands**—descending from **Nar-Voth** (*Gateworks, Buried Waterways, Rootworks, Ossuary Kingdom, Drowned Halls*) through **Sekamina** (*Iron Roads, Sporewild, Under-Veyr, Glass Wastes, Inverted Keep*) into an uncharted **Vault of Orv** (*Blackwater Expanse, Engineworks, Memory Vault, Hollow Sun, Roots of Night, Heart of the World*). Planning data deliberately not imported by the campaign registry or engine.
 
 | File | Contents |
 | --- | --- |
