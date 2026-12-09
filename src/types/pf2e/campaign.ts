@@ -87,6 +87,8 @@ export interface CampaignVaultItem {
   assignedToPcId?: string;
   sold?: boolean;
   isConsumable?: boolean;
+  /** Remaining units in a recovered consumable lot after expedition use. */
+  remainingQuantity?: number;
 }
 
 export interface DowntimeActivityRecord {

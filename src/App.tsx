@@ -30,7 +30,7 @@ import {
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
 import { sanitizeAndMigrateSlot, clearCampaignScopedSessionStorage } from './lib/campaigns/campaignStore';
-import { matchLootToConsumable } from './data/outfitterCatalog';
+import {vaultConsumable} from './lib/campaigns/sessionInventory';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
   applyPf2eLevelUp,
@@ -709,9 +709,9 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
+      const targetPc = prev.roster.find(c=>c.id===pcId);
       if (!targetPc) return prev;
-      const consumable = item.equipmentSourceId ? null : matchLootToConsumable(item.name, `vault-${item.id}`);
+      const consumable=vaultConsumable(item);
       if (!consumable) return prev;
 
       return {

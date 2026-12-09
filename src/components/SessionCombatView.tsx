@@ -1,14 +1,13 @@
+import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { combatProgressKey } from '../lib/campaigns/storageKeys';
 import { sessionProgressKey } from '../lib/campaigns/sessionProgress';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
-import { ConsumableItem } from '../types/pf2e';
 import { battleMedicineActive, recordForensicMedicine, resolveNodeRestRules } from '../lib/restTracking';
 import { battleMedicineEncounterRounds, settleBattleMedicineClock, encounterMinutes } from '../lib/restTracking';
 import { applyEncounterTerrainModifications } from '../lib/rules/combat/gridGeometry';
 import { applySubtierTemplate, templateForCreature, creatureXp } from '../lib/pf2eRules';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
-import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { DmOnly } from '../lib/dmMode';
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
 import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
@@ -78,25 +77,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
-              const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
-              const lootConsumables = lootFound
-                .filter((l) => l.assignedToPcId === p.id)
-                .map((l) => l.equipmentSourceId ? null : matchLootToConsumable(l.name, l.id))
-                .filter((c): c is ConsumableItem => Boolean(c));
-              const combinedConsumables: ConsumableItem[] = [
-                ...(p.consumables ?? []),
-                ...(purchasedConsumablesByPc[p.id] ?? []),
-                ...lootConsumables,
-              ].map((ci) => {
-                let alreadyUsed = ci.usedThisSession;
-                for (let u = usedNames.length - 1; u >= 0; u--) {
-                  if (usedNames[u] === ci.name && alreadyUsed < ci.quantity) {
-                    alreadyUsed += 1;
-                    usedNames.splice(u, 1);
-                  }
-                }
-                return { ...ci, usedThisSession: alreadyUsed };
-              });
+              const combinedConsumables=sessionInventory(p,purchasedConsumablesByPc[p.id]??[],lootFound,consumablesUsedByPc[p.id]??[]).map(row=>row.item);
               return {
                 ...p,
                 currentHp: partyHp[p.id] ?? p.maxHp,

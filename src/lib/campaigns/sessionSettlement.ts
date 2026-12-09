@@ -1,3 +1,4 @@
+import {sessionInventory,remainingConsumable} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
@@ -64,6 +65,7 @@ export function settleCompletedSession(
   }
 
   // 2. Update roster XP, pendingLevelUp, HP recovery at Lodge, and persistent consumables
+  const remainingLoot=new Map<string,{quantity:number;original:number}>();
   const updatedRoster = prev.roster.map((pc) => {
     const delta = record.perCharacterDeltas.find((d) => d.characterId === pc.id);
     if (!delta) return pc;
@@ -71,27 +73,12 @@ export function settleCompletedSession(
     const milestone = usesMilestoneAdvancement(prev);
     const totalXp = pc.xp + delta.xpGained;
     const reachedLevelUp = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
-    const finalXp = reachedLevelUp ? totalXp - 1000 : totalXp;
+    const finalXp = totalXp;
 
-    // Carry forward unused purchased consumables and deduct expended ones
-    const usedNames = [...(extras?.consumablesUsedByPc[pc.id] ?? delta.consumablesUsed ?? [])];
-    const purchased = extras?.purchasedConsumablesByPc[pc.id] ?? [];
-    const combinedConsumables: ConsumableItem[] = [...(pc.consumables ?? []), ...purchased]
-      .map((item) => {
-        let remainingQty = item.quantity;
-        for (let i = usedNames.length - 1; i >= 0; i--) {
-          if (usedNames[i] === item.name && remainingQty > 0) {
-            remainingQty -= 1;
-            usedNames.splice(i, 1);
-          }
-        }
-        return {
-          ...item,
-          quantity: remainingQty,
-          usedThisSession: 0,
-        };
-      })
-      .filter((item) => item.quantity > 0);
+    const inventory=sessionInventory(pc,extras?.purchasedConsumablesByPc[pc.id]??[],extras?.lootFound??[],extras?.consumablesUsedByPc[pc.id]??delta.consumablesUsed??[]);
+    for(const row of inventory)if(row.kind==='loot'&&'dropId' in row)
+      remainingLoot.set(row.dropId,{quantity:remainingConsumable(row.item).quantity,original:row.item.quantity});
+    const combinedConsumables=inventory.filter(row=>row.kind!=='loot').map(row=>remainingConsumable(row.item)).filter(item=>item.quantity>0);
 
     return {
       ...pc,
@@ -126,10 +113,13 @@ export function settleCompletedSession(
       if (isPureCoin && !drop.equipmentSourceId) continue;
       if ([...existingVault,...newVaultItems].some((v) => v.id === drop.id)) continue;
       const matchedConsumable = drop.equipmentSourceId ? null : matchLootToConsumable(drop.name, drop.id);
+      const remainder=remainingLoot.get(drop.id);
+      if(remainder?.quantity===0)continue;
       newVaultItems.push({
         id: drop.id,
         name: drop.name,
-        gpValue: drop.gpValue,
+        gpValue: remainder?Math.round(drop.gpValue*remainder.quantity/remainder.original*100)/100:drop.gpValue,
+        ...(remainder?{remainingQuantity:remainder.quantity}:{}),
         description: drop.description,
         originSession: record.sessionNumber,
         assignedToPcId: drop.assignedToPcId || undefined,
