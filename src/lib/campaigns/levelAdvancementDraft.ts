@@ -9,6 +9,7 @@ import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
 
+import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
 
@@ -32,6 +33,7 @@ export interface LevelAdvancementDraft {
   classChoices?:ClassAdvancementChoice[];
   repertoireChoices?:RepertoireAdvanceChoices;
   preparedBookChoices?:PreparedBookChoices;
+  oracleAccessChoice?:OracleAccessChoice;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
