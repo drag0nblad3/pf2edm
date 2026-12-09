@@ -41,3 +41,45 @@ const cured=planAfflictionStageOperations(review,boundary(improved),[sick],'succ
 assert.equal(cured.next,null);
 assert.deepEqual(cured.removeAfflictionGroups,[{groupId:sick.id,ownerId:'rat'}]);
 console.log('Shared published disease: rolled stage timing, cure-locked conditions and terminal stage passed.');
+
+import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persistentAfflictionIssue,persistentAfflictionCondition} from '../src/lib/rules/integration/afflictionConditions';
+import {removeCondition} from '../src/lib/rules/combat/conditionState';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+import type {Combatant,ConditionInstance} from '../src/types/pf2e';
+
+const sourceItemId=rat.source.rootId+'/item:'+rat.source.itemId;
+const swarmItemId=swarm.source.rootId+'/item:'+swarm.source.itemId;
+const extra:ConditionInstance={name:'Sickened',value:2,sourceId:'other-effect',spellDC:12};
+const infection=settlePersistentAfflictionExposure([extra],sourceItemId,exposure,'failure',()=>2);
+assert.equal(infection.conditions.length,2);
+assert.equal(infection.conditions.filter(persistentAfflictionCondition).length,1);
+const restored=JSON.parse(JSON.stringify(infection.conditions)) as ConditionInstance[];
+assert.equal(persistentAfflictionIssue(restored,'victim'),undefined);
+assert.ok(persistentAfflictionIssue(restored,'another-victim'));
+const repeat=settlePersistentAfflictionExposure(restored,swarmItemId,{...exposure,instanceId:'repeat',nowSeconds:106},'criticalFailure',()=>{throw Error('Repeated disease must not roll an interval');});
+assert.deepEqual(repeat.conditions,restored);
+const time1=7300;
+const beforeDue=advancePersistentAfflictions(restored,'victim',time1-1,()=>{throw Error('Early stage save');},()=>4);
+assert.equal(beforeDue.settled,0);
+const at2=advancePersistentAfflictions(restored,'victim',time1,input=>{
+ assert.equal(input.nowSeconds,time1);assert.equal(input.dc,14);assert.deepEqual(input.traits,['disease']);return 'failure';
+},()=>4);
+const diseaseSickened=at2.conditions.find(c=>c.afflictionGrant?.effectId==='sickened')!;
+assert.equal(diseaseSickened.value,1);assert.equal(diseaseSickened.afflictionGrant?.recoveryLocked,true);
+assert.ok(removeCondition(at2.conditions,'Sickened').includes(diseaseSickened));
+const retch=settleRetch({conditions:at2.conditions,saves:{fortitude:20,reflex:0,will:0},level:2,side:'pc'} as Combatant,20)!;
+assert.ok(retch);assert.equal(retch.remaining,1);assert.ok(retch.conditions.some(c=>c.afflictionGrant?.effectId==='sickened'));
+assert.equal(persistentAfflictionIssue(at2.conditions.filter(c=>c!==diseaseSickened),'victim')!==undefined,true);
+const at3=advancePersistentAfflictions(at2.conditions,'victim',time1+86400,()=> 'failure',()=>4);
+assert.equal(at3.conditions.find(c=>c.afflictionGrant?.effectId==='slowed')?.value,1);
+const at4=advancePersistentAfflictions(at3.conditions,'victim',time1+2*86400,()=> 'failure',()=>4);
+assert.ok(at4.conditions.some(c=>c.afflictionGrant?.effectId==='unconscious'));
+assert.ok(!at4.conditions.some(c=>c.afflictionGrant?.effectId==='slowed'));
+assert.ok(removeCondition(at4.conditions,'Unconscious').some(c=>c.afflictionGrant?.effectId==='unconscious'));
+const death=advancePersistentAfflictions(at4.conditions,'victim',time1+3*86400,()=> 'failure',()=>4);
+assert.equal(death.dead,true);
+assert.deepEqual(death.conditions,[extra]);
+const recovery=advancePersistentAfflictions(at2.conditions,'victim',time1+86400,()=> 'criticalSuccess',()=>4);
+assert.equal(recovery.dead,false);
+assert.deepEqual(recovery.conditions,[extra]);
+console.log('Persistent disease conditions, restore, repeat exposure, locked recovery, advancement and cure passed.');
