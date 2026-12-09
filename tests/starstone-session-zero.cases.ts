@@ -44,7 +44,24 @@ assert.equal(report.stats.combatCount,1);
 const first=tutorial.nodes[tutorial.startNodeId];
 assert.equal(first.type,'conversation');
 if(first.type==='conversation'){
-  const skip=first.turns[first.startTurnId].options.find(o=>o.id==='s0-skip');
+  const opening=first.turns[first.startTurnId];
+  assert.match(first.introNarration,/line \(leave it out\)/i);
+  assert.match(first.introNarration,/veil \(keep it off-screen\)/i);
+  assert.match(first.introNarration,/pause/);
+  assert.match(first.introNarration,/does not automatically filter/);
+  for(const topic of ['slavery','forced labor','children in danger','disease','undead','fiends','bound souls','minds','drowning','swarms']){
+    assert.ok(opening.text.includes(topic),topic);
+  }
+  const discussion=opening.options.find(o=>o.id==='s0-boundaries');
+  assert.ok(discussion?.nextTurnId);
+  assert.equal(discussion.skill,undefined);
+  assert.equal(discussion.setsFlag,undefined);
+  assert.equal(discussion.concludesConversation,undefined);
+  const returnOption=first.turns[discussion.nextTurnId].options[0];
+  assert.equal(returnOption.nextTurnId,first.startTurnId);
+  assert.equal(returnOption.setsFlag,undefined);
+  assert.ok(opening.options.some(o=>o.id==='s0-tutorial'&&o.concludesConversation));
+  const skip=opening.options.find(o=>o.id==='s0-skip');
   assert.ok(skip?.concludesConversation);
   const route=tutorial.alternateRoutes?.find(r=>r.requiresFlag===skip?.setsFlag);
   assert.equal(route?.xpReward,0);
