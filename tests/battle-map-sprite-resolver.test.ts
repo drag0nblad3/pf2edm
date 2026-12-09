@@ -250,3 +250,19 @@ test('explicit loot classifications take precedence over ambiguous names', () =>
  assert.equal(resolveDroppedItemSpriteId({name:'Potion Staff',kind:'weapon'}),'loot_weapon');
  assert.equal(resolveDroppedItemSpriteId({name:'Shield Elixir',kind:'consumable'}),'loot_consumable');
 });
+
+
+test('authored hazard visuals prefer actual features over incidental damage type', () => {
+ const hazard=(label:string,hazardDamage:string):GridTile=>({x:2,y:2,terrain:'hazard',label,hazardDamage});
+ assert.equal(resolveHazardSpriteId(hazard('Superheated Hydrothermal Vent','4d12 fire'),false),'trap_gas_vent');
+ assert.equal(resolveHazardSpriteId(hazard('Starstone Mirror Feedback Rift','8d8 spirit'),false),'patch_planar_rift');
+ assert.equal(resolveHazardSpriteId(hazard('Swinging Brass Pendulum Arc & Starry Pit','5d8 slashing'),false),'trap_scythe_blades');
+ assert.equal(resolveHazardSpriteId(hazard('Abyssal Mind-Siphon Pool','9d8 mental'),false),'trap_arcane_glyph');
+ assert.equal(resolveHazardSpriteId(hazard('Harmonic Standing-Wave Floor Grate','6d8 sonic'),false),'trap_arcane_glyph');
+ assert.equal(resolveHazardSpriteId(hazard('Storm-Lashed Gunwale & Deep Arcadian Surf','4d8 bludgeoning'),false),'patch_flood_whirlpool');
+ assert.equal(resolveHazardSpriteId(hazard('Unknown hazard','2d6 bludgeoning'),false),'patch_stone_rubble');
+ assert.equal(resolveHazardSpriteId({...hazard('Unknown mechanism','2d6 piercing'),hazardKind:'trap'},false),'trap_pressure_plate');
+ assert.equal(resolveHazardSpriteId(hazard('Pressure Plate','2d6 piercing'),false),'trap_pressure_plate');
+ assert.equal(resolveTerrainPatchSpriteId({x:0,y:0,terrain:'difficult',label:'Surging Flooded Airlock Spillway'},true),'patch_flood_whirlpool');
+ assert.equal(resolveTerrainPatchSpriteId({x:0,y:0,terrain:'difficult',label:'Warping Gravity Fracture'},true),'patch_planar_rift');
+});
