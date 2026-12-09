@@ -1,4 +1,5 @@
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
+import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
 export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {phaseFamiliarCandidate} from './witchHexEffects';
@@ -24,7 +25,11 @@ const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):Ru
  id:input.instance.id+':window:'+type+':'+String(data.window),type,transactionId:input.instance.rootId,actorId:input.instance.actorId,actionId:STRIKE,targetIds:[input.targetId],instance:input.instance,
  ...(input.parentEventId?{parentEventId:input.parentEventId}:{}),data,
 });
-const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>applyStrikeChange(s,c,geometry?.regeneration),new Set());
+const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
+ if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
+ return applyStrikeChange(s,c,geometry?.regeneration);
+};
+const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
 function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:number):PendingStrikeDamage['packets']{
  if(penalty<=0||!packets.length)return packets;
@@ -166,7 +171,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
   candidates:(state:Combatant[],_action:PreparedAction,e:RuleEvent)=>defensiveCandidates(state,e,geometry),
   beginReaction:(state:Combatant[],_action:PreparedAction,c:ReactionChoice,e:RuleEvent,random:RandomSource)=>applyDefensiveReaction(state,c,e,geometry,random),
   resumeReaction:()=>{throw Error('Defensive response has no nested effects');},
-  mutate:(s:Combatant[],c:StateChange)=>applyStrikeChange(s,c,geometry.regeneration),
+  mutate:(s:Combatant[],c:StateChange)=>mutateStrike(s,c,geometry),
  });
  function run(state:readonly Combatant[],action:PreparedAction,random:RandomSource,phase:PhaseResult,prior?:ReturnType<typeof driver.open>['schedule']):StrikeWindowResult{
    let working=[...state],schedule=prior,current=phase;
