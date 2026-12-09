@@ -43,7 +43,7 @@ export function optionalGripIssues(owner:Combatant,w:WeaponAttack,encounter:Comb
   const hit=(s:Snapshot,id:string)=>{
    const run=dispatchCombatAction(s,strikeRequest(id,a.id,foe.id,w.id),s.revision,g,rng);
    const receipt=run.snapshot.receipts.at(-1);
-   const check=receipt?.events.find(e=>e.type==='strike.check'),damage=receipt?.changes.find(e=>e.type==='strike.damage'&&e.entityId===foe.id);
+   const check=receipt?.changes.find(e=>e.type==='strike.check'&&e.entityId===a.id&&e.data.weaponId===w.id),damage=receipt?.changes.find(e=>e.type==='strike.damage'&&e.entityId===foe.id);
    if(run.route.route!=='resolver'||run.route.result.status!=='completed'||check?.data.degree!=='success'||!damage||typeof damage.data.amount!=='number'||at(run.snapshot).actionsRemaining!==at(s).actionsRemaining-1||at(run.snapshot).attacksThisTurn!==1)throw Error('Comparable native normal hit unavailable');
    return {amount:damage.data.amount,nat:check.data.nat,lost:foe.currentHp-run.snapshot.state.find(c=>c.id===foe.id)!.currentHp};
   };
