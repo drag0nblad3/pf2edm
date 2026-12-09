@@ -283,16 +283,16 @@ export function initializeEncounterWithExploration(
     const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
-    // Nonweapon implements are readied at encounter start, with one hand
-    // reserved. A weapon implement requires an explicit equipment selection.
+    const occupied=Object.values(held.heldItemHands??{}).reduce((n,h)=>n+h,0);
+    // Reserve implement hands without overwriting explicit nonweapon occupancy.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
       held.shieldHeld=false;
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
-      held.heldWeaponHands=first?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
-      held.freeHands=first?0:1;
+      held.heldWeaponHands=occupied>=2?{}:first&&occupied===0?{[first.id]:1,[IMPLEMENT_HAND_ID]:1}:{[IMPLEMENT_HAND_ID]:1};
+      held.freeHands=Math.max(0,2-occupied-Object.values(held.heldWeaponHands).reduce((n,h)=>n+h,0));
     }
     if(thaumaturgeImplementWeaponId){
-      held.heldWeaponHands={[thaumaturgeImplementWeaponId]:1};held.shieldHeld=false;held.freeHands=1;
+      held.heldWeaponHands=occupied<2?{[thaumaturgeImplementWeaponId]:1}:{};held.shieldHeld=false;held.freeHands=Math.max(0,1-occupied);
     }
     combatants.push({
       id: `comb-pc-${pc.id}`,
