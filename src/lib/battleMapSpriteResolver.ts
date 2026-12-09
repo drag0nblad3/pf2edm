@@ -52,6 +52,7 @@ export interface BattleMapSpriteSceneInput {
   physicalGroundCopies?: readonly ExpendedPhysicalCopy[];
   extraGroundLoot?: readonly GroundLootVisual[];
   occupiedTileKeys?: ReadonlySet<string>;
+  summonedUnits?: readonly { id: string; x: number; y: number }[];
 }
 
 const EMISSIVE_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
@@ -390,6 +391,7 @@ export function collectBattleMapSpritePlacements(
     physicalGroundCopies = [],
     extraGroundLoot = [],
     occupiedTileKeys,
+    summonedUnits = [],
   } = input;
 
   const hasBackgroundMap = Boolean(encounter.backgroundMapUrl);
@@ -541,6 +543,9 @@ export function collectBattleMapSpritePlacements(
 
   // Persistent aura sigils, spell clouds & darkness zones
   if (showEffectAreas) {
+    for (const unit of summonedUnits) {
+      placements.push({key: `summon:${unit.id}`, spriteId: 'aura_summon_circle', layer: 'emissive', renderBand: 'underlay', x: unit.x, y: unit.y, scale: 0.9, opacity: 0.55});
+    }
     for (const area of areas) {
       const placement = resolveEffectAreaSpritePlacement(area);
       if (!placement) continue;
