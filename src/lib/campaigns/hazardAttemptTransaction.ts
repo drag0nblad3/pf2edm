@@ -8,15 +8,16 @@ import {advanceMinutes,isFatiguedFromAwakeTime} from '../restTracking';
 import {equalJson} from '../rules/core/predicates';
 import type {Json} from '../rules/core/contracts';
 import type {DieRoller} from '../rules/resolution/checks';
+import {awardHazardResolutionXp,hazardPartyLevel} from './hazardRewards';
 
 type DisableAuthority=Parameters<typeof attemptCampaignHazardDisable>[4];
-type Request={kind:'disable';actor:CharacterSheet;authority:DisableAuthority;transactionId:string}|{kind:'entry';actor:CharacterSheet;transactionId:string;/** Native movement owner confirmed pressure on this exact tile and a complete trigger response path. */pressureConfirmed:boolean;triggerSettlementReady:boolean};
+export type HazardAttemptRequest={kind:'disable';actor:CharacterSheet;authority:DisableAuthority;transactionId:string}|{kind:'entry';actor:CharacterSheet;transactionId:string;/** Native movement owner confirmed pressure on this exact tile and a complete trigger response path. */pressureConfirmed:boolean;triggerSettlementReady:boolean};
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 const attemptFlag=(id:string)=>'hazard-attempt:'+encodeURIComponent(id);
 /** Native owner must supply actual mechanism access, hand/tool readiness,
  * movement confirmation and all-outcome response authority. Never infer them
  * from a button click, a character name, or a visible search area. */
-export function planHazardAttempt(session:SessionModule,progress:SavedSessionProgress,request:Request,roll:DieRoller){
+export function planHazardAttempt(session:SessionModule,progress:SavedSessionProgress,request:HazardAttemptRequest,roll:DieRoller){
  const scene=session.nodes[progress.currentNodeId],id=request.actor.id,tx=request.transactionId;
  if(scene?.type!=='exploration'||!tx||tx.length>256||!progress.restClock||!Object.hasOwn(progress.partyHp,id)||progress.partyHp[id]<=0||
   (progress.partyIds&&!progress.partyIds.includes(id))||progress.sessionFlags.includes(attemptFlag(tx))||
@@ -48,13 +49,22 @@ export function planHazardAttempt(session:SessionModule,progress:SavedSessionPro
  * failure leaves a durable reservation for the existing native strike
  * settlement; never roll damage before the reservation is acknowledged.
  * Caller must suspend normal autosave and adopt the acknowledged checkpoint. */
-export async function commitHazardAttempt(campaignId:string,session:SessionModule,expected:SavedSessionProgress,request:Request,roll:DieRoller){
+export async function commitHazardAttempt(campaignId:string,session:SessionModule,expected:SavedSessionProgress,request:HazardAttemptRequest,roll:DieRoller,party?:readonly CharacterSheet[]){
  let result:ReturnType<typeof planHazardAttempt>;
  await replaceCampaignStorage(draft=>{
   const current=loadSessionProgress(campaignId,session,draft);
   if(!current||!equal(current,expected))throw Error('Stale hazard attempt checkpoint');
   result=planHazardAttempt(session,current,request,roll);
   if(!result)throw Error('Hazard attempt unavailable');
+  if(party){
+   const scene=session.nodes[current.currentNodeId],area=scene.type==='exploration'?hazardSearchArea(scene):undefined;
+   if(!area||hazardPartyLevel(current,party)===undefined)throw Error('Invalid hazard reward party');
+   if(result.progress.simpleHazardStates?.[area.placementId]?.phase==='disabled'){
+    const rewarded=awardHazardResolutionXp(result.progress,area.placement,party);
+    if(!rewarded)throw Error('Invalid hazard reward');
+    result={...result,progress:rewarded};
+   }
+  }
   saveSessionProgress(campaignId,session,result.progress,draft);
  });
  return result!;
