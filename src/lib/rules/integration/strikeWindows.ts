@@ -1,5 +1,5 @@
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
-import {STRIKE_SPLASH,applyStrikeSplashChange} from './strikeSplashSettlement';
+import {STRIKE_SPLASH,applyStrikeSplashChange,settleStrikeSplash,type StrikeSplashFollowup} from './strikeSplashSettlement';
 export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {nativeRegenerationIssue,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
 import {phaseFamiliarCandidate} from './witchHexEffects';
@@ -17,7 +17,7 @@ import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean}};
-type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'splash-familiar';input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string}|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -43,6 +43,31 @@ function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:numbe
   return [{...p,amount,...(p.precision!==undefined?{precision:Math.min(p.precision,amount)}:{})}];
  });
 }
+/** Secondary damage uses its own event and reaction scope. The recipient
+ * queue was frozen by the actual attack outcome; no additional attack roll,
+ * payment, or critical-hit effects are introduced by these windows. */
+function settleSplashQueue(state:readonly Combatant[],input:StrikeInput,followup:StrikeSplashFollowup,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],firstResistance?:number):PhaseResult{
+ const a=target(state,input.instance.actorId),t=target(state,followup.primaryId),weapon=a?.weapons.find(v=>v.id===followup.weaponId);
+ if(!a||!t||!weapon||input.targetId!==followup.primaryId||input.weaponId!==followup.weaponId)throw Error('Invalid splash queue source');
+ let working=[...state];const changes=[...priorChanges],events=[...priorEvents];
+ for(let i=0;i<followup.recipientIds.length;i++){
+  const id=followup.recipientIds[i],victim=target(working,id);
+  if(!victim||victim.defeated)continue;
+  const fam=geometry.defensiveWindows&&!(i===0&&firstResistance!==undefined)?phaseFamiliarCandidate(working,id):undefined;
+  if(fam){
+   const trigger:RuleEvent={...event(input,'damage.before',{window:'phase-familiar',amount:weapon.damageComponents?.filter(v=>v.category==='splash').reduce((n,v)=>n+Number(v.formula),0)??0,splash:true}),id:input.instance.id+':splash-window:'+id,targetIds:[id]};
+   if(defensiveCandidates(working,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'splash-familiar',input,followup:{...followup,recipientIds:followup.recipientIds.slice(i)},reactorId:fam.caster.id}),changes,events,trace:[]};
+  }
+  const settled=settleStrikeSplash(working,input.instance,a,t,weapon,[id],geometry,random,i===0&&firstResistance!==undefined&&firstResistance>=0?firstResistance:undefined);
+  working=settled.state;changes.push(...settled.changes);events.push(...settled.events);
+ }
+ return {status:'finished',changes,events,trace:[]};
+}
+function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[]):PhaseResult{
+ const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration);
+ const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
+ return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):{status:'finished',changes,events,trace:[]};
+}
 function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false):PhaseResult{
  const defender=target(state,plan.targetId)!;
  const attacker=target(state,plan.attackerId);
@@ -57,8 +82,7 @@ function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:P
  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
  if(defensiveCandidates(state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
- const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration);
- return {status:'finished',changes:[...priorChanges,...done.changes],events:[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
+ return finishDamageAndSplash(state,input,plan,geometry,random,priorChanges,priorEvents);
 }
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean):PhaseResult{
  const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid,nonlethal:input.nonlethal,individualDamageWindow:!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true),...(input.activity?{mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty,activityOffGuard:input.activity.offGuard===true}:{})});
@@ -84,7 +108,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  const result=finishStrikeCheck(state,input.instance,check,geometry,random,true);
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
- if(!plan)return {status:'finished',changes:result.changes,events,trace:[]};
+ if(!plan)return result.splashFollowup?settleSplashQueue(result.state,input,result.splashFollowup,geometry,random,result.changes,events):{status:'finished',changes:result.changes,events,trace:[]};
  // Paired activities settle damage once under the parent. Child checks,
  // fortune, MAP, and hit riders still execute normally.
  const rawTotal=plan.packets.reduce((n,p)=>n+p.amount,0);
@@ -110,9 +134,15 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
 /** Resume against the transaction's frozen working state. */
 export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:RuleEvent,geometry:StrikeGeometry,random:RandomSource,reactionChanges:readonly StateChange[]=[]):PhaseResult{
  const phase=saved as unknown as Phase;
- if(!phase||!phase.input||trigger.instance?.id!==phase.input.instance.id||trigger.targetIds[0]!==phase.input.targetId)throw Error('Invalid Strike continuation');
+ if(!phase||!phase.input||trigger.instance?.id!==phase.input.instance.id||trigger.targetIds[0]!==(phase.kind==='splash-familiar'?phase.followup.recipientIds[0]:phase.input.targetId))throw Error('Invalid Strike continuation');
  const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(issue)throw Error(issue);
+ if(phase.kind==='splash-familiar'){
+  if(trigger.data.window!=='phase-familiar'||trigger.data.splash!==true||trigger.id!==phase.input.instance.id+':splash-window:'+phase.followup.recipientIds[0])throw Error('Invalid splash response');
+  const paid=reactionChanges.find(c=>c.type==='strike.phase-familiar'&&c.entityId===phase.reactorId&&c.data.targetId===trigger.targetIds[0]);
+  // A declined response skips this recipient's window but supplies no resistance.
+  return settleSplashQueue(state,phase.input,phase.followup,geometry,random,[],[],paid?Number(paid.data.resistance):-1);
+ }
  const t=target(state,phase.input.targetId);
  if(!t)throw Error('Missing Strike target');
  const accepted=!t.reactionAvailable;
@@ -144,12 +174,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='phase-familiar'&&trigger.data.window==='phase-familiar'){
   const paid=reactionChanges.find(c=>c.type==='strike.phase-familiar'&&c.entityId===phase.reactorId&&c.data.targetId===t.id);
   if(!paid)return settleDamageWindows(state,phase.input,phase.plan,geometry,random,[],[],true);
-  const done=finishStrikeDamage(state,phase.input.instance,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},random,geometry.regeneration);
-  return {status:'finished',changes:done.changes,events:done.events.map(e=>phase.input.parentEventId?{...e,parentEventId:phase.input.parentEventId}:e),trace:[]};
+  return finishDamageAndSplash(state,phase.input,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},geometry,random);
  }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
-   const done=finishStrikeDamage(state,phase.input.instance,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},random,geometry.regeneration);
-   return {status:'finished',changes:done.changes,events:done.events,trace:[]};
+   return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},geometry,random);
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const plan=phase.plan;
@@ -159,8 +187,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
  const magicBlocked=accepted&&phase.magicShieldHardness!==undefined&&!hasCondition(t,'Magic Shield');
- const done=finishStrikeDamage(state,phase.input.instance,{...plan,...(accepted?{blockHardness:magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)}:{})},random,geometry.regeneration);
- return {status:'finished',changes:done.changes,events:done.events.map(e=>phase.input.parentEventId?{...e,parentEventId:phase.input.parentEventId}:e),trace:[]};
+ return finishDamageAndSplash(state,phase.input,{...plan,...(accepted?{blockHardness:magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)}:{})},geometry,random);
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.
  * E owns offers and decisions; the phase runner owns only combat effects. */
