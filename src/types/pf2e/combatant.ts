@@ -138,6 +138,8 @@ export interface Combatant {
   heavyArmor?: boolean;
   /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
   wearingArmor?: boolean;
+  /** Single verified worn armor category projected from encounter inventory. */
+  wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;
