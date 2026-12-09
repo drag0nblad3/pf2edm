@@ -1,3 +1,4 @@
+import {consumableWasUsed} from '../lib/campaigns/sessionConsumables';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
@@ -393,7 +394,7 @@ function useSessionRunnerController({
   const handleRefundSupply = (targetPcId: string, consumableId: string) => {
     const existing = purchasedConsumablesByPc[targetPcId] ?? [];
     const target = existing.find((c) => c.id === consumableId);
-    if (!target || (consumablesUsedByPc[targetPcId]??[]).includes(target.name)) return;
+    if (!target || consumableWasUsed(target,consumablesUsedByPc[targetPcId]??[])) return;
     const refund = target.priceGp ?? 0;
     setGoldPurseGp((g) => g + refund);
     setPurchasedConsumablesByPc((prev) => ({

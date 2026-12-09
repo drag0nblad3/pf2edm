@@ -1,3 +1,4 @@
+import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';
 import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
 import {recordedCompendiumBulk} from '../src/lib/inventorySynthesis';
 import assert from 'node:assert/strict';
@@ -127,4 +128,28 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(carriedItemCheckpointIssue(JSON.parse(JSON.stringify(next.state)),authority),undefined);
  assert.ok(carriedItemCheckpointIssue([{...spent,combatBulkBasis:{...spent.combatBulkBasis!,capacityBonus:99}}],authority));
  assert.ok(carriedItemCheckpointIssue([{...spent,consumables:spent.consumables!.map(c=>({...c,usedThisSession:2}))}],authority));
+}
+
+ // Same-named owned and purchased stock must not be conflated at settlement.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const first={id:'owned-potion',name:'Healing Potion (Minor)',category:'potion',quantity:2,usedThisSession:0} as CharacterSheet['consumables'][number];
+ const purchased={...first,id:'purchased-potion',quantity:1};
+ const sheet={...base,consumables:[first,purchased]};
+ const actor={side:'pc',sourceCharacterId:sheet.id,consumables:[first,{...purchased,usedThisSession:1}]} as import('../src/types/pf2e').Combatant;
+ const receipt=bindEncounterConsumableUses([sheet],[actor],{[sheet.id]:[purchased.name]})[sheet.id];
+ assert.deepEqual(receipt,[exactConsumableUse(purchased)]);
+ assert.equal(consumableUseLabel(receipt[0]),purchased.name);
+ assert.equal(consumableWasUsed(first,receipt),false);
+ assert.equal(consumableWasUsed(purchased,receipt),true);
+ const restored=JSON.parse(JSON.stringify(receipt));
+ assert.deepEqual(remainingSessionConsumables(projectSessionConsumables([first,purchased],restored)),[first]);
+ assert.equal(projectSessionConsumables([first],restored)[0].usedThisSession,0);
+ assert.equal(projectSessionConsumables([first,purchased],[first.name])[0].usedThisSession,1);
+ assert.deepEqual(bindEncounterConsumableUses([sheet],[actor],{[sheet.id]:[first.name,first.name]})[sheet.id],[first.name,first.name]);
+ assert.deepEqual(projectSessionConsumables([first,purchased],[first.name,...receipt]).map(i=>i.usedThisSession),[1,1]);
+ const both={...actor,consumables:[{...first,usedThisSession:1},{...purchased,usedThisSession:1}]};
+ assert.deepEqual(bindEncounterConsumableUses([sheet],[both],{[sheet.id]:[first.name,first.name]})[sheet.id],[exactConsumableUse(first),exactConsumableUse(purchased)]);
+ const loot=sessionLootConsumables(sheet.id,[{id:'loot-potion',name:first.name,assignedToPcId:sheet.id}]);
+ if(loot.length){assert.equal(remainingSessionConsumables(projectSessionConsumables(loot,[exactConsumableUse(loot[0])])).length,0);}
 }

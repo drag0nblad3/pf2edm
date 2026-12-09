@@ -32,10 +32,7 @@ export function bindEncounterConsumableUses(party:readonly CharacterSheet[],acto
    if(item.name!==before.name||item.quantity!==before.quantity||!Number.isSafeInteger(delta)||delta<0||item.usedThisSession>item.quantity)continue;
    if(delta){const uses=byName.get(item.name)??[];for(let i=0;i<delta;i++)uses.push(exactConsumableUse(item));byName.set(item.name,uses);}
   }
-  result[owner]=names.map(name=>{
-   const entries=byName.get(name);
-   return entries&&entries.length===names.filter(n=>n===name).length?entries[0]:name;
-  });
+  result[owner]=[...names];
   // Match all occurrences as one group; never assign one identity repeatedly.
   for(const [name,entries] of byName)if(entries.length===names.filter(n=>n===name).length){
    let index=0;result[owner]=result[owner].map((value,i)=>names[i]===name?entries[index++]:value);
