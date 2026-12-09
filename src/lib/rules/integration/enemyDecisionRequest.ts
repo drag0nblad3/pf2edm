@@ -1,3 +1,5 @@
+import {weaponParryRequest} from './weaponParryAction';
+import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {strikeRequest,standRequest} from './basicCombatActions';
@@ -27,6 +29,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
  const t=d.targetId;
  switch(d.type){
   case 'strike':return t&&d.weapon?strikeRequest(id,actor.id,t,d.weapon.id):undefined;
+  case 'parry':return d.weapon&&wieldedParryWeapon(actor,d.weapon.id)?weaponParryRequest(id,actor.id,d.weapon.id):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id);
   case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
