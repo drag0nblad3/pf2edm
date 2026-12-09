@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {initializeCombatants,decideEnemyAction} from '../src/lib/combatEngine.ts';
 import {applyEnemyRetchChange} from '../src/lib/rules/integration/enemyRetch.ts';
 import {planRetch} from '../src/lib/rules/integration/conditionRecoveryActions.ts';
+import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
@@ -56,5 +57,24 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   const released=dispatchCombatAction(initialCombatantSnapshot([cursed,blinded]),{...request,id:'retch-blind'},0,geometry,{next:()=>0.99});
   assert.equal(released.route.result.status,'completed');
   assert.deepEqual(released.snapshot.state.find(a=>a.id===actor.id).conditions,[eye]);
-  console.log('NPC_RETCH_EXECUTION source DC, single action, no MAP, failure, replay and Evil Eye floor');
+  // Regeneration-bound encounters journal recovery without changing HP,
+  // suppression state or the recipient's turn clock.
+  const grant={recipientId:actor.id,sourceId:'fixture:recovery',amount:5,deactivationTypes:['fire'],activation:'active'};
+  const authority={encounterId:encounter.id,grants:[grant],recipientTurnIndices:new Map([[actor.id,1]])};
+  const ground={...geometry,strike:{...geometry.strike,regeneration:authority}};
+  for(const [kind,conditions] of [['retch',actor.conditions],['escape',[{name:'Immobilized',spellDC:1}]],['regrip',[{name:'Disarmed',value:2}]]]){
+   const recovering={...actor,conditions,heldWeaponHands:undefined};
+   const initial=initialCombatantSnapshot([recovering,target]);
+   const req=nativeEnemyDecisionRequest('regen-'+kind,recovering,{type:kind});
+   assert.ok(req,kind);
+   const settled=dispatchCombatAction(initial,req,0,ground,{next:()=>0.99});
+   assert.equal(settled.route.route,'resolver',kind);
+   assert.equal(settled.route.result.status,'completed',JSON.stringify(settled.route));
+   const after=settled.snapshot.state.find(a=>a.id===actor.id);
+   assert.equal(after.actionsRemaining,2,kind);
+   assert.equal(after.currentHp,recovering.currentHp,kind);
+   assert.deepEqual(after.regenerationState,recovering.regenerationState,kind);
+   assert.equal(replayRegenerationCheckpoint(encounter.id,initial.state,[grant],{},settled.snapshot,actor.id,1,ground).committed.size,0,kind);
+  }
+  console.log('NPC_RETCH_EXECUTION source DC, single action, no MAP, failure, replay, Evil Eye floor and regeneration');
  }

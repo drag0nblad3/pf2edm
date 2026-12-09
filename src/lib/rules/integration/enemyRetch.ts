@@ -27,7 +27,7 @@ function recoveryFloor(state:readonly Combatant[],a:Combatant,g?:StrikeGeometry)
 }
 export function canNativeEnemyRetch(a:Combatant,g:StrikeGeometry|undefined,state:readonly Combatant[]){
  const floor=recoveryFloor(state,a,g);
- return !!g&&g.turnOwnerId===a.id&&!g.regeneration?.grants.length&&a.actionsRemaining>=1&&ordinaryRetch(a)&&floor!==undefined&&!!settleRetch(a,20,floor);
+ return !!g&&g.turnOwnerId===a.id&&a.actionsRemaining>=1&&ordinaryRetch(a)&&floor!==undefined&&!!settleRetch(a,20,floor);
 }
 export function createEnemyRetchHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],id:string)=>{
