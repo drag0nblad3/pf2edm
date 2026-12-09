@@ -6,6 +6,8 @@ import {
 } from '../lib/battleMapSpriteResolver';
 import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
 import { projectExpendedPhysicalCopies } from '../lib/rules/integration/physicalGroundInventory';
+import type {Combatant,MapLightSource} from '../types/pf2e';
+import {projectBoardSummonAnchors} from '../lib/rules/integration/boardVisualState';
 import { occupiedSquareKeys } from '../lib/combatEngine';
 import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -80,17 +82,17 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
 export function useBattleMapSpritePlacements(
   context: TacticalBoardViewContext,
   areas: readonly BoardEffectArea[],
-  showEffectAreas: boolean
+  showEffectAreas: boolean,
+  visualActors: readonly Combatant[],
+  positionedLights: readonly MapLightSource[]
 ): { underlay: BattleMapSpritePlacement[]; overlay: BattleMapSpritePlacement[] } {
   const {
     encounter,
     visibleTileMap,
-    lightSources,
     completedObjectiveIds,
     hazardsDisabled,
     mapLayerMode,
     combatantSnapshot,
-    storedCombatants,
     dmMode,
     round,
   } = context;
@@ -105,12 +107,12 @@ export function useBattleMapSpritePlacements(
 
   const occupiedTileKeys = useMemo(() => {
     const keys = new Set<string>();
-    for (const actor of storedCombatants) {
+    for (const actor of visualActors) {
       if (actor.defeated) continue;
       for (const key of occupiedSquareKeys(actor)) keys.add(key);
     }
     return keys;
-  }, [storedCombatants]);
+  }, [visualActors]);
 
   const positionedLights = useMemo(() => lightSources.flatMap(light => {
     if (!light.attachedToCombatantId) return [light];
@@ -131,7 +133,7 @@ export function useBattleMapSpritePlacements(
       mapLayerMode,
       physicalGroundCopies,
       occupiedTileKeys,
-      summonedUnits: storedCombatants.filter(actor => actor.isSummoned && !actor.defeated && (dmMode || actor.side !== 'enemy')),
+      summonedUnits: projectBoardSummonAnchors(visualActors,dmMode),
     });
     const underlay: BattleMapSpritePlacement[] = [];
     const overlay: BattleMapSpritePlacement[] = [];
