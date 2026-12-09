@@ -67,7 +67,7 @@ import {settleCompletedSession,sessionCompletionIssue} from '../src/lib/campaign
 import {campaignLevelReady,milestoneLevel,advanceToCampaignMilestone} from '../src/lib/campaigns/milestoneAdvancement';
 import {sessionLaunchIssue} from '../src/lib/campaigns/sessionLaunch';
 import {findNextRoadmapSessionInfo} from '../src/lib/roadmapSessionBuilder';
-import {migrateCampaignState} from '../src/lib/campaigns/stateMigration';
+import {migrateCampaignState,DEFAULT_STARTING_TREASURY_GP} from '../src/lib/campaigns/stateMigration';
 import type {XpLedgerEntry} from '../src/lib/campaigns/sessionProgress';
 
 // Exercise the production routing/debrief/settlement boundary for both tutorial
@@ -160,7 +160,7 @@ for(const skipped of [true,false]){
   const hp=Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp]));
   const settled=settleCompletedSession(active,record,[],[],gain,hp);
   assert.equal(settled.completedSessions.length,index+1);
-  assert.equal(settled.treasuryGp,Math.round((active.treasuryGp+debrief.goldAwardPerPc*party.length)*100)/100);
+  assert.equal(settled.treasuryGp,Math.round(((active.treasuryGp??DEFAULT_STARTING_TREASURY_GP)+debrief.goldAwardPerPc*party.length)*100)/100);
   assert.equal(settleCompletedSession(settled,record,[],[],gain,hp),settled);
   assert.equal(milestoneLevel(settled),expectedLevel);
   assert.ok(settled.roster.filter(pc=>settled.activePartyIds.includes(pc.id)).every(pc=>pc.level===session.levelRange.min&&pc.xp===0));
