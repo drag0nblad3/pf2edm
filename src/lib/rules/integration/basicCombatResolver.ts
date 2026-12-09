@@ -15,7 +15,8 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
-import {createEnemyEscapeHandler,ENEMY_ESCAPE} from './enemyEscape';
+import {ENEMY_ESCAPE} from './enemyEscape';
+import {createEnemyEscapeActivity} from './enemyEscapeActivity';
 import {createEnemyRetchHandler} from './enemyRetch';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
@@ -79,7 +80,6 @@ if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
- localEffects.register(createEnemyEscapeHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
  localEffects.register(createHeldTargetDamageHandler(geometry.strike));
@@ -142,6 +142,7 @@ localEffects.register({
 const movementHandler=createBoardMovementHandler(geometry);
 localEffects.register(createStanceEnterHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
+if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
@@ -220,6 +221,7 @@ const ports: ResolverPorts<Combatant[]> = {
     }
     // Non-Strike Attack actions still need authoritative Finisher-lock facts.
     // Their handlers own the individual check/DC and MAP settlement.
+    if(d.id===ENEMY_ESCAPE&&r.choices?.escapeStride===true)facts['escape.stride']=true;
     if(d.id===WOLF_WORRY||d.id===ENEMY_ESCAPE){
       const actor=actorFor(state,r.actorId);
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;

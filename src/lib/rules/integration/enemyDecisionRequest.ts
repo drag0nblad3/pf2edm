@@ -30,7 +30,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
  switch(d.type){
   case 'strike':{if(!t||!d.weapon)return;const request=strikeRequest(id,actor.id,t,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
   case 'stand':return standRequest(id,actor.id);
-  case 'escape':return enemyEscapeRequest(id,actor.id);
+  case 'escape':return enemyEscapeRequest(id,actor.id,d.escapeStride===true);
   case 'retch':return enemyRetchRequest(id,actor.id);
   case 'pickup':return d.weapon&&d.groundItemId?equipmentRequest(id,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:d.weapon.id,groundItemId:d.groundItemId}):undefined;
   case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
