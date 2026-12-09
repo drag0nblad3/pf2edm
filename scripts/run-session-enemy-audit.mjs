@@ -41,11 +41,12 @@ try{
     import {probePartyWeapons} from './src/lib/rules/integration/partyWeaponGreenlight';
     import {probePartyDefense} from './src/lib/rules/integration/partyDefenseGreenlight';
     import {probeMovementReaction} from './src/lib/rules/integration/partyMovementReactionGreenlight';
+    import {probePartyConsumables} from './src/lib/rules/integration/partyConsumableGreenlight';
     import {probePartyArmor} from './src/lib/rules/integration/partyArmorGreenlight';
     import {probePartyActions} from './src/lib/rules/integration/partyActionGreenlight';
     const partyProbesFor=characters=>{
       const actors=initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId);
-      return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena)],armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
+      return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena)],consumables:probePartyConsumables(c,spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
     };
     import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
