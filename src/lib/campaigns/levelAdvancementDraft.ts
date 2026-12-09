@@ -9,6 +9,7 @@ import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
 
+import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
 
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
@@ -30,6 +31,7 @@ export interface LevelAdvancementDraft {
   intelligenceLanguage?:string;
   classChoices?:ClassAdvancementChoice[];
   repertoireChoices?:RepertoireAdvanceChoices;
+  preparedBookChoices?:PreparedBookChoices;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
