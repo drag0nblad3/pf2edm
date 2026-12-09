@@ -176,3 +176,45 @@ for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',18],['Or
  assert.equal(createRecommendedDraft('Oracle',2).selectedRank1Spells.length,4);
  assert.equal(createRecommendedDraft('Oracle',3).selectedRank2Spells.length,3);
 }
+
+import {psychicAcquisitionSchedule,psychicPsiNames,psychicFocusCapacity} from '../src/lib/rules/spellcasting/psychicAcquisition';
+import {PSYCHIC_MINDS} from '../src/data/characterBuilder/classes';
+import {ownsPsiCantrip} from '../src/lib/rules/spellcasting/psychicCantrips';
+execFileSync(process.execPath,['scripts/build-psychic-mind-schedules.mjs','--check']);
+for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
+ const schedule=psychicAcquisitionSchedule(subclass);
+ assert.ok(schedule,subclass);
+ assert.equal(Object.keys(schedule.gifts).length,9);
+ assert.deepEqual([schedule.gifts[1],schedule.gifts[2]], [...mind.ranked]);
+ assert.deepEqual(psychicPsiNames(subclass,1),[...mind.psi]);
+ assert.equal(psychicPsiNames(subclass,6).length,4);
+ assert.equal(psychicPsiNames(subclass,10).length,5);
+}
+{
+ const subclass='The Silent Whisper',className='Psychic';
+ let actor=buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),subclassName:subclass});
+ const schedule=repertoireGrantSchedule(actor)!;
+ const pool=actor.spellcasters[0],gift=resolveRepertoireGift(schedule.gifts[1]!,1,'occult',1);
+ assert.ok(gift);
+ const ordinary=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&!Object.values(schedule.gifts).includes(s.n)).find(s=>resolveSpellEntry(s.n,1,'occult',1).publishedSpellSourceId===s.sourceId)!;
+ actor={...actor,focusPointsCurrent:1,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),gift,resolveSpellEntry(ordinary.n,1,'occult',1)],slotsUsed:{1:1}}]};
+ for(let level=2;level<=18;level++){
+  const req=repertoireRequirements(actor,level);
+  assert.ok(req,'Psychic '+level);
+  const choices=suggestRepertoire(req,level);
+  assert.ok(choices,'Psychic choices '+level);
+  const settled=settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,choices);
+  assert.ok(settled.ok,'Psychic '+level);
+  assert.equal(settled.pool.slotsUsed[1],1);
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0&&!s.isCantrip).length,Object.values(req.capacity).reduce((a,b)=>a+b,0)+Math.ceil(level/2));
+  for(const entry of req.psiGranted){
+   assert.ok(entry.manualOnly);
+   assert.ok(ownsPsiCantrip({...actor,level},settled.pool,entry));
+   assert.equal(ownsPsiCantrip(actor,settled.pool,entry),false);
+  }
+  actor={...actor,level,focusPointsMax:psychicFocusCapacity(level),spellcasters:[settled.pool]};
+ }
+ assert.equal(repertoireRequirements(actor,19),undefined);
+ assert.equal(psychicFocusCapacity(4),2);
+ assert.equal(psychicFocusCapacity(5),3);
+}
