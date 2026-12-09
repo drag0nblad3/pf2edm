@@ -144,7 +144,8 @@ function standardTopSlots(level: number): number {
  */
 export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
   if (pc.className.toLowerCase() !== 'cleric') return pc;
-  const idx = pc.spellcasters.findIndex((sc) => sc.castingType === 'prepared' && sc.tradition === 'divine');
+  const candidates=pc.spellcasters.map((sc,i)=>({sc,i})).filter(({sc})=>sc.castingType==='prepared'&&sc.tradition==='divine'&&sc.castingSource!=='archetype'&&!sc.archetypeDedicationSourceId&&(sc.castingSource==='class'||!sc.castingSource&&['cleric','cleric (divine)','cleric spellcasting','divine prepared spells'].includes(sc.name.trim().toLowerCase())));
+  const idx=candidates.length===1?candidates[0].i:-1;
   if (idx < 0 || pc.spellcasters[idx].fontSlots !== undefined) return pc;
   const sc = pc.spellcasters[idx];
   const ranks = slotRanks(sc);

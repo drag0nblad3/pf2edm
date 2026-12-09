@@ -185,4 +185,9 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(learned.spells.length,1);assert.equal(learned.slotsUsed[1],1);
  assert.strictEqual(acquireArchetypeSpell(learned,feats,5,{arcana:2},1,'Force Barrage'),learned);
  assert.strictEqual(acquireArchetypeSpell(learned,feats,5,{arcana:2},2,'Fireball'),learned);
+ const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),freeArchetypeFeats:['Wizard Dedication','Basic Wizard Spellcasting'],dedicationChoices:{'Wizard Dedication':{cantrips:['Shield','Detect Magic','Light','Electric Arc']}}});
+ const native=built.spellcasters.find(sc=>sc.archetypeDedicationSourceId===dedication.publishedFeatSourceId);
+ assert.ok(native);assert.deepEqual(native.slotsMax,{1:1});
+ const advancedSheet=applyPf2eLevelUp(built);
+ assert.deepEqual(advancedSheet.spellcasters.find(sc=>sc.archetypeDedicationSourceId===dedication.publishedFeatSourceId)?.slotsMax,{1:1,2:1});
 }
