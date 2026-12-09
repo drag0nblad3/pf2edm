@@ -54,7 +54,6 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
  * A draft can be incomplete; this view never advances the character. */
 export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false){
   if(!levelDraftMatchesActor(pc,draft))return undefined;
-  const entitlements=classAdvancementEntitlements(pc.className,draft.toLevel)!;
   const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
   return {
     boostCount:draft.toLevel%5===0?4:0,
