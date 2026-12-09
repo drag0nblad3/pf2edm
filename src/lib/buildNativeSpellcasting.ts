@@ -5,7 +5,7 @@ import { mainClassPreparationAccess } from './rules/spellcasting/preparationAcce
 import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { witchPatron, witchBasicLesson } from './rules/integration/witchPatrons';
 import { resolveSpellEntry } from './pf2eCompendium';
-import { getStandardSlotsForRankAtLevel, getClassProgressionProfile } from './pf2eClassProgression';
+import { getStandardSlotsForRankAtLevel, getClassProgressionProfile, pinnedBoundedSlotCapacity } from './pf2eClassProgression';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { cantripExpansionBonus } from './spellcasting';
 import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
@@ -40,16 +40,12 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellMod = mods[spellAbility];
 
   if (tradition && cls.castingType) {
-    const maxRank = Math.min(10, Math.ceil(lvl / 2));
+    const maxRank = Math.min(cls.isBoundedCaster?9:10, Math.ceil(lvl / 2));
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
     if (cls.isBoundedCaster) {
-      slotsMax[maxRank] = lvl >= 2 ? 2 : 1;
-      slotsUsed[maxRank] = 0;
-      if (maxRank > 1) {
-        slotsMax[maxRank - 1] = 2;
-        slotsUsed[maxRank - 1] = 0;
-      }
+      Object.assign(slotsMax,pinnedBoundedSlotCapacity(lvl));
+      for(const r of Object.keys(slotsMax))slotsUsed[Number(r)]=0;
     } else {
       // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
       // Oracle Spells per Day matches the sorcerer's table (3 at a new rank, then 4).
