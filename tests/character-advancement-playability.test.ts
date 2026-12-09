@@ -15,6 +15,8 @@ import catalog from '../src/data/compendium/reviewed-restricted-spell-sources.js
 // Executable readiness census, not a claim that recommended creation drafts
 // are complete RAW builds. Follow real consecutive actors; never manufacture
 // a higher-level sheet to skip a blocked lower-level acquisition.
+const TARGET_LEVEL=8;
+const PREVIOUS_VERIFIED_LEVEL=5;
 const names=allClassSourceNames();
 assert.equal(names.length,29);
 const results:{className:string;reached:number;verified:number;blockedAt:number|null;reason:string}[]=[];
@@ -45,7 +47,7 @@ for(const className of names){
  assert.equal(actor.className,className,'Builder must not substitute another class');
  assert.equal(actor.level,1);
  let reached=1,verified=0,blockedAt:number|null=null,reason='';
- for(let target=2;target<=5;target++){
+ for(let target=2;target<=TARGET_LEVEL;target++){
   actor={...actor,xp:1000,pendingLevelUp:true};
   const campaign={...state,roster:[actor]};
   const original=JSON.stringify(campaign);
@@ -96,10 +98,15 @@ for(const className of names){
 assert.equal(results.length,29);
 // A regression guard for the first previously verified native slice. New
 // blockers remain visible in the table, but established coverage cannot shrink.
-assert.ok(results.reduce((sum,r)=>sum+r.verified,0) >=81,'Early advancement coverage regressed');
-console.log('Native consecutive advancement census (recommended level-one builds; levels 2–5)');
+const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
+assert.equal(supported.length,21);
+for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 5: '+row.reason);
+const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
+const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
+const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;
+console.log('Native consecutive advancement census (recommended level-one builds; levels 2–8)');
 console.table(results);
-console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,verifiedTransitions:results.reduce((sum,r)=>sum+r.verified,0),possibleTransitions:names.length*4}));
+console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,targetLevel:TARGET_LEVEL,verifiedTransitions,possibleTransitions:names.length*(TARGET_LEVEL-1),nativePossibleTransitions,nativeVerifiedThroughTarget}));
 
 // Audit the saved-plan compatibility path independently. Gaps remain visible
 // rather than counting a higher displayed level as a complete advancement.
@@ -109,9 +116,10 @@ for(const hero of createStarterRoster(1)){
  const details:string[]=[];
  let firstGap:number|null=null;
  let unfilled=0;
- for(let target=2;target<=5;target++){
+ for(let target=2;target<=TARGET_LEVEL;target++){
   const preview=previewPf2eLevelUp(actor);
   const gaps=preview.highlights.filter(h=>h.startsWith('Unfilled '));
+  if(target<=PREVIOUS_VERIFIED_LEVEL)assert.equal(gaps.length,0,hero.name+' previously verified elective slots regressed');
   if(gaps.length){firstGap??=target;unfilled+=gaps.length;details.push(...gaps.map(g=>'L'+target+': '+g));}
   const next=applyPf2eLevelUp(actor);
   assert.equal(next.level,target,hero.name+' compatibility forecast');
@@ -122,4 +130,4 @@ for(const hero of createStarterRoster(1)){
 assert.equal(iconics.length,14);
 console.log('Iconic early elective gaps (not a full class-feature or spell audit)');
 console.table(iconics);
-console.log(JSON.stringify({kind:'iconic-elective-readiness',iconics}));
+console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_LEVEL,iconics}));
