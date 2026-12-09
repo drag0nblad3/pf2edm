@@ -53,7 +53,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  }
  if(trigger.data.window==='ferocity'&&orcFerocityEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
  if(trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
-    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>physicalDamage(p.type)&&p.amount>0)){
+    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))){
    choices.push({id:JSON.stringify([trigger.id,t.id,'magic-shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:magic-shield-block'});
  }
  if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){

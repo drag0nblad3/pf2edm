@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 
 const actor=(id:string,side:'pc'|'enemy'):Combatant=>({id,name:id,side,x:0,y:0,zFt:0,level:1,actionsRemaining:3,currentHp:30,maxHp:30,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,reactionAvailable:true,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:0,reflex:0,will:0},skills:{},immunities:[],weaknesses:[],resistances:[]} as unknown as Combatant);
@@ -41,3 +42,11 @@ assert.equal(immune.damage,0);assert.equal(immune.state[1].reactionAvailable,tru
 assert.equal(run(target,false,[]).damage,10);
 assert.equal(run({...target,reactionAvailable:false},true,[]).damage,10);
 console.log('native magical shield IWR response passed');
+
+const mixed=[{type:'slashing',amount:2},{type:'fire',amount:8}];
+const strikeInput={targetId:target.id,rawDamage:10,damageType:'slashing',extra:{packets:mixed,physicalAttack:true,strike:true,attackerId:source.id}};
+const physical=applyCombatDamage([source,target],{...strikeInput,extra:{...strikeInput.extra,blockHardness:5}},source.id,noRoll);
+assert.equal(physical.damage,8,'ordinary physical Shield Block must not reduce nonphysical packets');
+const magical=applyCombatDamage([source,target],{...strikeInput,extra:{...strikeInput.extra,magicShieldHardness:5,damageSource:{magical:true,ghostTouch:false}}},source.id,noRoll);
+assert.equal(magical.damage,5,'verified magical Strike may block all damage types once');
+assert.throws(()=>applyCombatDamage([source,target],{...strikeInput,extra:{...strikeInput.extra,magicShieldHardness:5}},source.id,noRoll),/Invalid magical Shield Block/);
