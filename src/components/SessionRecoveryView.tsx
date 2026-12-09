@@ -105,6 +105,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
+              if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
               const bestMedic = skillActionCandidates(eligible,'medicine',2).sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
               const assuranceMedic=eligible.filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
                 .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
@@ -118,7 +119,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                 .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
               const wardMedic = eligible.filter(a=>wardMedicCapacity(a)>1)
                 .sort((a,b)=>challengeModifier(b,'medicine')-challengeModifier(a,'medicine'))[0];
-              const wardOthers = wardMedic ? party.filter(p=>p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
+              const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
                 ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
                 .slice(0,wardMedicCapacity(wardMedic)-1) : [];
               const bestCrafter = skillActionCandidates(eligible,'crafting',0).sort((a,b)=>challengeModifier(b,'crafting')-challengeModifier(a,'crafting'))[0];

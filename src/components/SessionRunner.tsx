@@ -878,6 +878,7 @@ function useSessionRunnerController({
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];
+import {SessionVitalityGate,needsSessionVitalityGate} from './SessionVitalityGate';
 import { SessionContextBar } from './SessionContextBar';
 import { SessionTimePanel } from './SessionTimePanel';
 import { SessionXpLedger } from './SessionXpLedger';
@@ -897,6 +898,7 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
   const context=result.context;
   const { isCombatScene } = context;
   if(props.settling)return <div role="status" className="p-6">Saving expedition state…</div>;
+  if(needsSessionVitalityGate(context))return <SessionVitalityGate context={context}/>;
   if(context.dailyPrep)return <>{context.restAutosaveWarning&&<p role="alert">{context.restAutosaveWarning}</p>}<DailyPreparationsPanel characters={context.party.map(p=>({...p,spellcasters:context.partyCasters[p.id]??p.spellcasters,daily:context.partyDaily[p.id]??p.daily}))} mode="daily" restSummary={context.dailyPrep.summary} onSave={context.handleSaveDailyPrep} onClose={()=>context.setDailyPrep(null)}/></>;
   return (
     <div

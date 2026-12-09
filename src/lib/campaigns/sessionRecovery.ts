@@ -2,7 +2,7 @@ import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {resolveEquipmentReference} from '../equipmentCompendium';
-import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality} from '../rules/integration/sessionVitality';
+import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
@@ -58,7 +58,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const currentRestRules = resolveNodeRestRules(currentNode);
   const shortRestsHere = shortRestsAtNode[currentNode.id] ?? 0;
   const shortRestCheck = canTakeShortRestNow(shortRestsHere, currentRestRules);
-  const dailyRestCheck = canTakeDailyRestNow(restClock, currentRestRules);
+  const dailyRestCheck = Object.values(partyConditions).some(cs=>cs.some(c=>c.name==='Dying'))?{allowed:false,reason:'Resolve Dying before resting.'}:canTakeDailyRestNow(restClock, currentRestRules);
 
   /** Apply only the actors' own crossed fatigue thresholds. */
   const applyAwakeFatigue=(before:RestClock,after:RestClock)=>{
@@ -175,7 +175,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       return {patient,heal,snackBonus};
     });
     const success=deg==='success'||deg==='criticalSuccess';
-    const settled=new Map(results.map(({patient,heal})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage,success)]));
+    const settled=new Map(results.map(({patient,heal})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage,success,sessionDeathMaximum(patient))]));
     setPartyHp(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.conditions]))}));
     const parallelNotes=runParallel10MinRecovery(practitioner.id);
@@ -272,7 +272,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
 
   /** Rest for the night (8 hours) and make daily preparations. */
   const handleDailyRest = () => {
-    if (!dailyRestCheck.allowed||Object.values(partyConditions).some(cs=>cs.some(c=>c.name==='Dying'))) return;
+    if (!dailyRestCheck.allowed) return;
     const summary: string[] = [];
     const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p))]));
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
