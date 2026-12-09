@@ -117,3 +117,24 @@ const immune=runBite({...nativeVictim,immunities:['disease']},0.6,0.3);
 assert.ok(immune.after.currentHp<nativeVictim.currentHp);
 assert.ok(!immune.receipt.changes.some(c=>c.type===STRIKE_AFFLICTION));
 console.log('Native Giant Rat Strike: hit, disease save, resistance, immunity and receipt passed.');
+
+import {planCampaignAfflictionAdvance} from '../src/lib/campaigns/campaignAfflictions';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+
+const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+const victimId='comb-pc-'+pc.id;
+const expeditionInfection=settlePersistentAfflictionExposure([],sourceItemId,{...exposure,recipientId:victimId,nowSeconds:0},'failure',()=>1);
+const campaign={completedSessions:[],activeSessionId:'disease-session'};
+const campaignRows={[pc.id]:expeditionInfection.conditions},campaignHp={[pc.id]:pc.maxHp};
+const clock={sessionId:'disease-session',clock:{totalMinutes:60}};
+const noClock=planCampaignAfflictionAdvance(campaign,undefined,0,[pc],campaignHp,campaignRows,()=>{throw Error('Missing clock must not consume dice');});
+assert.equal(noClock,undefined);
+const ongoing=planCampaignAfflictionAdvance(campaign,clock,0,[pc],campaignHp,campaignRows,()=>1)!;
+assert.equal(ongoing.nowSeconds,3600);
+assert.equal(ongoing.settled,1);
+assert.ok(ongoing.conditions[pc.id].some(c=>c.afflictionGrant?.effectId==='sickened'));
+assert.equal(ongoing.hp[pc.id],pc.maxHp);
+const replay=planCampaignAfflictionAdvance(campaign,clock,3600,[pc],ongoing.hp,ongoing.conditions,()=>{throw Error('Already settled boundary rerolled');})!;
+assert.equal(replay.settled,0);
+assert.deepEqual(replay.conditions,ongoing.conditions);
+console.log('Campaign elapsed authority: disease stage save, missing clock and no double tick passed.');
