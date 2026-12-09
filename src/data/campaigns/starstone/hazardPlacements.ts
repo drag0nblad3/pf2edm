@@ -83,3 +83,9 @@ export function applyStarstoneHazards(nodes: Record<string, SessionNode>): void 
     if (node.type === 'exploration' && placements[id]) nodes[id] = withStarstoneHazards(node);
   }
 }
+
+/** Older active-session saves predate the authored search metadata. Resolve
+ * the same placement and source in its original scene, never by name. */
+export function legacyHazardSearchArea(sceneId:string,placement:SceneHazardPlacement){
+ return placements[sceneId]?.find(p=>p.id===placement.id&&p.sourceId===placement.sourceId)?.searchArea;
+}

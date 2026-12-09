@@ -53,7 +53,7 @@ export function checkCampaignStorageKeys(): void {
 }
 
 import type {CampaignState,CompletedSessionRecord} from '../src/types/pf2e';
-import {milestoneLevel,campaignLevelReady,usesMilestoneAdvancement} from '../src/lib/campaigns/milestoneAdvancement';
+import {milestoneLevel,campaignLevelReady,usesMilestoneAdvancement,advanceToCampaignMilestone} from '../src/lib/campaigns/milestoneAdvancement';
 export function checkCampaignMilestones(original:CampaignState,custom:CampaignState){
  assert.equal(usesMilestoneAdvancement(original),true);
  assert.equal(usesMilestoneAdvancement(custom),false);
@@ -69,4 +69,11 @@ export function checkCampaignMilestones(original:CampaignState,custom:CampaignSt
  const second={...first,completedSessions:[record(1),record(2)]};
  assert.equal(campaignLevelReady(second,{...pc,xp:0,pendingLevelUp:false}),true);
  assert.equal(campaignLevelReady(second,{...pc,level:3}),false);
+ const injured={...pc,currentHp:8,maxHp:20};
+ const step=(c:typeof injured)=>({...c,level:c.level+1,maxHp:c.maxHp+5,currentHp:c.maxHp+5});
+ assert.equal(advanceToCampaignMilestone(start,injured,20,step),injured);
+ const advanced=advanceToCampaignMilestone(second,injured,20,step);
+ assert.equal(advanced.level,3);
+ assert.equal(advanced.currentHp,13);
+ assert.equal(advanceToCampaignMilestone(second,injured,3,c=>c),injured);
 }

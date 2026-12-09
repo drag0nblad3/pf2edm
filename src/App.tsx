@@ -5,7 +5,7 @@ import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore} from './lib/campaigns/storageKeys';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
-import {usesMilestoneAdvancement,campaignLevelReady,milestoneLevel} from './lib/campaigns/milestoneAdvancement';
+import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -215,7 +215,6 @@ export default function App() {
   };
 
   const handleRestoreCampaignBackup = (restored: CampaignState) => {
-    // Legacy single-slot backups have no expedition progress: import as a copy,
     // never overwrite a current slot or inherit its unrelated progress.
     const copy = store.campaigns.some(c=>c.id===restored.id) ? {...restored,id:crypto.randomUUID(),partyName:(restored.partyName || restored.campaignTitle)+' (restored)'} : restored;
     const migrated = sanitizeAndMigrateSlot(copy,store.campaigns.length,false,campaignStorage);
@@ -315,6 +314,7 @@ export default function App() {
     updateActiveCampaign((prev) => ({
       ...prev,
       roster: prev.roster.map((c) => {
+        if(usesMilestoneAdvancement(prev))return prev.activePartyIds.includes(c.id)&&c.pathbuilderBlueprint?advanceToCampaignMilestone(prev,c,targetLevel):c;
         if (
           prev.activePartyIds.includes(c.id) &&
           c.pathbuilderBlueprint &&
@@ -388,6 +388,7 @@ export default function App() {
     if (targetSession) {
       const targetLevel = targetSession.levelRange.min;
       const syncedParty = activeParty.map((pc) => {
+        if(usesMilestoneAdvancement(campaign))return advanceToCampaignMilestone(campaign,pc,targetLevel);
         if (
           pc.pathbuilderBlueprint?.autoSyncLevel &&
           pc.level !== targetLevel &&
@@ -462,18 +463,21 @@ export default function App() {
     const prevActiveParty = prev.roster.filter((c) => prev.activePartyIds.includes(c.id));
 
     const leveledParty = prevActiveParty.map((pc) => {
+      if(usesMilestoneAdvancement(prev))return advanceToCampaignMilestone(prev,pc,targetLevel);
       if (
         pc.pathbuilderBlueprint &&
         targetLevel >= 1 &&
         targetLevel <= pc.pathbuilderBlueprint.sourceLevel &&
-        pc.level !== targetLevel && (!usesMilestoneAdvancement(prev)||pc.level<targetLevel)
+        pc.level !== targetLevel
       ) {
         return applyClassSpellRules(sliceCharacterFromBlueprint(pc, targetLevel));
       }
-      if (autoAdvanceLevel && pc.level < targetLevel && (!usesMilestoneAdvancement(prev)||targetLevel<=milestoneLevel(prev))) {
+      if (autoAdvanceLevel && pc.level < targetLevel) {
         let cur = pc;
         while (cur.level < targetLevel) {
-          cur = applyPf2eLevelUp(cur);
+          const next=applyPf2eLevelUp(cur);
+          if(next.level<=cur.level)break;
+          cur=next;
         }
         return cur;
       }
@@ -611,8 +615,8 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const target = prev.roster.find((c) => c.id === pcId);
       if (!target || !campaignLevelReady(prev,target)) return prev;
-      const result = applyPf2eLevelUp(target);
-      const upgraded = usesMilestoneAdvancement(prev) ? {...result,xp:0,pendingLevelUp:result.level<milestoneLevel(prev)} : result;
+      const upgraded=usesMilestoneAdvancement(prev)?advanceToCampaignMilestone(prev,target,target.level+1):applyPf2eLevelUp(target);
+      if(upgraded.level===target.level)return prev;
       const entry: DowntimeActivityRecord = {
         id: `dt-lvl-${Date.now()}`,
         timestamp: new Date().toISOString(),
