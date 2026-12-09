@@ -14,6 +14,7 @@ import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {sharedHpPartner} from './dyingState';
 import {cannotAct,hasCondition} from '../../combatEngine';
+import {quickHealingDoseLink} from '../../combatCarriedItems';
 import {availableHands} from '../../playerEquipmentRules';
 import {reconcileCombatMutation,mutate as combatMutate} from './basicCombatState';
 import {strikePilotIssues} from './atomicStrike';
@@ -39,10 +40,9 @@ export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item 
 }
 /** Shared physical-readiness check for board controls and the native resolver. */
 export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{
- if(item.quickAlchemyExpiry)return {held:true};
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
  const link=links.length===1?links[0]:undefined;
- return {link,held:!!link&&(!item.infused||link.preparedDoseQuantity===item.quantity&&link.name===item.name)&&actor.heldItemHands?.[link.id]===link.hands&&(!link.initialContainerId||!!actor.unpackedItemIds?.includes(link.id))};
+ return {link,held:!!link&&(item.quickAlchemyExpiry?JSON.stringify(quickHealingDoseLink(item))===JSON.stringify(link):!item.infused||link.preparedDoseQuantity===item.quantity&&link.name===item.name)&&actor.heldItemHands?.[link.id]===link.hands&&(!link.initialContainerId||!!actor.unpackedItemIds?.includes(link.id))};
 }
 function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
@@ -86,7 +86,6 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const next={...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)};
    // The carried link is a single currently drawn dose, never the whole
    // stack. Consuming it releases the hand even when further stock remains.
-   if(item.quickAlchemyExpiry)return next;
    const link=c.carriedItems!.find(i=>i.consumableId===itemId)!;
    const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
    return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
