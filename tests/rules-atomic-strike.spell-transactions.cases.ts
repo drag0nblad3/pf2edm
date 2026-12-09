@@ -233,3 +233,22 @@ import {directPayloadSpellRequest,canRouteDirectPayloadSpell,executeDirectPayloa
  }
 }
 console.log('Native direct spell payloads: healing, allocated projectiles and spell attacks pay once and settle through shared primitives.');
+
+// Shared attack payload riders: positive circumstance AC only; ordinary
+// hit/critical-hit conditions use the existing source-owned grant settlement.
+for(const [name,rank,tradition] of [['Phase Bolt',0,'arcane'],['Murder of Crows',2,'occult']] as const){
+ const spell=resolveDirectPayloadContent(name,rank,tradition,3);
+ const caster={...spellHero,level:3,spellcasters:[{...directCaster,tradition,slotsMax:rank?{[rank]:1}:{} as Record<number,number>,slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,conditions:name==='Phase Bolt'?[{name:'Shield Raised' as const}]:[]};
+ const state=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ const sel={actorId:caster.id,optionKey:option.key,rank,actionCost:2 as const};
+ const req=directPayloadSpellRequest('payload:rider:'+name,sel,[target.id],state.state,option.spell,spellGeometry);
+ assert.ok(req,name);assert.ok(canRouteDirectPayloadSpell(state,req,spellGeometry,option.spell),name);
+ const result=executeDirectPayloadSpell(state,req,0,spellGeometry,{next:()=>name==='Phase Bolt'?.35:.95});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.ok(result.snapshot.state[1].currentHp<100,name);
+ if(name==='Phase Bolt')assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.data.kind==='attack')?.data.dc,15);
+ else assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Blinded'));
+}
+console.log('Phase Bolt and Murder of Crows: native AC bonus reduction and degree-dependent condition riders.');

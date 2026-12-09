@@ -192,11 +192,13 @@ function createResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest
     }else if(payload.kind==='projectile'){
      outcome.packets=addSpellStatusDamage([allocated.find(a=>a.target.id===t.id)!.packet],damagePotency,c,rank);
     }else{
-     const ac=getEffectiveAC(target,c,[...state],g.tileMap,{ranged:true,effectClock:clock}).ac;
+     const defense=getEffectiveAC(target,c,[...state],g.tileMap,{ranged:true,effectClock:clock});
+     const ac=defense.ac-Math.min(defense.circumstanceBonus,payload.reduceCircumstanceAC??0);
      const check=resolveSpellAttackRoll(c,target,effective,sc!.attackBonus,roll(20),ac,{onOwnTurn:true,attribute:sc!.ability,effectClock:clock});
      changes.push(change('map','spell.attack-map',c.id,{targetId:t.id}));working=attackMap(working,t.id);
      outcome.critical=check.degree==='criticalSuccess';
      if(check.degree==='success'||outcome.critical)outcome.packets=scaleSpellAttackPackets(addSpellStatusDamage([{amount:formula(payload.formula),type:payload.type}],damagePotency,c,rank),check.degree);
+     outcome.conditions=outcome.critical?payload.onCriticalSuccess??[]:check.degree==='success'?payload.onSuccess??[]:[];
      if(outcome.critical&&payload.persistent)outcome.persistent=applyBurnItPersistentFire(c,[{formula:payload.persistent,type:payload.type}]);
      events.push(event('attack:'+t.id,'check.after',t.id,{kind:'attack',natural:check.natural,total:check.rollTotal,dc:ac,degree:check.degree}));
     }
