@@ -3,7 +3,7 @@ import {useState,useRef} from 'react';
 import type {SessionRunnerViewContext} from './SessionRunner';
 import {combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {sessionRecoveryDc} from '../lib/rules/integration/sessionVitality';
-import {rollD20} from '../lib/pf2eRules';
+import {rollDie} from '../lib/pf2eRules';
 const downed=(c:SessionRunnerViewContext)=>c.party.every(pc=>(c.partyHp[pc.id]??pc.currentHp)<=0);
 const dying=(c:SessionRunnerViewContext)=>c.party.filter(pc=>c.partyConditions[pc.id]?.some(x=>x.name==='Dying')&&!c.partyConditions[pc.id]?.some(x=>x.name==='Dead'));
 export function needsSessionVitalityGate(c:SessionRunnerViewContext){
@@ -20,7 +20,7 @@ export function SessionVitalityGate({context:c}:{context:SessionRunnerViewContex
  const selected=heroic.filter(id=>patients.some(pc=>pc.id===id)&&(c.partyHeroPoints[id]??0)>0&&!actions.some(a=>a.targetId===id));
  const round=()=>{
   if(last.current===c.partyConditions)return;
-  const result=planEmergencyRound(state,actions,selected,()=>rollD20());
+  const result=planEmergencyRound(state,actions,selected,rollDie);
   if(!result)return;
   last.current=c.partyConditions;
   c.setPartyHp(result.hp);c.setPartyConditions(result.conditions);c.setPartyHeroPoints(result.heroPoints);c.setConsumablesUsedByPc(result.used);
