@@ -78,7 +78,7 @@ function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:P
   const e=event(input,'damage.before',{window:'phase-familiar',amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
   return {status:'window',event:e,continuation:json({kind:'phase-familiar',input,plan,reactorId:fam.caster.id}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
- const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
+ const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total,...(plan.damageSource?.magical===true?{magical:true}:{})});
  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
  if(defensiveCandidates(state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
@@ -186,8 +186,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
- const magicBlocked=accepted&&phase.magicShieldHardness!==undefined&&!hasCondition(t,'Magic Shield');
- return finishDamageAndSplash(state,phase.input,{...plan,...(accepted?{blockHardness:magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)}:{})},geometry,random);
+ const magicPaid=reactionChanges.find(c=>c.type==='strike.magic-shield'&&c.entityId===t.id);
+ const magicBlocked=accepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
+ if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
+ const hardness=accepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)):undefined;
+ const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
+ return finishDamageAndSplash(state,phase.input,{...plan,...block},geometry,random);
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.
  * E owns offers and decisions; the phase runner owns only combat effects. */

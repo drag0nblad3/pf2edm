@@ -24,3 +24,16 @@ export function foundryAction(root,name){
   return {id:root.id+'/'+item.sourceId,name:item.name,readable:rules&&links?'rules-and-links':rules?'rules':links?'inline-links':'prose'};
 }
 
+
+
+// A scoped source review is not whole-ability execution evidence. Consume the
+// final placement disposition (including integrability and variation gates),
+// not a name-only or shared-root success from another placement.
+export const isAbilityRequirement=q=>q.domain==='ability'||q.domain==='spell';
+export function abilityRequirementGreen(q,rows,abilities){
+  if(!isAbilityRequirement(q)||!/^ability:\d+$/.test(q.occurrence))return false;
+  const a=arr(abilities)[Number(q.occurrence.split(':')[1])],d=q.detail;
+  if(!a||!d||q.name!==a.name||d.type!==a.type||d.actions!==a.actions||d.description!==a.description||
+     (d.saveSourceId??null)!==(a.publishedSaveSourceId??null))return false;
+  return rows.some(row=>row.occurrence===q.occurrence&&row.name===q.name&&row.status==='automated'&&row.blockers.length===0);
+}

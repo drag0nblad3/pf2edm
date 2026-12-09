@@ -1,3 +1,4 @@
+import { expectedCarriedItems } from '../lib/combatCarriedItems';
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {reconstructEncounterStart,replayBoundEncounterRegeneration,regenerationSnapshotBoundary,replayNativeRegenerationBoardCheckpoint} from '../lib/rules/integration/encounterStartReplay';
 import type {CombatantSnapshot} from '../lib/rules/integration/basicCombatActions';
@@ -31,10 +32,11 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const checkpointIdentity=encounterCheckpointIdentity(encounterTimeScope((checkpointKey??'')+(nativeRegeneration?':native-regeneration-v1':''),trustedStartSeconds),encounter.id,encounter.creatureTemplates&&Object.keys(encounter.creatureTemplates).length?subtierTemplate+':'+JSON.stringify(Object.entries(encounter.creatureTemplates).sort()):subtierTemplate,party,worldFlags);
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [trustedDiehard]=useState(()=>expectedDiehardAcquisitions(party));
+  const [trustedCarried]=useState(()=>expectedCarriedItems(party));
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoreRegeneration]=useState<RegenerationCheckpointBinding|undefined>(()=>nativeRegeneration?(checkpoint:EncounterCheckpoint)=>replayNativeRegenerationBoardCheckpoint(party,encounter,worldFlags,subtierTemplate,checkpoint,reviewedInitiativeAuthority,trustedStartSeconds):undefined);
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,undefined,restoreRegeneration):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(campaignStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter,trustedAncestries,trustedDiehard,undefined,restoreRegeneration,undefined,undefined,trustedCarried):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
@@ -85,5 +87,5 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [turnIndex, setTurnIndex] = useState(()=>restored?restored.snapshot.state.findIndex(c=>c.id===restored.ownerId):0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
-  return {regeneration:verified,regenerationIssue,restoreRegeneration,trustedAncestries, trustedWornAcquisitions, trustedWornSkills, trustedEidolonWeapons, trustedEidolonArmor, trustedMonsterRoots, trustedStartSeconds, checkpointIdentity, trustedDiehard, initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning, startEvidence, initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef};
+  return {regeneration:verified,regenerationIssue,restoreRegeneration,trustedAncestries, trustedWornAcquisitions, trustedWornSkills, trustedEidolonWeapons, trustedEidolonArmor, trustedMonsterRoots, trustedStartSeconds, checkpointIdentity, trustedDiehard, trustedCarried, initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning, startEvidence, initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef};
 }

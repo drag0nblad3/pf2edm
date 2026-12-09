@@ -1,3 +1,4 @@
+import type {SkillKey} from '../types/pf2e';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
@@ -31,7 +32,11 @@ export interface SkillFeatSlot extends GeneralFeatSlot {
   allowedSkills?:readonly string[];
 }
 const MENTAL_SKILLS=['arcana','crafting','lore','occultism','society','medicine','nature','religion','deception','diplomacy','intimidation','performance','survival'] as const;
-const STYLE_SKILLS:Record<string,string>={braggart:'intimidation',fencer:'deception',gymnast:'athletics',wit:'diplomacy',battledancer:'performance',rascal:'thievery'};
+const STYLE_SKILLS:Partial<Record<string,SkillKey>>={braggart:'intimidation',fencer:'deception',gymnast:'athletics',wit:'diplomacy',battledancer:'performance',rascal:'thievery'};
+export function swashbucklerStyleSkill(subclass:string):SkillKey|undefined {
+  const key=subclass.trim().toLowerCase();
+  return Object.hasOwn(STYLE_SKILLS,key)?STYLE_SKILLS[key]:undefined;
+}
 export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
   const slots:SkillFeatSlot[]=[];
   const cls=d.className?.toLowerCase(), sub=d.subclassName?.toLowerCase()??'';
@@ -41,7 +46,7 @@ export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
   if(cls==='investigator')for(let level=3;level<=Math.min(20,d.level);level+=2)
     slots.push({level,label:'Skillful Lessons '+level,allowedSkills:[...MENTAL_SKILLS,...(sub==='alchemical sciences'?['crafting']:sub==='forensic medicine'?['medicine']:sub==='interrogation'?['diplomacy']:sub==='empiricism'?['society']:[])]});
   if(cls==='swashbuckler')for(const level of [3,7,15])if(level<=d.level)
-    slots.push({level,label:'Stylish Tricks '+level,allowedSkills:['acrobatics',...(STYLE_SKILLS[sub]?[STYLE_SKILLS[sub]]:[])]});
+    slots.push({level,label:'Stylish Tricks '+level,allowedSkills:['acrobatics',...(swashbucklerStyleSkill(sub)?[swashbucklerStyleSkill(sub)!]:[])]});
   return slots.sort((a,b)=>a.level-b.level);
 }
 /** Repeatable skill-specific Assurance choices are separate acquisitions. */
@@ -55,7 +60,7 @@ export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompend
 }
 /** A restricted bonus slot needs a provable associated skill. An unparameterized
  * choice such as Assurance or an ambiguous multi-skill prerequisite is not proof. */
-function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
+export function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
   if(!slot.allowedSkills)return true;
   const pre=feat.pre?.trim().toLowerCase()??'';
   const skill=assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name)??/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
