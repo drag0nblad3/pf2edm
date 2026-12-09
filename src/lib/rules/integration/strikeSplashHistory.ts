@@ -54,6 +54,12 @@ export function strikeSplashHistoryIssue(snapshot:RuleSnapshot<Combatant[]>,enc:
    if(md.phaseFamiliarResistance!==undefined){
     if(victim.companionKind!=='familiar'||paid.length!==1||accepted.length!==1||paid[0].entityId!==victim.masterCombatantId||paid[0].data.resistance!==md.phaseFamiliarResistance||tx.changes.indexOf(paid[0])>=tx.changes.indexOf(m)||!tx.events.some(e=>e.id===window&&e.data.splash===true&&e.targetIds[0]===victim.id))return 'Splash familiar protection lacks its paid response';
    }else if(paid.length||accepted.length)return 'Missing paid splash familiar protection';
+   const ferocityWindow=instance+':splash-ferocity:'+victim.id,ferocityChoice=JSON.stringify([ferocityWindow,victim.id,'orc-ferocity']);
+   const ferocityPaid=tx.changes.filter(c=>c.type==='strike.ferocity-choice'&&c.id===ferocityChoice+':choice');
+   const ferocityAccepted=tx.decisions?.filter(v=>v.transactionId===r.id&&v.choiceId===ferocityChoice)??[];
+   if(md.orcFerocity===true){
+    if(ferocityPaid.length!==1||ferocityAccepted.length!==1||ferocityPaid[0].entityId!==victim.id||tx.changes.indexOf(ferocityPaid[0])>=tx.changes.indexOf(m)||!tx.events.some(e=>e.id===ferocityWindow&&e.data.window==='ferocity'&&e.data.splash===true&&e.targetIds[0]===victim.id))return 'Splash Ferocity lacks its accepted response';
+   }else if(md.orcFerocity!==undefined||ferocityPaid.length||ferocityAccepted.length)return 'Invalid splash Ferocity receipt';
   }
  }
  for(const receipt of snapshot.receipts){const issue=validate(receipt,false);if(issue)return issue;}
