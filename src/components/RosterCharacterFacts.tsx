@@ -1,3 +1,4 @@
+import { familiarOwnerStatistics } from '../lib/characterCompanionStats';
 import React from 'react';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import type { ActorSheetDetails } from '../types/pf2e/characters';
@@ -149,18 +150,23 @@ export function ActorSheetFields({details, landSpeed, vision, character}: {
   </div>;
 }
 
-export function CompanionSheetFields({companion: comp}: {companion: CompanionProfile}) {
+export function CompanionSheetFields({companion: comp, owner}: {companion: CompanionProfile; owner?: CharacterSheet}) {
+  const familiar=comp.kind==='familiar'&&owner?familiarOwnerStatistics(comp,owner):undefined;
+  const stats=familiar??comp;
   return <details className="rounded border border-white/10 p-2 space-y-2">
     <summary className="cursor-pointer font-semibold text-[#E5B85C]">Companion statistics</summary>
+    {familiar && <p className="text-[#9CA3AF]">Owner-linked base checks and defenses, as used at encounter initialization.</p>}
+    {comp.kind==='eidolon'&&owner && <p className="text-[#9CA3AF]">Shared HP: {owner.currentHp}/{owner.maxHp} (owner roster). Other statistics are stored values.</p>}
+    {comp.kind!=='eidolon' && <p className="text-[#9CA3AF]">Independent current HP is not persisted on the roster.</p>}
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-      <Fact label="Maximum HP" value={sheetQuantityText(comp.maxHp)}/>
-      <Fact label="AC (stored)" value={sheetQuantityText(comp.ac)}/>
+      <Fact label="Maximum HP" value={sheetQuantityText(comp.kind==='eidolon'&&owner?owner.maxHp:comp.maxHp)}/>
+      <Fact label={familiar?"AC (owner-linked)":"AC (stored)"} value={sheetQuantityText(stats.ac)}/>
       <Fact label="Size" value={comp.size}/>
-      <Fact label="Perception" value={formatMod(comp.perception)}/>
-      {(['fortitude','reflex','will'] as const).map(save => <Fact key={save} label={save} value={formatMod(comp.saves[save])}/>)}
+      <Fact label="Perception" value={formatMod(stats.perception)}/>
+      {(['fortitude','reflex','will'] as const).map(save => <Fact key={save} label={save} value={formatMod(stats.saves[save])}/>)}
     </div>
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-      {Object.entries(comp.skills ?? {}).map(([skill, modifier]) => <Fact key={skill} label={skill} value={modifier === undefined ? undefined : formatMod(modifier)}/>)}
+      {Object.entries(stats.skills ?? {}).map(([skill, modifier]) => <Fact key={skill} label={skill} value={modifier === undefined ? undefined : formatMod(modifier)}/>)}
     </div>
     <ActorSheetFields details={comp.sheetDetails} landSpeed={comp.speedFt} vision={comp.vision}/>
   </details>;
