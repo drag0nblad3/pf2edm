@@ -1,27 +1,24 @@
 import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
-import {ordinaryItemDrawable,singlePackedDrinkItem,containerRule,containerCapacityIssue} from './inventoryContainers';
+import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,containerCapacityIssue} from './inventoryContainers';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string}
+export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true}
 /** One held dose per unpacked owned stack. Draw selects one interchangeable
- * unit; the remaining units stay stowed. A packed single dose can be
- * unpacked through the normal retrieval marker; packed stacks cannot. */
+ * unit; the remaining units stay stowed. A packed stack retains its original
+ * container when a single dose is held, consumed, or returned. */
 function drinkDoseDrawable(pc:CharacterSheet,i:InventoryItemEntry){
- if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested||i.hands!==1||i.containerId&&!singlePackedDrinkItem(i))return false;
- const matches=pc.consumables.filter(c=>c.id===i.linkedConsumableId),c=matches[0];
- return matches.length===1&&(c.category==='potion'||c.category==='elixir')&&!c.infused&&!c.quickAlchemyExpiry&&
-  Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
+ return i.hands===1&&(!i.containerId||packedDrinkItem(i))&&ownedDrinkStack(pc,i);
 }
 export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  const inventory=ensureCharacterInventory(pc);
  const packedDrinkAccessible=(i:InventoryItemEntry)=>{
   if(!i.containerId)return true;
   const containers=inventory.filter(c=>c.id===i.containerId),parent=containers[0];
-  return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory,parent.id);
+  return containers.length===1&&parent.carryState!=='dropped'&&!parent.containerId&&!!containerRule(parent)&&!containerCapacityIssue(inventory.map(x=>x.id===i.id?{...x,carryState:'stowed' as const}:x),parent.id);
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
- return inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{})}));
+ return inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
 }
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
@@ -29,11 +26,11 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(!item||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&item.consumableId){
   const stock=actor.consumables?.filter(c=>c.id===item.consumableId)??[],c=stock[0];
-  if(stock.length!==1||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&c.quantity-c.usedThisSession!==1)return null;
+  if(stock.length!==1||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&!item.packedDoseStack&&c.quantity-c.usedThisSession!==1)return null;
  }
  const next={...held};
  if(draw)next[itemId]=item.hands;else delete next[itemId];
- const unpacked=draw&&item.initialContainerId?[...new Set([...(actor.unpackedItemIds??[]),item.id])].sort():actor.unpackedItemIds;
+ const unpacked=draw&&item.initialContainerId?[...new Set([...(actor.unpackedItemIds??[]),item.id])].sort():!draw&&item.packedDoseStack?(actor.unpackedItemIds??[]).filter(id=>id!==item.id):actor.unpackedItemIds;
  return {heldItemHands:next,freeHands:availableHands({...actor,heldItemHands:next}),...(unpacked?{unpackedItemIds:unpacked}:{})};
 }
 export interface PackedEquipmentLink {itemId:string;weaponId?:string;shield?:true}
@@ -67,6 +64,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!expected?.some(i=>i.id===id&&i.initialContainerId&&i.drawAllowed)&&!trusted?.links?.some(i=>i.itemId===id)))return 'Invalid unpacked equipment identity.';
   if(trusted?.links?.some(i=>(i.weaponId?actor.heldWeaponHands?.[i.weaponId]:actor.shieldHeld)&&!unpacked.includes(i.itemId)))return 'Held linked equipment is still marked packed.';
   if(expected?.some(i=>i.initialContainerId&&held?.[i.id]&&!unpacked.includes(i.id)))return 'Held equipment is still marked packed.';
+  if(expected?.some(i=>i.packedDoseStack&&unpacked.includes(i.id)!==!!held?.[i.id]))return 'Packed dose retrieval differs from held hand state.';
   if(expected?.some(i=>i.consumableId&&held?.[i.id]&&exhaustedLinkedConsumable(actor,i.consumableId)))return 'Exhausted consumable occupies a hand.';
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
   if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items)!==JSON.stringify(expected))return 'Ordinary equipment ownership differs from character sheet.';
@@ -89,6 +87,8 @@ export function applyOrdinaryCarrySettlement(pc:CharacterSheet,changes:readonly 
  const inventory=items.map(i=>{
   const change=byId.get(i.id);
   if(!change)return i;
+  const link=expected.find(x=>x.id===i.id);
+  if(link?.packedDoseStack)return {...i,carryState:change.held?'held' as const:'stowed' as const,hands:change.hands,containerId:i.containerId};
   if(change.held=== (i.carryState==='held')&&!change.unpacked)return i;
   return {...i,carryState:change.held?'held' as const:'stowed' as const,hands:change.hands,containerId:undefined};
  });
@@ -134,6 +134,12 @@ export function applyCombatCarrySettlement(pc:CharacterSheet,settlement:CombatCa
  return {...ordinary,inventory:next};
 }
 
+/** Seed retrieval only for a held dose with packed remainder at encounter entry. */
+export function initialPackedDoseIds(items:readonly CombatCarriedItem[],held:Record<string,number>|undefined){
+ const ids=items.filter(i=>i.packedDoseStack&&held?.[i.id]===i.hands).map(i=>i.id).sort();
+ return ids.length?ids:undefined;
+}
+
 function exhaustedLinkedConsumable(actor:Combatant,id:string){
  const matches=actor.consumables?.filter(c=>c.id===id)??[];
  return matches.length===1&&Number.isSafeInteger(matches[0].quantity)&&matches[0].quantity>0&&matches[0].usedThisSession===matches[0].quantity;
@@ -145,5 +151,6 @@ export function reconcileExhaustedHeldItems(actor:Combatant):Combatant{
  if(!exhausted.length)return actor;
  const heldItemHands={...actor.heldItemHands};
  for(const item of exhausted)delete heldItemHands[item.id];
- return {...actor,heldItemHands,freeHands:availableHands({...actor,heldItemHands})};
+ const removed=new Set(exhausted.filter(i=>i.packedDoseStack).map(i=>i.id));
+ return {...actor,heldItemHands,freeHands:availableHands({...actor,heldItemHands}),...(removed.size?{unpackedItemIds:(actor.unpackedItemIds??[]).filter(id=>!removed.has(id))}:{})};
 }
