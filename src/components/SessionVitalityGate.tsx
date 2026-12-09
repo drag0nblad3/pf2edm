@@ -23,7 +23,7 @@ export function SessionVitalityGate({context:c}:{context:SessionRunnerViewContex
   const result=planEmergencyRound(state,actions,selected,rollDie);
   if(!result)return;
   last.current=c.partyConditions;
-  c.setPartyHp(result.hp);c.setPartyConditions(result.conditions);c.setPartyHeroPoints(result.heroPoints);c.setConsumablesUsedByPc(result.used);
+  c.setPartyHp(result.hp);c.setPartyConditions(result.conditions);c.setPartyHeroPoints(result.heroPoints);c.setConsumablesUsedByPc(result.used);if(result.casters)c.setPartyCasters(result.casters);
   c.advanceClockWithFatigue(.1,'Recovery round');setLog(result.messages);setHeroic([]);setAid([]);
  };
  return <section className="p-5 max-w-xl mx-auto space-y-3 rounded-xl border border-red-400/40">
