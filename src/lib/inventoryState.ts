@@ -1,5 +1,5 @@
 import { characterBulkProjection } from './inventoryEncumbrance';
-import { containerCapacityIssue } from './inventoryContainers';
+import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
 import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { acquiredMundaneWeapon, acquiredMundaneShield } from './inventoryWeapon';
 import { reconcileWornArmor } from './inventoryArmor';
@@ -126,7 +126,14 @@ export function setInventoryItemCarryState(
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
 
   if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
+  const drink=ownedDrinkStack(sheet,target);
   const desiredHands = nextHands ?? target.hands ?? 1;
+  if(drink&&nextState==='held'&&desiredHands!==1)return {ok:false,reason:'A drawn drink dose requires one hand.'};
+  if(drink&&nextState==='worn')return {ok:false,reason:'Hold or stow a drink dose rather than wearing it.'};
+  if(drink&&target.containerId&&target.quantity>1&&nextState==='held'){
+   const parents=items.filter(i=>i.id===target.containerId),parent=parents[0];
+   if(parents.length!==1||!containerRule(parent)||parent.carryState==='dropped'||parent.containerId||containerCapacityIssue(items.map(i=>i.id===itemId?{...i,carryState:'stowed' as const}:i),parent.id))return {ok:false,reason:'Resolve the packed drink container and its capacity before drawing a dose.'};
+  }
   if (nextState === 'held') {
     const weapon = sheet.weapons.find(w => w.id === target.linkedWeaponId);
     if (weapon) {
@@ -166,11 +173,11 @@ export function setInventoryItemCarryState(
   const keepInvested = nextState === 'worn' ? Boolean(target.invested) : false;
   const nextItems = items.map((i) =>
     i.id === itemId
-      ? { ...i, carryState: nextState, containerId:nextState==='stowed'?i.containerId:undefined, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
+      ? { ...i, carryState: nextState, containerId:nextState==='stowed'||nextState==='held'&&drink&&target.quantity>1?i.containerId:undefined, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
       : i
   );
 
-  const capacityIssue=target.category==='container'?containerCapacityIssue(nextItems,target.id):undefined;
+  const capacityIssue=target.category==='container'?containerReservedCapacityIssue(nextItems,target.id):target.containerId&&nextState==='stowed'?containerCapacityIssue(nextItems,target.containerId):undefined;
   if(capacityIssue)return {ok:false,reason:capacityIssue};
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
@@ -374,7 +381,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
   if(items.some(i=>i.containerId===itemId)&&nextQty!==1)return sheet;
-  if(target.containerId&&nextQty>target.quantity&&containerCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
+  if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
 
   if (target.linkedConsumableId) {
     const nextConsumables = sheet.consumables.map((c) =>
@@ -400,7 +407,7 @@ export function setInventoryContainer(sheet:CharacterSheet,itemId:string,contain
   if(item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
  }
  const next=items.map(i=>i.id===itemId?{...i,containerId}:i);
- const issue=containerId?containerCapacityIssue(next,containerId):undefined;
+ const issue=containerId?containerReservedCapacityIssue(next,containerId):undefined;
  if(issue)return {ok:false,reason:issue};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }
@@ -413,7 +420,7 @@ export function recordInventoryPhysicalBulk(sheet:CharacterSheet,itemId:string,b
  if(matches.length!==1)return {ok:false,reason:'Item identity is not unique.'};
  const item=matches[0];
  const next=items.map(i=>i.id===itemId?{...i,bulk,bulkVerified:true}:i);
- const issue=item.containerId?containerCapacityIssue(next,item.containerId):undefined;
+ const issue=item.containerId?containerReservedCapacityIssue(next,item.containerId):undefined;
  if(issue)return {ok:false,reason:issue+' Unpack the item before correcting its Bulk.'};
  return {ok:true,sheet:{...sheet,inventory:next}};
 }
