@@ -96,7 +96,7 @@ for(const className of names){
 assert.equal(results.length,29);
 // A regression guard for the first previously verified native slice. New
 // blockers remain visible in the table, but established coverage cannot shrink.
-assert.ok(results.reduce((sum,r)=>sum+r.verified,0) >=77,'Early advancement coverage regressed');
+assert.ok(results.reduce((sum,r)=>sum+r.verified,0) >=81,'Early advancement coverage regressed');
 console.log('Native consecutive advancement census (recommended level-one builds; levels 2–5)');
 console.table(results);
 console.log(JSON.stringify({kind:'native-advancement-readiness',classes:results,verifiedTransitions:results.reduce((sum,r)=>sum+r.verified,0),possibleTransitions:names.length*4}));
