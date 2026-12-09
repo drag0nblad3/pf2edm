@@ -54,7 +54,7 @@ function probeViciousSwing(actorIn:Combatant,encounter:CombatEncounterData):Owne
  const feats=actorIn.feats?.filter(f=>['vicious swing','power attack'].includes(f.name.trim().toLowerCase())&&f.level<=actorIn.level)??[];
  return feats.flatMap(feat=>{
   const sources=sourceRecords(feat,catalog,{requireCompendiumId:true});
-  if(sources.length!==1)return [];
+  if(sources.length!==1||sources[0].name.trim().toLowerCase()!==feat.name.trim().toLowerCase())return [];
   const issues:string[]=[];
   const result={sourceId:sources[0].id,route:VICIOUS_SWING,issues};
   const actor={...actorIn,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],heroPoints:0,flourishUsed:false,finisherUsed:false} as Combatant;
@@ -72,8 +72,7 @@ function probeViciousSwing(actorIn:Combatant,encounter:CombatEncounterData):Owne
     const snapshot=initialCombatantSnapshot([actor,defender]);
     const ordinary=strikeRequest('swing-control:'+weapon.id,actor.id,target.id,weapon.id);
     const special=viciousSwingRequest('swing-owned:'+weapon.id,actor.id,target.id,weapon.id);
-    const dice={next:()=>0.5};
-    const run=(request:typeof ordinary)=>dispatchCombatAction(snapshot,request,0,geometry,dice);
+    const run=(request:typeof ordinary,natural=11)=>{let rolls=0;return dispatchCombatAction(snapshot,request,0,geometry,{next:()=>rolls++===0?(natural-0.5)/20:0.5});};
     const control=run(ordinary),swing=run(special);
     if(control.route.route!=='resolver'||control.route.result.status!=='completed'||swing.route.route!=='resolver'||swing.route.result.status!=='completed')throw Error('native Strike/activity unavailable');
     const damage=(s:typeof initial)=>s.receipts.at(-1)?.changes.find(c=>c.type==='strike.damage');
@@ -83,7 +82,20 @@ function probeViciousSwing(actorIn:Combatant,encounter:CombatEncounterData):Owne
     const expected=(actor.level>=18?3:actor.level>=10?2:1)*(Math.floor(weapon.damageDie/2)+1);
     if(Number(extra.data.amount)-Number(base.data.amount)!==expected)throw Error('extra weapon dice mismatch');
     if(actual.actionsRemaining!==1||actual.attacksThisTurn!==2||!actual.flourishUsed)throw Error('action, MAP or Flourish mismatch');
-    for(const blocked of [{...actor,flourishUsed:true},{...actor,actionsRemaining:1},{...actor,feats:actor.feats?.filter(f=>!['vicious swing','power attack'].includes(f.name.trim().toLowerCase()))}]){
+    const check=(s:typeof initial)=>s.receipts.at(-1)?.changes.find(c=>c.type==='strike.check')?.data.degree;
+    if(check(control.snapshot)!=='success'||check(swing.snapshot)!=='success')throw Error('ordinary success not verified');
+    for(const natural of [1,20]){
+     const normal=run(ordinary,natural),specialized=run(special,natural);
+     if(normal.route.route!=='resolver'||normal.route.result.status!=='completed'||specialized.route.route!=='resolver'||specialized.route.result.status!=='completed')throw Error('degree probe did not settle');
+     const degree=check(normal.snapshot),specialDegree=check(specialized.snapshot),after=specialized.snapshot.state.find(a=>a.id===actor.id)!;
+     if(degree!==specialDegree||after.actionsRemaining!==1||after.attacksThisTurn!==2||!after.flourishUsed)throw Error('degree-specific action or MAP mismatch');
+     if(natural===1){if(!['failure','criticalFailure'].includes(String(degree))||damage(specialized.snapshot))throw Error('miss inflicted damage');}
+     else {
+      const a=damage(normal.snapshot),b=damage(specialized.snapshot);
+      if(degree!=='criticalSuccess'||!a||!b||Number(b.data.amount)-Number(a.data.amount)!==2*expected)throw Error('critical extra dice mismatch');
+     }
+    }
+    for(const blocked of [{...actor,flourishUsed:true},{...actor,actionsRemaining:1},{...actor,finisherUsed:true},{...actor,feats:actor.feats?.filter(f=>!['vicious swing','power attack'].includes(f.name.trim().toLowerCase()))}]){
      const before=initialCombatantSnapshot([blocked,defender]);
      const rejected=dispatchCombatAction(before,special,0,geometry,{next:()=>{throw Error('rejected activity rolled');}});
      if(rejected.route.route!=='resolver'||rejected.route.result.status!=='rejected'||rejected.snapshot.revision!==0)throw Error('unavailable activity not rejected');

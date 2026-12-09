@@ -36,6 +36,25 @@ for(const patch of [{feats:[]},{flourishUsed:true},{actionsRemaining:1,quickened
 }
 console.log('Vicious Swing: damage dice, degrees, shared Flourish and action debit regressions passed.');
 
+ // Exercise census evidence itself using an exact pinned source; the
+ // existing name-only runtime fixture must never earn source-bound credit.
+ import {probePartyActions} from '../src/lib/rules/integration/partyActionGreenlight';
+ import featCatalog from '../src/data/compendium/runtime-feat-rules.json';
+ {
+  const source=featCatalog.records.find(r=>r.name==='Vicious Swing'&&r.publication.remaster);
+  assert.ok(source,'Pinned remaster Vicious Swing source missing');
+  const actor={...viciousHero,sourceCharacterId:'vicious-probe',feats:[{...viciousFeat,id:source.id,publishedFeatSourceId:source.id}]};
+  const row=probePartyActions(actor,{...geometry.encounter,id:'vicious-probe',ambientLight:'bright'}).find(p=>p.route==='feat:vicious-swing');
+  assert.ok(row, 'Exact acquired feat did not produce probe evidence');
+  assert.equal(row.sourceId,source.id);
+  assert.deepEqual(row.issues,[],JSON.stringify(row));
+  assert.equal(probePartyActions({...actor,feats:[viciousFeat]},geometry.encounter).some(p=>p.route==='feat:vicious-swing'),false);
+  assert.equal(probePartyActions({...actor,feats:[]},geometry.encounter).some(p=>p.route==='feat:vicious-swing'),false);
+  const blocked=probePartyActions({...actor,weapons:[{...sword,isRanged:true}]},geometry.encounter).find(p=>p.route==='feat:vicious-swing');
+  assert.ok(blocked?.issues.some(i=>i.includes('no owned melee weapon')));
+  console.log('Vicious Swing exact-source census evidence and negative ownership passed.');
+ }
+
 // Intimidating Strike: fear follows actual post-mitigation damage, not
 // merely the attack degree. Immunities never erase the underlying Strike.
 const intimidateHero={...viciousHero,level:2,feats:[{...viciousFeat,id:'intimidating',name:'Intimidating Strike',level:2}]};
