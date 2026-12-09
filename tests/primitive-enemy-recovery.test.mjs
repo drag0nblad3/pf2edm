@@ -70,7 +70,25 @@ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5)
   assert.deepEqual(escaped.snapshot.state.find(a=>a.id===held.id).conditions,[separate]);
   assert.ok(escaped.snapshot.receipts.at(-1).events.some(e=>e.type==='check.degree'&&e.data.mayStride===true));
   rejectWithoutRoll(initialCombatantSnapshot([{...held,conditions:[{name:'Restrained',sourceId:'absent-holder'}]},source]),{...escape,id:'unknown-dc'},geometry);
-  console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock and replay');
+  // Critical Escape grants a subordinate Stride (not a Step), with no
+  // second action debit. Remaining independent immobilization prevents it.
+  const free={...held,actionsRemaining:1,conditions:[hold]},freeSnap=initialCombatantSnapshot([free,source]);
+  const retreatRequest=nativeEnemyDecisionRequest('escape-retreat',free,decideEnemyAction(free,freeSnap.state,encounter,tileMap,1,[],[],geometry));
+  assert.equal(retreatRequest.choices.escapeStride,true);
+  const retreated=dispatchCombatAction(freeSnap,retreatRequest,0,geometry,{next:()=>0.99});
+  assert.equal(retreated.route.route,'resolver');assert.equal(retreated.route.result.status,'completed',JSON.stringify(retreated.route));
+  const moved=retreated.snapshot.state.find(a=>a.id===free.id);
+  assert.equal(moved.actionsRemaining,0);assert.equal(moved.attacksThisTurn,1);
+  assert.equal(retreated.snapshot.receipts.at(-1).changes.filter(c=>c.type==='ground.move').length,1);
+  assert.ok(retreated.snapshot.receipts.at(-1).events.some(e=>e.type==='movement.leave'&&e.actionId==='basic:stride'));
+  assert.ok(retreated.snapshot.receipts.at(-1).events.some(e=>e.type==='movement.enter'&&e.data.spentFt<=5));
+  assert.deepEqual(dispatchCombatAction(retreated.snapshot,retreatRequest,0,geometry,{next:()=>{throw Error('Replay rolled')}}).snapshot,retreated.snapshot);
+  assert.equal(escaped.snapshot.receipts.at(-1).changes.some(c=>c.type==='ground.move'),false);
+  const hardHold={...free,conditions:[{...hold,spellDC:100}]};
+  const failedRetreat=dispatchCombatAction(initialCombatantSnapshot([hardHold,source]),{...retreatRequest,id:'escape-no-retreat'},0,geometry,{next:()=>0.01});
+  assert.equal(failedRetreat.route.result.status,'completed');
+  assert.equal(failedRetreat.snapshot.receipts.at(-1).changes.some(c=>c.type==='ground.move'),false);
+  console.log('NPC_ESCAPE_EXECUTION source DC, action, MAP, critical failure lock, subordinate Stride and replay');
  }
 
  // Abstract single-weapon NPC recovery goes through ordinary paid Interact.
