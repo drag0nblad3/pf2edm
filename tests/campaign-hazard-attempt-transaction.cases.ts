@@ -124,7 +124,7 @@ assert.equal(reward.xpLedger?.[0].xp,8);
 assert.equal(awardHazardResolutionXp(reward,area.placement,[levelTwo]),reward);
 assert.equal(awardHazardResolutionXp(entry.progress,area.placement,[levelTwo]),undefined);
 assert.equal(awardHazardResolutionXp(defeatedTrap,area.placement,[]),undefined);
-assert.equal(awardHazardResolutionXp({...defeatedTrap,simpleHazardStates:{[area.placementId]:{...entry.progress.simpleHazardStates![area.placementId],phase:'spent' as const}}},area.placement,[levelTwo]),undefined);
+assert.equal(awardHazardResolutionXp({...defeatedTrap,simpleHazardStates:{[area.placementId]:{placementId:area.placementId,sourceId:area.hazard.sourceId,targetId:actor.id,transactionId:'entry-1',phase:'spent' as const}}},area.placement,[levelTwo]),undefined);
 const projector=()=>({actor:{id:actor.id,side:'pc',level:2,maxHp:actor.maxHp,currentHp:12,conditions:[]} as unknown as Combatant,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc:18,ordinarySettlementAuthorized:true as const}});
 assert.ok(pendingHazardStrike(session,entry.progress,[levelTwo],projector));
 assert.equal(pendingHazardStrike(session,entry.progress,[levelTwo],()=>undefined),undefined);

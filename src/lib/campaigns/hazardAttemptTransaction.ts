@@ -50,7 +50,7 @@ export function planHazardAttempt(session:SessionModule,progress:SavedSessionPro
  * settlement; never roll damage before the reservation is acknowledged.
  * Caller must suspend normal autosave and adopt the acknowledged checkpoint. */
 export async function commitHazardAttempt(campaignId:string,session:SessionModule,expected:SavedSessionProgress,request:HazardAttemptRequest,roll:DieRoller,party?:readonly CharacterSheet[]){
- let result:ReturnType<typeof planHazardAttempt>;
+ let result:{check:NonNullable<ReturnType<typeof planHazardAttempt>>['check'];progress:SavedSessionProgress}|undefined;
  await replaceCampaignStorage(draft=>{
   const current=loadSessionProgress(campaignId,session,draft);
   if(!current||!equal(current,expected))throw Error('Stale hazard attempt checkpoint');
