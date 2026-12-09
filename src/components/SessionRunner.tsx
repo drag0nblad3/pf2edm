@@ -9,6 +9,7 @@ import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
 import {awardSessionMilestoneXp} from '../lib/campaigns/sessionMilestoneXp';
 import { EXPLORATION_TIME, dialogueMinutes, hotspotMinutes, sceneTravel, utilityCastMinutes, initialSessionClock, remainingLeadMinutes, type LeadTimeWindow } from '../lib/campaigns/explorationTime';
 import { readSessionProgressRaw,sessionProgressKey } from '../lib/campaigns/storageKeys';
+import {useExplorationAttempts,pendingHazardIssue} from '../lib/campaigns/explorationAttempts';
 import {challengeResumeIssue} from '../lib/campaigns/challengeCheckpoint';
 import { useSessionTrialClock } from './useSessionTrialClock';
 import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
@@ -71,7 +72,7 @@ import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import { commitHotspotResult, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
+import { explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
@@ -304,10 +305,7 @@ function useSessionRunnerController({
   const [confirmRestart, setConfirmRestart] = useState(false);
 
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
-  const [hotspotResults, setHotspotResults] = useState<Record<string, string>>(
-    () => savedProgress?.hotspotResults ?? {}
-  );
-  const [squeezeProgress,setSqueezeProgress]=useState<Record<string,SqueezeProgress>>(()=>savedProgress?.squeezeProgress??{});
+  const {hotspotResults,squeezeProgress,resultsNow,squeezeNow,claimHotspot,publishSqueeze,resetExplorationAttempts}=useExplorationAttempts(savedProgress);
   const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,hazardSearchRef,resetHazards}=useSessionHazardProgress(savedProgress);
   // Secret check details are not saved.
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>(()=>savedProgress?.hotspotGmDetails??{});
@@ -521,8 +519,7 @@ function useSessionRunnerController({
     setRestClock(initialSessionClock(session));
     setShortRestsAtNode({});
     setDailyPrep(null);
-    setHotspotResults({});
-    setSqueezeProgress({});
+    resetExplorationAttempts();
     resetHazards();
     setDiscoveredMarkerIds([]);
     setXpLedger([]);
@@ -613,7 +610,7 @@ function useSessionRunnerController({
 
   const routeFor=(targetId:string)=>resolveSceneRoute(session,currentNodeId,targetId,flagsNow.current).alternate;
   const navigateToNode = (targetId: string,authorizedLeadId?:string) => {
-    if(sceneExitIssue(session,currentNodeId,targetId,{flags:flagsNow.current,visitedLeadIds,discoveredMarkerIds,hotspotResults,squeezeProgress},authorizedLeadId))return;
+    if(sceneExitIssue(session,currentNodeId,targetId,{flags:flagsNow.current,visitedLeadIds,discoveredMarkerIds,hotspotResults:resultsNow.current,squeezeProgress:squeezeNow.current,simpleHazardStates},authorizedLeadId))return;
     const route=resolveSceneRoute(session,currentNodeId,targetId,flagsNow.current);
     targetId=route.targetId;
     const target=session.nodes[targetId];
@@ -722,14 +719,15 @@ function useSessionRunnerController({
     if (hs.goldFoundGp && hs.goldFoundGp > 0) setGoldPurseGp(gp => gp + hs.goldFoundGp!);
   };
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string, useAssurance=false) => {
+    if(pendingHazardIssue(simpleHazardStates))return;
     const hs = scene.hotspots.find((h) => h.id === hsId);
     const assurance = hs&&useAssurance ? resolveExplorationAssurance(hs,liveParty,selectedPcId) : undefined;
     if(useAssurance&&!assurance)return;
     const check = assurance??(hs ? resolveExplorationCheck(hs, liveParty, selectedPcId) : undefined);
     const actor = check?.actor ?? resolveSkillActor();
-    if (currentNode.id!==scene.id || !hs || hs.utilitySpell || hs.squeeze || !actor || !canParticipate(actor) || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
+    if (currentNode.id!==scene.id || !hs || hs.utilitySpell || hs.squeeze || !actor || !canParticipate(actor) || resultsNow.current[hsId] || scene.hotspots.some(h=>squeezeNow.current[h.id]?.stuck)) return;
     if(hs.animalEmpathy&&(!check||(partyHp[actor.id]??actor.currentHp)<=0))return;
-    if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
+    if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && resultsNow.current[other.id])) return;
 
     const result=resolveExplorationAttempt(hs,check,()=>rollD20(),assurance?.fixedTotal);
     if(!result)return;
@@ -743,6 +741,7 @@ function useSessionRunnerController({
       }else resultText=`${actor.name} ${assurance?'uses Assurance for':'rolled'} ${resolved.total} (${check.label} vs DC ${check.dc}, ${degreeLabel(resolved.degree)}): ${result.narrative}`;
     }
 
+    if(!claimHotspot(scene,hsId,resultText))return;
     if (succeeded) {
       if(!hs.isSecret)playSfx('hit');
       addFlagsAndSeeds(
@@ -755,27 +754,27 @@ function useSessionRunnerController({
     }
 
     advanceExplorationTime(hotspotMinutes(hs),`Investigate: ${hs.label}`);
-    setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
   };
 
   const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string,useAssurance=false)=>{
     const hs=scene.hotspots.find(h=>h.id===hsId),pc=liveParty.find(p=>p.id===pcId);
-    if(currentNode.id!==scene.id||!hs?.squeeze||!pc||hotspotResults[hsId]||!canParticipate(pc))return;
-    const previous=squeezeProgress[hsId];
-    if(scene.hotspots.some(h=>h.id!==hsId&&squeezeProgress[h.id]?.stuck)||hs.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hsId&&h.exclusiveGroup===hs.exclusiveGroup&&hotspotResults[h.id]))return;
+    if(currentNode.id!==scene.id||!hs?.squeeze||!pc||resultsNow.current[hsId]||!canParticipate(pc))return;
+    if(pendingHazardIssue(simpleHazardStates)||resultsNow.current[hsId])return;
+    const previous=squeezeNow.current[hsId];
+    if(scene.hotspots.some(h=>h.id!==hsId&&squeezeNow.current[h.id]?.stuck)||hs.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hsId&&h.exclusiveGroup===hs.exclusiveGroup&&resultsNow.current[h.id]))return;
     const eligibility=squeezeEligibility(pc,hs.squeeze);
     if(!eligibility.ok)return;
     const outcome=resolveSqueeze(pc,hs.squeeze,previous,!useAssurance&&(previous?.stuck||eligibility.requiresCheck)?rollD20():undefined,useAssurance);
     if(!outcome.ok)return;
     const roll=outcome.degree?` · Acrobatics${useAssurance?' Assurance':''} ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
     const message=outcome.crossed?`${pc.name} crosses${roll}${outcome.rounds!==undefined?' in '+outcome.rounds+' round(s) (Quick Squeeze)':''}. ${hs.outcomes.success}`:outcome.stuck?`${pc.name} is stuck${roll}. Spend 1 minute to attempt to get free.`:previous?.stuck?`${pc.name} is free${roll}; the passage remains untraversed.`:`${pc.name} makes no progress${roll}.`;
-    setSqueezeProgress(old=>({...old,[hsId]:{actorId:pc.id,stuck:outcome.stuck,message}}));
+    if(outcome.crossed&&!claimHotspot(scene,hsId,message))return;
+    publishSqueeze(hsId,{actorId:pc.id,stuck:outcome.stuck,message});
     advanceExplorationTime(outcome.rounds!==undefined?outcome.rounds/10:outcome.minutes??0,`Squeeze: ${hs.label}`);
     if(!outcome.crossed){playSfx('miss');return;}
     playSfx('hit');
     addFlagsAndSeeds(hs.setFlagOnSuccess?[hs.setFlagOnSuccess]:[],hs.noticesSeedId?[hs.noticesSeedId]:[]);
     grantHotspotLoot(hs, pc.id);
-    setHotspotResults(prev=>commitHotspotResult(scene,prev,hs,message));
   };
 
   const utilityActor = (pc: CharacterSheet) => ({
@@ -795,19 +794,18 @@ function useSessionRunnerController({
   };
   const handleUtilitySpell = (scene: ExplorationScene, hsId: string, pcId: string, optionKey: string, rank: number) => {
     const hs = scene.hotspots.find(h => h.id === hsId);
-    if (currentNode.id!==scene.id || !hs?.utilitySpell || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck) ||
-      (hs.exclusiveGroup && scene.hotspots.some(other => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id]))) return;
+    if (currentNode.id!==scene.id || !hs?.utilitySpell || resultsNow.current[hsId] || scene.hotspots.some(h=>squeezeNow.current[h.id]?.stuck) ||
+      (hs.exclusiveGroup && scene.hotspots.some(other => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && resultsNow.current[other.id]))) return;
     const choice = utilityChoices(hs).find(c => c.pc.id === pcId && c.option.key === optionKey && c.rank === rank);
     if (!choice) return;
     const plan = planCastResources(utilityActor(choice.pc), { actorId: pcId, optionKey, rank });
-    if (!plan.ok) return;
+    if (!plan.ok||pendingHazardIssue(simpleHazardStates)||!claimHotspot(scene,hsId,`${choice.pc.name} casts ${plan.spell.name}: ${hs.outcomes.success}`)) return;
     if (plan.resources.spellcasters) setPartyCasters(prev => ({ ...prev, [pcId]: plan.resources.spellcasters! }));
     if (plan.resources.focusPointsCurrent !== undefined) setPartyFocus(prev => ({ ...prev, [pcId]: plan.resources.focusPointsCurrent! }));
     if (plan.resources.daily) setPartyDaily(prev => ({ ...prev, [pcId]: plan.resources.daily! }));
     advanceExplorationTime(utilityCastMinutes(plan.spell,hs.utilitySpell.minutes),`Cast ${plan.spell.name}`);
     addFlagsAndSeeds(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [], hs.noticesSeedId ? [hs.noticesSeedId] : []);
     grantHotspotLoot(hs, pcId);
-    setHotspotResults(prev => commitHotspotResult(scene, prev, hs, `${choice.pc.name} casts ${plan.spell.name}: ${hs.outcomes.success}`));
   };
 
   const handleSelectLead = (hub: HubScene, lead: HubLead) => {
