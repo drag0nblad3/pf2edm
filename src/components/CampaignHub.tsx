@@ -148,7 +148,7 @@ function useCampaignHubController({
   const [quickRestoreError, setQuickRestoreError] = useState<string | null>(null);
   const [quickRestoreNotice, setQuickRestoreNotice] = useState<string | null>(null);
 
-  const iconicPregens = useMemo(() => createStarterRoster(), []);
+  const iconicPregens = useMemo(() => createStarterRoster(newDefinitionId===STARSTONE_CAMPAIGN_ID?1:2), [newDefinitionId]);
   const campaignLibrary = useMemo(() => groupCampaignSaves(allCampaigns), [allCampaigns]);
   const openNewPlaythrough = (definitionId: string) => {
     setNewDefinitionId(definitionId);
