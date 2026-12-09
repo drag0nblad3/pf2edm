@@ -1,3 +1,4 @@
+import {basicModifierSpell} from './basicModifierSpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
@@ -5,13 +6,7 @@ import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSavePro
 import { loadResolvedRulesCache } from './resolvedCache';
 import {linkSpellAcquisition} from './spellIdentity';
 
-/**
- * Comprehensive PF2e Remastered + Splatbook Spell Resolver.
- * Checks local resolved cache first, then extensive built-in library (50+ spells including
- * Light, Darkness, Haste, Slow, Sure Strike, Fireball, Lightning Bolt, Breathe Fire,
- * Electric Arc, Heal, Harm, Soothe, Force Barrage, Bless, Bane, Fear, Grease, Runic Weapon,
- * Courageous Anthem, Hydraulic Push, Caustic Blast, Acid Grip, Sudden Bolt, etc.).
- */
+/** Resolve a published spell and retain exact acquisition provenance. */
 export function resolveSpellEntry(
   rawName: string,
   rank: number,
@@ -95,6 +90,8 @@ function resolveSpellDisplay(
   }
   // Reviewed variable-action sources take precedence over old cached summaries.
   const variantHit=lookupCompendiumSpell(rawName);
+  const modifier=basicModifierSpell(variantHit,id,rank,tradition,isFocus,isInnate);
+  if(modifier)return modifier;
   if(variantHit&&(variantHit.a==='1 to 3'||hasReviewedPrimitiveSaveProfile(variantHit))){
     const entry=spellFromCompendium(variantHit,{id,name:rawName,rank:isFocus&&rank!==0?effRank:rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isCantrip:rank===0,isInnate},effRank);
     if(!entry.manualOnly&&(entry.rankProfiles||hasReviewedPrimitiveSaveProfile(variantHit)&&entry.saveOutcomes))return entry;

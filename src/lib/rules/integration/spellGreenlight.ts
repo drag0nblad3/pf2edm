@@ -1,3 +1,4 @@
+import {basicModifierSpellScopeIssues} from '../../compendium/basicModifierSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
@@ -127,6 +128,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        }
        if(resolved.compiledEffect!==undefined){
         route='compiled-effect';
+        basicModifierSpellScopeIssues(resolved).forEach(issue=>modeIssues.add(issue));
         const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe;
         const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,resolved);
         if(!ok(result.status))modeIssues.add('probe:compiled-effect-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
