@@ -4,6 +4,7 @@ import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSprit
 import {
   collectBattleMapSpritePlacements,
   resolveDroppedItemSpriteId,
+  resolveLightSourceSpriteId,
   resolveEffectAreaSpritePlacement,
   resolveHazardSpriteId,
   resolveObjectiveSpriteId,
@@ -233,4 +234,11 @@ test('atlas metadata has exactly one sprite per cell and safe defaults for inval
   assert.equal(getSpriteLayer(invalid as BattleMapSpriteId),'object');
   assert.equal(resolveHazardSpriteId({x:1,y:1,terrain:'hazard',label:'Molten lava',spriteId:invalid as BattleMapSpriteId},false),'patch_lava_embers');
  }
+});
+
+
+test('carried lantern implement retains its physical fixture art despite magical illumination', () => {
+ const source={id:'thaumaturge-lantern:pc',x:2,y:2,magical:true as const,brightRadiusFt:20,dimRadiusFt:40,label:'Lantern implement',attachedToCombatantId:'pc'};
+ assert.equal(resolveLightSourceSpriteId(source),'light_lantern');
+ assert.equal(resolveLightSourceSpriteId({...source,id:'spell-light',label:'Light Orb'}),'vfx_light_orb');
 });
