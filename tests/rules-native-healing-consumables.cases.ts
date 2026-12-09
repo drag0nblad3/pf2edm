@@ -129,3 +129,28 @@ const [missingLink]=probePartyConsumables({...owned,carriedItems:[]},geometry.en
 assert.equal(missingLink.activationVerified,false);
 const [drawProof]=probePartyConsumables({...owned,heldItemHands:{}},geometry.encounter);
 assert.equal(drawProof.activationVerified,true,JSON.stringify(drawProof));
+
+import type {CharacterSheet} from '../src/types/pf2e';
+import {ordinaryCombatItems,changeOrdinaryHeldItem} from '../src/lib/combatCarriedItems';
+import {dispatchCombatAction,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+const sheet={id:'drink-projection',name:'Probe',equipment:[],weapons:[],consumables:[owned.consumables[0]],inventory:[],wornItemRules:[]} as unknown as CharacterSheet;
+const projected=ordinaryCombatItems(sheet);
+assert.equal(projected.length,1);
+assert.equal(projected[0].consumableId,item.id);
+assert.equal(projected[0].drawAllowed,true);
+const fromSheet={...owned,carriedItems:projected,heldItemHands:{}};
+const [projectedProof]=probePartyConsumables(fromSheet,geometry.encounter);
+assert.equal(projectedProof.activationVerified,true,JSON.stringify(projectedProof));
+const drawId=projected[0].id;
+const draw=dispatchCombatAction(initialCombatantSnapshot([fromSheet]),equipmentRequest('physical-dose-draw',fromSheet.id,'basic:draw',{kind:'item',itemId:drawId}),0,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry},{next:()=>0.5});
+assert.equal(draw.snapshot.receipts.at(-1)?.status,'completed');
+assert.equal(draw.snapshot.state[0].heldItemHands?.[drawId],1);
+const consumed=routeNativeHealingConsumable(draw.snapshot,'physical-dose-use',fromSheet.id,item.id,geometry,{next:()=>0.5});
+assert.equal(consumed.kind,'native');
+if(consumed.kind==='native'){
+ assert.equal(consumed.result.status,'completed');
+ const after=consumed.result.snapshot.state[0];
+ assert.equal(changeOrdinaryHeldItem(after,drawId,true),null);
+}
+assert.equal(ordinaryCombatItems({...sheet,consumables:[{...sheet.consumables[0],quantity:2}]}).length,0);
+assert.equal(ordinaryCombatItems({...sheet,consumables:[{...sheet.consumables[0],category:'scroll'}]}).length,0);
