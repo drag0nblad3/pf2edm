@@ -209,3 +209,17 @@ import {settleChampionBlessing} from '../src/lib/campaigns/championBlessingAdvan
  assert.equal(settleChampionBlessing(pc,projected,'armament:unowned'),undefined);
  assert.equal(settleChampionBlessing(pc,{...projected,shield:{...projected.shield!,hardness:99}},'shield'),undefined);
 }
+
+import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses';
+{
+ // Toxicologist Field Discovery's sole unconditional Resistance rule
+ // should be admitted by the generic owned-defense registry, not a second
+ // hard-coded resistance contribution.
+ const feature={id:'field-discovery-toxicologist',name:'Field Discovery (Toxicologist)',category:'Feature' as const,
+ level:5,actions:'passive' as const,publishedFeatSourceId:'class-features:6zo2PJGYoig7nFpR',ruleStatus:'resolved' as const,summary:'',sourceBook:'Pathfinder Player Core 2'};
+ const owner={id:'toxicologist-probe',side:'pc' as const,level:5,feats:[feature]};
+ assert.ok(ownedDamageDefenses(owner).resistances.some(r=>r.type==='poison'&&r.value===2));
+ assert.ok(ownedDamageDefenses({...owner,level:10}).resistances.some(r=>r.type==='poison'&&r.value===5));
+ assert.equal(ownedDamageDefenses({...owner,level:4}).resistances.length,0);
+ assert.equal(ownedDamageDefenses({...owner,feats:[]}).resistances.length,0);
+}
