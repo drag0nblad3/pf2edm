@@ -50,7 +50,8 @@ export function checkChapterRecovery(campaign:CampaignState){
  assert.deepEqual(recovered.completedSessions[0].recoveryState?.downtimeRecoveryByPc,{[patient]:1});
  assert.equal(recovered.completedSessions[0].gameTime?.downtimeDays,1);
  assert.equal(settleDowntimeActivity(recovered,plan.entry,plan.expectedUsed),recovered);
- const recoveredEntry=chapterEntryRecovery({...recovered,downtimeLog:[]},session,party);
+ const restoredLodge:CampaignState={...recovered,downtimeLog:[]};
+ const recoveredEntry=chapterEntryRecovery(restoredLodge,session,party);
  assert.equal(recoveredEntry.clock.awakeMinutesByPc?.[patient],10);
  assert.equal(recoveredEntry.clock.awakeMinutesByPc?.[medic],960);
  assert.equal(restClockValid({...entry.clock,totalMinutes:-1}),false);
