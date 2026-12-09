@@ -206,6 +206,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Source IDs of automatically spent once-per-day class features. */
+  classFeatureDailyUses?: string[];
   /** Investments spent today, including items no longer invested. Reset only at daily preparation. */
   investmentsUsed?: number;
   /** Once-per-day ancestry abilities, shared across encounters. */

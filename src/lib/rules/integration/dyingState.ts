@@ -1,3 +1,4 @@
+import {TOUGH_TO_KILL,guardianDiehardGrant,toughToKillProtection} from './guardianVitality';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
@@ -17,6 +18,7 @@ export function nativeDiehardAcquisition(sheet:CharacterSheet):DiehardAcquisitio
  const matches=sheet.feats.filter(f=>f.name.trim().toLowerCase()==='diehard');
  if(matches.length!==1)return;
  const feat=matches[0];
+ if(guardianDiehardGrant(sheet)===feat)return {characterId:sheet.id,featId:feat.id,slotLabel:TOUGH_TO_KILL};
  const slot=generalFeatSlots({level:sheet.level,ancestryName:sheet.ancestry,heritageName:sheet.heritage??'',selectedFeats:[]}).find(s=>s.label===feat.slot);
  if(!slot||feat.level!==slot.level||feat.category!=='General'||feat.sourceBook!==source.src||feat.actions!=='passive'||!feat.id||feat.isFreeArchetype||feat.dailyChoice||
     sheet.feats.filter(f=>f.slot===slot.label).length!==1)return;
@@ -38,20 +40,21 @@ export function diehardCheckpointIssue(actor:Combatant,authority?:ReadonlyMap<st
 }
 /** One native death threshold for damage and recovery. Diehard requires a
  * validated heritage grant or general-feat acquisition, never a feat name alone. */
-export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'>>):number {
+export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'className'|'level'>>):number {
  // Heritage grants are projected at encounter creation and validated on restoration.
  if(ownsHeritageDiehard(actor))return 5;
  const proof=actor.diehardAcquisition;
  return proof&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId===proof.characterId&&
-  actor.id===`comb-pc-${proof.characterId}`&&actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1?5:4;
+  actor.id===`comb-pc-${proof.characterId}`&&(proof.slotLabel===TOUGH_TO_KILL?guardianDiehardGrant(actor)?.id===proof.featId:actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1)?5:4;
 }
 export function deathThreshold(actor:Combatant):number {
  return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
-export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean} {
+export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean;daily?:Combatant['daily']} {
  const wasDying=hasCondition(actor,'Dying');
  const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor),regenerating);
- return {value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
+ const daily=toughToKillProtection(actor,settled.dying,deathThreshold(actor),getConditionValue(actor,'Dying'));
+ return daily?{value:2,dead:false,wasDying,daily}:{value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
@@ -59,14 +62,16 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
+ const outcome=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
+ const daily=toughToKillProtection(actor,outcome.dying,limit,old);
+ const recovered=daily?{...outcome,dying:2,dead:false}:outcome;
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  let conditions=value===0
   ?addOrUpdateCondition(without,{name:'Wounded',value:recovered.wounded})
   :addOrUpdateCondition(without,{name:'Dying',value});
  if(actor.currentHp===0&&!recovered.dead&&!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
- return {actor:{...actor,conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
+ return {actor:{...actor,...(daily?{daily}:{}),conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
 }
 
 /** Ordinary removal of Dying without restoring HP (e.g. Stabilize).
@@ -126,11 +131,13 @@ export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnO
 /** A first knockout from non-damage HP loss uses the ordinary zero-HP
  * policy, but never damage mitigation, reactions or repeated Dying increases. */
 function settleVitalityKnockout(actor:Combatant,v:Vitality,regenerating=false):Combatant{
- const dying=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating);
+ const outcome=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating);
+ const daily=toughToKillProtection(actor,outcome.dying,deathThreshold(actor),v.dying);
+ const dying=daily?{...outcome,dying:2,dead:false}:outcome;
  let conditions=addOrUpdateCondition(addOrUpdateCondition(actor.conditions,{name:'Unconscious'}),{name:'Prone'});
  const defeated=actor.side==='enemy'&&!regenerating||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
  if(!defeated&&dying.dying>0)conditions=addOrUpdateCondition(conditions,{name:'Dying',value:dying.dying});
- return {...actor,conditions,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ return {...actor,...(daily?{daily}:{}),conditions,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
 }
 
 /** Apply consequences of a condition-list mutation exactly once, after immunity
@@ -170,7 +177,7 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
   // partner's own death threshold and never copy the recipient's defeated flag.
   const defeated=a.companionKind==='eidolon'||a.defeated||dying.dead;
   const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dying.value});
-  return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+  return {...a,...(dying.daily?{daily:dying.daily}:{}),currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  });
 }
 
