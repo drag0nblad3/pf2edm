@@ -1,3 +1,5 @@
+import {buyExpeditionSupply,refundExpeditionSupply} from '../src/lib/campaigns/sessionCommerce';
+import {merchantCatalog} from '../src/lib/merchantStock';
 import {exactConsumableUse} from '../src/lib/campaigns/sessionConsumables';
 import {encounterConsumableInstances} from '../src/lib/rules/integration/encounterSettlement';
 import assert from 'node:assert/strict';
@@ -115,3 +117,21 @@ export function checkSessionInventory(){
  assert.equal(vaultRewardValue({...gold,name:'Decorative coin',creditedGoldGp:0}),12);
  assert.equal(rewardCashGp({...gold,name:'Purse (2.5 gp)'}),2.5);
 }
+
+export function checkExpeditionCommerce(){
+ const offer=merchantCatalog().find(i=>i.kind==='supply')!;
+ const pc={id:'hero',consumables:[]};
+ const start={gold:offer.priceGp,purchases:{},loot:[]};
+ const bought=buyExpeditionSupply(start,[offer],offer.id,[pc],pc.id,'purchase')!;
+ assert.ok(bought);
+ assert.equal(bought.gold,0);
+ assert.equal(buyExpeditionSupply(bought,[offer],offer.id,[pc],pc.id,'another'),undefined);
+ assert.equal(buyExpeditionSupply(start,[],offer.id,[pc],pc.id,'another'),undefined);
+ assert.equal(buyExpeditionSupply(start,[offer],offer.id,[pc],'foreign','another'),undefined);
+ const item=bought.purchases[pc.id][0];
+ assert.equal(refundExpeditionSupply(bought,[pc],pc.id,item.id,[exactConsumableUse(item)]),undefined);
+ const refunded=refundExpeditionSupply(bought,[pc],pc.id,item.id,[])!;
+ assert.equal(refunded.gold,start.gold);
+ assert.equal(refundExpeditionSupply(refunded,[pc],pc.id,item.id,[]),undefined);
+}
+checkExpeditionCommerce();
