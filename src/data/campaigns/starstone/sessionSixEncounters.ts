@@ -328,17 +328,17 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * ENCOUNTER 2 (Sea Cave — Moderate 80 XP Raiding Pack for Level 6 Party, 3 foes)
- * L7 Elite Sedacthy Speaker (60 XP) + 2x L2 Sedacthy Scout (10 x 2 = 20 XP) = 80 XP
+ * ENCOUNTER 2 (Sea Cave — High Moderate 100 XP Raiding Pack for Level 6 Party, 5 foes)
+ * L7 Elite Sedacthy Speaker (60 XP) + 4x L2 Sedacthy Scout (10 x 4 = 40 XP) = 100 XP
  */
 const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s6-sea-devil-claim',
   title: 'Sea-Devil Salvage Claimants',
-  subtitle: 'Otari Reef · Tide-Locked Sea Cave (Moderate · 80 XP)',
+  subtitle: 'Otari Reef · Tide-Locked Sea Cave (Moderate+ · 100 XP)',
   severity: 'Moderate',
-  xpReward: 80,
+  xpReward: 100,
   description:
-    'A full raiding pack of fin-crested sedacthy crests the north surge channel, shrieking a harsh tide-claim over the wrecked Pathfinder survey sloop! Two darting reef scouts fan out across the wet rock ahead of their veteran trident-wielding speaker.',
+    'A full raiding pack of fin-crested sedacthy crests the north surge channel, shrieking a harsh tide-claim over the wrecked Pathfinder survey sloop! Four darting reef scouts fan out across the wet rock ahead of their veteran trident-wielding speaker.',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -407,6 +407,24 @@ const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
       name: 'Sedacthy Reef Scout (East)',
       spawnX: 14,
       spawnY: 12,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevil,
+      tokenColor: '#115e59',
+    }),
+    instantiateCreature({
+      compendiumId: 'pathfinder-monster-core:qRUezfNovWdrZtdt',
+      id: 's6-reef-scout-3',
+      name: 'Sedacthy Reef Scout (Vanguard Left)',
+      spawnX: 10,
+      spawnY: 15,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevil,
+      tokenColor: '#115e59',
+    }),
+    instantiateCreature({
+      compendiumId: 'pathfinder-monster-core:qRUezfNovWdrZtdt',
+      id: 's6-reef-scout-4',
+      name: 'Sedacthy Reef Scout (Vanguard Right)',
+      spawnX: 13,
+      spawnY: 15,
       portraitUrl: FULLBODY_TOKEN_ASSETS.seaDevil,
       tokenColor: '#115e59',
     }),
