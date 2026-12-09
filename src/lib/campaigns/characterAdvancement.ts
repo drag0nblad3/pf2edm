@@ -4,6 +4,7 @@ import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
 import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import { advanceAcquiredWeapon } from '../inventoryWeapon';
+import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
@@ -68,7 +69,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
   const iconicPlan = getIconicPlan(pc);
   if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
-  if(draft&&pc.spellcasters.length)return blocked('Explicit spell advancement choices are not yet supported');
+  const explicitPrepared=draft&&pc.spellcasters.length?fullListAdvancementPool(pc,toLevel):undefined;
+  if(draft&&pc.spellcasters.length&&!explicitPrepared)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
@@ -295,7 +297,13 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
   }
 
-  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights);
+  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!explicitPrepared);
+  if(explicitPrepared){
+    const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[0],toLevel);
+    if(!settled)return blocked('Prepared spell capacity or restricted resources could not be reconciled');
+    updatedSpellcasters[0]=settled;
+    highlights.push('New ordinary spell slots remain empty until preparation');
+  }
 
   // Auto-heighten Focus Spells to Math.ceil(toLevel / 2)
   const updatedFocusSpells = pc.focusSpells.map((fs) =>

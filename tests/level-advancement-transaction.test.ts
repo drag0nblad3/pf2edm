@@ -150,3 +150,39 @@ const unknownCleric={...pc,className:'Cleric',subclass:'Unknown',feats:[],level:
 const unresolvedDoctrine=stageDirectClassFeatures(unknownCleric,{...unknownCleric,level:3},createLevelAdvancementDraft(unknownCleric)!);
 assert.equal(unresolvedDoctrine.ok,true);
 if(unresolvedDoctrine.ok)assert.ok(unresolvedDoctrine.unresolved.some(g=>g.sourceId===doctrineParent));
+
+import {fullListAdvancementPool,settleFullListPreparedAdvance} from '../src/lib/campaigns/preparedSpellAdvancement';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {applyClassSpellRules,ensurePreparedSlots} from '../src/lib/spellcasting';
+for(const subclass of ['Warpriest','Cloistered Cleric']){
+ const built=applyClassSpellRules(buildCharacterSheetFromDraft({...createRecommendedDraft('Cleric',2),subclassName:subclass,selectedFeats:[]}));
+ const prior=ensurePreparedSlots(built.spellcasters[0]);
+ assert.ok(prior.preparedSlots?.[1]?.length);
+ const spent={...prior,preparedSlots:{1:prior.preparedSlots![1].map((s,i)=>({...s,expended:i===0||i===3}))},slotsUsed:{1:2}};
+ const actor={...built,spellcasters:[spent]};
+ assert.ok(fullListAdvancementPool(actor,3));
+ const pick={...createLevelAdvancementDraft(actor)!,skillChoices:[{kind:'lore' as const,name:'Architecture'}],featChoices:[{slotIndex:0,sourceId:toughness.sourceId!}]};
+ const settled=applyPf2eLevelUpDraft(actor,pick);
+ assert.equal(settled.ok,true);
+ if(settled.ok){
+  const caster=settled.character.spellcasters[0];
+  assert.equal(caster.slotsMax[1],3);
+  assert.equal(caster.slotsMax[2],6);
+  assert.deepEqual(caster.preparedSlots?.[1],spent.preparedSlots[1].filter(s=>!s.font));
+  assert.deepEqual(caster.preparedSlots?.[2]?.filter(s=>!s.font),[{spellName:null,expended:false},{spellName:null,expended:false}]);
+  assert.equal(caster.preparedSlots?.[2]?.filter(s=>s.font&&s.expended).length,1);
+  assert.equal(caster.slotsUsed[1],1);
+  assert.equal(caster.slotsUsed[2],1);
+  assert.equal(settled.character.feats.filter(f=>f.publishedFeatSourceId===doctrineParent).length,1);
+  assert.equal(caster.spells.filter(s=>s.rank===2&&!s.isFocus).length,spent.spells.filter(s=>s.rank===2&&!s.isFocus).length);
+ }
+ assert.equal(fullListAdvancementPool({...actor,spellcasters:[{...spent,slotsUsed:{1:0}}]},3),undefined);
+}
+const druid=buildCharacterSheetFromDraft({...createRecommendedDraft('Druid',2),selectedFeats:[]});
+const druidCaster=ensurePreparedSlots(druid.spellcasters[0]);
+const druidActor={...druid,spellcasters:[druidCaster]};
+assert.ok(fullListAdvancementPool(druidActor,3));
+const druidPick={...createLevelAdvancementDraft(druidActor)!,skillChoices:[{kind:'lore' as const,name:'Architecture'}],featChoices:[{slotIndex:0,sourceId:toughness.sourceId!}]};
+const advancedDruid=applyPf2eLevelUpDraft(druidActor,druidPick);
+assert.equal(advancedDruid.ok,true);
+if(advancedDruid.ok)assert.deepEqual(advancedDruid.character.spellcasters[0].preparedSlots?.[2],[{spellName:null,expended:false},{spellName:null,expended:false}]);
