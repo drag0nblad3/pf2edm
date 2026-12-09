@@ -15,7 +15,8 @@ export const ORC_JAVELIN_ID='TS7iVUZNmP0Szdfh';
 export const SCAVENGER_DAGGER_ID='txTtbFycogYKRvZ5';
 export const SCAVENGER_MELEE_DAGGER_ID='nlOxeIF3Gk4VfXOn';
 export const SCAVENGER_ROOT='pathfinder-npc-core:8IVbWVMYUhBE4Yyc';
-export const isReviewedThrownWeaponId=(id:string)=>id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID||id===SCAVENGER_DAGGER_ID||isPublishedPhysicalThrowId(id);
+import {reviewedStandaloneThrow,isStandaloneThrownId} from './standaloneThrownProfiles';
+export const isReviewedThrownWeaponId=(id:string)=>isStandaloneThrownId(id)||id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID||id===SCAVENGER_DAGGER_ID||isPublishedPhysicalThrowId(id);
 export function makeScavengerDagger():WeaponAttack{
  return {id:SCAVENGER_DAGGER_ID,name:'Dagger',group:'other',attackBonus:6,damageDice:1,damageDie:4,damageBonus:2,damageType:'piercing',isRanged:true,rangeIncrementFt:10,reachFt:5,reload:0,loaded:true,handsRequired:1,attackHands:1,traits:['agile','finesse','thrown 10','versatile s'],propertyRunes:[],damageComponents:[{formula:'1d4+2',type:'piercing'}],attackEffects:[]};
 }
@@ -48,8 +49,8 @@ export function reviewedOrcJavelin(actor:Combatant):WeaponAttack|undefined{
  if(w.name!=='Javelin'||!w.isRanged||w.rangeIncrementFt!==30||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==6||w.damageBonus!==3+delta||![-2,0,2].includes(delta)||w.damageType!=='piercing'||w.traits.length!==1||w.traits[0]!=='thrown 30'||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d6+3'||w.damageComponents[0].type!=='piercing')return;
  return w;
 }
-export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor)??publishedPhysicalThrowWeapon(actor);}
-function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'{return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
+export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor)??reviewedStandaloneThrow(actor)??publishedPhysicalThrowWeapon(actor);}
+function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'|'dart'{if(isStandaloneThrownId(weapon.id))return 'dart';return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
 function legacyCarriedThrowBinding(weapon:WeaponAttack):PhysicalThrowBinding{
  const id=thrownStockId(weapon),row=npcCombatStock[id];
  return {parentId:row.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:row.itemId,
@@ -72,6 +73,7 @@ export function carriedThrowReceipt(weaponId:string,clock:AbilityClock):Pick<Sta
  if(!isReviewedThrownWeaponId(weaponId))return;
  const {encounterId,round}=clock;
  if(isPublishedPhysicalThrowId(weaponId))return {type:'strike.physical-throw',data:{weaponId,encounterId,round}};
+ if(isStandaloneThrownId(weaponId))return {type:'strike.stock-throw',data:{weaponId,encounterId,round}};
  return {type:weaponId===SCAVENGER_DAGGER_ID?'strike.dagger-throw':weaponId===ORC_JAVELIN_ID?'strike.javelin-throw':'strike.bottle-throw',data:{encounterId,round}};
 }
 export const DOCKHAND_DRAW_BOTTLE='creature:dockhand-draw-bottle';
