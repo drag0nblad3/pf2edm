@@ -258,3 +258,24 @@ import {secondImplementOptions,settleSecondImplement} from '../src/lib/campaigns
  assert.equal(settleSecondImplement(pc,{...pc,level:5},'Weapon'),undefined);
  assert.equal(secondImplementOptions({...pc,subclass:'Chalice Implement',specials:['Chalice Implement']}).includes('Chalice'),false);
 }
+
+import {kineticistThresholdOptions} from '../src/lib/campaigns/kineticistThresholdAdvancement';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const expand=kineticistThresholdOptions(pc).find(v=>v.startsWith('Expand: Fire resistance'));
+ assert.ok(expand);
+ const result=settleKineticistFork(pc,{...pc,level:5},expand);
+ assert.ok(result);
+ assert.deepEqual(result.character.specials,pc.specials);
+ const junction=result.children.find(f=>f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')!;
+ assert.equal(junction.extra,'resistance:fire');
+ const parent={...junction,id:'threshold-parent-test',name:"Gate's Threshold",publishedFeatSourceId:'class-features:vEiENk0IzuzRQesp',extra:expand};
+ const owner={id:'junction-probe',side:'pc' as const,className:'Kineticist',level:5,playerSubclass:'Fire Gate',
+  kineticAuraActive:true,feats:[parent,junction],weaknesses:[],resistances:[],immunities:[]};
+ assert.equal(resolveDamagePackets(owner,[{type:'fire',amount:12}]).total,7);
+ assert.equal(resolveDamagePackets(owner,[{type:'cold',amount:12}]).total,7);
+ assert.equal(resolveDamagePackets(owner,[{type:'acid',amount:12}]).total,12);
+ assert.equal(resolveDamagePackets({...owner,kineticAuraActive:false},[{type:'fire',amount:12}]).total,12);
+ assert.equal(resolveDamagePackets({...owner,feats:[junction]},[{type:'fire',amount:12}]).total,12);
+}
