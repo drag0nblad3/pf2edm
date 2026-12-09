@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "4513438caccba6c1333e5634e788867be185e2e5",
+  "sourceCommit": "904ca9b9d2c7e34ddc1ff2b8dc046728d5ba5653",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -40746,7 +40746,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "a916218fc4e15148d06f72101333b34f3436361d67204906e6d6175807ca43dc",
         "direct": "bf9b58ddddc2406f5040ad811a179c9f6e87b37836f8e8f36dd8f9ee8199a8c4",
@@ -47105,7 +47105,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "e6017322f7cae030d83d491c9acd446d70fac56d8e8868bf225913bd8b8bb473",
         "direct": "b64ea2bcd7515b3dceeada69bda34dfd48c40c9ddc2559e3d42bdcc339b2fdff",
@@ -50905,7 +50905,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "dc7dac0e118d4f8ac190d57f54c73024d1754b3c2065a6d1583e6d29699db041",
         "direct": "d61353bee9b9646996ce07665f926272fe36ecea6d54681761dffe74e25b1737",
@@ -51211,7 +51211,7 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "2864bf877c335f6169a1755b8affa8bce6f61e5f51aeafda0dbd33d31534ca5e",
         "direct": "f7117cabd3ab46a2db116c708cdc29041e6cf2e80fe696f68a2b5403813ebaed",
@@ -82263,7 +82263,7 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "fresh",
+      "verificationFreshness": "stale",
       "assessment": {
         "source": "56d5d6edd7696048607402239890c0857bfe5a2ab76283760d4870b91c827d76",
         "direct": "dbd9cd6fa79f61221712c1f30634452309736bfb0923abbc857d84b58cf92fb9",
@@ -165933,18 +165933,14 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "a0021176daae09c5360201a46467db4dd9283e36b4e99c32d03e3e16071cc6de",
+    "sharedFingerprint": "d37da3db84e35c1dd9d5b2efe95f5a41f7c3542e69c0fe6a1569d500e31761b1",
     "counts": {
       "never": 937,
-      "stale": 3667,
-      "fresh": 5
+      "stale": 3672
     },
     "outcomes": {
       "never": 937,
-      "stale": 3667,
-      "baseline-pass-needs-case": 3,
-      "scoped-pass-needs-case": 1,
-      "failed": 1
+      "stale": 3672
     },
     "byScope": {
       "archive": {
@@ -165953,16 +165949,11 @@
       },
       "playable": {
         "never": 85,
-        "stale": 3521,
-        "baseline-pass-needs-case": 3,
-        "scoped-pass-needs-case": 1,
-        "failed": 1
+        "stale": 3526
       }
     },
-    "selected": 5,
-    "suites": [
-      "tests/level4-class-feats.test.ts"
-    ],
+    "selected": 0,
+    "suites": [],
     "pendingDirect": 0
   }
 }
