@@ -514,7 +514,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
   // PCs & Allies: full exact stats visible
   const stats: Array<{ label: string; value: string }> = [
     { label: 'HP', value: `${c.currentHp}/${c.maxHp}${c.tempHp > 0 ? ` (+${c.tempHp})` : ''}` },
-    { label: 'Stored AC', value: `${c.ac}${flanked ? ' (Flanked)' : ''}` },
+    { label: 'Stored AC', value: String(c.ac) },
     { label: 'Speed', value: `${c.speedFt} ft` },
     {
       label: 'Stored Saves (F/R/W)',
