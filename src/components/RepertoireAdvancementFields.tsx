@@ -7,7 +7,7 @@ const field='w-full rounded-md bg-[#11141B] border border-white/20 p-2 text-xs t
 export function RepertoireAdvancementFields({pc,draft,onChange}:{pc:CharacterSheet;draft:LevelAdvancementDraft;onChange:(value:RepertoireAdvanceChoices)=>void}){
  const req=useMemo(()=>repertoireRequirements(pc,draft.toLevel,draft.oracleAccessChoice),[pc,draft.toLevel,draft.oracleAccessChoice]);
  if(!req)return null;
- const choices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
+ const choices:RepertoireAdvanceChoices=draft.repertoireChoices??{learnedSourceIds:[],signatures:[]};
  const signatureOptions=repertoireSignatureOptions(req,choices.learnedSourceIds,draft.toLevel);
  return <fieldset className="space-y-2"><legend className="text-xs text-[#B4BAC6]">Learn rank {req.rank} repertoire spells ({choices.learnedSourceIds.length}/{req.learnCount})</legend>
   {Array.from({length:req.forgetCount??0},(_,i)=><select key={'forget-'+i} aria-label={'Retire repertoire spell '+(i+1)} className={field} value={choices.forgottenSourceIds?.[i]??''} disabled={i>(choices.forgottenSourceIds?.length??0)} onChange={e=>onChange({...choices,forgottenSourceIds:[...(choices.forgottenSourceIds??[]).slice(0,i),...(e.target.value?[e.target.value]:[])]})}><option value="">Choose spell to retire</option>{req.pool.spells.filter(s=>s.rank>0&&s.publishedSpellSourceId&&!(choices.forgottenSourceIds??[]).slice(0,i).includes(s.publishedSpellSourceId)).map(s=><option key={s.id} value={s.publishedSpellSourceId}>{s.name} (rank {s.rank})</option>)}</select>)}
