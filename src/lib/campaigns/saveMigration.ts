@@ -64,8 +64,9 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
     try {
       const source = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
       const raw = source ? readSessionProgressRaw(source, parsed.id, sess.id) : null;
-      const progress = raw ? JSON.parse(raw) : null;
-      return !!progress && (progress.schemaVersion ?? 0) === (sess.schemaVersion ?? 0) && Boolean(sess.nodes[progress.currentNodeId]);
+      // Preserve the saved module even if its checkpoint is unreadable. The
+      // resume validator must expose the error rather than replace its schema.
+      return raw!==null || parsed.activeSessionId===sess.id;
     } catch {
       return false;
     }

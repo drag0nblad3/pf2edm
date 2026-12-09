@@ -59,3 +59,9 @@ export function clearCampaignScopedSessionStorage(campaignId: string, storage?: 
     // Preserve the existing best-effort cleanup behavior.
   }
 }
+
+/** Exact child key for the parent's current challenge scene. */
+export function challengeProgressKey(parentKey:string,node:{id:string;type:string}):string|null{
+ const kind=node.type==='infiltration'?'infil':node.type==='influence'||node.type==='chase'?node.type:null;
+ return kind?parentKey+':'+kind+':'+node.id:null;
+}

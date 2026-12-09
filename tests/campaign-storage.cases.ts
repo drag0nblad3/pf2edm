@@ -151,3 +151,35 @@ assert.ok(sessionResumeIssue({...checkpoint,partyFocus:{one:2}},resumeModule,res
 assert.ok(sessionResumeIssue({...checkpoint,goldPurseGp:-0.01},resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,sessionFlags:null} as unknown as SavedSessionProgress,resumeModule,resumeParty));
 assert.ok(sessionResumeIssue({...checkpoint,consumablesUsedByPc:{other:['supply']}},resumeModule,resumeParty));
+
+import {challengeProgressKey} from '../src/lib/campaigns/storageKeys';
+import {challengeCheckpointValid} from '../src/lib/campaigns/challengeCheckpoint';
+import {buildDeviceBackup,parseDeviceBackup,restoreDeviceBackup} from '../src/lib/deviceBackup';
+export function checkChallengeBackup(campaign:CampaignState){
+ const slot={...campaign};
+ const store={activeCampaignId:slot.id,campaigns:[slot]};
+ const values=new Map<string,string>();
+ const storage:Storage={get length(){return values.size;},key:i=>[...values.keys()][i]??null,getItem:k=>values.get(k)??null,setItem:(k,v)=>{values.set(k,v);},removeItem:k=>{values.delete(k);},clear:()=>values.clear()};
+ const types=new Set<string>();
+ for(const session of slot.sessions){
+  for(const node of Object.values(session.nodes)){
+   const parent=sessionProgressKey(slot.id,session.id),child=challengeProgressKey(parent,node);
+   if(!child||types.has(node.type))continue;
+   types.add(node.type);values.clear();
+   const progress={...checkpoint,schemaVersion:session.schemaVersion,currentNodeId:node.id,visitedNodes:[node.id]};
+   const common={logs:[],pendingReroll:null};
+   const saved=node.type==='influence'?{...common,round:1,actedThisRound:[],selectedNpcId:node.npcs[0]?.id??'',pointsByNpc:{},discoveredNotes:{},heroPointsByPc:{},finished:false}:node.type==='chase'?{...common,round:1,obstacleIndex:0,chasePoints:0,actedIds:[],heroPoints:{},outcome:'active'}:{...common,vectorId:null,beat:1,awareness:0,infiltrationPoints:0,obstacleProgress:{},clearedObstacleIds:[],actedIds:[],flagsEarned:[],lootEarned:[],heroPoints:{},outcome:'active'};
+   assert.ok(challengeCheckpointValid(node,saved));
+   storage.setItem(parent,JSON.stringify(progress));storage.setItem(child,JSON.stringify(saved));
+   storage.setItem(parent+':chase:stale','{}');
+   const backup=parseDeviceBackup(buildDeviceBackup(store,storage));
+   assert.deepEqual(backup.progress[child],saved);
+   assert.equal(backup.progress[parent+':chase:stale'],undefined);
+   values.clear();restoreDeviceBackup(backup,storage);
+   assert.deepEqual(JSON.parse(storage.getItem(child)!),saved);
+   assert.throws(()=>parseDeviceBackup(JSON.stringify({format:'wayfinder-device-backup-v1',...backup,progress:{...backup.progress,[child]:{}}})),/Invalid challenge checkpoint/);
+   assert.throws(()=>parseDeviceBackup(JSON.stringify({format:'wayfinder-device-backup-v1',...backup,progress:{[child]:saved}})),/Unknown expedition progress key/);
+  }
+ }
+ assert.deepEqual([...types].sort(),['chase','infiltration','influence']);
+}

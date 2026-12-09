@@ -15,3 +15,19 @@ export function saveChallengeCheckpoint<T>(key:string|undefined,value:T):void {
  try{campaignStorage.setItem(key,JSON.stringify(value));}
  catch{/* campaign storage publishes durable write failures globally */}
 }
+
+const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+const list=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string');
+const numbers=(v:unknown)=>obj(v)&&Object.values(v).every(count);
+const heroes=(v:unknown)=>obj(v)&&Object.values(v).every(n=>count(n)&&n<=3);
+/** Check the persisted envelope; subsystem mechanics still own adjudication. */
+export function challengeCheckpointValid(node:import('../../types/pf2e').SessionNode,value:unknown):boolean{
+ if(!obj(value)||!Array.isArray(value.logs)||!value.logs.every(l=>obj(l)&&typeof l.text==='string'))return false;
+ const pending=value.pendingReroll;
+ if(pending!=null&&(!obj(pending)||typeof pending.pcId!=='string'||typeof pending.skill!=='string'||!count(pending.dc)))return false;
+ if(node.type==='influence')return count(value.round)&&value.round>=1&&list(value.actedThisRound)&&typeof value.selectedNpcId==='string'&&numbers(value.pointsByNpc)&&obj(value.discoveredNotes)&&Object.values(value.discoveredNotes).every(list)&&heroes(value.heroPointsByPc)&&typeof value.finished==='boolean';
+ if(node.type==='chase')return count(value.round)&&value.round>=1&&count(value.obstacleIndex)&&value.obstacleIndex<=node.obstacles.length&&count(value.chasePoints)&&list(value.actedIds)&&heroes(value.heroPoints)&&['active','won','lost'].includes(String(value.outcome))&&(value.outcome!=='active'||value.obstacleIndex<node.obstacles.length);
+ if(node.type==='infiltration')return (value.vectorId===null||node.entryVectors.some(v=>v.id===value.vectorId))&&count(value.beat)&&value.beat>=1&&count(value.awareness)&&count(value.infiltrationPoints)&&numbers(value.obstacleProgress)&&list(value.clearedObstacleIds)&&list(value.actedIds)&&list(value.flagsEarned)&&Array.isArray(value.lootEarned)&&value.lootEarned.every(l=>obj(l)&&typeof l.name==='string'&&typeof l.description==='string'&&typeof l.gpValue==='number'&&Number.isFinite(l.gpValue)&&l.gpValue>=0)&&heroes(value.heroPoints)&&['active','clean','blown'].includes(String(value.outcome));
+ return false;
+}
