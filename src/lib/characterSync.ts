@@ -5,8 +5,39 @@ import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf
 import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting';
 import { resliceReviewedCurriculum } from './rules/integration/curriculumResources';
 import { mergePreservedBuildRecords } from './characterBuildRecord';
+import { innateResourceKey } from './rules/spellcasting/castOptions';
 const norm = (s: string) => s.trim().toLowerCase();
 export const preserveHitPointDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
+
+/** The daily ledger uses caster position plus spell ID. Reimport can change
+ * both, so carry a spent use only through a unique, matching caster and spell.
+ * Reject unresolved spent resources rather than granting a free daily refresh. */
+function remapInnateUsage(old:CharacterSheet,casters:SpellcasterProfile[],casterKey:(s:SpellcasterProfile)=>string):{ok:true;daily:CharacterSheet['daily']}|{ok:false} {
+ const ledger=old.daily?.innateUsed;
+ if(!ledger)return {ok:true,daily:old.daily};
+ const ranked=(sc:SpellcasterProfile)=>sc.castingType==='innate'?sc.spells.filter(s=>s.rank>0&&!s.isCantrip&&!s.isFocus):[];
+ const nextLedger:Record<string,number>={};
+ for(const [key,used] of Object.entries(ledger)){
+  if(!Number.isSafeInteger(used)||used<0)return {ok:false};
+  if(used===0)continue;
+  const previous=old.spellcasters.flatMap((sc,index)=>ranked(sc).filter(s=>innateResourceKey(index,s.id)===key).map(sp=>({sc,sp})));
+  if(previous.length!==1)return {ok:false};
+  const {sc,sp}=previous[0];
+  if(sp.innateUsesPerDay===undefined||!Number.isSafeInteger(sp.innateUsesPerDay)||used>sp.innateUsesPerDay)return {ok:false};
+  const matchingCasters=casters.map((candidate,index)=>({candidate,index})).filter(row=>casterKey(row.candidate)===casterKey(sc));
+  if(matchingCasters.length!==1)return {ok:false};
+  const {candidate,index}=matchingCasters[0];
+  const sameSpell=(s:SpellEntry)=>norm(s.name)===norm(sp.name)&&s.rank===sp.rank&&s.tradition===sp.tradition&&s.publishedSpellSourceId===sp.publishedSpellSourceId;
+  const matches=ranked(candidate).filter(sameSpell);
+  if(matches.length!==1||ranked(sc).filter(sameSpell).length!==1)return {ok:false};
+  const match=matches[0],limit=match.innateUsesPerDay;
+  if(limit===undefined||!Number.isSafeInteger(limit)||used>limit)return {ok:false};
+  const newKey=innateResourceKey(index,match.id);
+  if(ranked(candidate).filter(s=>s.id===match.id).length!==1||Object.hasOwn(nextLedger,newKey))return {ok:false};
+  nextLedger[newKey]=used;
+ }
+ return {ok:true,daily:{...old.daily,innateUsed:nextLedger}};
+}
 
 function preserveSpell(old: SpellEntry[], spell: SpellEntry): SpellEntry {
   const match = old.find(s => norm(s.name) === norm(spell.name) && s.rank === spell.rank && s.tradition === spell.tradition);
@@ -139,6 +170,8 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     }
     return preserveCaster(prior,c);
   });
+  const innateUsage=remapInnateUsage(old,spellcasters,casterKey);
+  if(!innateUsage.ok)return old;
   const feats = next.feats.map(f => {
     const prior = old.feats.find(x => norm(x.name) === norm(f.name) && x.level === f.level);
     return prior?.ruleStatus === 'resolved' && f.ruleStatus === 'custom' ? { ...f, actions: prior.actions, summary: prior.summary, ruleStatus: prior.ruleStatus, combatActionKey: prior.combatActionKey, customRule: prior.customRule } : f;
@@ -153,7 +186,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     focusPointsCurrent: Math.max(0, Math.min(next.focusPointsMax, next.focusPointsMax - Math.max(0, old.focusPointsMax - old.focusPointsCurrent))),
     persistentConditions: old.persistentConditions,
     battleMedicineImmuneFrom: old.battleMedicineImmuneFrom,
-    daily: old.daily,
+    daily: innateUsage.daily,
     sanctification: old.sanctification,
     downtimeCompletedSession: old.downtimeCompletedSession,
     startingWealthStipendGp: undefined,
