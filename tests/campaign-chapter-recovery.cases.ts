@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chapterEntryRecovery,captureChapterRecovery,restClockValid,chapterEntryConditions,recordChapterDowntimeRecovery} from '../src/lib/campaigns/chapterRecovery';
 import {newRestClock,advanceMinutes,logTreatWounds,takeDailyRest,treatWoundsCooldown,battleMedicineEncounterRounds,battleMedicineActive,isFatiguedFromAwakeTime} from '../src/lib/restTracking';
 import {campaignElapsedSeconds,completeSessionGameTime} from '../src/lib/campaigns/campaignElapsedTime';
+import {prepareDowntimeProject,settleDowntimeActivity} from '../src/lib/campaignDowntime';
 import type {CampaignState,CompletedSessionRecord,SessionModule} from '../src/types/pf2e';
 export function checkChapterRecovery(campaign:CampaignState){
  const party=campaign.roster.slice(0,2),[patient,medic]=party.map(pc=>pc.id),key=JSON.stringify([patient,medic]);
@@ -38,6 +39,20 @@ export function checkChapterRecovery(campaign:CampaignState){
  assert.equal(isFatiguedFromAwakeTime(advanceMinutes(mixed.clock,950),patient),true);
  assert.equal(isFatiguedFromAwakeTime(takeDailyRest(mixed.clock,'rest'),medic),false);
  assert.equal(recordChapterDowntimeRecovery(recoveredRecords,1,medic,2)[0],recoveredRecords[0]);
+ const lodge={...prior,activeSessionId:null,roster:campaign.roster.map(pc=>({...pc,currentHp:Math.max(1,pc.currentHp),persistentConditions:[],downtimeUsage:undefined,downtimeCompletedSession:undefined}))};
+ const research=prepareDowntimeProject(lodge,medic,'Research',1,'Read archive')!;
+ assert.ok(research);
+ const worked=settleDowntimeActivity(lodge,research.entry,research.expectedUsed);
+ assert.equal(worked.completedSessions[0].recoveryState?.downtimeRecoveryByPc,undefined);
+ const plan=prepareDowntimeProject(worked,patient,'Recovery',1,'')!;
+ assert.ok(plan);
+ const recovered=settleDowntimeActivity(worked,plan.entry,plan.expectedUsed);
+ assert.deepEqual(recovered.completedSessions[0].recoveryState?.downtimeRecoveryByPc,{[patient]:1});
+ assert.equal(recovered.completedSessions[0].gameTime?.downtimeDays,1);
+ assert.equal(settleDowntimeActivity(recovered,plan.entry,plan.expectedUsed),recovered);
+ const recoveredEntry=chapterEntryRecovery({...recovered,downtimeLog:[]},session,party);
+ assert.equal(recoveredEntry.clock.awakeMinutesByPc?.[patient],10);
+ assert.equal(recoveredEntry.clock.awakeMinutesByPc?.[medic],960);
  assert.equal(restClockValid({...entry.clock,totalMinutes:-1}),false);
  assert.throws(()=>chapterEntryRecovery({...prior,completedSessions:[{...record,recoveryState:{...record.recoveryState!,clock:{...old,day:0}}}]},session,party),/Invalid committed/);
 }

@@ -14,7 +14,7 @@ const minutes=(v:unknown):v is number=>{if(typeof v!=='number')return false;try{
 const mapOf=(v:unknown,test:(v:unknown)=>boolean)=>object(v)&&Object.values(v).every(test);
 export function restClockValid(v:unknown):v is RestClock{
  if(!object(v)||!integer(v.day)||v.day<1||!minutes(v.totalMinutes)||!minutes(v.minutesSinceDailyPrep)||!integer(v.shortRestsToday)||!mapOf(v.treatWoundsAt,minutes)||!Array.isArray(v.log))return false;
- if(v.awakeMinutesByPc!==undefined&&(!mapOf(v.awakeMinutesByPc,minutes)||Object.values(v.awakeMinutesByPc as Record<string,number>).some(n=>n>Number(v.minutesSinceDailyPrep))))return false;
+ if(v.awakeMinutesByPc!==undefined&&(!mapOf(v.awakeMinutesByPc,minutes)||Math.max(0,...Object.values(v.awakeMinutesByPc as Record<string,number>))!==v.minutesSinceDailyPrep))return false;
  const now=v.totalMinutes;
  if(Object.values(v.treatWoundsAt as Record<string,number>).some(at=>at>now))return false;
  if(v.treatWoundsUntil!==undefined&&!mapOf(v.treatWoundsUntil,minutes))return false;
