@@ -104,7 +104,7 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent)};
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
- const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die)=>windows.protect(s,targetId,true,packets,spell.name,die)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c)};
 }
 function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry){

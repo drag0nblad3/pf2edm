@@ -49,10 +49,11 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
    return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
   },
-  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller){
-   const amount=packets.reduce((n,p)=>n+p.amount,0);
+  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number){
+   const amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
+   if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
    const candidate=damageReactionCandidate(state,targetId,magical,amount);
-   let working=[...state],phaseFamiliarResistance:number|undefined;
+   let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
    if(candidate){
     const windowId=request.id+':damage-window:'+(offset+index);
     if(offer('damage',candidate.reactorId,'reaction:'+candidate.kind,targetId,'damage.before',{window:candidate.kind,amount,label})){
@@ -65,13 +66,14 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
       const hardness=magicShieldHardnessFor(reactor),paid=consumeMagicShieldBlock(reactor);
       if(!paid||hardness===undefined)throw Error('Magic Shield reaction no longer available');
       working=working.map(c=>c.id===reactor.id?paid:c);
-      // Preserve the current compatibility Shield spell's magical damage
-      // packet reduction. Strike Shield Block retains its distinct IWR policy.
-      packets=reduceDamagePackets(packets,hardness,false);
+      // Opt-in owners settle Hardness after IWR; unmigrated callers retain
+      // their existing packet reduction until their settlement is migrated.
+      if(mitigatedAmount!==undefined)magicShieldHardness=hardness;
+      else packets=reduceDamagePackets(packets,hardness,false);
      }
     }
    }
-   return {state:working,packets,phaseFamiliarResistance};
+   return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};
   },
   record<T>(targetId:string,run:()=>T):T{
    const first=index,result=run();
