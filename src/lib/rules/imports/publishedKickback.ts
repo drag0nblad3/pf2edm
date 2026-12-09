@@ -1,6 +1,6 @@
 import raw from '../../../data/compendium/creatures.json';
 import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
-import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {kickbackModifiers,type KickbackFacts} from '../traits/kickback';
 import {recordedActorAttribute} from '../combat/actorAttributes';
@@ -61,4 +61,21 @@ export function publishedKickbackAttributeIssue(actor:Pick<Combatant,'monsterSav
  const expected=creatureSourceFacts[id]?.attributes;
  if(!expected||Object.entries(actor.enemyAttributes).some(([k,v])=>!Object.prototype.hasOwnProperty.call(expected,k)||expected[k]!==v))
   return 'Published Kickback attributes differ from source';
+}
+
+/** Native Strike admission consumes only the recognized trait that this
+ * source-backed implementation handles. The other weapon traits (notably
+ * Concussive and reload) retain their independent admission requirements. */
+export function kickbackAdmissionTraits(actor:Combatant,w:WeaponAttack,encounter:CombatEncounterData):readonly string[]{
+ if(!publishedKickbackFacts(actor,w))return w.traits;
+ const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ const placement=placements[0];
+ if(placements.length!==1||placement.compendiumId!==actor.monsterSaveRoot?.parentId||
+    actor.id!=='comb-en-'+placement.id+'-'+encounter.enemies.indexOf(placement))return w.traits;
+ const root=roots.get(placement.compendiumId!);
+ const source=root?.strikes.find(s=>s.id===w.id);
+ const placed=placement.weapons.filter(s=>s.id===w.id);
+ const delta=placement.appliedTemplate==='elite'?2:placement.appliedTemplate==='weak'?-2:0;
+ if(!source||placed.length!==1||!sameStrike(source,placed[0],delta))return w.traits;
+ return w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='kickback'&&t.status==='recognized'));
 }
