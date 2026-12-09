@@ -15,6 +15,7 @@ import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
 import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
 import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
+import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -152,6 +153,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const key=monsterAbilityRuleKey(ability);
+ if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
