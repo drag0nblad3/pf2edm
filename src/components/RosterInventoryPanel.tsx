@@ -1,7 +1,7 @@
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
-import { containerLoad,containerRule } from '../lib/inventoryContainers';
+import { containerLoad,containerRule,ownedDrinkStack } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
 import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
@@ -252,8 +252,9 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
         ) : (
           filteredItems.map((item) => {
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
-            const canHold = item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring';
-            const canWear = item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot);
+            const drink=ownedDrinkStack(selected,item);
+            const canHold = item.quantity>0&&(item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring');
+            const canWear = !drink&&(item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot));
             const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
             const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
             const linkedWeapon = selected.weapons.find(w=>w.id===item.linkedWeaponId);
@@ -270,7 +271,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                     <span className="font-semibold text-[#F3F4F6]">{item.name}</span>
                     {item.quantity > 1 && <span className="font-mono text-[#E5B85C] text-[11px]">×{item.quantity}</span>}
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase border ${STATE_BADGE[item.carryState]}`}>
-                      {item.carryState === 'held' ? `Held (${item.hands ?? 1}H)` : item.carryState}
+                      {item.carryState === 'held' ? drink?'1 dose held (1H)':`Held (${item.hands ?? 1}H)` : item.carryState}
                     </span>
                     {item.invested && item.carryState === 'worn' && (
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase bg-[#62C38E]/15 text-[#62C38E] border border-[#62C38E]/40">
@@ -293,6 +294,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   )}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
                   {item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
+                  {drink&&item.carryState==='held'&&item.quantity>1&&<div className="text-[11px] text-[#9CA3AF]">{item.quantity-1} remaining {item.containerId?'in '+(summary.items.find(i=>i.id===item.containerId)?.name??'container'):'stowed'}</div>}
                   {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item)!.capacity/10:' (capacity not verified)'}</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
                 </div>
@@ -315,7 +317,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                         onClick={() => handleCarryChange(item, 'held', item.hands ?? 1)}
                         className="px-2 py-1 rounded bg-white/5 hover:bg-[#D4A24C]/20 border border-white/15 text-[11px] text-[#F3F4F6] cursor-pointer"
                       >
-                        Hold {item.hands === 2 ? '(2H)' : '(1H)'}
+                        {drink?'Hold one dose (1H)':'Hold '+(item.hands === 2 ? '(2H)' : '(1H)')}
                       </button>
                     )
                   )}
