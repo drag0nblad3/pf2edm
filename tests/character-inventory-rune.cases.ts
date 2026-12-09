@@ -1,3 +1,4 @@
+import {computePathbuilderUpdateMerge} from '../src/lib/pathbuilderParser';
 import {preserveCampaignCharacterState} from '../src/lib/characterSync';
 import assert from 'node:assert/strict';
 import type {CharacterSheet} from '../src/types/pf2e';
@@ -193,4 +194,25 @@ import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
  assert.equal(verifiedWornRuneCarrier(actual)?.id,verifiedWornRuneCarrier(old)?.id);
  assert.deepEqual(actual.equipment,old.equipment);
  assert.equal(ensureCharacterInventory(actual).some(i=>i.category==='armor'&&i.name==='Leather Armor'),false);
+}
+
+
+// Preserve an opaque AC residual without borrowing the planned suit's
+// residual. The reimport preview must agree with the settled character.
+{
+ const draft=createRecommendedDraft('Fighter',1);
+ const oldBase=buildCharacterSheetFromDraft({...draft,armorId:'full_plate'});
+ const old={...oldBase,ac:oldBase.ac+2,armorPotency:undefined};
+ const planned={...buildCharacterSheetFromDraft({...draft,level:2,armorId:'leather'}),id:old.id};
+ const expected=buildCharacterSheetFromDraft({...draft,level:2,armorId:'full_plate'});
+ const incoming={...planned,ac:planned.ac+7};
+ const result=computePathbuilderUpdateMerge(old,incoming);
+ assert.equal(result.merged.ac,expected.ac+2);
+ assert.equal(result.merged.armorPotency,undefined);
+ assert.equal(result.diffs.find(d=>d.field==='Armor Class')?.after,'AC '+result.merged.ac);
+ const unverified={...incoming,sheetDetails:{...incoming.sheetDetails,proficiencies:{...incoming.sheetDetails?.proficiencies,armor:{light:2 as const}}}};
+ const rejected=computePathbuilderUpdateMerge(old,unverified);
+ assert.strictEqual(rejected.merged,old);
+ assert.ok(rejected.diffs.some(d=>d.field==='Sync Status'&&d.after.includes('not applied')));
+ assert.ok(!rejected.diffs.some(d=>d.field==='Level'));
 }

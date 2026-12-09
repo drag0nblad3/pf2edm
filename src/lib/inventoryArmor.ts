@@ -182,9 +182,9 @@ export function restoreImportedArmorInventory(pc:CharacterSheet,raw:Record<strin
 
 
 /** When a refreshed build wears a different suit, its AC is not a valid
- * baseline for the campaign-owned suit. Reuse the verified armor formula
- * with the refreshed attributes and ranks, but the actual retained item.
- * Only return a projection when both original totals are decomposable. */
+ * baseline for the campaign-owned suit. Preserve the prior opaque residual,
+ * applying only the known change in the retained item's mundane baseline.
+ * A missing rank cannot authorize a different suit's AC. */
 export function projectReimportWornArmor(previous:CharacterSheet,next:CharacterSheet){
  if(!Array.isArray(previous.equipment)||!Array.isArray(next.equipment)||!Array.isArray(previous.consumables)||!Array.isArray(next.consumables))return;
  const inventory=ensureCharacterInventory(previous);
@@ -192,12 +192,7 @@ export function projectReimportWornArmor(previous:CharacterSheet,next:CharacterS
  if(before.length>1||planned.length>1)return;
  const priorArmor=catalogArmor(before[0]),plannedArmor=catalogArmor(planned[0]);
  if(!priorArmor||!plannedArmor||priorArmor.id===plannedArmor.id)return;
- const priorRunes=itemRunes(before[0]),plannedRunes=itemRunes(planned[0]);
- if(!priorRunes||!plannedRunes||priorRunes.potency!==previous.armorPotency||priorRunes.resilient!==previous.armorResilient||
- plannedRunes.potency!==next.armorPotency||plannedRunes.resilient!==next.armorResilient)return;
- const oldBase=knownArmorAC(previous,before[0]),plannedBase=knownArmorAC(next,planned[0]);
- if(oldBase===undefined||plannedBase===undefined||previous.ac!==oldBase+priorRunes.potency||next.ac!==plannedBase+plannedRunes.potency)return;
- const retainedBase=knownArmorAC(next,before[0]);
- if(retainedBase===undefined)return;
- return {ac:retainedBase+priorRunes.potency,inventory};
+ const oldBase=knownArmorAC(previous,before[0]),retainedBase=knownArmorAC(next,before[0]);
+ if(oldBase===undefined||retainedBase===undefined||!Number.isSafeInteger(previous.ac))return {ok:false as const};
+ return {ok:true as const,ac:previous.ac+retainedBase-oldBase,inventory};
 }

@@ -181,6 +181,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
   });
   for (const f of old.feats.filter(f => f.dailyChoice)) if (!feats.some(n => norm(n.name) === norm(f.name))) feats.push(f);
   const armorProjection=projectReimportWornArmor(old,next);
+  if(armorProjection?.ok===false)return old;
   return {
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
@@ -197,12 +198,12 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
     ...preserveArmorRuneStatistics(old,next),
-    ...(armorProjection?{ac:armorProjection.ac}:{}),
+    ...(armorProjection?.ok?{ac:armorProjection.ac}:{}),
     passiveSaveBase:explicitRuneTier(old.armorResilient)!==undefined&&explicitRuneTier(next.armorResilient)!==undefined?next.passiveSaveBase:undefined,
     equipment: old.equipment,
     // Label identities describe the kept display inventory.
     equipmentSourceIds: old.equipmentSourceIds,
-    inventory: armorProjection?.inventory ?? old.inventory ?? next.inventory,
+    inventory: (armorProjection?.ok?armorProjection.inventory:undefined) ?? old.inventory ?? next.inventory,
     // Derived projections must come from the new build, not a stale snapshot.
     sheetDetails: { ...next.sheetDetails, currency: old.sheetDetails?.currency },
     eidolonInvestedHandwraps:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedHandwraps&&old.equipment.filter(n=>n===old.eidolonInvestedHandwraps).length===1?old.eidolonInvestedHandwraps:undefined,
