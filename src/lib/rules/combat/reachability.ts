@@ -78,7 +78,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     customSpeedFt===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     customSpeedFt===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     + (customSpeedFt===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+    - ancestrySpeedPenalties(actor,[...conditionPenalties,Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return 0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'

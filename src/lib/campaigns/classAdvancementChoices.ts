@@ -11,6 +11,8 @@ import {secondImplementEdge,secondImplementOptions} from './secondImplementAdvan
 
 import {classSaveChoiceEdge,classSaveChoiceOptions} from '../classSaveChoices';
 
+import {implementAdeptEdge,implementAdeptOptions} from './implementAdeptAdvancement';
+
 export interface ClassAdvancementChoice {sourceId:string;flag:string;value:string}
 type Requirement=NonNullable<ReturnType<typeof classLevelFeatureRequirements>>[number];
 const fighterFlags:Readonly<Record<string,string>>={
@@ -26,6 +28,7 @@ export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
    if(classSaveChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'pathToPerfection',label:g.name,options:classSaveChoiceOptions(pc)}];
    if(blessingChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'blessing',label:g.name,options:championBlessingOptions(pc)}];
    if(kineticistThresholdEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'elementFork',label:"Gate's Threshold",options:kineticistThresholdOptions(pc)}];
+   if(implementAdeptEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'implementAdept',label:g.name,options:implementAdeptOptions(pc)}];
    if(secondImplementEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'implement',label:g.name,options:secondImplementOptions(pc)}];
    const flag=fighterFlag(g);
    return flag&&g.sourceId?[{sourceId:g.sourceId,flag,label:g.name,options:[...FIGHTER_WEAPON_GROUPS]}]:[];
@@ -43,7 +46,7 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
    const match=options.find(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag);
    if(!match||resolved.has(match.sourceId)||!match.options.includes(choice.value))
      return {ok:false,reason:'Invalid mandatory class choice'};
-   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'&&match.flag!=='pathToPerfection'){
+   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'&&match.flag!=='pathToPerfection'&&match.flag!=='implementAdept'){
      if(!isFighterWeaponGroup(choice.value))return {ok:false,reason:'Invalid weapon group'};
      fighterGroup=choice.value;
    }

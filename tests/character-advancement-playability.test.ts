@@ -90,6 +90,14 @@ for(const className of names){
   }
   assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,timestamp),upgraded,'Stale draft replay');
   assert.equal(JSON.stringify(campaign),original);
+  if(className==='Thaumaturge'&&target===7){
+   const parent=next.feats.find(f=>f.publishedFeatSourceId==='class-features:Obm4ItMIIr0whYeO');
+   assert.ok(parent?.extra);
+   assert.equal(next.feats.filter(f=>f.id.startsWith('implement-adept:')).length,1);
+   const choice=review.draft.classChoices?.find(c=>c.sourceId===parent.publishedFeatSourceId);
+   assert.ok(choice);
+   assert.equal(applyPf2eLevelUpDraft(actor,{...review.draft,classChoices:[{...choice,value:'Unowned implement'}]}).ok,false);
+  }
   if(className==='Magus'){
    const pool=next.spellcasters[0];
    assert.equal(pool.magusSlotModel,'impossible-magic');
@@ -136,7 +144,7 @@ assert.equal(results.length,29);
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
 assert.equal(supported.length,21);
 for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
-for(const row of supported.filter(r=>r.className!=='Thaumaturge'))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
+for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;
