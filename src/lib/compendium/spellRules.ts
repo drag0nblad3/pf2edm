@@ -99,6 +99,9 @@ function resolveSpellDisplay(
     const entry=spellFromCompendium(variantHit,{id,name:rawName,rank:isFocus&&rank!==0?effRank:rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isCantrip:rank===0,isInnate},effRank);
     if(!entry.manualOnly&&(entry.rankProfiles||hasReviewedPrimitiveSaveProfile(variantHit)&&entry.saveOutcomes))return entry;
   }
+  if(variantHit?.sourceId==='spells:SnjhtQYexDtNDdEg'&&rank===0&&!isFocus&&variantHit.r===0&&variantHit.a==='2'&&variantHit.tg==='1 dying creature'&&variantHit.rng==='30 feet'&&(isInnate||tradition==='divine'||tradition==='primal')){
+    return {id,name:variantHit.n,rank:0,tradition:isInnate?'innate':tradition,isCantrip:true,isFocus:false,isInnate,actions:2,targetType:'singleAlly',rangeFt:30,traits:variantHit.t,description:variantHit.d,sourceBook:variantHit.src,publishedSpellSourceId:variantHit.sourceId,manualOnly:false,ruleStatus:'resolved'};
+  }
   const cache = loadResolvedRulesCache();
   const reviewedHex=isFocus&&['clinging ice','stoke the heart','life boost','evil eye','needle of vengeance','phase familiar','patrons puppet','cackle'].includes(norm.replace(/[’']/g,''));
   const cached = reviewedHex?undefined:cache.spells[norm];
