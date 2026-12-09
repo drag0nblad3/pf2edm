@@ -233,3 +233,23 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(settled.inventory?.find(i=>i.id===cargo.id)?.containerId,undefined);
  assert.equal(characterBulkProjection(settled).bulk.totalBulk,7);
 }
+
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:'longsword',secondaryWeaponId:'',shieldId:'none'});
+ const w=base.weapons.find(w=>w.name.toLowerCase().includes('longsword'))!;
+ const bag={id:'packed-bag',name:'Backpack',category:'container' as const,carryState:'worn' as const,quantity:1,bulk:0,bulkVerified:true,equipmentSourceId:'equipment:3lgwjrFEsQVKzhh7'};
+ const row={id:'packed-weapon',name:w.name,category:'weapon' as const,carryState:'stowed' as const,quantity:1,bulk:1,bulkVerified:true,containerId:bag.id,linkedWeaponId:w.id};
+ const pc:CharacterSheet={...base,size:'Medium',inventory:[bag,row],equipment:[],weapons:[w],shield:undefined,consumables:[],feats:[],specials:[]};
+ const encounter:CombatEncounterData={id:'packed-weapon',title:'Packing',subtitle:'Test',description:'Test',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const actor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+ assert.equal(actor.heldWeaponHands?.[w.id],undefined);
+ const drawn=updateLegacyCombatants(initialCombatantSnapshot([actor]),actors=>actors.map(a=>({...a,heldWeaponHands:{[w.id]:1},freeHands:1})));
+ assert.ok(drawn.state[0].unpackedItemIds?.includes(row.id));
+ const stowed=updateLegacyCombatants(drawn,actors=>actors.map(a=>({...a,heldWeaponHands:{},freeHands:2}))).state[0];
+ assert.equal(carriedItemCheckpointIssue([stowed],expectedCarriedItems([pc])),undefined);
+ assert.equal(applyCombatCarrySettlement(pc,combatCarrySettlement(stowed)!).inventory?.find(i=>i.id===row.id)?.containerId,undefined);
+ const dropped={...pc,inventory:[bag,{...row,carryState:'dropped' as const,containerId:undefined}]};
+ const without=initializeCombatants([dropped],encounter,[]).find(c=>c.side==='pc')!;
+ assert.ok(!without.weapons.some(x=>x.id===w.id));
+ assert.equal(carriedItemCheckpointIssue([without],expectedCarriedItems([dropped])),undefined);
+}

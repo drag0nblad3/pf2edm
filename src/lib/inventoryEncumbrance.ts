@@ -42,7 +42,7 @@ export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefi
 }
 
 /** Verified starting inventory for quantity and ordinary unpacking updates.
- * Linked packed weapons/shields and physical throws remain unsupported. */
+ * Physical throws remain unsupported. */
 export interface CombatBulkBasis {
  ownerId:string;size:'Small'|'Medium';strength:number;capacityBonus:number;
  items:InventoryItemEntry[];
@@ -52,11 +52,11 @@ export function combatBulkBasis(pc:CharacterSheet):CombatBulkBasis|undefined{
  const size=pc.size??defaultAncestrySize(pc.ancestry);
  if(size!=='Small'&&size!=='Medium')return;
  const {issue,bulkItems,capacityBonus}=characterBulkProjection(pc);
- if(issue||bulkItems.some(i=>i.containerId&&!i.linkedConsumableId&&!ordinaryItemDrawable(i))||pc.weapons.some(w=>w.traits.some(t=>/^thrown\b/i.test(t))))return;
+ if(issue||bulkItems.some(i=>i.containerId&&!i.linkedConsumableId&&!ordinaryItemDrawable(i)&&!i.linkedWeaponId&&!i.linkedShield)||pc.weapons.some(w=>w.traits.some(t=>/^thrown\b/i.test(t))))return;
  const packed=bulkItems.filter(i=>i.containerId);
  if(packed.some(i=>{const c=bulkItems.find(b=>b.id===i.containerId);return !c||!containerRule(c)||c.containerId||containerCapacityIssue(bulkItems,c.id);}))return;
  const ids=bulkItems.flatMap(i=>i.linkedConsumableId?[i.linkedConsumableId]:[]);
- if(!ids.length&&!packed.some(ordinaryItemDrawable)||new Set(ids).size!==ids.length)return;
+ if(!ids.length&&!packed.some(i=>ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield)||new Set(ids).size!==ids.length)return;
  const stock=ids.map(id=>pc.consumables.filter(c=>c.id===id));
  if(stock.some(matches=>matches.length!==1))return;
  const records=stock.map(([c])=>({id:c.id,name:c.name,quantity:c.quantity,used:c.usedThisSession}));
@@ -74,8 +74,8 @@ export function liveCombatBulk(actor:Combatant,basis=actor.combatBulkBasis){
   remaining.set(c.id,c.quantity-c.usedThisSession);
  }
  const unpacked=actor.unpackedItemIds??[];
- if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&ordinaryItemDrawable(i))))return;
- const items=basis.items.map(i=>({...i,...(i.linkedConsumableId?{quantity:remaining.get(i.linkedConsumableId)??i.quantity}:{}),...(unpacked.includes(i.id)?{containerId:undefined,carryState:actor.heldItemHands?.[i.id]?'held' as const:'stowed' as const}:{})})).filter(i=>i.quantity>0);
+ if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!basis.items.some(i=>i.id===id&&i.containerId&&(ordinaryItemDrawable(i)||i.linkedWeaponId||i.linkedShield))))return;
+ const items=basis.items.map(i=>({...i,...(i.linkedConsumableId?{quantity:remaining.get(i.linkedConsumableId)??i.quantity}:{}),...(unpacked.includes(i.id)?{containerId:undefined,carryState:(i.linkedWeaponId?actor.heldWeaponHands?.[i.linkedWeaponId]:i.linkedShield?actor.shieldHeld:actor.heldItemHands?.[i.id])?'held' as const:'stowed' as const}:{})})).filter(i=>i.quantity>0);
  return computeBulkTotals(items,basis.strength,basis.capacityBonus);
 }
 export function reconcileCombatInventoryBulk(actor:Combatant):Combatant{
