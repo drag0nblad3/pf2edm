@@ -16,6 +16,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
+  const actionSources=new Map(archiveSources.filter(r=>r.pack==='actions').map(r=>[r.id,r]));
   const equipmentSources=new Map(archiveSources.filter(r=>r.pack==='equipment').map(r=>[r.id,r]));
   const identity=createLabelIdentity(archiveSources,nameKey,arr);
   const evidence = new Map();
@@ -104,13 +105,16 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       details={...details,spellRoute:probe.route??null,...(probe.testedModes?.length?{spellModes:probe.testedModes}:{})};
     }
     if(actionProbe){
-      const source=ownedSources.get(sourceId);
+      const source=ownedSources.get(sourceId)??actionSources.get(sourceId);
       const issues=[...actionProbe.issues,
         ...(!source||nameKey(source.name)!==nameKey(entry.name)?['bind:owned-action-source-not-exact']:[]),
         ...(arr(source?.system?.rules).length?['bind:additional-rule-elements-unverified']:[])];
       if(!issues.length){status='automated';blockers=[];}
-      else if(status!=='automated')blockers.push(...issues);
-      details={...details,actionRoute:actionProbe.route??null,actionProbe:issues};
+      else if(status!=='automated'){
+        if(actionProbe.verified===true&&source&&nameKey(source.name)===nameKey(entry.name))status='partial';
+        blockers.push(...issues);
+      }
+      details={...details,actionRoute:actionProbe.route??null,actionProbe:issues,...(actionProbe.verified===true?{actionScopeVerified:true}:{})};
     }
     if (entry.manualOnly) blockers.push('manual-cast-fallback');
     if (status==='automated'&&blockers.length) status='partial';
