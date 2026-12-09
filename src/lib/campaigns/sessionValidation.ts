@@ -56,6 +56,12 @@ export function validateSessionModule(session: SessionModule): SessionValidation
   const leadIds=new Set<string>();
   for(const [key,node] of Object.entries(session.nodes)){
     if(key!==node.id)errors.push(`Scene key ${key} does not match id ${node.id}.`);
+    if(node.type==='exploration'){
+      const groups=new Set(node.hotspots.map(h=>h.exclusiveGroup).filter(Boolean));
+      const capacity=node.hotspots.filter(h=>!h.exclusiveGroup).length+groups.size;
+      if((node.minHotspotsRequired??0)>capacity)errors.push(`Impossible investigation minimum: ${key}.`);
+      for(const group of node.requiredAttemptGroups??[])if(!groups.has(group))errors.push(`Missing required approach group: ${key}/${group}.`);
+    }
     if(node.type==='hub'){
       for(const lead of node.leads??[]){
         if(leadIds.has(lead.id))errors.push(`Duplicate hub lead id: ${lead.id}.`);
@@ -64,6 +70,11 @@ export function validateSessionModule(session: SessionModule): SessionValidation
       }
       if(!Number.isSafeInteger(node.maxTimeSegments)||node.maxTimeSegments<0)errors.push(`Invalid hub time budget: ${key}.`);
       if(node.minTimeSegmentsRequired!==undefined&&(!Number.isSafeInteger(node.minTimeSegmentsRequired)||node.minTimeSegmentsRequired<0||node.minTimeSegmentsRequired>node.maxTimeSegments))errors.push(`Impossible hub minimum: ${key}.`);
+      else if((node.minTimeSegmentsRequired??0)>0&&Number.isSafeInteger(node.maxTimeSegments)&&node.maxTimeSegments<=1000){
+        const totals=new Set([0]);
+        for(const lead of node.leads??[])if(Number.isSafeInteger(lead.timeCostSegments)&&lead.timeCostSegments>=0)for(const n of [...totals])if(n+lead.timeCostSegments<=node.maxTimeSegments)totals.add(n+lead.timeCostSegments);
+        if(![...totals].some(n=>n>=(node.minTimeSegmentsRequired??0)))errors.push(`No affordable lead combination reaches hub minimum: ${key}.`);
+      }
     }
   }
   if (session.advancementXp !== undefined && (!Number.isInteger(session.advancementXp) || session.advancementXp < 0 || session.advancementXp > 1000)) errors.push('Invalid chapter advancement XP.');
@@ -130,6 +141,7 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     } else if (node.type === 'exploration') {
       challengeCount += 1;
       enqueueIfValid(node.nextNodeId, `Exploration "${id}" nextNodeId`);
+      enqueueIfValid(node.returnNodeId, `Exploration "${id}" returnNodeId`);
       for (const mk of node.mapConfig?.markers ?? []) {
         enqueueIfValid(mk.targetNodeId, `Exploration "${id}" marker "${mk.id}"`);
       }
