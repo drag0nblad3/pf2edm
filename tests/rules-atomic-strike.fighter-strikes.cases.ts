@@ -75,6 +75,16 @@ for(const [natural,patch,frightened,hpLoss] of [
  assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value??0,frightened);
 }
 console.log('Intimidating Strike: post-mitigation damage, fear immunity and Bravery regressions passed.');
+{
+ const sourceId=sourceLinks.matches['intimidating strike'];
+ assert.equal(lookupArchivedFeatMechanics(sourceId)?.name,'Intimidating Strike');
+ const actor={...intimidateHero,sourceCharacterId:'intimidate-probe',feats:[{...intimidateHero.feats[0],id:sourceId,publishedFeatSourceId:sourceId}]};
+ const proof=probePartyActions(actor,{...geometry.encounter,id:'intimidate-probe',ambientLight:'bright'}).find(p=>p.route==='feat:intimidating-strike');
+ assert.ok(proof,'Exact Intimidating Strike source did not produce evidence');
+ assert.equal(proof.sourceId,sourceId);assert.deepEqual(proof.issues,[],JSON.stringify(proof));
+ assert.equal(probePartyActions({...actor,feats:[]},geometry.encounter).some(p=>p.route==='feat:intimidating-strike'),false);
+ console.log('Intimidating Strike exact-source census evidence, degree and immunity probes passed.');
+}
 
 // Snagging Strike: source-scoped Off-Guard expires independently and never
 // reappears merely because a creature returns to hand reach.
