@@ -68,8 +68,10 @@ export function settleCompletedSession(
     if (!delta) return pc;
 
     const totalXp = pc.xp + delta.xpGained;
-    const reachedLevelUp = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
-    const finalXp = reachedLevelUp ? totalXp - 1000 : totalXp;
+    const tutorialMilestone = prev.campaignDefinitionId === STARSTONE_CAMPAIGN_ID && record.sessionNumber === 0 && pc.level === 1;
+    const reachedXpThreshold = pc.level < ICONIC_LEVEL_CAP && totalXp >= 1000;
+    const reachedLevelUp = tutorialMilestone || reachedXpThreshold;
+    const finalXp = reachedXpThreshold ? totalXp - 1000 : totalXp;
 
     // Carry forward unused purchased consumables and deduct expended ones
     const usedNames = [...(extras?.consumablesUsedByPc[pc.id] ?? delta.consumablesUsed ?? [])];
