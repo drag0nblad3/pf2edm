@@ -193,3 +193,20 @@ export function suggestAdvancementFeatChoices(staged:CharacterSheet):
  const check=settleAdvancementFeatChoices(staged,picks);
  return check.ok?{ok:true,picks}:check;
 }
+
+/** Read-only ordered prefix used for the next manual feat choice. An invalid
+ * earlier pick cannot leak projected ownership into later candidates. */
+export function nextAdvancementFeatOptions(staged:CharacterSheet,prefix:readonly AdvancementFeatPick[]):
+ {ok:true;character:CharacterSheet;slotIndex:number;candidates:AdvancementFeatCandidate[];complete:boolean}|{ok:false;reason:string}{
+ const slots=classAdvancementEntitlements(staged.className,staged.level)?.featSlots;
+ if(!slots||prefix.length>slots.length)return {ok:false,reason:'Invalid feat choice prefix'};
+ let character=staged;
+ for(const [index,pick] of prefix.entries()){
+  if(pick.slotIndex!==index)return {ok:false,reason:'Choose earlier feat slots first'};
+  const result=acquireAdvancementFeat(character,pick);
+  if(!result.ok)return result;
+  character=result.character;
+ }
+ const slotIndex=prefix.length,complete=slotIndex===slots.length;
+ return {ok:true,character,slotIndex,complete,candidates:complete?[]:advancementFeatCandidates(character,slotIndex)};
+}
