@@ -5,6 +5,7 @@ import { heldImplementBonus } from '../integration/thaumaturge';
 import { stanceAcModifiers, stanceFortitudeBonus } from '../../earlyClassFeatures';
 import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {normalizeTraits} from '../traits/traitRegistry';
+import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
@@ -274,12 +275,14 @@ export function getEffectiveAttackBonus(
   const alternate=opts?.baseStatistic;
   if(alternate&&(!alternate.sourceId||!Number.isSafeInteger(alternate.total)||!['str','dex','con','int','wis','cha'].includes(alternate.attribute)))throw Error('Invalid alternate Strike statistic');
   if(alternate&&opts?.attackAttributeOverride&&opts.attackAttributeOverride!==alternate.attribute)throw Error('Conflicting Strike statistic attribute');
-  const base=alternate?.total??weapon.attackBonus;
+  const kickback=publishedKickbackModifiers(attacker,weapon);
+  const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment);
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
   const owned=ownedCombatFlatModifiers(attacker,'attack');
   const candidates:NumericModifier[]=[
     ...owned.candidates,
+    ...kickback.attack,
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},

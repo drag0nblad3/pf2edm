@@ -18,7 +18,13 @@ for(const preset of EIDOLON_PRESETS)for(const level of [2,5,10,13,20]){
  const rank=level+(level>=13?6:level>=5?4:2);
  for(const p of [1,2,3] as const)for(const s of [0,1,2,3] as const){
   const w={...base.weapons[0],id:'invested',handsRequired:1 as const,attackHands:1 as const,potency:p,striking:s,damageDice:s+1};
-  const sheet:CharacterSheet={...base,weapons:[w],shield:undefined,eidolonInvestedWeaponId:w.id};
+  // The selected weapon replaces the builder weapon ID. Keep the saved
+  // inventory link in sync; encounter initialization now respects that
+  // inventory instead of implicitly equipping the first weapon.
+  const original=base.inventory?.find(i=>i.linkedWeaponId===base.weapons[0].id);
+  assert.ok(original,'builder weapon must have a carried inventory entry');
+  const sheet:CharacterSheet={...base,weapons:[w],shield:undefined,eidolonInvestedWeaponId:w.id,
+   inventory:[...(base.inventory??[]).filter(i=>!i.linkedWeaponId&&!i.linkedShield),{...original,linkedWeaponId:w.id,name:w.name,carryState:'held',hands:1}]};
   assert.ok(eligibleEidolonWeapon(w));
   const trusted=expectedEidolonWeaponLinks([sheet]);assert.ok(trusted.has(id));
   const actors=initializeCombatants([sheet],encounter,[]);
