@@ -24,10 +24,10 @@ export function createRangedStrikeStart(geometry:GroundGeometry|undefined,mutate
   if(!enabled||!geometry||!g||!actor||!weapon?.isRanged)return [];
   return rangedAttackThreats(state,actor,geometry).some(({reactor,weapon:w})=>strikePilotIssues(state,reactor.id,actor.id,w.id,g,'reaction',0).length)?['Ranged attack has unsupported Reactive Strike response']:[];
  };
- function settle(state:Combatant[],action:PreparedAction,result:EventResolution):EventResolution{
+ function settle(state:readonly Combatant[],action:PreparedAction,result:EventResolution):EventResolution{
   if(result.status==='pending')return {...result,continuation:json({kind:'ranged-attack-v1',inner:result.continuation,...(regenerationKey?{regenerationKey}:{})})};
   if(result.status!=='continue')return result;
-  const working=applyChanges(state,result.changes??[],mutate,new Set());
+  const working=applyChanges([...state],result.changes??[],mutate,new Set());
   const c=action.context,actor=working.find(a=>a.id===c.actorId);
   if(!actor||actor.defeated||!strikeGeometry||strikePilotIssues(working,c.actorId,c.targetIds[0],String(c.facts['strike.weaponId']),strikeGeometry,'ordinary',0,false,STRIKE).length)return {...result,status:'disrupted'};
   return result;
