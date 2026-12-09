@@ -38,14 +38,6 @@ export function sliceCharacterFromBlueprint(
     { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, fighterWeaponGroup: bp.fighterWeaponGroup, clericDoctrine: bp.clericDoctrine }
   );
 
-  // Preserve custom companion portraits if names match
-  const mergedCompanions = rebuilt.companions?.map((rc) => {
-    const match = existing.companions?.find(
-      (ec) => ec.name.toLowerCase() === rc.name.toLowerCase() || ec.kind === rc.kind
-    );
-    return match ? { ...rc, id: match.id, portraitUrl: match.portraitUrl ?? rc.portraitUrl, tokenArtRequest: match.tokenArtRequest } : rc;
-  });
-
   return preserveCampaignCharacterState(existing, {
     ...rebuilt,
     id: existing.id,
@@ -64,7 +56,6 @@ export function sliceCharacterFromBlueprint(
     xp: existing.xp,
     heroPoints: existing.heroPoints,
     consumables: existing.consumables.length > 0 ? existing.consumables : rebuilt.consumables,
-    companions: mergedCompanions,
     downtimeCompletedSession: existing.downtimeCompletedSession,
     pendingLevelUp: existing.pendingLevelUp,
     lastUpdatedAt: new Date().toISOString(),
@@ -142,10 +133,6 @@ export function computePathbuilderUpdateMerge(
     physicalDescription: existing.physicalDescription,
     backgroundSummary: existing.backgroundSummary,
     personalHooks: existing.personalHooks,
-    companions: incoming.companions?.length ? incoming.companions.map(comp => {
-      const old = existing.companions?.find(c => c.name.toLowerCase() === comp.name.toLowerCase() && c.kind === comp.kind);
-      return old ? { ...comp, id: old.id, portraitUrl: old.portraitUrl ?? comp.portraitUrl, tokenArtRequest: old.tokenArtRequest } : comp;
-    }) : existing.companions,
     explorationActivity: existing.explorationActivity,
     sessionsPlayed: existing.sessionsPlayed,
     lastUpdatedAt: new Date().toISOString(),
