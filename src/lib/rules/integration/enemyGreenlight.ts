@@ -9,8 +9,7 @@ import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import type {EnemyDecision} from '../combat/enemyAI';
 import {equipmentRequest} from './basicCombatActions';
-import {isPublishedReloadWeaponId,publishedReloadRequest} from './publishedReloadStock';
-import {GUARD_CROSSBOW_ID,guardReloadRequest} from './guardWeapons';
+import {enemyReloadRequest} from './equipmentActions';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
 import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
@@ -30,7 +29,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'strike':return t&&d.weapon?strikeRequest(id,actor.id,t,d.weapon.id):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
-  case 'reload':return !d.weapon?undefined:isPublishedReloadWeaponId(d.weapon.id)?publishedReloadRequest(id,actor,d.weapon.id):d.weapon.id===GUARD_CROSSBOW_ID?guardReloadRequest(id,actor.id):undefined;
+  case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
   case 'swig':return dockhandSwigRequest(id,actor.id);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;

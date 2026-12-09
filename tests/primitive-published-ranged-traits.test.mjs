@@ -7,6 +7,7 @@ import {publishedRangedTraitAuthority,supportedStrikeTraits} from '../src/lib/ru
 import {weaponConditionAttribute} from '../src/lib/rules/integration/combatConditionModifiers.ts';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage.ts';
 import {enemyReloadRequest} from '../src/lib/rules/integration/equipmentActions.ts';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight.ts';
 import {isPublishedReloadWeaponId} from '../src/lib/rules/integration/publishedReloadStock.ts';
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies.ts';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign.ts';
@@ -98,7 +99,8 @@ console.log('Exact published ranged zero-reload/attribute trait cohorts use nati
     assert.equal(shot.route.route,'resolver',weapon.name);assert.equal(shot.route.result.status,'completed',JSON.stringify(shot.route));
     const after=shot.snapshot.state.find(a=>a.id===actor.id),unloaded=after.weapons.find(w=>w.id===weapon.id);
     assert.equal(unloaded.loaded,false);assert.equal(after.actionsRemaining,2);
-    const reload=enemyReloadRequest('reload-cycle:reload',after,unloaded);
+    const reload=nativeEnemyDecisionRequest('reload-cycle:reload',after,{type:'reload',weapon:unloaded});
+    assert.deepEqual(reload,enemyReloadRequest('reload-cycle:reload',after,unloaded));
     assert.equal(reload?.actionId,'basic:reload',weapon.name);
     assert.equal(previewBasicAction(shot.snapshot,reload,geometry).result?.allowed,true,weapon.name);
     const ready=dispatchCombatAction(shot.snapshot,reload,shot.snapshot.revision,geometry,{next:()=>0.01});
