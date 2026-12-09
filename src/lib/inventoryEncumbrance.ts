@@ -1,11 +1,13 @@
 import type { CharacterSheet, ConditionInstance } from '../types/pf2e';
-import { computeBulkTotals,ensureCharacterInventory,normItemName } from './inventorySynthesis';
+import { computeBulkTotals,ensureCharacterInventory,normItemName,parseCompendiumBulk } from './inventorySynthesis';
 import { lookupEquipment } from './equipmentCompendium';
+import { defaultAncestrySize } from './rules/combat/gridGeometry';
 export const INVENTORY_BULK_SOURCE='inventory:encumbrance';
 export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefined {
- if(!pc.inventory?.length||!Number.isFinite(pc.attributes.str)||pc.size&&pc.size!=='small'&&pc.size!=='medium')return;
+ const size=pc.size??defaultAncestrySize(pc.ancestry);
+ if(!pc.inventory?.length||!Number.isFinite(pc.attributes.str)||(size!=='Small'&&size!=='Medium'))return;
  // These effects alter capacity or item Bulk and are not covered by this projection.
- if(pc.feats.some(f=>/hefty hauler|titan wrestler|incredible investiture/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s)))return;
+ if(pc.feats.some(f=>/hefty hauler|expeditious search|bulk/i.test(f.name))||pc.specials.some(s=>/bulk|carrying capacity/i.test(s)))return;
  const items=ensureCharacterInventory(pc);
  if(items.some(i=>i.carryState!=='dropped'&&(i.bulk===undefined||!Number.isFinite(i.bulk)||!Number.isSafeInteger(i.quantity)||i.quantity<1)))return;
  // Only certified item Bulk: a source-pinned matching record or a custom
@@ -13,7 +15,7 @@ export function inventoryEncumbrance(pc:CharacterSheet):ConditionInstance|undefi
  const verified=items.filter(i=>i.carryState!=='dropped').every(i=>{
   if(i.bulkVerified===true)return true;
   const rec=i.equipmentSourceId?lookupEquipment(i.equipmentSourceId):undefined;
-  return !!rec&&normItemName(rec.n)===normItemName(i.name)&&rec.bulk!==undefined;
+  return !!rec&&normItemName(rec.n)===normItemName(i.name)&&rec.bulk!==undefined&&i.bulk===parseCompendiumBulk(rec.bulk);
  });
  if(!verified)return;
  if(!computeBulkTotals(items,pc.attributes.str).isEncumbered)return;
