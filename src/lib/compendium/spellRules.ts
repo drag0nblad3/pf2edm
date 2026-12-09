@@ -1,3 +1,4 @@
+import {basicTimedBuffSpell} from './basicTimedBuffSpells';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
@@ -22,7 +23,8 @@ export function resolveSpellEntry(
   isFocus = false,
   isInnate = false
 ): SpellEntry {
-  return linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),lookupCompendiumSpell(rawName));
+  const hit=lookupCompendiumSpell(rawName);
+  return basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate)??linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
 }
 
 function resolveSpellDisplay(
