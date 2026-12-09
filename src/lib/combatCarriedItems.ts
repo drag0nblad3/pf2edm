@@ -1,10 +1,30 @@
-import type { CharacterSheet, Combatant, InventoryItemEntry } from '../types/pf2e';
+import type { CharacterSheet, Combatant, InventoryItemEntry, ConsumableItem } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
 import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,containerCapacityIssue} from './inventoryContainers';
 import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number}
+export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true}
+/** Temporary healing doses are created in combat, never acquired from inventory.
+ * Their links are derived from the live transient stock and removed on expiry. */
+export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
+ if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn'].includes(item.quickAlchemyExpiry)||item.category!=='elixir'||!item.healFormula||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound)||!item.id.startsWith('quick-alchemy-'))return;
+ return {id:'quick-dose:'+item.id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,quickHealingDose:true};
+}
+export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Combatant{
+ const link=quickHealingDoseLink(item);
+ if(!link)return actor;
+ if(!actor.heldWeaponHands||availableHands(actor)<1||actor.carriedItems?.some(i=>i.id===link.id))throw Error('Quick Alchemy healing dose needs an explicit free hand');
+ const carriedItems=[...(actor.carriedItems??[]),link],heldItemHands={...actor.heldItemHands,[link.id]:1};
+ return {...actor,carriedItems,heldItemHands,freeHands:availableHands({...actor,heldItemHands})};
+}
+export function removeExpiredQuickHealingLinks(actor:Combatant):Combatant{
+ const expired=(actor.carriedItems??[]).filter(i=>i.quickHealingDose&&!actor.consumables?.some(c=>c.id===i.consumableId));
+ if(!expired.length)return actor;
+ const ids=new Set(expired.map(i=>i.id)),heldItemHands={...actor.heldItemHands};
+ for(const id of ids)delete heldItemHands[id];
+ return {...actor,carriedItems:actor.carriedItems!.filter(i=>!ids.has(i.id)),heldItemHands,freeHands:availableHands({...actor,heldItemHands})};
+}
 /** One held dose per unpacked owned stack. Draw selects one interchangeable
  * unit; the remaining units stay stowed. A packed stack retains its original
  * container when a single dose is held, consumed, or returned. */
@@ -38,7 +58,7 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(!item||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&item.consumableId){
   const stock=actor.consumables?.filter(c=>c.id===item.consumableId)??[],c=stock[0];
-  if(stock.length!==1||item.preparedDoseQuantity!==undefined&&(!c.infused||!!c.quickAlchemyExpiry||c.quantity!==item.preparedDoseQuantity||c.name!==item.name)||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&!item.packedDoseStack&&c.quantity-c.usedThisSession!==1)return null;
+  if(stock.length!==1||item.quickHealingDose&&JSON.stringify(quickHealingDoseLink(c))!==JSON.stringify(item)||item.preparedDoseQuantity!==undefined&&(!c.infused||!!c.quickAlchemyExpiry||c.quantity!==item.preparedDoseQuantity||c.name!==item.name)||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&!item.packedDoseStack&&c.quantity-c.usedThisSession!==1)return null;
  }
  const next={...held};
  if(draw)next[itemId]=item.hands;else delete next[itemId];
@@ -63,7 +83,10 @@ export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedIte
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
-  const trusted=authority.get(actor.id),expected=trusted?.items,items=actor.carriedItems,held=actor.heldItemHands;
+  const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
+  const transient=(actor.consumables??[]).flatMap(c=>{const link=quickHealingDoseLink(c);return link?[link]:[];});
+  if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';
+  const expected=trusted?[...trusted.items,...transient]:undefined;
   if(JSON.stringify(actor.combatBulkBasis)!==JSON.stringify(trusted?.bulk))return 'Combat Bulk basis differs from encounter-start inventory.';
   if(trusted?.bulk){
    const bulk=liveCombatBulk(actor,trusted.bulk);
@@ -90,7 +113,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.filter(i=>i.preparedDoseQuantity===undefined).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>i.preparedDoseQuantity===undefined&&!i.quickHealingDose).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */
