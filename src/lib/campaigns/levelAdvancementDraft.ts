@@ -163,7 +163,7 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const fork=extra&&kineticistThresholdEdge(grant)?settleKineticistFork(pc,character,extra):undefined;
     const second=extra&&secondImplementEdge(grant)?settleSecondImplement(pc,character,extra):undefined;
     if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets&&!blessing&&!fork&&!second){unresolved.push(grant);continue;}
-    const saveChoice=classSaveChoiceEdge(grant)?extra&&settleClassSaveChoice(pc,character,extra):undefined;
+    const saveChoice=classSaveChoiceEdge(grant)&&extra?settleClassSaveChoice(pc,character,extra):undefined;
     if(classSaveChoiceEdge(grant)&&!saveChoice){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}

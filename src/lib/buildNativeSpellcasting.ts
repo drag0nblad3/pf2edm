@@ -1,3 +1,4 @@
+import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
@@ -44,7 +45,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
     if (cls.isBoundedCaster) {
-      Object.assign(slotsMax,pinnedBoundedSlotCapacity(lvl));
+      Object.assign(slotsMax,cls.name==='Magus'?remasteredMagusSlotCapacity(lvl):pinnedBoundedSlotCapacity(lvl));
       for(const r of Object.keys(slotsMax))slotsUsed[Number(r)]=0;
     } else {
       // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
@@ -101,6 +102,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
     ];
 
+    if(magus)for(const grant of magusStudiousBookGrants(draft.subclassName,lvl)??[]){
+      if(!spells.some(s=>s.name.toLowerCase()===grant.name.toLowerCase()))spells.push(grant);
+    }
+
     // Fail closed for psi cantrips rather than cast their ordinary versions.
     if(mind){
       for(const n of psiNames) spells.push(resolvePsiAcquisition(n,lvl)??{...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
@@ -124,6 +129,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     spellcasters.push({
       ...(signatureSpells.length?{signatureSpells}:{}),
       castingSource: 'class',
+      ...(magus?{magusSlotModel:'impossible-magic' as const}:{}),
       name: `${cls.name} (${tradition[0].toUpperCase()}${tradition.slice(1)})`,
       tradition,
       castingType: cls.castingType,
