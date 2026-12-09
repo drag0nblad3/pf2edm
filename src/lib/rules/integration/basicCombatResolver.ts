@@ -15,6 +15,8 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
+import {createEnemyEscapeHandler,ENEMY_ESCAPE} from './enemyEscape';
+import {createEnemyRetchHandler} from './enemyRetch';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
 import {createStrikeFollowupHandler} from './strikeFollowup';
@@ -48,7 +50,7 @@ import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, payment, actionIssues, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike);
 const localEffects=new EffectRegistry<Combatant[]>();
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
  localEffects.register(createEquipmentHandler(geometry,mutate));
@@ -77,6 +79,8 @@ if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
+ localEffects.register(createEnemyEscapeHandler(geometry.strike));
+ localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
  localEffects.register(createHeldTargetDamageHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
@@ -209,13 +213,14 @@ const ports: ResolverPorts<Combatant[]> = {
        facts['trait.inEncounter']=true;
      }
      if(equipmentActionIds.some(id=>id===d.id)){
-      if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
+      if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
+       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
-    // Worry is an attack without an attack roll: the Finisher lock still applies,
-    // but the held-target handler owns its fixed save DC and MAP increment.
-    if(d.id===WOLF_WORRY){
+    // Non-Strike Attack actions still need authoritative Finisher-lock facts.
+    // Their handlers own the individual check/DC and MAP settlement.
+    if(d.id===WOLF_WORRY||d.id===ENEMY_ESCAPE){
       const actor=actorFor(state,r.actorId);
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }

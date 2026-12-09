@@ -13,7 +13,8 @@
       ],
       "payoff": "Unlock ancestral district, Court legitimacy; alternate witness evidence.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "Ties the pre-Sundering Veyran monarch to the Sepulchral Court's Pharasma-contested succession and ancestral dwarven treaties."
     },
     {
       "id": "ninth-station",
@@ -27,7 +28,8 @@
       ],
       "payoff": "Open transit link; repair parts and power also required.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "A forgotten Five Kings / Veyran subterranean rail junction bridging Nar-Voth and Sekamina directly toward Orv."
     },
     {
       "id": "silent-bells",
@@ -41,7 +43,8 @@
       ],
       "payoff": "Open sanctuary; no level requirement; alternate liturgy avoids NPC dead end.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "Three bronze Pharasmin and Lastlight bells whose liturgical chime unlocks a hidden sanctuary untouched since the Sundering."
     },
     {
       "id": "broken-crown",
@@ -55,7 +58,8 @@
       ],
       "payoff": "Relic or political claim; physical recovery and interpretation separate.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "A shattered star-iron diadem forged when Veyr first tapped the Orvian Vault Sun."
     },
     {
       "id": "false-constellation",
@@ -69,7 +73,8 @@
       ],
       "payoff": "Reveal hidden observatory; alternate image copies.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "An Azlanti-and-Desnan subterranean star chart etched on basalt to mirror Golarion's pre-Earthfall sky."
     },
     {
       "id": "first-expedition",
@@ -83,7 +88,8 @@
       ],
       "payoff": "Discover missing expedition and route; early log also exists at camp.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "The fate of the earliest Pathfinder-chartered Lantern crew that vanished below Nar-Voth carrying sealed wayfinder logs."
     },
     {
       "id": "sundering-conspiracy",
@@ -97,7 +103,8 @@
       ],
       "payoff": "Alter faction alliances and expose containment deception.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "Exposes how Droskar-tempted faction sabotage—not a natural tremor—cracked the Hollow Sun's Vault Keeper rings."
     },
     {
       "id": "original-seal",
@@ -111,7 +118,8 @@
       ],
       "payoff": "Expand endings; alternate copy in Memory Vault.",
       "requiredCluePolicy": "Author evidence sources and alternative witnesses before activation; no level checks or spoiler journal; validate no single dead NPC blocks main route.",
-      "status": "chain outline; exact later location IDs pending"
+      "status": "chain outline; exact later location IDs pending",
+      "golarionLore": "Reveals the true Vault Keeper purpose of the Hollow Sun: imprisoning Dark Tapestry / Dead Vault seepage beneath the Roots of Night."
     }
   ],
   "endings": [
@@ -121,7 +129,8 @@
       "prerequisites": "Recovered seal knowledge; functioning containment modules; chosen repair approach",
       "encounter": "Hold off guardians and hostile intruders while completing ordinary repair and disable actions.",
       "aftermath": "Stable infrastructure and surviving factions; specific repairs determine services.",
-      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned",
+      "golarionLore": "Re-forges the Vault Keeper containment ring around the Hollow Sun, stabilizing Nar-Voth, Sekamina, and the Orvian vault for generations."
     },
     {
       "id": "severance",
@@ -129,7 +138,8 @@
       "prerequisites": "Learn actual source nature; identify safe shutdown path; protect inhabitants",
       "encounter": "Defend shutdown team and disable machinery through source-supported hazards; no bespoke finale executor.",
       "aftermath": "Loss of power-dependent transit; contained source remains isolated.",
-      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned",
+      "golarionLore": "Safely decouples Veyran ley-lines from the Vault Sun so greedy factions can never again drain the containment engine."
     },
     {
       "id": "new-dominion",
@@ -137,7 +147,8 @@
       "prerequisites": "Faction agreement; functioning infrastructure; legal and logistical access",
       "encounter": "Contest contested control points with existing encounter/objective mechanics.",
       "aftermath": "Chosen coalition changes trade, access and political consequences.",
-      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned",
+      "golarionLore": "Establishes a Darklands charter under the party's chosen coalition—whether Free Houses of Veyr, Iron Compact, Sepulchral Court, or Lantern Company."
     },
     {
       "id": "descent",
@@ -145,7 +156,8 @@
       "prerequisites": "Open route to Roots of Night and access seal mechanism; adequate warnings",
       "encounter": "Fight source-backed guardians and aberrations in reachable spaces; retreat routes remain possible.",
       "aftermath": "Persistent breach, affected regions and faction survival determined by actual actions.",
-      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned",
+      "golarionLore": "Shatters the Vault Seal to confront the Dark Tapestry and qlippoth horrors of the Roots of Night head-on."
     },
     {
       "id": "evacuation",
@@ -153,7 +165,8 @@
       "prerequisites": "Identify viable exits; secure evacuation routes; cooperate with affected settlements",
       "encounter": "Escort and defend evacuation routes, disable obstacles, survive pursuers.",
       "aftermath": "Record which residents and settlements survive; no generic victory independent of actions.",
-      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned"
+      "status": "outline; exact fixed encounters, world-state flags and prerequisites unassigned",
+      "golarionLore": "Guides svirfneblin, caligni, leshy, dwarven, and surface survivors up through the five surface accesses into Avistan."
     }
   ],
   "notes": [

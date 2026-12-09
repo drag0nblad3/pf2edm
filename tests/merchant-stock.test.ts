@@ -25,3 +25,37 @@ const a=merchantStock('test',1,5),first=a[0];
 assert.ok(filterMerchantStock(a,{...defaultMerchantFilters,query:first.name},100).some(i=>i.id===first.id));
 assert.ok(filterMerchantStock(a,{...defaultMerchantFilters,type:first.type,level:String(first.level),rarity:first.rarity},100).every(i=>i.type===first.type&&i.level===first.level&&i.rarity===first.rarity));
 console.log('Merchant stock tests passed');
+
+// Campaign-level transactions use live stock, separate wallets, and single-use vault claims.
+import { buyCampaignMerchantItem, claimCampaignVaultItem } from '../src/lib/campaignMerchantTransactions';
+import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
+import { ensureCharacterInventory } from '../src/lib/inventorySynthesis';
+import { copperToWallet, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
+import type { CampaignState } from '../src/types/pf2e';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const pc={...base,sheetDetails:{...base.sheetDetails,currency:copperToWallet(100000000)}};
+ const campaign={id:'merchant-test',roster:[pc],activePartyIds:[pc.id],sessions:[],completedSessions:[],treasuryGp:1000000,vaultItems:[],downtimeLog:[]} as unknown as CampaignState;
+ const stock=merchantStock(campaign.id,1,pc.level);
+ const item=stock.find(o=>o.kind==='equipment'&&o.equipment.l===0&&o.equipment.type==='weapon');
+ const supply=stock.find(o=>o.kind==='supply');
+ assert.ok(supply);
+ const personal=buyCampaignMerchantItem(campaign,supply.id,pc.id,'personal','personal','2026-01-01');
+ assert.ok(personal.ok);
+ assert.equal(personal.campaign.treasuryGp,campaign.treasuryGp);
+ assert.equal(walletCopper(readRecordedWallet(personal.campaign.roster[0].sheetDetails?.currency)!),100000000-Math.round(supply.priceGp*100));
+ assert.equal(personal.campaign.roster[0].consumables.length,pc.consumables.length+1);
+ assert.equal(buyCampaignMerchantItem(personal.campaign,supply.id,pc.id,'personal','personal','2026-01-01').ok,false);
+ assert.equal(buyCampaignMerchantItem(campaign,'not-stock',pc.id,'personal','bad','2026-01-01').ok,false);
+ const mundane=item??stock.find(o=>o.kind==='equipment'&&o.equipment.l===0&&o.equipment.type==='equipment');
+ assert.ok(mundane);
+ const bought=buyCampaignMerchantItem(campaign,mundane.id,pc.id,'treasury','vault','2026-01-01');
+ assert.ok(bought.ok);
+ assert.equal(bought.campaign.vaultItems?.length,1);
+ const claimed=claimCampaignVaultItem(bought.campaign,'vault',pc.id);
+ assert.ok(claimed.ok);
+ assert.equal(claimed.campaign.treasuryGp,bought.campaign.treasuryGp);
+ assert.equal(claimed.campaign.vaultItems?.[0].claimedByPcId,pc.id);
+ assert.ok(ensureCharacterInventory(claimed.campaign.roster[0]).some(i=>i.equipmentSourceId===mundane.id));
+ assert.equal(claimCampaignVaultItem(claimed.campaign,'vault',pc.id).ok,false);
+}

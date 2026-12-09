@@ -97,8 +97,14 @@ export interface InventoryItemEntry {
   wornRuleSourceId?: string;
   /** Linked WeaponAttack ID on CharacterSheet.weapons, when this entry represents a weapon. */
   linkedWeaponId?: string;
+  /** Exact container instance containing this stowed item. */
+  containerId?:string;
+  /** Explicit Bulk observation, rather than a legacy display fallback. */
+  bulkVerified?:boolean;
   /** True when this entry represents CharacterSheet.shield. */
   linkedShield?: boolean;
+  /** Fundamental runes etched on this specific armor instance; missing means unknown. */
+  armorRunes?: {potency:0|1|2|3;resilient:0|1|2|3};
   /** Linked ConsumableItem ID on CharacterSheet.consumables, when this entry represents a consumable. */
   linkedConsumableId?: string;
   notes?: string;

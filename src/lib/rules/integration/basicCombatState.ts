@@ -1,3 +1,5 @@
+import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
+import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {FORCED_STEP_EFFECT} from './bosunPike';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
@@ -18,6 +20,9 @@ import { applyEquipmentChange } from './equipmentActions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
+import {applyEnemyEscapeChange} from './enemyEscape';
+import {applyEnemyRetchChange} from './enemyRetch';
+import type {StrikeGeometry as RetchGeometry} from './atomicStrike';
 import {HELD_TARGET_DAMAGE} from './heldDamageDefinitions';
 import {applyHeldTargetDamage} from './monsterConstrict';
 import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
@@ -127,10 +132,10 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
   return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
 }
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp);
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk);
 }
-export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration));
+export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry));
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -147,7 +152,7 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
-function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority): Combatant[] {
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
@@ -155,6 +160,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
+  if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
+  if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
