@@ -7,6 +7,11 @@ on:
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/pathbuilder/**'
       - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/campaigns/levelAdvancementDraft.ts'
+      - 'src/lib/advancementFeatChoices.ts'
+      - 'src/lib/skillAdvancement.ts'
+      - 'tests/skill-advancement.test.ts'
+      - 'tests/level-advancement-transaction.test.ts'
       - 'src/lib/campaigns/characterSpellAdvancement.ts'
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
@@ -26,6 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - run: node scripts/build-character-source-facts.mjs --check
+      - run: bun tests/character-source-facts.test.ts
+      - run: bun tests/skill-advancement.test.ts
+      - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-build-record.test.ts
       - run: bun tests/character-inventory-state.test.ts
       - run: bun tests/character-sheet-presentation.test.ts

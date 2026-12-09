@@ -1,6 +1,6 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
-import {chooseEnemyPickup,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
+import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
 import { meleeReachFt } from './sizeEffects';
 import {rangedStrikeLimitFt} from './weaponRange';
@@ -102,12 +102,11 @@ export function decideEnemyAction(
     return {type:'end'};
   }
 
-  // Severe Disarm requires a paid Interact; weakened grip expires on its own.
   if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
     return { type: 'regrip' };
   }
 
-  const pickup=chooseEnemyPickup(enemy,allCombatants,nativeGeometry);if(pickup)return pickup;
+  const pickup=chooseEnemyPickup(enemy,allCombatants,nativeGeometry)??chooseEnemyPickupApproach(enemy,allCombatants,nativeGeometry);if(pickup)return pickup;
 
   const liveParty = allCombatants.filter(
     (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
@@ -117,7 +116,6 @@ export function decideEnemyAction(
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
-  // Escape when restraint prevents a useful attack.
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
     const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w));
     const hasMeleeTarget =
