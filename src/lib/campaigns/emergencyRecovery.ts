@@ -1,4 +1,4 @@
-import type {CharacterSheet,ConditionInstance} from '../../types/pf2e';
+import type {CharacterSheet,ConditionInstance,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
 import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound} from '../rules/integration/sessionVitality';
 import {healHp,resolveRecovery,type Vitality} from '../rules/effects/vitality';
@@ -13,10 +13,11 @@ import {rollReviewedFormula} from '../rules/integration/reviewedPrimitiveValues'
 import {exactConsumableUse,projectSessionConsumables} from './sessionConsumables';
 import {oracleCurseHealingPenalty} from '../oracleClass';
 import {versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
+import {buildCastOptions} from '../spellcasting';
 
 type Conditions=Record<string,ConditionInstance[]>;
-export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose';itemId?:string};
-type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>};
+export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'dose'|'stabilize';itemId?:string};
+type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>};
 const canonical=(s:string)=>s.toLowerCase().replace(/[’']/g,"'").trim();
 const heldHands=(pc:CharacterSheet)=>ensureCharacterInventory(pc).filter(i=>i.carryState==='held').reduce((n,i)=>n+(i.hands??1),0);
 function canAssist(pc:CharacterSheet){
@@ -31,6 +32,22 @@ function toolkit(pc:CharacterSheet){
  });
 }
 const living=(pc:CharacterSheet)=>!pc.persistentConditions?.some(c=>c.name==='Dead')&&!(versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage));
+/** Use current session preparations/repertoire, not the base character's
+ * spell list. Ordinary two-action cantrips do not spend spell slots. */
+function stabilizeOptions(actor:CharacterSheet,casters:SpellcasterProfile[]|undefined){
+ if(!casters||actor.persistentConditions?.some(c=>c.name==='Slowed'&&(c.value??1)>=2))return [];
+ const effects=projectCombatConditions({conditions:actor.persistentConditions??[]});
+ if(conditionRestrictions(effects,{id:'cast-a-spell',traits:['concentrate','manipulate']}).length)return [];
+ return buildCastOptions({...actor,spellcasters:casters,focusSpells:[]}).filter(o=>{
+  const sc=casters[o.casterIndex],sp=o.spell;
+  if(!sc||!['divine','primal'].includes(sc.tradition)||!['prepared','spontaneous'].includes(sc.castingType))return false;
+  if(sc.castingType==='prepared'&&!sc.preparedCantrips?.some(n=>canonical(n)==='stabilize'))return false;
+  const known=sc.spells.filter(s=>canonical(s.name)==='stabilize');
+  if(known.some(s=>s.ruleStatus==='custom'||s.publishedSpellSourceId&&s.publishedSpellSourceId!=='spells:SnjhtQYexDtNDdEg'))return false;
+  return o.usable&&o.kind==='cantrip'&&!o.psiAmp&&!sp.isFocus&&!sp.isInnate&&sp.isCantrip&&sp.actions===2&&
+   sp.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&sp.ruleStatus==='resolved'&&!sp.manualOnly;
+ });
+}
 export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[]{
  const live=projectSessionParty(s.party,s.hp,s.conditions),patients=live.filter(p=>p.currentHp===0&&!p.persistentConditions?.some(c=>c.name==='Dead'));
  return live.filter(canAssist).flatMap(actor=>{
@@ -39,6 +56,9 @@ export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[
   return patients.flatMap(patient=>{
    const rows:{action:EmergencyAction;label:string}[]=[];
    if(patient.persistentConditions?.some(c=>c.name==='Dying')&&toolkit(actor)&&actor.skills?.medicine&&[0,2,4,6,8].includes(actor.skills.medicine.profRank))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'first-aid'},label:actor.name+' — First Aid for '+patient.name});
+   if(living(patient)&&patient.persistentConditions?.some(c=>c.name==='Dying'))for(const spell of stabilizeOptions(actor,s.casters?.[actor.id])){
+    rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'stabilize',itemId:spell.key},label:actor.name+' — Stabilize '+patient.name});
+   }
    if(living(patient)&&!patient.persistentConditions?.some(c=>c.name==='Sickened'))for(const item of stock){
     if(!isOrdinaryHealingConsumable(item)||item.infused||item.quickAlchemyExpiry||!Number.isSafeInteger(item.quantity)||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.quantity<=item.usedThisSession||stock.filter(i=>i.id===item.id).length!==1)continue;
     const links=physical.filter(i=>i.consumableId===item.id),link=links[0];
@@ -69,6 +89,9 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    if(check.degree==='success'||check.degree==='criticalSuccess')after={...before,dying:0,wounded:before.wounded+1};
    else if(check.degree==='criticalFailure')after=resolveRecovery(before,'failure',sessionDeathMaximum(target));
    messages.push(actor.name+' First Aid: '+check.total+' vs DC '+dc+' — '+check.degree);
+  }else if(action.kind==='stabilize'){
+   after={...before,dying:0,wounded:before.wounded+1};
+   messages.push(actor.name+' casts Stabilize on '+target.name+'.');
   }else{
    const item=projectSessionConsumables(actor.consumables,used[actor.id]??[]).find(i=>i.id===action.itemId)!;
    if(!isOrdinaryHealingConsumable(item))throw Error('Invalid emergency dose');

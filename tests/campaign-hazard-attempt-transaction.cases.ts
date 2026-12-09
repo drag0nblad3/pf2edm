@@ -66,3 +66,23 @@ for(const maxHp of [100,2]){
  assert.equal(parent.partyHp[actor.id],1);
 }
 console.log('Campaign hazard critical strike: exact HP loss, ordinary dying and massive death, spent receipt replay.');
+
+import {emergencyOptions,planEmergencyRound} from '../src/lib/campaigns/emergencyRecovery';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import type {SpellcasterProfile} from '../src/types/pf2e';
+const patient={...campaign.roster[1],currentHp:0};
+const medic={...actor,persistentConditions:[],currentHp:12};
+const stabilize=resolveSpellEntry('Stabilize',0,'divine',medic.level);
+const caster={tradition:'divine',castingType:'prepared',spells:[stabilize],preparedCantrips:['Stabilize'],slotsMax:{},slotsUsed:{}} as SpellcasterProfile;
+const emergency={party:[medic,patient],hp:{[medic.id]:12,[patient.id]:0},conditions:{[medic.id]:[],[patient.id]:[{name:'Dying' as const,value:2},{name:'Wounded' as const,value:1}]},heroPoints:{[medic.id]:1,[patient.id]:1},used:{},casters:{[medic.id]:[caster]}};
+const cast=emergencyOptions(emergency).find(o=>o.action.kind==='stabilize')!;
+assert.ok(cast,'Prepared Stabilize is available for a dying ally');
+const stable=planEmergencyRound(emergency,[cast.action],[],never)!;
+assert.equal(stable.hp[patient.id],0);
+assert.equal(stable.conditions[patient.id].some(c=>c.name==='Dying'),false);
+assert.equal(stable.conditions[patient.id].find(c=>c.name==='Wounded')?.value,2);
+assert.deepEqual(stable.used,{});
+const unprepared={...emergency,casters:{[medic.id]:[{...caster,preparedCantrips:[]}]}};
+assert.equal(emergencyOptions(unprepared).some(o=>o.action.kind==='stabilize'),false);
+assert.equal(planEmergencyRound(unprepared,[cast.action],[],never),undefined);
+console.log('Emergency Stabilize: current preparation, no roll or slot cost, ordinary wounded transition.');
