@@ -11,6 +11,10 @@ on:
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
+      - 'scripts/build-heritage-sheet-reference.mjs'
+      - 'src/data/compendium/heritage-sheet-reference.json'
+      - 'data/pf2e-source/heritages-001.jsonl'
+      - 'data/pf2e-source/manifest.json'
       - 'src/lib/campaignMerchantTransactions.ts'
       - 'src/lib/merchantStock.ts'
       - 'tests/merchant-stock.test.ts'
@@ -28,6 +32,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/character-build-record.test.ts
       - run: bun tests/character-inventory-state.test.ts
+      - run: node scripts/build-heritage-sheet-reference.mjs --check
       - run: bun tests/character-sheet-presentation.test.ts
       - run: bun tests/character-lifecycle.test.ts
       - run: bun tests/character-bulk-size.test.ts
