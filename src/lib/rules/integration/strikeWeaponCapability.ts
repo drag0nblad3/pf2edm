@@ -15,7 +15,7 @@ import {fixedStrikeRange} from '../combat/weaponRange';
 import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
 import {normalizeTraits} from '../traits/traitRegistry';
-import {hasStrikeSplash,ownedStrikeSplash} from './strikeSplashSource';
+import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 
 /** Weapon-intrinsic gates shared by the pilot Strike gate and the campaign
  * census. They depend only on the owner, weapon and encounter placement, not
@@ -26,7 +26,7 @@ export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string|undefined{
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
-  return 'issue' in splash?splash.issue:'Splash damage fan-out not migrated';
+  return 'issue' in splash?splash.issue:strikeSplashAdmissionIssue(w,splash.packets);
  }
  const kickback=kickbackAdmissionTraits(a,w,encounter);
  if(normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='kickback')&&kickback===w.traits)return 'Kickback source ownership unavailable';
