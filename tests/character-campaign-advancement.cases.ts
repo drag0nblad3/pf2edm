@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {createCampaignState} from '../src/data/campaigns/factory';
+import type {CharacterSheet,CompletedSessionRecord} from '../src/types/pf2e';
+import {reviewCampaignLevelUp,settleCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
+import {createLevelAdvancementDraft,saveLevelAdvancementDraft} from '../src/lib/campaigns/levelAdvancementDraft';
+import {milestoneLevel} from '../src/lib/campaigns/milestoneAdvancement';
+import {campaignRoadmap,CUSTOM_CAMPAIGN_ID} from '../src/data/campaigns/definitions';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const actor:CharacterSheet={...base,feats:[],specials:[],spellcasters:[],xp:1500,pendingLevelUp:true};
+ const custom={...createCampaignState(CUSTOM_CAMPAIGN_ID),activeSessionId:null};
+ const snapshot=JSON.stringify(actor);
+ assert.equal(reviewCampaignLevelUp({...custom,activeSessionId:'in-progress'},actor).ok,false);
+ assert.equal(settleCampaignLevelUp({...custom,activeSessionId:'in-progress'},actor).ok,false);
+ assert.equal(reviewCampaignLevelUp(custom,{...actor,xp:999,pendingLevelUp:false}).ok,false);
+ const draft=createLevelAdvancementDraft(actor)!;
+ assert.equal(settleCampaignLevelUp(custom,actor,undefined,{...draft,actorId:'another-character'}).ok,false);
+ assert.equal(settleCampaignLevelUp(custom,actor,undefined,draft).ok,false);
+ const review=reviewCampaignLevelUp(custom,actor);
+ assert.ok(review.ok&&review.mode==='automatic'&&review.draft);
+ const settled=settleCampaignLevelUp(custom,actor,undefined,review.draft);
+ assert.ok(settled.ok);
+ assert.equal(settled.character.level,3);
+ assert.equal(settled.character.xp,500);
+ assert.ok(settled.character.feats.some(f=>f.name==='Bravery'));
+ assert.equal(settleCampaignLevelUp(custom,settled.character,undefined,review.draft).ok,false);
+ const saved=saveLevelAdvancementDraft(actor,review.draft);
+ const resumed=reviewCampaignLevelUp(custom,saved);
+ assert.ok(resumed.ok&&resumed.mode==='manual');
+ assert.deepEqual(resumed.draft,review.draft);
+ const finished=settleCampaignLevelUp(custom,saved,undefined,resumed.draft);
+ assert.ok(finished.ok);
+ assert.equal(finished.character.levelAdvancementDraft,undefined);
+ assert.equal(reviewCampaignLevelUp(custom,saveLevelAdvancementDraft(actor,draft)).ok,false);
+ assert.equal(JSON.stringify(actor),snapshot);
+ const variant={...custom,variantRules:{...custom.variantRules,freeArchetype:true}};
+ assert.equal(reviewCampaignLevelUp(variant,{...actor,level:1}).ok,false);
+ const starstone={...createCampaignState(),activeSessionId:null};
+ const chapters=campaignRoadmap(starstone).flatMap(a=>a.chapters).sort((a,b)=>a.sessionNumber-b.sessionNumber);
+ const milestoneChapter=chapters.find(c=>c.levelRange.min===3)!;
+ assert.ok(milestoneChapter);
+ const campaign={...starstone,completedSessions:chapters.filter(c=>c.sessionNumber<milestoneChapter.sessionNumber).map(c=>({sessionNumber:c.sessionNumber,sessionId:'completed-'+c.sessionNumber} as CompletedSessionRecord))};
+ assert.equal(milestoneLevel(campaign),3);
+ const zeroXp={...actor,xp:0,pendingLevelUp:false,currentHp:Math.max(1,actor.maxHp-5)};
+ assert.equal(reviewCampaignLevelUp(starstone,actor).ok,false,'XP must not bypass unearned Starstone milestone');
+ const milestoneReview=reviewCampaignLevelUp(campaign,zeroXp);
+ assert.ok(milestoneReview.ok&&milestoneReview.draft);
+ const advanced=settleCampaignLevelUp(campaign,zeroXp,undefined,milestoneReview.draft);
+ assert.ok(advanced.ok);
+ assert.equal(advanced.character.level,3);
+ assert.equal(advanced.character.xp,0);
+ assert.equal(advanced.character.maxHp-advanced.character.currentHp,5);
+ assert.equal(reviewCampaignLevelUp(campaign,advanced.character).ok,false);
+}
+
+import {projectLevelFeatStage} from '../src/lib/campaigns/characterAdvancement';
+import {nextAdvancementFeatOptions} from '../src/lib/advancementFeatChoices';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const actor:CharacterSheet={...base,feats:[],specials:[],spellcasters:[],xp:1000};
+ const campaign=createCampaignState(CUSTOM_CAMPAIGN_ID);
+ const review=reviewCampaignLevelUp(campaign,actor);
+ assert.ok(review.ok&&review.draft);
+ const before=JSON.stringify(actor);
+ const partial={...review.draft,featChoices:[]};
+ const stage=projectLevelFeatStage(actor,partial);
+ assert.ok(stage.ok);
+ assert.equal(stage.character.level,3);
+ assert.ok(stage.character.feats.some(f=>f.name==='Bravery'));
+ const options=nextAdvancementFeatOptions(stage.character,[]);
+ assert.ok(options.ok&&!options.complete);
+ assert.ok(options.candidates.some(c=>c.feat.sourceId===review.draft!.featChoices[0].sourceId));
+ const done=nextAdvancementFeatOptions(stage.character,review.draft.featChoices);
+ assert.ok(done.ok&&done.complete);
+ assert.equal(nextAdvancementFeatOptions(stage.character,[{slotIndex:0,sourceId:'forged'}]).ok,false);
+ assert.equal(projectLevelFeatStage(actor,{...partial,skillChoices:[]}).ok,false);
+ assert.equal(settleCampaignLevelUp(campaign,actor,undefined,partial).ok,false);
+ assert.equal(JSON.stringify(actor),before);
+}
+
+import {persistCampaignLevelDraft,commitCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const actor:CharacterSheet={...base,feats:[],specials:[],spellcasters:[],xp:1000,pendingLevelUp:true};
+ const campaign={...createCampaignState(CUSTOM_CAMPAIGN_ID),roster:[actor],activeSessionId:null};
+ const review=reviewCampaignLevelUp(campaign,actor);
+ assert.ok(review.ok&&review.draft);
+ const saved=persistCampaignLevelDraft(campaign,actor.id,review.draft);
+ assert.equal(saved.roster[0].level,2);
+ assert.deepEqual(saved.roster[0].levelAdvancementDraft,review.draft);
+ const upgraded=commitCampaignLevelUp(saved,actor.id,undefined,review.draft,'2026-12-09T12:00:00Z');
+ assert.equal(upgraded.roster[0].level,3);
+ assert.equal(upgraded.roster[0].levelAdvancementDraft,undefined);
+ assert.equal(upgraded.downtimeLog[0].activityType,'level_up');
+ assert.equal(commitCampaignLevelUp(upgraded,actor.id,undefined,review.draft,'2026-12-09T12:00:00Z'),upgraded);
+ assert.equal(persistCampaignLevelDraft({...campaign,activeSessionId:'active'},actor.id,review.draft).roster[0],actor);
+}
