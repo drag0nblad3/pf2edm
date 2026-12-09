@@ -1,0 +1,29 @@
+import type {CharacterSheet,SessionModule} from '../../types/pf2e';
+import type {SavedSessionProgress} from './sessionProgress';
+
+const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const strings=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string');
+const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+/** Validate the expedition-owned envelope before mounting any autosaving UI.
+ * Legacy checkpoints have no explicit partyIds: their HP map supplies identity.
+ * Detailed spell, hazard and combat state remains with its specialized owner. */
+export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionModule,party:readonly CharacterSheet[]):string|undefined{
+ if(!record(saved)||!Object.hasOwn(session.nodes,saved.currentNodeId))return 'Invalid saved scene';
+ for(const key of ['visitedNodes','visitedLeadIds','sessionFlags','noticedSeeds','adjudicationNotes','askedOptionIds'] as const)
+  if(!strings(saved[key]))return 'Invalid checkpoint field: '+key;
+ if(!record(saved.partyHp)||!record(saved.partyFocus)||!record(saved.hotspotResults)||!record(saved.consumablesUsedByPc)||!Array.isArray(saved.lootFound)||!Array.isArray(saved.convTranscript))return 'Malformed expedition resources';
+ const ids=party.map(p=>p.id),owners=new Set(ids),stored=saved.partyIds??Object.keys(saved.partyHp);
+ if(!strings(stored)||stored.length!==ids.length||new Set(stored).size!==ids.length||stored.some(id=>!owners.has(id)))return 'Deployed party differs from the saved expedition';
+ for(const p of party){
+  const hp=saved.partyHp[p.id],focus=saved.partyFocus[p.id];
+  if(!nonnegative(hp)||hp>p.maxHp||!nonnegative(focus)||focus>p.focusPointsMax)return 'Invalid saved vitality or focus: '+p.id;
+ }
+ for(const key of ['partyHp','partyFocus','consumablesUsedByPc','purchasedConsumablesByPc','partyCasters','partyDaily','partyConditions','partyHeroPoints','partyShieldHp'] as const){
+  const value=saved[key];
+  if(value!==undefined&&(!record(value)||Object.keys(value).some(id=>!owners.has(id))))return 'Unexpected resource owner: '+key;
+ }
+ if(Object.values(saved.consumablesUsedByPc).some(v=>!strings(v)))return 'Malformed consumable expenditures';
+ if(saved.goldPurseGp!==undefined&&(!Number.isFinite(saved.goldPurseGp)||saved.goldPurseGp<0))return 'Invalid saved purse';
+ if(!nonnegative(saved.timeSegmentsUsed)||typeof saved.convCompleted!=='boolean')return 'Invalid scene progression';
+ return undefined;
+}

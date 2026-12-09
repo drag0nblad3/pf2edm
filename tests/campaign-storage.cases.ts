@@ -135,3 +135,19 @@ export function checkExpeditionCommerce(){
  assert.equal(refundExpeditionSupply(refunded,[pc],pc.id,item.id,[]),undefined);
 }
 checkExpeditionCommerce();
+
+import {sessionResumeIssue} from '../src/lib/campaigns/sessionResume';
+import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
+import type {SessionModule,CharacterSheet} from '../src/types/pf2e';
+const resumeModule={nodes:{start:{type:'exploration',id:'start'}}} as unknown as SessionModule;
+const resumeParty=[{id:'one',maxHp:20,focusPointsMax:1}] as CharacterSheet[];
+const checkpoint={currentNodeId:'start',visitedNodes:['start'],visitedLeadIds:[],sessionFlags:[],noticedSeeds:[],adjudicationNotes:[],consumablesUsedByPc:{},lootFound:[],partyHp:{one:12},partyFocus:{one:0},timeSegmentsUsed:0,hotspotResults:{},convTurnId:null,convTranscript:[],convCompleted:false,askedOptionIds:[]} as SavedSessionProgress;
+assert.equal(sessionResumeIssue(checkpoint,resumeModule,resumeParty),undefined);
+assert.equal(sessionResumeIssue({...checkpoint,partyIds:['one']},resumeModule,resumeParty),undefined);
+assert.ok(sessionResumeIssue({...checkpoint,partyIds:['other']},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,partyHp:{one:21}},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,partyHp:{one:-1}},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,partyFocus:{one:2}},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,goldPurseGp:-0.01},resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,sessionFlags:null} as unknown as SavedSessionProgress,resumeModule,resumeParty));
+assert.ok(sessionResumeIssue({...checkpoint,consumablesUsedByPc:{other:['supply']}},resumeModule,resumeParty));
