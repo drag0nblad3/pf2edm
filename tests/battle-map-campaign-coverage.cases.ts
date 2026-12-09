@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {isBattleMapSpriteId, getSpriteLayer} from '../src/data/battleMapSpriteMetadata';
 import { createCampaignState } from '../src/data/campaigns/factory';
 import { collectBattleMapSpritePlacements, isActiveMapObjective } from '../src/lib/battleMapSpriteResolver';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
@@ -14,7 +15,11 @@ function checkEncounter(encounter: CombatEncounterData) {
  const visible = collectBattleMapSpritePlacements({...input, visibleTiles: projectVisibleTiles(map,new Set()).values()});
  const allKeys = new Set(all.map(p=>p.key)), playerKeys = new Set(visible.map(p=>p.key));
  assert.equal(allKeys.size,all.length,encounter.id+' duplicate sprite key');
- for(const p of all) used.set(p.spriteId,(used.get(p.spriteId)??0)+1);
+ for(const p of all){
+  assert.ok(isBattleMapSpriteId(p.spriteId),encounter.id+' unknown sprite '+p.spriteId);
+  assert.equal(p.layer,getSpriteLayer(p.spriteId),encounter.id+' layer mismatch '+p.spriteId);
+  used.set(p.spriteId,(used.get(p.spriteId)??0)+1);
+ }
  counts.placements+=all.length;
  for(const [key,tile] of map){
   if(tile.terrain==='hazard'){
