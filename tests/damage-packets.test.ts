@@ -114,7 +114,11 @@ assert.equal(typedAlternative.total,12);
 assert.deepEqual(typedAlternative.mitigatedPackets,[{type:'piercing',amount:12}]);
 assert.equal(resolveDamagePackets(typedDefenses,typedHit,{mode:'personal',type:'personal',amount:3},altSource).total,15);
 assert.equal(resolveDamagePackets(typedDefenses,[],undefined,altSource).total,0);
-assert.throws(()=>resolveDamagePackets(typedDefenses,[{type:'piercing',amount:10,precision:2}],undefined,altSource),/scope/);
+assert.equal(resolveDamagePackets(typedDefenses,[{type:'piercing',amount:10,precision:2}],undefined,altSource).total,12);
+assert.equal(resolveDamagePackets({...typedDefenses,immunities:['piercing','precision']},[{type:'piercing',amount:10,precision:2}],undefined,altSource).total,10);
+assert.equal(resolveDamagePackets({resistances:[{type:'piercing',value:9},{type:'bludgeoning',value:3},{type:'precision',value:20}]},[{type:'piercing',amount:10,precision:2}],undefined,altSource).total,7);
+assert.equal(resolveDamagePackets({immunities:['precision']},[{type:'piercing',amount:2,precision:2}],undefined,altSource).total,0);
+assert.throws(()=>resolveDamagePackets(typedDefenses,[{type:'piercing',amount:10},{type:'fire',amount:2}],undefined,altSource),/scope/);
 assert.throws(()=>resolveDamagePackets(typedDefenses,[{type:'fire',amount:10}],undefined,altSource),/pair/);
 const reviewedTarget={...typedDefenses,id:'clockwork-probe',side:'enemy' as const,sourceEnemyId:'clockwork-placement',
  monsterSaveRoot:{parentId:'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',actorId:'clockwork-probe',placementId:'clockwork-placement'}};
@@ -123,3 +127,29 @@ assert.equal(reviewedAlt.total,7,'reviewed physical resistance still applies');
 assert.deepEqual(reviewedAlt.mitigatedPackets,[{type:'piercing',amount:7}]);
 assert.equal(resolveDamagePackets(reviewedTarget,typedHit,undefined,{...altSource,materials:['adamantine']}).total,12);
 assert.equal(resolveDamagePackets(reviewedTarget,typedHit,{mode:'personal',type:'personal',amount:3},{...altSource,materials:[]}).total,10);
+
+
+// Source owner and the just-settled Strike must agree with any alternative
+// mitigation claimed by a damage receipt. Use the authored firearm itself.
+import {bindStrikePhysicalDefense,validateStrikePhysicalDefenseReceipt} from '../src/lib/rules/integration/strikePhysicalDefense';
+import {INITIAL_SESSION_THREE} from '../src/data/sessionThree';
+import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
+import type {Combatant} from '../src/types/pf2e';
+{
+ const encounter=Object.values(INITIAL_SESSION_THREE.nodes).flatMap(n=>n.type==='combat'?[n.encounter]:[]).find(e=>e.enemies.some(a=>a.id==='s3-overseer-vexen'))!;
+ assert.ok(encounter);
+ const actors:Combatant[]=[];
+ spawnEncounterEnemies(actors,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+ const actor=actors.find(a=>a.sourceEnemyId==='s3-overseer-vexen')!,w=actor.weapons.find(w=>w.name==='Runed Repeating Musket')!;
+ assert.ok(w);
+ const source=bindStrikePhysicalDefense(actor,w,typedHit,undefined,'ordinary','basic:strike');
+ assert.deepEqual(source,{physicalDefenseAlternative:'bludgeoning',physicalDefenseWeaponId:w.id});
+ const settled={...actor,lastStrikeHit:{targetId:'target',weaponId:w.id}};
+ validateStrikePhysicalDefenseReceipt([settled],settled.id,'target',typedHit,source);
+ assert.throws(()=>validateStrikePhysicalDefenseReceipt([settled],settled.id,'other',typedHit,source),/authority/);
+ assert.throws(()=>validateStrikePhysicalDefenseReceipt([settled],settled.id,'target',typedHit,{...source,physicalDefenseAlternative:'piercing'}),/authority/);
+ assert.throws(()=>validateStrikePhysicalDefenseReceipt([settled],settled.id,'target',typedHit,{...source,physicalDefenseWeaponId:'unowned'}),/authority/);
+ assert.equal(bindStrikePhysicalDefense(actor,w,[...typedHit,{type:'fire',amount:2}],undefined,'ordinary','basic:strike'),undefined);
+ assert.equal(bindStrikePhysicalDefense(actor,w,typedHit,undefined,'reaction','basic:strike'),undefined);
+ assert.equal(bindStrikePhysicalDefense({...actor,weapons:[]},w,typedHit,undefined,'ordinary','basic:strike'),undefined);
+}

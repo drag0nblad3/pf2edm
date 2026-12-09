@@ -31,16 +31,21 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
 /** A homogeneous physical damage component can use another physical type
  * solely for immunity and resistance. Choose by the actual defense severity,
  * not by damage after weaknesses or by capped rolled damage. Preserve the
- * original damage type and all source/category facts. No mixed-packet or
+ * original damage type and all source/category facts, including inherited precision. No mixed-packet or
  * contact policy is implied by this primitive. */
 export function mitigateAlternativePhysicalDefense(effect:DamageEffect,defenses:DamageDefenses,alternate:string){
-  const part=effect.components[0],allowed=new Set(['piercing','bludgeoning','slashing']);
-  if(effect.components.length!==1||!part||part.category&&part.category!=='normal'||
+  const part=effect.components.find(p=>p.category!=='precision')??effect.components[0];
+  const allowed=new Set(['piercing','bludgeoning','slashing']);
+  // Precision inherits the attack's type; its own immunity remains in force.
+  // One ordinary component and one precision component may share this source.
+  if(!part||effect.components.length>2||
      !allowed.has(part.type)||!allowed.has(alternate)||part.type===alternate||effect.contactWeaknesses?.length||
-     [...(part.tags??[]),...(effect.tags??[])].some(t=>allowed.has(t)))throw Error('Invalid alternative physical defense scope');
+     new Set(effect.components.map(p=>p.category==='precision'?'precision':'normal')).size!==effect.components.length||
+     effect.components.some(p=>p.type!==part.type||p.category&&p.category!=='normal'&&p.category!=='precision'||
+       [...(p.tags??[]),...(effect.tags??[])].some(t=>allowed.has(t))))throw Error('Invalid alternative physical defense scope');
   const ignores=mergeResistanceIgnores(effect.resistanceIgnores,part.resistanceIgnores);
   const score=(type:string)=>{
-    const options=tokens({...part,type},effect);
+    const options=tokens({...part,type,category:undefined},effect);
     const immune=(defenses.immunities??[]).some(d=>matches(d,options));
     const resistance=Math.max(0,...(defenses.resistances??[]).filter(d=>matches(d,options)&&!matchingResistanceIgnores(d,ignores).length).map(d=>valueFor(d,options)));
     return immune?Infinity:resistance;
