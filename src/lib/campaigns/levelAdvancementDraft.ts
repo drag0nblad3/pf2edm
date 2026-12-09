@@ -1,8 +1,9 @@
 import type { AttributeKey, CharacterSheet } from '../../types/pf2e';
 import { classAdvancementEntitlements, classLevelFeatureRequirements, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
-import { advanceCharacterSkillChoices, type SkillAdvancementChoice } from '../skillAdvancement';
+import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
+import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
@@ -20,6 +21,8 @@ export interface LevelAdvancementDraft {
   boosts:AttributeKey[];
   skillChoices:SkillAdvancementChoice[];
   featChoices:AdvancementFeatPick[];
+  intelligenceTraining?:SkillAdvancementChoice;
+  intelligenceLanguage?:string;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {
@@ -44,6 +47,8 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
   const style=pc.className.trim().toLowerCase()==='swashbuckler'?swashbucklerStyleSkill(pc.subclass??''):undefined;
   return {
     boostCount:draft.toLevel%5===0?4:0,
+    intelligenceGrant: draft.toLevel%5===0&&draft.boosts.includes('int')&&(pc.attributes.int<4||!!pc.iconicPartialBoosts?.includes('int')),
+    intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
     skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
     featSlots:entitlements.featSlots.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!,
@@ -68,7 +73,20 @@ export function stageLevelSkillChoices(
   if(attributes.some(k=>!Number.isSafeInteger(delta[k])||delta[k]<0||delta[k]>1||
     delta[k]!== (draft.boosts.includes(k)&&(pc.attributes[k]<4||pc.iconicPartialBoosts?.includes(k))?1:0)))
     return {ok:false as const,reason:'Attribute projection does not match the boost choices'};
-  return advanceCharacterSkillChoices(pc,draft.toLevel,delta,draft.skillChoices);
+  if(delta.int===0){
+    if(draft.intelligenceTraining||draft.intelligenceLanguage)return {ok:false as const,reason:'No full Intelligence increase at this level'};
+    const settled=advanceCharacterSkillChoices(pc,draft.toLevel,delta,draft.skillChoices);
+    return settled.ok?{...settled,languages:[...pc.languages]}:settled;
+  }
+  if(!draft.intelligenceTraining||typeof draft.intelligenceLanguage!=='string')
+    return {ok:false as const,reason:'Choose an additional trained skill or Lore and language for Intelligence'};
+  const language=requirements.intelligenceLanguageOptions.find(n=>n.toLowerCase()===draft.intelligenceLanguage!.trim().toLowerCase());
+  if(!language)return {ok:false as const,reason:'Language is already known or access is unverified'};
+  const training=trainIntelligenceSkill(pc,draft.intelligenceTraining);
+  if(!training.ok)return training;
+  const settled=advanceCharacterSkillChoices(training.character,draft.toLevel,delta,draft.skillChoices);
+  if(!settled.ok)return settled;
+  return {...settled,increases:[training.trained,...settled.increases],languages:[...pc.languages,language]};
 }
 
 /** Phase two: settle the source-bound feats on a mandatory target-level

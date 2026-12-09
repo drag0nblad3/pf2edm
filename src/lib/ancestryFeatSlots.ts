@@ -135,3 +135,12 @@ export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,
  }
  return {base,options,maximum,selected,languages:[...base,...selected],complete:selected.length===Math.min(maximum,options.length)};
 }
+
+/** A full Intelligence boost can add any common language; preserve the
+ * ancestry/heritage's existing additional options and already-known languages.
+ * Campaign-specific uncommon access must be supplied by the owning rules. */
+export function advancementLanguageOptions(ancestry:string,heritage:string,known:readonly string[]):string[]{
+ const plan=ancestryLanguagePlan(ancestry,heritage,0);
+ const owned=new Set([...known,...plan.base].map(key));
+ return [...new Map([...commonLanguages,...plan.options].filter(n=>!owned.has(key(n))).map(n=>[key(n),n])).values()].sort();
+}
