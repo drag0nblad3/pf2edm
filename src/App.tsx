@@ -1,3 +1,5 @@
+import {canParticipate} from './lib/campaigns/challengeChecks';
+import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import { recoverDuringDowntime, DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget, settleDowntimeActivity } from './lib/campaignDowntime';
 import React, { useRef, useState } from 'react';
@@ -576,14 +578,14 @@ export default function App() {
     pcId: string,
     skill: IncomeSkill,
     taskLevel: number,
-    days: number
+    days: number,useAssurance=false
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
-    if (!pc) return null;
+    if (!pc||campaign.activeSessionId||!canParticipate(pc)||!Number.isSafeInteger(taskLevel)||taskLevel<0||taskLevel>Math.min(20,pc.level)||(useAssurance&&incomeAssuranceTotal(pc,skill)===undefined))return null;
     const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
     if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !((incomeSkillData(pc, skill)?.profRank ?? 0) >= 2)) return null;
 
-    const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
+    const result = runEarnIncomeCheck(pc,skill,taskLevel,days,afterSessionNumber,useAssurance);
     updateActiveCampaign(prev=>settleDowntimeActivity(prev,result.record,used));
     return result;
   };
@@ -591,11 +593,12 @@ export default function App() {
   const handleRecordDowntimeProject = (pcId: string, kind: DowntimeProject, days: number, description: string): boolean => {
     const pc = campaign.roster.find(c => c.id === pcId);
     if (!pc || campaign.activeSessionId || !DOWNTIME_PROJECTS.includes(kind) || (kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()) || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
+    const expected=getDowntimeBudget(campaign,pc);
     updateActiveCampaign(prev => {
       const current = prev.roster.find(c => c.id === pcId);
       if (!current) return prev;
       const budget = getDowntimeBudget(prev, current);
-      if (days > budget.remaining) return prev;
+      if (days > budget.remaining||budget.used!==expected.used||budget.sessionNumber!==expected.sessionNumber) return prev;
       const entry: DowntimeActivityRecord = {
         id: `project-${Date.now()}-${pcId}`, timestamp: new Date().toISOString(), afterSessionNumber: budget.sessionNumber,
         characterId: pcId, characterName: current.name, activityType:'downtime_project',projectKind:kind,daysSpent:days,

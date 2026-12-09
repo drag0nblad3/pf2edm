@@ -1,3 +1,5 @@
+import {incomeAssuranceTotal} from '../lib/campaigns/earnIncome';
+import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {usesMilestoneAdvancement,campaignLevelReady,milestoneLevel} from '../lib/campaigns/milestoneAdvancement';
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
@@ -13,14 +15,10 @@ import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import { detectVaultFundamentalRunes, RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 
-/* =========================================================================
-   2. DOWNTIME, LEVEL-UP BENCH, QUARTERMASTER & PARTY VAULT
-   ========================================================================= */
-
 interface DowntimeVaultPanelProps {
   campaign: CampaignState;
   activeParty: CharacterSheet[];
-  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number,useAssurance?:boolean) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
@@ -49,7 +47,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const latestSessionNum = getDowntimeBudget(campaign).sessionNumber;
   const forge=useRuneForge(vaultItems,activeParty,onTransferRune);
   const {jumpToVaultRuneTransfer}=forge;
-  // Earn Income form state
+
   const [dtPcId, setDtPcId] = useState<string>(activeParty[0]?.id ?? '');
   const selectedDtPc = activeParty.find((p) => p.id === dtPcId) ?? activeParty[0];
 
@@ -67,7 +65,6 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const [dtDays, setDtDays] = useState<number>(8);
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
 
-  // Quartermaster state
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
   const [shopNotice, setShopNotice] = useState<string | null>(null);
 
@@ -79,11 +76,14 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     ? dtSkill
     : trainedSkills[0]?.key;
   const activeSkillMod = trainedSkills.find((s) => s.key === activeSkillKey)?.modifier ?? 0;
-  const previewDc = getLevelDC(dtTaskLevel);
+  const taskLevel=Math.min(dtTaskLevel,selectedDtPc?.level??1,20);
+  const previewDc=getLevelDC(taskLevel);
+  const fixed=selectedDtPc&&activeSkillKey?incomeAssuranceTotal(selectedDtPc,activeSkillKey):undefined;
+  const incomeBlocked=!selectedDtPc||!canParticipate(selectedDtPc)||!!campaign.activeSessionId||!remainingDays||!activeSkillKey;
 
-  const handleRunEarnIncome = () => {
-    if (!selectedDtPc || alreadyDidDowntime || !remainingDays || !activeSkillKey) return;
-    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, Math.min(dtDays, remainingDays));
+  const handleRunEarnIncome = (useAssurance=false) => {
+    if(incomeBlocked||!selectedDtPc||!activeSkillKey)return;
+    const res=onEarnIncome(selectedDtPc.id,activeSkillKey,taskLevel,Math.min(dtDays,remainingDays),useAssurance);
     if (res) setLastEarnResult(res);
   };
 
@@ -279,7 +279,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           <label className="space-y-1">
             <span className="text-[#9CA3AF] block tabular-nums">Task Level (DC {previewDc})</span>
             <select
-              value={dtTaskLevel}
+              value={taskLevel}
               onChange={(e) => setDtTaskLevel(Number(e.target.value))}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6] tabular-nums"
             >
@@ -308,14 +308,15 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
           <button
             type="button"
-            disabled={!selectedDtPc || alreadyDidDowntime || !remainingDays || trainedSkills.length === 0}
-            onClick={handleRunEarnIncome}
+            disabled={incomeBlocked}
+            onClick={()=>handleRunEarnIncome()}
             className="w-full px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer tabular-nums"
           >
             {alreadyDidDowntime
               ? 'Downtime Completed'
               : `Roll ${formatMod(activeSkillMod)} vs DC ${previewDc}`}
           </button>
+          {fixed!==undefined&&<button type="button" disabled={incomeBlocked} onClick={()=>handleRunEarnIncome(true)} className="w-full py-2 rounded border border-[#D4A24C]/40 text-[#E5B85C] text-xs disabled:opacity-40">Assurance {fixed} vs DC {previewDc}</button>}
         </div>
 
         {lastEarnResult && (
