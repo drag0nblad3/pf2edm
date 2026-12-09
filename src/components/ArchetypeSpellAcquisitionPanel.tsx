@@ -7,7 +7,7 @@ export function ArchetypeSpellAcquisitionPanel({pc,caster,onChange}:{pc:Characte
  const [rank,setRank]=useState<number|null>(null);
  const skills=Object.fromEntries(Object.entries(pc.skills).map(([key,v])=>[key,v.profRank]));
  const choices=archetypeSpellChoices(caster,pc.feats,pc.level,skills);
- if(!choices.length||caster.tradition==='innate'||caster.tradition==='focus')return null;
+ if(!choices.length||caster.tradition==='innate')return null;
  return <section className="rounded border border-white/15 p-2 space-y-2 text-xs">
   <strong className="text-[#E5B85C]">{caster.name} · unfilled acquired spells</strong>
   <p className="text-[#9CA3AF]">Choose common spells from acquired spellcasting benefits. Existing spells and spent slots are preserved.</p>
