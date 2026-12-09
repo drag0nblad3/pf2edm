@@ -665,6 +665,7 @@ function useSessionRunnerController({
     const target = session.nodes[targetId];
     if (!target || targetId===currentNodeId) return;
     if(currentNode?.type==='hub'&&targetId===currentNode.climaxNodeId&&timeSegmentsUsed<(currentNode.minTimeSegmentsRequired??0))return;
+    if(currentNode?.type==='exploration'&&explorationLock(currentNode,hotspotResults,squeezeProgress))return;
     if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
       if (explorationLock(currentNode, hotspotResults, squeezeProgress)) return;
       const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);

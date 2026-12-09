@@ -70,6 +70,7 @@ interface SavedInfluenceState {
   heroPointsByPc: Record<string, number>;
   logs: InfluenceLog[];
   finished: boolean;
+  pendingReroll?: PendingInfluenceReroll | null;
 }
 
 function loadSavedInfluence(storageKey?: string): SavedInfluenceState | null {
@@ -139,7 +140,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPointsByPc ? { ...defaults, ...saved.heroPointsByPc } : defaults;
   });
-  const [pendingReroll, setPendingReroll] = useState<PendingInfluenceReroll | null>(null);
+  const [pendingReroll, setPendingReroll] = useState<PendingInfluenceReroll | null>(()=>saved?.pendingReroll??null);
   const [logs, setLogs] = useState<InfluenceLog[]>(() => saved?.logs ?? []);
   const [finished, setFinished] = useState<boolean>(() => saved?.finished ?? false);
   const [showLogHistory, setShowLogHistory] = useState(false);
@@ -158,12 +159,13 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         heroPointsByPc,
         logs,
         finished,
+        pendingReroll,
       };
       campaignStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // ignore storage quota errors
     }
-  }, [storageKey, round, actedThisRound, selectedNpcId, pointsByNpc, discoveredNotes, heroPointsByPc, logs, finished]);
+  }, [storageKey, round, actedThisRound, selectedNpcId, pointsByNpc, discoveredNotes, heroPointsByPc, logs, finished, pendingReroll]);
 
   const isAutoBest = selectedPcId === 'auto';
   const unactedParty = party.filter((p) => !actedThisRound.includes(p.id));
@@ -356,14 +358,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       parts.push(`${npc.name}: ${pts} pts${unlocked.length ? ` (${unlocked.map((u) => u.rewardTitle).join(', ')})` : ''}`);
     }
 
-    if (storageKey) {
-      try {
-        campaignStorage.removeItem(storageKey);
-      } catch {
-        // ignore storage errors
-      }
-    }
-
+    // Parent checkpoint transition owns child checkpoint cleanup.
     onComplete({
       flagsEarned,
       noticedSeeds,

@@ -53,6 +53,13 @@ export function validateSessionModule(session: SessionModule): SessionValidation
   }
 
   for (const route of session.alternateRoutes ?? []) if (!session.nodes[route.fromNodeId]) errors.push(`Unknown alternate route source ${route.fromNodeId}.`);
+  for(const [key,node] of Object.entries(session.nodes)){
+    if(key!==node.id)errors.push(`Scene key ${key} does not match id ${node.id}.`);
+    if(node.type==='hub'){
+      if(!Number.isSafeInteger(node.maxTimeSegments)||node.maxTimeSegments<0)errors.push(`Invalid hub time budget: ${key}.`);
+      if(node.minTimeSegmentsRequired!==undefined&&(!Number.isSafeInteger(node.minTimeSegmentsRequired)||node.minTimeSegmentsRequired<0||node.minTimeSegmentsRequired>node.maxTimeSegments))errors.push(`Impossible hub minimum: ${key}.`);
+    }
+  }
   if (session.advancementXp !== undefined && (!Number.isInteger(session.advancementXp) || session.advancementXp < 0 || session.advancementXp > 1000)) errors.push('Invalid chapter advancement XP.');
   if (session.downtimeDays !== undefined && (!Number.isInteger(session.downtimeDays) || session.downtimeDays < 0 || session.downtimeDays > 14)) errors.push('Invalid chapter downtime days.');
   // BFS graph traversal from startNodeId
@@ -154,7 +161,7 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     warnings.push(`${unreachableCount} scene node(s) are unreachable from "${session.startNodeId}".`);
   }
   if (!debriefFound) {
-    warnings.push('No "debrief" node is reachable — players will not be able to record a completed Chronicle.');
+    errors.push('No "debrief" node is reachable — players will not be able to record a completed Chronicle.');
   }
   if (combatCount === 0) {
     warnings.push('Session contains no tactical combat encounters.');

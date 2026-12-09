@@ -147,4 +147,9 @@ export function saveSessionProgress(campaignId: string, session: SessionModule, 
   const currentKey = combatProgressKey(parentKey, payload.currentNodeId, session.schemaVersion);
   const obsolete = matchingStorageKeys(storage, key => key.startsWith(combatPrefix) && key !== currentKey);
   for (const key of obsolete) storage.removeItem(key);
+  // Challenge completion and its parent scene transition share the same
+  // queued IndexedDB batch. A crash before transition retains the child.
+  const currentChallengeKeys = new Set(['influence','chase','infil'].map(kind=>`${parentKey}:${kind}:${payload.currentNodeId}`));
+  const oldChallenges=matchingStorageKeys(storage,key=>key.startsWith(parentKey+':')&&/:(influence|chase|infil):[^:]+$/.test(key)&&!currentChallengeKeys.has(key));
+  for(const key of oldChallenges)storage.removeItem(key);
 }

@@ -28,7 +28,7 @@ import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionChallengeViews({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, noticedSeeds, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, partyHp, noticedSeeds, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
   return (<>
       {/* ==================== NODE TYPE: INFLUENCE ==================== */}
       {currentNode.type === 'influence' && (
@@ -39,7 +39,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
           <InfluenceSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={party.map((p) => ({ ...p, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
+            party={party.map((p) => ({ ...p, currentHp:partyHp[p.id]??p.currentHp, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
@@ -76,7 +76,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
           <InfiltrationSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={party.map((p) => ({ ...p, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
+            party={party.map((p) => ({ ...p, currentHp:partyHp[p.id]??p.currentHp, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:infil:${currentNode.id}`}
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
@@ -120,7 +120,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
           <ChaseSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={party.map((p) => ({ ...p, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
+            party={party.map((p) => ({ ...p, currentHp:partyHp[p.id]??p.currentHp, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));

@@ -58,6 +58,7 @@ interface PendingHeroReroll {
 }
 
 interface PersistedInfilState {
+  pendingReroll?:PendingHeroReroll|null;
   vectorId: string | null;
   beat: number;
   awareness: number;
@@ -107,7 +108,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   const [logs, setLogs] = useState<InfilLogEntry[]>(restored?.logs ?? []);
   const [activeObstacleId, setActiveObstacleId] = useState<string>(scene.obstacles[0]?.id ?? '');
   const [selectedPcId, setSelectedPcId] = useState<string>('AUTO_BEST');
-  const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(null);
+  const [pendingReroll, setPendingReroll] = useState<PendingHeroReroll | null>(restored?.pendingReroll??null);
 
   useEffect(() => {
     if (!storageKey) return;
@@ -125,6 +126,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
         heroPoints,
         outcome,
         logs,
+        pendingReroll,
       };
       campaignStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
@@ -144,6 +146,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     heroPoints,
     outcome,
     logs,
+    pendingReroll,
   ]);
 
   const unactedParty = useMemo(() => party.filter((p) => !actedIds.includes(p.id)), [party, actedIds]);
@@ -330,13 +333,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
   };
 
   const handleFinish = () => {
-    if (storageKey) {
-      try {
-        campaignStorage.removeItem(storageKey);
-      } catch {
-        // Ignore
-      }
-    }
+    // Parent checkpoint transition owns child checkpoint cleanup.
     const mins = Math.max(10, beat * (scene.beatMinutes ?? 10));
     onComplete({
       clean: outcome === 'clean',
