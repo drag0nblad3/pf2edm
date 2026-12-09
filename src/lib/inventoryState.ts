@@ -13,6 +13,7 @@ import {
   MAX_HELD_HANDS,
   MAX_INVESTED_ITEMS,
   computeBulkTotals,
+  reconcileConsumableInventory,
   ensureCharacterInventory,
   formatBulkValue,
   formatEquipmentString,
@@ -347,7 +348,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
     const nextConsumables = sheet.consumables.map((c) =>
       c.id === target.linkedConsumableId ? { ...c, quantity: Math.max(c.usedThisSession, c.usedThisSession + nextQty) } : c
     );
-    return { ...sheet, consumables: nextConsumables, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) };
+    return reconcileConsumableInventory(sheet,nextConsumables.filter(c=>c.quantity>0));
   }
 
   if (nextQty === 0) return removeInventoryItem(sheet, itemId);

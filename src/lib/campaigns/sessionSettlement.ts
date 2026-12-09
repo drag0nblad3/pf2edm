@@ -1,3 +1,4 @@
+import { reconcileConsumableInventory } from '../inventorySynthesis';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
   AttributeKey,
@@ -92,12 +93,11 @@ export function settleCompletedSession(
       .filter((item) => item.quantity > 0);
 
     return {
-      ...pc,
+      ...reconcileConsumableInventory(pc,combinedConsumables),
       xp: finalXp,
       pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
       currentHp: survivingHp[pc.id] ?? pc.maxHp,
       focusPointsCurrent: pc.focusPointsMax,
-      consumables: combinedConsumables,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
   });

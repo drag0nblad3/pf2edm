@@ -1,3 +1,4 @@
+import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
 import { lookupEquipmentByName, equipmentUnitPrice } from '../src/lib/equipmentCompendium';
@@ -23,7 +24,7 @@ import {
   setInventoryItemInvested,
 } from '../src/lib/inventoryState';
 import { resolveWornItemModifier } from '../src/lib/rules/imports/wornItemModifiers';
-import type { InventoryItemEntry } from '../src/types/pf2e';
+import type { CharacterSheet, InventoryItemEntry } from '../src/types/pf2e';
 
 // 1. Default inventory synthesis & PF2e 2-hand limit enforcement
 {
@@ -337,4 +338,17 @@ console.log('Character inventory (held / worn / invested / bulk) tests passed');
   assert.equal(next.sheetDetails?.proficiencies?.armor?.heavy,pc.sheetDetails?.proficiencies?.armor?.heavy);
   assert.equal(next.sheetDetails?.proficiencies?.perception,pc.sheetDetails?.proficiencies?.perception);
   assert.equal(next.levelHistory?.at(-1)?.level,2);
+}
+
+// Consuming the last linked potion removes the label, not a separate same-name item.
+{
+  const base=buildCharacterSheetFromDraft(createRecommendedDraft('Cleric'));
+  const sample={id:'audit-potion',name:'Healing Potion (Minor)',quantity:2,usedThisSession:0,category:'potion'} as CharacterSheet['consumables'][number];
+  const pc={...base,consumables:[sample],equipment:[...base.equipment,'Healing Potion (Minor) (×2)']};
+  const one=reconcileConsumableInventory(pc,[{...sample,quantity:1}]);
+  assert.equal(ensureCharacterInventory(one).find(i=>i.linkedConsumableId===sample.id)?.quantity,1);
+  assert.ok(one.equipment.includes(sample.name));
+  const empty=reconcileConsumableInventory(one,[]);
+  assert.ok(!ensureCharacterInventory(empty).some(i=>i.name===sample.name));
+  assert.ok(!empty.equipment.includes(sample.name));
 }

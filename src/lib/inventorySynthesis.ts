@@ -117,7 +117,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
   const defaultHeld = initialHeldEquipment(sheet.weapons, Boolean(sheet.shield));
 
   const result: InventoryItemEntry[] = [];
-  const linkedAliases: string[][] = [];
+  const linkedAliases: {id:string;names:string[]}[] = [];
   const consumedLinked = new Set<number>();
   const reservedIds = new Set(existing.map(item => item.id));
 
@@ -145,7 +145,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       investable: prev?.investable ?? false,
       notes: prev?.notes,
     });
-    linkedAliases.push([normItemName(w.name), normItemName(cleanName)]);
+    linkedAliases.push({id:result.at(-1)!.id,names:[normItemName(w.name), normItemName(cleanName)]});
   }
 
   if (sheet.shield) {
@@ -168,7 +168,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       investable: existingShield?.investable ?? Boolean(rec?.t.includes('invested')),
       notes: existingShield?.notes,
     });
-    linkedAliases.push([normItemName(sheet.shield.name), normItemName(cleanName)]);
+    linkedAliases.push({id:result.at(-1)!.id,names:[normItemName(sheet.shield.name), normItemName(cleanName)]});
   }
 
   for (const c of sheet.consumables ?? []) {
@@ -194,7 +194,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       investable: false,
       notes: prev?.notes ?? c.effectNote,
     });
-    linkedAliases.push([normItemName(c.name)]);
+    linkedAliases.push({id:result.at(-1)!.id,names:[normItemName(c.name)]});
   }
 
   const existingUnlinked = existing.filter((e) => !e.linkedWeaponId && !e.linkedShield && !e.linkedConsumableId);
@@ -205,8 +205,8 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
     if (!raw?.trim()) continue;
     const parsed = parseEquipmentString(raw);
     const key = normItemName(parsed.name);
-    const linkedIndex = linkedAliases.findIndex((aliases, i) => !consumedLinked.has(i) && aliases.includes(key));
-    if (linkedIndex >= 0) { consumedLinked.add(linkedIndex); continue; }
+    const linkedIndex = linkedAliases.findIndex((aliases, i) => !consumedLinked.has(i) && aliases.names.includes(key));
+    if (linkedIndex >= 0) { consumedLinked.add(linkedIndex); legacyIndices?.set(linkedAliases[linkedIndex].id,idx); continue; }
 
     const prev = existingUnlinked.find((e) => !usedUnlinkedIds.has(e.id) && normItemName(e.name) === key);
     if (prev) usedUnlinkedIds.add(prev.id);
@@ -339,4 +339,22 @@ export function initialHeldEquipmentFromSheet(
     heldItemHands[item.id] = hands; used += hands;
   }
   return { heldWeaponHands, ...(Object.keys(heldItemHands).length ? {heldItemHands} : {}), shieldHeld, freeHands: Math.max(0, MAX_HELD_HANDS - used) };
+}
+
+/** Settle exact linked consumable quantities and their legacy labels together.
+ * A consumed item must not be reconstructed as unlinked gear from an old label. */
+export function reconcileConsumableInventory(pc:CharacterSheet,consumables:CharacterSheet['consumables']):CharacterSheet {
+ const indices=new Map<string,number>(),items=ensureCharacterInventory(pc,indices);
+ const nextById=new Map(consumables.map(c=>[c.id,c]));
+ const replacements=new Map<number,string|undefined>();
+ for(const item of items){
+  if(!item.linkedConsumableId)continue;
+  const index=indices.get(item.id),next=nextById.get(item.linkedConsumableId);
+  if(index===undefined)continue;
+  const qty=next?Math.max(0,next.quantity-next.usedThisSession):0;
+  replacements.set(index,qty?formatEquipmentString(item.name,qty):undefined);
+ }
+ const equipment=pc.equipment.flatMap((label,index)=>replacements.has(index)?[replacements.get(index)].filter((x):x is string=>x!==undefined):[label]);
+ const updated={...pc,equipment,consumables,inventory:items.filter(i=>!i.linkedConsumableId||nextById.has(i.linkedConsumableId))};
+ return {...updated,inventory:ensureCharacterInventory(updated)};
 }
