@@ -1,4 +1,4 @@
-import {planStrikeAffliction,settleStrikeAffliction,type StrikeAfflictionPlan} from './strikeAffliction';
+import {planStrikeAffliction} from './strikeAffliction';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
@@ -34,23 +34,22 @@ import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from './weapo
 import { hasActionGrant } from '../imports/actionGrants';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
-import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
+import type { Combatant, WeaponAttack, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, RuleContext, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
 import { availableHands,canOfferReaction,consumeGuidance,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
 import {strikeLethality} from '../combat/statistics';
 import { validateStrike,rollStrikeCheck,type StrikeCheckContributions } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
-import {planBoneArmor,type BoneArmorPlan} from './ruggedTravel';
-import { applyCombatDamage,type RegenerationDamageAuthority } from './combatDamage';
-import {directRegenerationDamageAuthority,nativeRegenerationIssue} from './nativeRegenerationAuthority';
-import { mitigationEventFields } from '../combat/attackVfx';
+import {planBoneArmor} from './ruggedTravel';
+import type {RegenerationDamageAuthority} from './combatDamage';
+import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import { groupDamage } from '../../damagePackets';
 import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree,applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
 import {findPreparedAider,planPreparedAid} from './preparedAid';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
-import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
+import { explicitConditionImmunity } from './creatureImmunity';
 import { reconcileReachBoundConditions } from '../combat/conditionState';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 
@@ -210,33 +209,8 @@ function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,d
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
 /** Shared paid Strike calculation; reactions have their own debit. */
-export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan }
-export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
- const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
- const roll=dieRollerFromRandom(random);
- const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,magicShieldHardness:plan.magicShieldHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
- const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
- const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
- const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance})}};
- const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
- const events=[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})];
- for(const h of preview.boneArmor?.hits??[]){
-   const react=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(instance,phase,h.targetId,data),id:instance.id+':bone-armor:'+phase+':'+h.targetId,actorId:plan.targetId,actionId:'creature:bone-armor'});
-   events.push(react('check.degree',{degree:h.degree,saveType:'reflex'}),react('damage.after',{amount:h.amount,hpLost:h.hpLost}));
- }
- const defender=preview.state.find(c=>c.id===plan.targetId);
- if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
-   const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
-   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
-     const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
-     const settled=applyStrikeChange(preview.state,rider);
-     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
-     return {changes:[change,rider],events,state:settled,trace:[]};
-   }
- }
- if(plan.affliction){const affliction=settleStrikeAffliction(preview.state,instance,plan.targetId,plan.affliction,random);return {changes:[change,...affliction.changes],events:[...events,...affliction.events],state:affliction.state,trace:[]};}
- return {changes:[change],events,state:preview.state,trace:[]};
-}
+export {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageCompletion';
+import {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageCompletion';
 /** Only already-authorized, serializable damage directives cross the check window. */
 export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strikeContributions';
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
