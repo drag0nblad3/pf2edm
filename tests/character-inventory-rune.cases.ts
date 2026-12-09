@@ -144,3 +144,34 @@ import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
  assert.equal(ensureCharacterInventory(stowed).filter(i=>i.category==='armor'&&i.carryState==='worn').length,0);
  assert.equal(verifiedWornRuneCarrier(stowed),undefined);
 }
+
+
+// The real import path must not drop armor recorded only in the armor list.
+// The separate record supplies ownership, not a level-based rune grant.
+{
+ const plate={name:'Full Plate',prof:'heavy',worn:true,pot:1,res:''};
+ const leather={name:'Leather Armor',prof:'light',worn:false,pot:0,res:''};
+ const build={name:'Armor List Import',class:'Fighter',level:5,ancestry:'Human',heritage:'Versatile Human',background:'Scout',keyability:'str',
+  abilities:{str:18,dex:12,con:14,int:10,wis:12,cha:10},attributes:{ancestryhp:8,classhp:10,speed:25},
+  proficiencies:{heavy:2,light:2,unarmored:2,fortitude:4,reflex:4,will:2},equipment:[['Wayfinder',1]],
+  armor:[plate,leather],acTotal:{acTotal:24},feats:[],specials:[],weapons:[],spellCasters:[]};
+ const parse=(raw:typeof build)=>parsePathbuilderJson({build:raw},undefined,undefined,{auditEquipmentWealth:false});
+ const pc=parse(build);
+ const items=ensureCharacterInventory(pc);
+ assert.equal(pc.ac,24);
+ assert.equal(items.filter(i=>i.category==='armor').length,2);
+ assert.equal(verifiedWornRuneCarrier(pc)?.name,'Full Plate');
+ assert.deepEqual(verifiedWornRuneCarrier(pc)?.armorRunes,{potency:1,resilient:0});
+ assert.equal(items.find(i=>i.name==='Leather Armor')?.carryState,'stowed');
+ assert.ok(pc.equipment.includes('Full Plate')&&pc.equipment.includes('Leather Armor'));
+ const partial=parse({...build,equipment:[['Wayfinder',1],['Full Plate',1]]});
+ assert.equal(ensureCharacterInventory(partial).filter(i=>i.category==='armor').length,2);
+ assert.equal(partial.equipment.filter(n=>n==='Full Plate').length,1);
+ const ambiguous=parse({...build,armor:[plate,{...plate,worn:false}]});
+ assert.equal(ensureCharacterInventory(ambiguous).filter(i=>i.category==='armor').length,0);
+ const unknown=parse({...build,armor:[plate,{...leather,name:'Unknown Suit'}]});
+ assert.equal(ensureCharacterInventory(unknown).filter(i=>i.category==='armor').length,0);
+ const reset=parsePathbuilderJson({build:{...build,level:1}},undefined,undefined);
+ assert.ok(reset.startingWealthStipendGp!==undefined);
+ assert.equal(ensureCharacterInventory(reset).filter(i=>i.category==='armor').length,0);
+}

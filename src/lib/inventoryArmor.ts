@@ -146,3 +146,36 @@ export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unkno
    armorRunes:match.runes,investable:!!(match.runes.potency||match.runes.resilient)||i.investable};
  })};
 }
+
+
+/** At initial import only, the separate armor list is evidence of ownership
+ * even if Pathbuilder omitted the corresponding general equipment label.
+ * Add only uniquely identified, supported physical suits; commit additions
+ * and exact carry/rune state atomically. Never refill a campaign inventory. */
+export function restoreImportedArmorInventory(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
+ const existing={...pc,inventory:ensureCharacterInventory(pc)};
+ if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return existing;
+ const source=importedArmorRunes(raw.armor);
+ if(!source.records.length||source.ambiguous||source.invalid)return existing;
+ const additions:string[]=[];
+ const names=new Set<string>();
+ for(const record of source.records){
+  if(typeof record.name!=='string'||!record.name.trim()||importedArmorRuneTiers(record).invalid)return existing;
+  const name=normItemName(stripItemRunes(record.name));
+  if(names.has(name))return existing;
+  names.add(name);
+  const matches=existing.inventory.filter(i=>normItemName(stripItemRunes(i.name))===name&&i.quantity>0);
+  if(matches.length>1||matches.some(i=>i.quantity!==1||i.category!=='armor'))return existing;
+  if(matches.length)continue;
+  const catalog=ARMOR_CATALOG.find(item=>item.id!=='unarmored'&&normItemName(item.name)===name);
+  const sourceItem=resolveEquipmentReference(record.equipmentSourceId,[catalog?.name],'armor');
+  if(!catalog||!sourceItem||normItemName(sourceItem.n)!==name)return existing;
+  // Do not synthesize special or property-rune armor as mundane gear.
+  if(Array.isArray(record.runes)&&record.runes.length)return existing;
+  if(typeof record.mat==='string'&&!['','none','null'].includes(record.mat.trim().toLowerCase()))return existing;
+  additions.push(catalog.name);
+ }
+ const candidate=additions.length?{...existing,equipment:[...existing.equipment,...additions]}:existing;
+ const bound=bindImportedArmorRunes(candidate,raw);
+ return bound===candidate?existing:bound;
+}

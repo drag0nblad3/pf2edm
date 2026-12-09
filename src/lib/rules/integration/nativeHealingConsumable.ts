@@ -59,7 +59,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(!item)return 'Healing consumable unavailable or unsupported';
   if(!item.infused&&!item.quickAlchemyExpiry){
    const links=a.carriedItems?.filter(i=>i.consumableId===itemId)??[];
-   if(links.length!==1||a.heldItemHands?.[links[0].id]!==links[0].hands)return 'Draw the owned healing consumable before drinking it';
+   if(links.length!==1||a.heldItemHands?.[links[0].id]!==links[0].hands||links[0].initialContainerId&&!a.unpackedItemIds?.includes(links[0].id))return 'Draw the owned healing consumable before drinking it';
   }
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
    combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
