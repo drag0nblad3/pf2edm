@@ -10,7 +10,7 @@ import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
 import {devisedForTarget} from '../../playerRules';
 import {exclusiveScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
-import {ownsBodyTranscendence,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE} from '../integration/exemplarSpark';
+import {ownsBodyTranscendence,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE} from './scopedClassRules';
 import raw from '../../../data/compendium/runtime-strike-rider-rules.json';
 
 const catalog:FeatRuleCatalog=raw;
