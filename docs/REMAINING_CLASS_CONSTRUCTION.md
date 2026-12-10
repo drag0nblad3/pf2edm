@@ -30,3 +30,7 @@ Four ordinary ways (Sniper, Drifter, Triggerbrand, Vanguard) select the exact pu
 ## Follow-up
 
 Previous head passed focused character regression and web build. Fixed the two independent census assumptions to account for all 29 class roots and source-reviewed level-five weapon grants; extracted choice fields to respect the existing module budget. Added Pistolero's two legal skill choices, Seer/Liturgist starting practice grants, and Puppeteer/Consume Thrall ownership. Other practice/fatal-method choices require companion, apparition or proficiency mechanics; no claim of execution.
+
+## Ordinary Necromancer spellcasting
+
+The known occult dirge has eight initial cantrips, four chosen rank-one spells and the separately granted Harm. Daily preparation has five cantrips and the reduced one/two slot schedule, with two new known spells per validated advancement. Rank 10, grave spells and thrall mechanics remain separate. Spell-slot table verified against https://pathdb.net/classes/necromancer (Impossible Magic) and reduced prepared schedule against https://pf2e.fyi/class/animist (War of Immortals).

@@ -1,3 +1,4 @@
+import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
@@ -39,7 +40,9 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellAbility = cls.spellcastingAbility ?? draft.keyAbility;
   const spellMod = mods[spellAbility];
 
-  if (tradition && cls.castingType) {
+  if(cls.name==='Necromancer'){
+    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)})));
+  }else if (tradition && cls.castingType) {
     const maxRank = Math.min(cls.isBoundedCaster?9:10, Math.ceil(lvl / 2));
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
