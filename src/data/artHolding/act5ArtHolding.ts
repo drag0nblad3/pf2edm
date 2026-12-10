@@ -420,18 +420,6 @@ export const ART_HOLDING_BATTLEMAP_WIRING: readonly ArtHoldingBattlemapWiringEnt
   },
 ];
 
-export interface ArtHoldingTokenWiringEntry {
-  readonly key: string;
-  readonly sessionIds: readonly string[];
-  readonly targetEncounterIds: readonly string[];
-  readonly notes?: string;
-}
-
-/** Staged creature tokens awaiting promotion into `FULLBODY_TOKEN_ASSETS`. */
-export const ART_HOLDING_TOKENS: Record<string, string> = {};
-
-export const ART_HOLDING_TOKEN_WIRING: readonly ArtHoldingTokenWiringEntry[] = [];
-
 export function resolveHoldingBattlemapAsset(hint?: string): string | undefined {
   if (!hint) return undefined;
   const trimmed = hint.trim();
