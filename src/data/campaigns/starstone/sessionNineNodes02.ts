@@ -5,12 +5,8 @@ import {
 } from '../../tokenAssets';
 import {
   S9_CRUCIBLE_OVERLOOK_ENCOUNTER,
-  S9_FOUNDRY_CLIMAX_ENCOUNTER,
   S9_SLAG_BRIDGE_ENCOUNTER,
 } from './sessionNineEncounters';
-
-const alkenstarSlagBridgeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagBridgeMap;
-const alkenstarCrucibleOverlookMap = FUTURE_SESSION_BATTLEMAPS.alkenstarCrucibleOverlookMap;
 const alkenstarGunworksMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGunworksMap;
 
 export const nodes: Record<string, SessionNode> = {

@@ -3,7 +3,6 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
 import {
-  S7_BEACON_PATROL_ENCOUNTER,
   S7_GUARDIAN_SOLO_ENCOUNTER,
 } from './sessionSevenEncounters';
 

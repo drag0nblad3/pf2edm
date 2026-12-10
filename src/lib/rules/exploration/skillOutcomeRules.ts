@@ -14,6 +14,10 @@ const rules:readonly SkillOutcomeRule[]=[{
  source:'feats:XvX1EyxWbbBF32NV',minimumLevel:2,action:'recall-knowledge',skill:'lore',minimumRank:2,
  degreeAdjustments:[{source:'feats:XvX1EyxWbbBF32NV',from:'criticalFailure',to:'failure'}],
  extraCriticalFacts:{minimumRank:6,count:1},
+},{
+ // Hobnobber: actual master Diplomacy, not a substituted Society check.
+ source:'feats:4RjDxgvNXNl5GG9d',minimumLevel:1,action:'gather-information',skill:'diplomacy',minimumRank:6,
+ degreeAdjustments:[{source:'feats:4RjDxgvNXNl5GG9d',from:'criticalFailure',to:'failure'}],
 }];
 export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined){
  const applicable=rules.filter(rule=>rule.action===action&&rule.skill===skill&&[0,2,4,6,8].includes(rank??-1)&&rank!>=rule.minimumRank&&

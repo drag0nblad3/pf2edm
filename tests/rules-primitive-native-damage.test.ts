@@ -189,3 +189,20 @@ for(const [measure,expected] of [['prior-damage',23],['prior-hp-lost',22]] as co
  assert.equal(mixedResolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
  assert.equal(mixedRegistry.bind({...candidate,steps:drainSteps},{...drainReview,targetFanout:'independent',targetOrder:'effect-major',action:{...drainReview.action,target:{kind:'multi',min:1,max:2}}},mixedAuthority).ok,false);
 }
+
+// Several damage components constitute one damage event, including a separately
+// scaled persistent rider. One temp-HP absorption, one owned application.
+const grouped=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:'1d6',type:'fire'},{formula:'1d6',type:'electricity'}],multiplier:2,rounding:'whole-roll',persistent:[{formula:'1d4',type:'electricity'}]}}];
+assert.ok(isJson(grouped));
+const groupReview:PrimitiveActionReview={...review,steps:grouped,action:{...action,id:'grouped-damage'}};
+const group=registry.bind({...candidate,steps:grouped},groupReview,authority);assert.ok(group.ok,JSON.stringify(group));rules.registerAction(group.definition);
+let groupDice=0;
+const groupTx={...req,id:'grouped-tx',actionId:groupReview.action.id};
+const groupResult=resolver.execute(initial,groupTx,0,{next:()=>{groupDice++;return .5;}});
+assert.equal(groupResult.status,'completed',JSON.stringify(groupResult));if(groupResult.status!=='completed')throw Error('Missing grouped receipt');
+assert.equal(groupDice,2);assert.equal(groupResult.snapshot.state[1].currentHp,16);
+assert.equal(groupResult.receipt.changes.length,1);
+assert.equal(groupResult.receipt.events.filter(e=>e.type==='damage.after').length,1);
+const persistent=groupResult.snapshot.state[1].conditions.find(c=>c.name==='Persistent Damage');
+assert.equal(persistent?.damageFormula,'1d4');assert.equal(persistent?.sourceId,'caster');assert.ok(persistent?.applicationId);
+assert.equal(resolver.execute(groupResult.snapshot,groupTx,0,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');

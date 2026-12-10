@@ -61,11 +61,6 @@ export function readAgileShieldMode(actor:ModeOwner):boolean{
 export function agileShieldModeActive(actor:ShieldModeActor):boolean{
  try{return agileShieldModeEligible(actor)&&readAgileShieldMode(actor);}catch{return false;}
 }
-export function selectAgileShieldMode(actor:Combatant,active:boolean):Combatant{
- if(!agileShieldModeEligible(actor))throw Error('Agile Shield Grip unavailable');
- readAgileShieldMode(actor);
- return {...writeEquipmentModeSelection(actor,AGILE_SHIELD_MODE,active?AGILE_SHIELD_MODE.value:null),shieldAgileGrip:undefined};
-}
 export function clearAgileShieldMode(actor:Combatant):Combatant{
  const present=actor.sourceScopedEffects?.some(e=>e.ownerId===actor.id&&e.sourceId===AGILE_SHIELD_GRIP_SOURCE);
  if(!present&&!actor.shieldAgileGrip)return actor;

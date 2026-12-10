@@ -40,9 +40,6 @@ export function advanceCombatTemporaryHp<T extends Pool>(actor:T,ownerIds:Readon
  const next=advanceDuration(clock,{kind:'turn',actorId:clock.actorId,boundary});
  return next?.kind==='turns'?{...actor,temporaryHpTurnDuration:next}:expireCombatTemporaryHp(actor,actor.temporaryHpSource);
 }
-export function expireCombatTemporaryHpAtStart<T extends Pool>(actor:T,ownerIds:readonly string[]):T{
- return advanceCombatTemporaryHp(actor,new Set(ownerIds),'start');
-}
 /** A recorded pool selection is bound to the current recipient pool. A stale
  * selection must not silently overwrite a different source or remaining HP.
  * The transaction caller owns the prompt and authorization of the grant. */

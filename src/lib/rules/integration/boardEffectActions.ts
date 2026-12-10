@@ -13,8 +13,6 @@ import { buildDefenseOverlayItems, footprintCenter } from '../combat/attackVfx';
 import { damageTypeImmunity } from '../../damagePackets';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
-type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
-type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: PlayerActionKind, preserveSpellshape?: boolean) => void;
 
 interface BoardEffectContext {
   combatants: Combatant[];
