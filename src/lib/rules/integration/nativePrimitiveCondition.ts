@@ -30,7 +30,7 @@ export interface NativeConditionReview {
 // These conditions have intrinsic recovery in the native engine. Conditions
 // such as Off-Guard, Clumsy or Slowed may instead inherit the owning effect's
 // lifetime; absent that authority, do not assume they last indefinitely.
-const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened']);
+const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued']);
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);

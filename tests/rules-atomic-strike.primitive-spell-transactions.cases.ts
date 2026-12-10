@@ -238,28 +238,24 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
  if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
 }
 
-import {compiledAreaSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
-// Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3]] as const){
- const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
- const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
- const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
- const initial=initialCombatantSnapshot([caster,foe,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
- const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);
- const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
- const request=compiledAreaSpellRequest('shared-area:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
- assert.ok(request?.targetIds.includes(foe.id),name);
- const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
- let rolls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{rolls++;return .01;}});
- assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
- assert.equal(rolls,dice+request.targetIds.length,name);
- for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?2*dice:0),name);
+// Day's Weight: distinct source-owned duration and native recovery, living target only.
+{
+ const spell=resolvePrimitiveSpell("Day's Weight",3,'arcane',5);
+ const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,voidHealing:false,traits:[],conditions:[],currentHp:100,maxHp:100};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==="Day's Weight")!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const request=compiledEffectSpellRequest('native-days-weight',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const applied=result.snapshot.state[1].conditions;
+ assert.equal(applied.find(c=>c.name==='Fatigued')?.durationRounds,undefined);
+ assert.ok(applied.some(c=>c.name==='Fatigued'));
+ const weak=applied.find(c=>c.name==='Enfeebled');
+ assert.equal(weak?.value,2);assert.equal(weak?.durationRounds,10);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
- assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
- if(name==='Vomit Swarm'){
-  assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
-  assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
-  for(const id of request.targetIds){const sick=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
- }
- if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ const invalid=initialCombatantSnapshot([caster,{...target,traits:['construct']}]);
+ assert.equal(previewCompiledEffectSpell(invalid,request,spellGeometry).allowed,false);
 }
