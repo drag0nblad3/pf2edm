@@ -1,13 +1,46 @@
-import type { SpellEntry } from '../../../types/pf2e';
-import { lookupCompendiumSpell, normalizeRulesName } from '../../pf2eRulesCompendium';
+import type { SpellEntry,ImportedFeat } from '../../../types/pf2e';
+import { lookupCompendiumSpell,lookupCompendiumFeat, normalizeRulesName } from '../../pf2eRulesCompendium';
+
+/** Use exact published source when it is recorded, and reject custom
+ * or conflicting source identities instead of shape-changing arbitrary prose. */
+function reviewedSpell(spell:SpellEntry){
+ const source=lookupCompendiumSpell(spell.name);
+ if(!source||source.rm!==1||normalizeRulesName(source.n)!==normalizeRulesName(spell.name)||
+    spell.publishedSpellSourceId!==undefined&&spell.publishedSpellSourceId!==source.sourceId||
+    spell.sourceBook!==undefined&&spell.sourceBook!==source.src||
+    spell.manualOnly||spell.ruleStatus==='custom')return;
+ return source;
+}
+export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'|'Conceal Spell'){
+ const source=lookupCompendiumFeat(name);
+ if(!source?.sourceId||!source.t.includes('spellshape'))return false;
+ return owner.feats?.some(f=>f.level>=source.l&&f.level<=owner.level&&normalizeRulesName(f.name)===normalizeRulesName(name)&&
+  (f.category==='Class'||f.category==='Feature')&&
+  (f.publishedFeatSourceId===source.sourceId||!f.publishedFeatSourceId&&!f.sourceLink&&f.sourceBook===source.src))===true;
+}
+/** Same range calculation for targeting preview and actual cast. A cone/line
+ * length is not a range, nor is a self-centered emanation. Touch becomes
+ * 30 feet; a ranged spell gains 30 feet. Reviewed Heal/Harm modes differ. */
+export function spellshapeRange(spell:SpellEntry,cost:number,reach=false):number{
+ const lower=normalizeRulesName(spell.name);
+ const variable=['heal','harm','heal animal'].includes(lower);
+ const base=variable?cost===1?5:30:spell.rangeFt>0?spell.rangeFt:30;
+ if(!reach||['self','emanation','aoeCone','aoeLine'].includes(spell.targetType)||spell.isInnate&&spell.tradition==='ritual')return base;
+ const source=reviewedSpell(spell);
+ if(!source)return base;
+ if(variable&&source.rng==='varies')return cost===1?30:cost===2?base+30:base;
+ const range=source.rng?.trim().toLowerCase();
+ if(range==='touch')return 30;
+ if(range&&/^\d+\s*(?:feet|foot|ft\.?)(?:\s*)$/.test(range))return base+30;
+ return base;
+}
 
 /** Widen Spell (Player Core, feats:FoWO4RnHRwfEIC7Q).
  * Source-backed instantaneous bursts, cones and lines only. A missing duration
  * from an unrecognized or custom spell does not establish eligibility. */
 export function applyWidenSpell(spell:SpellEntry):SpellEntry {
-  const source=lookupCompendiumSpell(spell.name);
-  if(!source||source.rm!==1||normalizeRulesName(source.n)!==normalizeRulesName(spell.name)||
-    source.du?.trim()||source.su||spell.manualOnly||spell.ruleStatus==='custom'||spell.lightEffect||spell.summonSubtype)return spell;
+  const source=reviewedSpell(spell);
+  if(!source||source.du?.trim()||source.su||spell.lightEffect||spell.summonSubtype)return spell;
   if(spell.targetType==='aoeBurst'&&Number.isFinite(spell.areaRadiusFt)&&spell.areaRadiusFt!>=10)
     return {...spell,areaRadiusFt:spell.areaRadiusFt!+5};
   if(spell.targetType==='aoeCone'){
@@ -17,4 +50,20 @@ export function applyWidenSpell(spell:SpellEntry):SpellEntry {
   if(spell.targetType==='aoeLine'&&Number.isFinite(spell.rangeFt)&&spell.rangeFt>0)
     return {...spell,rangeFt:spell.rangeFt+(spell.rangeFt<=15?5:10)};
   return spell;
+}
+
+export type SpellshapeMode='reach'|'widen'|'conceal';
+export function applyConcealSpell(spell:SpellEntry):SpellEntry {
+  const source=reviewedSpell(spell);
+  if(!source)return spell;
+  return {...spell,traits:[...new Set([...(spell.traits??source.t),'subtle'])]};
+}
+/** Subtle conceals the casting, not visible or otherwise observable effects. */
+export function spellCastingObservable(spell:SpellEntry):boolean {
+  return !(spell.traits??[]).some(t=>normalizeRulesName(t)==='subtle');
+}
+/** A reviewed personal predictive effect has no external manifestation. Unknown
+ * effects retain conservative revelation rather than granting blanket stealth. */
+export function spellEffectPrivate(spell:SpellEntry):boolean {
+  return !!reviewedSpell(spell)&&normalizeRulesName(spell.name)==='sure strike'&&spell.targetType==='self'&&!spell.isSpellAttack;
 }

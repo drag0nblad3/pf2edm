@@ -1,5 +1,5 @@
 import {visiblePlanningTarget} from './boardActionPlanning';
-import { applyWidenSpell } from '../spellcasting/wizardSpellshape';
+import { applyWidenSpell,spellshapeRange } from '../spellcasting/wizardSpellshape';
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import { hasCondition } from '../combat/conditionState';
 import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
@@ -45,15 +45,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
     const { actionCost } = pendingSpellCast;
     const spell=widenSpellActive?applyWidenSpell(pendingSpellCast.spell):pendingSpellCast.spell;
     const lower = spell.name.toLowerCase();
-    const baseRange =
-      (lower === 'heal'||lower==='harm'||lower==='heal animal')
-        ? actionCost === 1
-          ? 5
-          : 30
-        : spell.rangeFt > 0
-        ? spell.rangeFt
-        : 30;
-    const effectiveRangeFt = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
+    const effectiveRangeFt=spellshapeRange(spell,actionCost,reachSpellActive);
 
     const isTileSpell =
       spell.targetType === 'aoeBurst' ||
