@@ -274,7 +274,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   }
   const items = syncArchetypeItems(pc, d, false);
   if (items) d.archetypeItems = items; else delete d.archetypeItems;
-  return d;
+  return reconcileDailyOwnedResources(pc,d);
 }
 
 /** After a night's rest: vials and staff charges come back. */
