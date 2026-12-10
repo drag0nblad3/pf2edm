@@ -31,7 +31,14 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt};
 }
-type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'>>;
+type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'>>;
+function actionTargetsRow(spell:ChoiceSpell){
+ return programs.records.find(r=>'actionTargets' in r&&r.actionTargets===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
+}
+export function requiresPrimitiveActionTargets(spell:ChoiceSpell):boolean{return !!actionTargetsRow(spell);}
+export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|undefined{
+ return actionTargetsRow(spell)&&typeof spell.actions==='number'&&[1,2,3].includes(spell.actions)?spell.actions:undefined;
+}
 function choiceRow(spell:ChoiceSpell){
  return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&!spell.isCantrip);
 }
@@ -69,6 +76,14 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
+ if(direct&&actionTargetsRow(spell)===direct&&hit.a==='1 to 3'&&hit.ar?.t==='emanation'&&hit.ar.v===direct.rangeFt&&hit.tg===direct.targetText&&!hit.sv&&!hit.atk&&Array.isArray(directSteps)&&directSteps.length===1){
+  const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
+  if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string'&&input.recoveryPolicy==='preserve-wounded'){
+   const healFormula=input.formula,rangeFt=direct.rangeFt;
+   return {...spell,rank,manualOnly:false,ruleStatus:'automated',actions:'variable',targetType:'singleAlly',rangeFt,areaRadiusFt:undefined,targetCount:undefined,healFormula,castVariants:{rank,variants:([1,2,3] as const).map(actions=>({actions,targetType:'singleAlly' as const,rangeFt,healFormula,...(actions>1?{targetCount:{min:actions,max:actions}}:{})}))}};
+  }
+ }
+
  if(direct&&choiceRow(spell)===direct&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&primitiveProgramChoices(direct,rank)){
   const max=primitiveRankTargetMaximum(direct,rank);
   if(max)return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,...(max>1?{targetCount:{min:1,max}}:{targetCount:undefined})};
