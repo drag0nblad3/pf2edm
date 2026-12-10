@@ -54,8 +54,9 @@ export function bindStrikeSave(actor:Combatant,id:string,g:StrikeGeometry):Bindi
  }
 }
 function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
- const b=bindStrikeSave(actor,request.actionId,g);
- if(!b||request.targetIds.length!==1||Object.keys(request.choices??{}).length)return;
+ const binding=bindStrikeSave(actor,request.actionId,g);
+ if(!binding||request.targetIds.length!==1||Object.keys(request.choices??{}).length)return;
+ const b:Binding=binding;
  const targetId=request.targetIds[0],rules=new RuleRegistry(),effects=new EffectRegistry<Combatant[]>(),windows=createStrikeWindows(g);
  const first=b.source.id+':strike',second=b.source.id+':save',saveContext={save:b.save,traits:[],magical:false};
  const definition:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:[]},costs:[{id:b.source.id+':cost',resource:'actions',amount:2}],target:{kind:'creature',min:1,max:1},effects:[{id:first,type:STRIKE_EFFECT,data:{weaponId:b.weapon.id}},{id:second,type:SAVE_EFFECT,data:{save:b.save,dc:b.dc,outcomes:b.outcomes as Json},when:{effectId:first,outcomes:['hit']}}]};
