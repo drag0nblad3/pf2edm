@@ -155,3 +155,22 @@ for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual 
  for(let i=0;i<rounds;i++)state=settleCompiledRecurringHealing(state,[caster.id]).map(a=>tickLiveCompiledEffects(a,[caster.id],'start'));
  assert.equal(state[0].currentHp,1+rounds*amount);assert.equal(state[0].compiledEffects,undefined);
 }
+
+// Malignant Sustenance requires actual undead, not merely void healing.
+{
+ const spell=resolvePrimitiveSpell('Malignant Sustenance',4,'focus',7,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:7,heroPoints:0,currentHp:1,maxHp:100,traits:['undead'],voidHealing:true,conditions:[],focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',slotsMax:{},slotsUsed:{},spells:[]}]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const initial=initialCombatantSnapshot([caster]);
+ const request=compiledEffectSpellRequest('native-malignant-sustenance',{actorId:caster.id,optionKey:option.key,rank:4,actionCost:2},caster.id);
+ const random={next:()=>{throw Error('Fixed fast healing rolled');}};
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,random);
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Malignant Sustenance receipt');
+ const after=result.snapshot.state[0];assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,1);assert.equal(after.currentHp,1);
+ assert.equal(after.compiledEffects?.recurringHealing?.[0].member.amount,7);
+ assert.equal(settleCompiledRecurringHealing([after],[after.id])[0].currentHp,8);
+ const invalid=initialCombatantSnapshot([{...caster,traits:['humanoid']}]);
+ const rejected=executeCompiledEffectSpell(invalid,request,0,spellGeometry,random);
+ assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,invalid);
+}
