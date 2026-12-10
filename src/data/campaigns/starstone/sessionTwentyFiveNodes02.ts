@@ -2,13 +2,6 @@ import type { SessionNode } from '../../../types/pf2e';
 import { FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
 import { S25_ASCENDED_CHAMPIONS_CLIMAX } from './sessionTwentyFiveEncounters';
 
-/**
- * Act VII · Session 25 Nodes (Part 2: Climax, Sanctuary Rest & Debrief)
- * Descent into the Starstone Echo (Main · Level 20 Capstone · Part 1)
- */
-
-const starstoneChasmMap = FUTURE_SESSION_BATTLEMAPS.starstoneChasmMap;
-
 export const nodes: Record<string, SessionNode> = {
   // 6. FIGHT 4: CLIMAX — THE CABAL'S ASCENDED CHAMPIONS
   'node-s25-ascended-champions-climax': {

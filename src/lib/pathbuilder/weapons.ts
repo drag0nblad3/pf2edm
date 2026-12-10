@@ -1,44 +1,20 @@
-import { importedArmorRunes, explicitRuneTier } from '../rules/imports/equipmentProvenance';
+import { explicitRuneTier } from '../rules/imports/equipmentProvenance';
 import {
   AttributeKey,
-  CharacterDiffItem,
-  CharacterSheet,
-  ClericDoctrineChoice,
-  CompanionProfile,
-  ConsumableItem,
   CharacterImportReport,
-  ImportedFeat,
   ProficiencyRank,
-  SpellEntry,
-  SpellcasterProfile,
   WeaponAttack,
   WeaponGroup,
 } from '../../types/pf2e';
 import {
-  classifyImportedFeat,
-  inferAncestryVision,
-  resolveSpellEntry,
-} from '../pf2eCompendium';
-import {
   computeProfAtLevel,
-  computeSneakAttack,
-  estimatePathbuilderGearValueGp,
-  getArchetypeSlotsForRankAtLevel,
-  getFreeArchetypeSlotCount,
   getClassFistDie,
   getClassProgressionProfile,
   getClassWeaponRank,
   isFighterWeaponGroup,
   type WeaponProficiencyCategory,
-  getReviewedEarlyClericRanks,
-  getExpectedWealthGp,
-  getMaxArmorPotencyAtLevel,
-  getMaxResilientBonusAtLevel,
-  getMaxSkillRankAtLevel,
   getMaxStrikingDiceAtLevel,
   getMaxWeaponPotencyAtLevel,
-  getSkillIncreaseBudgetAtLevel,
-  getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
 import { equipmentWeaponRange, equipmentWeaponTraits } from '../equipmentCompendium';

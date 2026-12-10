@@ -8,14 +8,14 @@ import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
 import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
-import {resolveCombatSkillCheck,getEffectiveSave,getEffectiveAC} from '../combat/statistics';
+import {resolveCombatSkillCheck,getEffectiveSave,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
 import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
 import {hasPanache,stylishCombatantBonus} from './dedicationCombatEffects';
 import {recordTumbleBehind} from './feintAttackEffects';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
-import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {resolveSkillAssurance,assuranceResult} from '../exploration/medicineFeats';
 import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
 
 const result=(changes:StateChange[]=[],events:RuleEvent[]=[],disrupted=false)=>({status:disrupted?'disrupted' as const:'continue' as const,changes,events,trace:[]});
@@ -89,13 +89,18 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const foes=state.filter(c=>!c.defeated&&(c.side==='enemy')!==(actor.side==='enemy'));
  const unseen=foes.filter(c=>detectionFor(actor.conditions,c.id)!=='observed');
  if(!unseen.length)return result();
- const natural=dieRollerFromRandom(random)(20),seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+ const assured=i.action.context.facts['movement.assured']===true;
+ const fixed=assured?assuranceResult(actor,'stealth',actor.level,actor.skillRanks?.stealth??0):undefined;
+ if(assured&&fixed===undefined)return result([],[],true);
+ const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones).state!=='observed'};
-   const dc=10+foe.perception,total=natural+(actor.skills?.stealth??0)+coverStealthBonus(shelter),degree=evaluateCheckDegree(natural,total,dc);
+   const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
+   const total=fixed??natural+resolveCombatSkillCheck(actor,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelter)}],'rolled-skill').total;
+   const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });
- return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id)})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,natural})]);
+ return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id)})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);
 }
 /** Replay only typed outcomes, never a second check or a whole actor patch. */
 export function applySpecialMovementChange(state:readonly Combatant[],change:StateChange):Combatant[]{

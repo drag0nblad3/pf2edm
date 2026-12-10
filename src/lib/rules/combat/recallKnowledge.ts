@@ -4,8 +4,9 @@ import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, Rec
 import {assuranceResult} from '../exploration/medicineFeats';
 import {loreAssuranceResult} from '../exploration/skillTrainingFeats';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
-import {evaluateCheckDegree} from '../resolution/checks';
-import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
+import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
+import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
+import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
 import { outwitSkillBonus,activeSkillStratagem } from '../../playerRules';
@@ -182,7 +183,10 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier + Math.max(outwitBonus,stratagemBonus,assessmentBonus,tomeBonus)+lanternBonus,
+        modifier: lore.modifier+stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),
+          {source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},
+          {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
+          {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
         dcAdjustment: dcAdj,
         loreTier: universal?undefined:isSpecific?'specific':'unspecific',
         notes: `${universal?'Esoteric Lore (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
@@ -276,10 +280,15 @@ function resolveRecallKnowledgeInner(
   const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
   const fixed=current.fixedTotal;
   const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
-  const degree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
+  const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
+  const selectedId=current.id.replace(/^assurance:/,'');
+  const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
+  const matchingLore=loreName===undefined?[]:(actor.lores??[]).filter(l=>l.name===loreName);
+  const contributions=skillOutcomeContributions(actor,'recall-knowledge',loreName===undefined?'skill':'lore',matchingLore.length===1?matchingLore[0].profRank:undefined);
+  const degree=applyDegreeAdjustments(initialDegree,contributions.degreeAdjustments).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
-    degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
+    degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''
   }`;
 
   let factIndex=0;
@@ -298,56 +307,28 @@ function resolveRecallKnowledgeInner(
       },
     ];
 
-    // PF2e Remastered / Organized Play Crit Success: answer TWO questions!
-    const fallbackBonusKey =
-      bonusSpec?.key ??
-      RECALL_QUESTIONS.find(
-        (q) => q.key !== primaryQuestion && !currentIntel.rkAskedQuestions.includes(q.key)
-      )?.key ??
-      null;
-    const resolvedBonusSpec = fallbackBonusKey
-      ? RECALL_QUESTIONS.find((q) => q.key === fallbackBonusKey) ?? null
-      : null;
-    const bonusRes =
-      fallbackBonusKey && resolvedBonusSpec
-        ? buildTrueAnswer(target, fallbackBonusKey, false)
-        : null;
-
-    if (bonusRes && resolvedBonusSpec) {
-      entries.push({
-        id: nowId(),
-        question: resolvedBonusSpec.key,
-        questionLabel: resolvedBonusSpec.label,
-        askedByName: actor.name,
-        skillUsed: skillOption.label,
-        text: bonusRes.text,
-      });
+    // Organized Play answers one additional question on a critical success;
+    // source-owned outcome contributions can increase that information budget.
+    const bonusKeys:RecallQuestionKey[]=[];
+    if(bonusSpec)bonusKeys.push(bonusSpec.key);
+    for(const q of RECALL_QUESTIONS){
+      if(bonusKeys.length>=1+contributions.extraCriticalFacts)break;
+      if(q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
     }
-
-    const logDetail = bonusRes && resolvedBonusSpec
-      ? `${target.name} — ${qSpec.label}: ${primaryRes.text} Also recalled (${resolvedBonusSpec.label}): ${bonusRes.text}`
-      : `${target.name} — ${qSpec.label}: ${primaryRes.text}`;
+    const bonuses=bonusKeys.map(key=>({key,answer:buildTrueAnswer(target,key,false),label:RECALL_QUESTIONS.find(q=>q.key===key)!.label}));
+    for(const bonus of bonuses)entries.push({id:nowId(),question:bonus.key,questionLabel:bonus.label,
+      askedByName:actor.name,skillUsed:skillOption.label,text:bonus.answer.text});
+    const logDetail=[`${target.name} — ${qSpec.label}: ${primaryRes.text}`,
+      ...bonuses.map(b=>`Also recalled (${b.label}): ${b.answer.text}`)].join(' ');
 
     return {
-      logText: logDetail,
-      entriesAdded: entries,
-      visiblyFailed: false,
-      applyToIntel: (intel) => {
-        let next = primaryRes.applyIntel(intel);
-        if (bonusRes) next = bonusRes.applyIntel(next);
-        const asked = Array.from(
-          new Set([
-            ...next.rkAskedQuestions,
-            primaryQuestion,
-            ...(resolvedBonusSpec ? [resolvedBonusSpec.key] : []),
-          ])
-        );
-        return {
-          ...next,
-          rkStage: next.rkStage + 1,
-          rkAskedQuestions: asked,
-          recalledFacts: [...next.recalledFacts, ...entries],
-        };
+      logText:logDetail,entriesAdded:entries,visiblyFailed:false,
+      applyToIntel:(intel)=>{
+        let next=primaryRes.applyIntel(intel);
+        for(const bonus of bonuses)next=bonus.answer.applyIntel(next);
+        return {...next,rkStage:next.rkStage+1,
+          rkAskedQuestions:[...new Set([...next.rkAskedQuestions,primaryQuestion,...bonusKeys])],
+          recalledFacts:[...next.recalledFacts,...entries]};
       },
     };
   }

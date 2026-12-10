@@ -86,7 +86,7 @@ for(const [natural,total,dc,degree] of [
 console.log('Rules coverage and numerical baseline fixtures passed');
 
 import {readFileSync,existsSync} from 'node:fs';
-import {mechanicalConcepts,mechanicalIndex,compareMechanicalRequirements,mechanicalCoverageRegistry,buildMechanicalIndex} from '../src/lib/rules/diagnostics/mechanicalConceptRegistry';
+import {mechanicalConcepts,compareMechanicalRequirements,mechanicalCoverageRegistry,buildMechanicalIndex} from '../src/lib/rules/diagnostics/mechanicalConceptRegistry';
 import {coverageFromMechanicalInventory} from '../src/lib/rules/diagnostics/coverageFromInventory';
 assert.ok(mechanicalConcepts.length >= 100);
 for(const c of mechanicalConcepts) {

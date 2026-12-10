@@ -1,6 +1,6 @@
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
-import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';
@@ -73,9 +73,11 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if (sub.includes('warrior')) return ['Martial Performance'];
   }
   if(cls==='investigator') {
-    if(sub==='empiricism')return ['Empiricism Methodology',"That's Odd",'Expeditious Inspection'];
+    // That's Odd and Pointed Question are DNI (content-dni.json); the methodology
+    // grant is replaced by a suitable 1st-level investigator feat.
+    if(sub==='empiricism')return ['Empiricism Methodology','Known Weaknesses','Expeditious Inspection'];
     if(sub==='forensic medicine')return ['Forensic Medicine Methodology','Forensic Acumen','Battle Medicine'];
-    if(sub==='interrogation')return ['Interrogation Methodology','No Cause for Alarm','Pointed Question'];
+    if(sub==='interrogation')return ['Interrogation Methodology','No Cause for Alarm','Takedown Expert'];
     if(sub==='alchemical sciences')return ['Alchemical Sciences Methodology','Alchemical Crafting','Quick Tincture'];
   }
   if (cls === 'cleric' && sub.includes('cloistered')) return ['Domain Initiate'];

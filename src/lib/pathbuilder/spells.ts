@@ -3,45 +3,17 @@ import { divineFontCount } from '../spellcasting';
 import { lookupCompendiumSpell } from '../pf2eRulesCompendium';
 import {
   AttributeKey,
-  CharacterDiffItem,
-  CharacterSheet,
-  ClericDoctrineChoice,
-  CompanionProfile,
-  ConsumableItem,
-  CharacterImportReport,
-  ImportedFeat,
-  ProficiencyRank,
   SpellEntry,
   SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
 } from '../../types/pf2e';
 import {
-  classifyImportedFeat,
-  inferAncestryVision,
-  inferWeaponGroup,
   resolveSpellEntry,
 } from '../pf2eCompendium';
 import {
   computeProfAtLevel,
-  computeSneakAttack,
-  estimatePathbuilderGearValueGp,
   getArchetypeSlotsForRankAtLevel,
-  getFreeArchetypeSlotCount,
   getClassProgressionProfile,
-  getClassWeaponRank,
-  isFighterWeaponGroup,
-  type WeaponProficiencyCategory,
-  getReviewedEarlyClericRanks,
-  getExpectedWealthGp,
-  getMaxArmorPotencyAtLevel,
-  getMaxResilientBonusAtLevel,
-  getMaxSkillRankAtLevel,
-  getMaxStrikingDiceAtLevel,
-  getMaxWeaponPotencyAtLevel,
-  getSkillIncreaseBudgetAtLevel,
   getStandardSlotsForRankAtLevel,
-  getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
 import { normalizeProf, profBonus } from './support';
 

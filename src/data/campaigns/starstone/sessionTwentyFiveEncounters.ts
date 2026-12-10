@@ -12,22 +12,6 @@ import {
   buildAscendedChampionsColossalMatTiles,
 } from './sessionTwentyFiveEncountersTerrain';
 
-/**
- * Act VII · Session 25 Combat Encounters (Level 20 Capstone · Part 1)
- * Descent into the Starstone Echo (Absalom · Starstone Chasm & Sub-Cathedral)
- *
- * Exact PF2e Remaster XP budgets (Party Level 20):
- * - F1: Moderate 80 XP (L19 Tempest Incarnate [30] + L20 Large Vrolikai [40] + L16 Large Bythos [10]) · 30×40 Grand
- * - F2: Moderate 80 XP 6-Foe Anchor Wave (2× L17 Deimavigga [15×2] + 2× L17 Large Keketar [15×2] + 2× L16 World Ender [10×2]) · 30×40 Grand · Bypassable!
- * - F3: Moderate 80 XP (L20 Izfiitar [40] + L18 Huge Adamant Sentinel [20] + L18 Katpaskir [20]) · 30×40 Grand
- * - F4: Severe 120 XP Climax (L21 Grim Reaper [60] + L20 Large Pleroma [40] + L18 Enchanting Ritualist [20]) · 36×48 Colossal
- *
- * Zero Gargantuans across Session 25 (reserving the Gargantuan spotlight for Session 26's Level 23 Danava Titan);
- * 15 total enemies across 5 creature types (Humanoid, Fiend, Monitor, Construct, Undead).
- */
-
-const starstoneChasmMap = FUTURE_SESSION_BATTLEMAPS.starstoneChasmMap;
-
 // 1. FIGHT 1: THE SHATTERED STAIRWELL (Level 20 Moderate · 80 XP · 3 Foes · 30×40 Grand)
 const RAW_S25_SHATTERED_STAIRWELL_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s25-shattered-stairwell',
