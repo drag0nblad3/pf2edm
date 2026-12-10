@@ -51,3 +51,33 @@ for(const [target,remaining] of [[fascinated.id,['unrelated']],[ally.id,['recipi
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
  assert.deepEqual(result.snapshot.state.find(c=>c.id===fascinated.id)?.conditions.filter(c=>c.name==='Fascinated').map(c=>c.applicationId),remaining);
 }
+
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {guardianRestrictedReactionEligible} from '../src/lib/rules/integration/guardianReactionTime';
+const reactionTimeSheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',7));
+const reactionTimeGuardian={...guardian,level:7,feats:reactionTimeSheet.feats};
+const reactionEncounter={...defensiveGeometry.encounter,id:'reaction-time-test'};
+const reactionGeometry={...defensiveGeometry,encounter:reactionEncounter,strike:{...defensiveGeometry.strike,encounter:reactionEncounter}};
+const clock={encounterId:reactionEncounter.id};
+const reactionAction={id:INTERCEPT_ATTACK,traits:['guardian']};
+const beforeTurn=[enemy,reactionTimeGuardian,defender];
+const started=settleTurnBoundary(beforeTurn,enemy.id,1,new Set([enemy.id]),clock).state;
+const startedGuardian=started.find(a=>a.id===guardian.id)!;
+assert.equal(guardianRestrictedReactionEligible(startedGuardian,reactionAction,clock.encounterId),true);
+assert.equal(guardianRestrictedReactionEligible(startedGuardian,{id:'reaction:nimble-dodge',traits:[]},clock.encounterId),false);
+assert.equal(guardianRestrictedReactionEligible(startedGuardian,reactionAction,'different-encounter'),false);
+const afterGuardian=settleTurnBoundary(started,guardian.id,1,new Set([guardian.id]),clock).state;
+const afterDefender=settleTurnBoundary(afterGuardian,defender.id,1,new Set([defender.id]),clock).state;
+const reactionStart=initialCombatantSnapshot(afterDefender);
+const offered=dispatchCombatAction(reactionStart,strikeRequest('guardian-reaction-time',enemy.id,defender.id,sword.id),0,reactionGeometry,rng);
+assert.ok(offered.snapshot.pending,JSON.stringify(offered.route));
+const offer=pendingCombatPrompt(offered.snapshot)!;
+const paid=resumeCombatAction(offered.snapshot,combatPromptDecision(offer,offer.choices.find(c=>c.actionId===INTERCEPT_ATTACK)!.id),offered.snapshot.revision,reactionGeometry,rng);
+assert.equal(paid.snapshot.receipts[0]?.status,'completed');
+const paidGuardian=paid.snapshot.state.find(a=>a.id===guardian.id)!;
+assert.equal(paidGuardian.reactionAvailable,true);
+assert.equal(guardianRestrictedReactionEligible(paidGuardian,reactionAction,clock.encounterId),false);
+assert.ok(paid.snapshot.receipts[0].changes.some(c=>c.type==='strike.redirect-recipient'&&c.data.restricted===true));
+const nextGuardian=settleTurnBoundary(paid.snapshot.state,enemy.id,2,new Set([enemy.id]),clock).state.find(a=>a.id===guardian.id)!;
+assert.equal(guardianRestrictedReactionEligible(nextGuardian,reactionAction,clock.encounterId),true);
+console.log('Guardian Reaction Time grants and consumes an independent source-owned reaction through the actual turn and Strike transaction owners.');
