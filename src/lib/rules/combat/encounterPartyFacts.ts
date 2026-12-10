@@ -1,4 +1,4 @@
-import {apparitionAuthority} from '../integration/animistCircle';
+import {apparitionAuthority} from '../integration/animistAttunementAuthority';
 import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {projectCommanderBanner} from '../integration/commanderBanner';
 import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
