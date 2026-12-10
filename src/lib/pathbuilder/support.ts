@@ -1,3 +1,4 @@
+import {publishedBombItem} from '../alchemistClass';
 import { readRecordedWallet } from '../characterWallet';
 import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
 import {
@@ -36,7 +37,7 @@ import {
   getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
-import { resolveEquipmentReference, resolveConsumableReference, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
+import { resolveEquipmentReference, resolveConsumableReference, isPublishedBomb, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
 
 export const reviewedWeaponClasses = new Set(['fighter','cleric','rogue','wizard','ranger','barbarian','bard','champion','druid','monk','sorcerer','summoner','magus','swashbuckler','investigator','thaumaturge','witch','kineticist']);
 export function weaponCategory(value: unknown): WeaponProficiencyCategory | undefined {
@@ -248,7 +249,13 @@ export function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
     const name=Array.isArray(entry)?String(entry[0]??''):String(record?.name??entry??'');
     const qty=Array.isArray(entry)?entry[1]:record?.quantity;
     const source=resolveConsumableReference(record?.equipmentSourceId,name);
-    if(source?.type!=='consumable')return [];
+    if(!source)return [];
+    if(isPublishedBomb(source)){
+      const payload=publishedBombItem(source);
+      const qtyValue=typeof qty==='number'&&Number.isFinite(qty)?Math.max(1,Math.floor(qty)):1;
+      return [{...(payload??{category:'bomb' as const,equipmentSourceId:source.id,itemLevel:source.l,effectNote:source.d,riderManual:'Published activation not bound.'}),id:'cons-'+idx+'-'+source.id,name:name.trim()?name:source.n,quantity:qtyValue,usedThisSession:0}];
+    }
+    if(source.type!=='consumable')return [];
     const category=source.category;
     const damage=source.stats.damage as {formula?:unknown;kind?:unknown}|undefined;
     const healFormula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:undefined;
