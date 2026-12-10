@@ -54,7 +54,7 @@ export function exemplarSparkIssue(actor:Combatant,actionId:string,next:unknown,
  if(actionId===MOMENT_UNENDING){
   if(current!==gazeId||next==='soul'||!ownsBodyTranscendence(actor,MOMENT_UNENDING,gazeId))return 'Requires empowered Gaze Sharp as Steel and a different owned ikon';
  }else if(actionId===CAPTIVATING_CHARM){
-  if(current!==eyeId||next==='soul'||!ownsBodyTranscendence(actor,CAPTIVATING_CHARM,eyeId))return 'Requires empowered Eye-Catching Spot and a different owned ikon';
+  if(current!==eyeId||next==='soul'||!ownsBodyTranscendence(actor,CAPTIVATING_CHARM,eyeId,2))return 'Requires empowered Eye-Catching Spot and a different owned ikon';
  }else if(actionId!==NO_SCAR||current!==scarId||next==='soul'||actor.voidHealing||!ownsBodyTranscendence(actor,NO_SCAR,scarId))return 'Requires empowered Scar of the Survivor and a different owned ikon';
  return roundUseIssue(actor,transcendence,clock);
 }

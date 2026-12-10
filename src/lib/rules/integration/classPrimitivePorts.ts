@@ -16,8 +16,8 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
   if(!g||!origin||!target||source.id!==CAPTIVATING_CHARM||g.turnOwnerId!==origin.id||origin.side!=='pc'||target.side!=='enemy'||
    origin.defeated||target.defeated||!Number.isSafeInteger(origin.classDC)||empoweredBodyIkon(origin)!==eyeId||
-   !ownsBodyTranscendence(origin,CAPTIVATING_CHARM,eyeId)||creatureDistanceFt(origin,target)>30||checkCreatureLine(origin,target,g.tileMap,30).blocked||
-   target.traits?.some(t=>t.toLowerCase()==='mindless')||target.immunities?.some(t=>t.toLowerCase()==='visual')||
+   !ownsBodyTranscendence(origin,CAPTIVATING_CHARM,eyeId,2)||creatureDistanceFt(origin,target)>30||checkCreatureLine(origin,target,g.tileMap,30).blocked||
+   target.traits?.some(t=>t.toLowerCase()==='mindless')||target.immunities?.some(t=>['visual','emotion'].includes(t.toLowerCase()))||
    explicitEffectTraitImmunities(target,['mental','emotion']).length)return false;
   return getTargetVisibilityState(target,origin,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden';
  }

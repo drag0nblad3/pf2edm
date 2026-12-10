@@ -39,8 +39,8 @@ export function empoweredBodyIkon(actor:ScopedClassOwner):string|undefined{
  const effect=exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SHIFT_IMMANENCE);
  return effect?.targetId===actor.id&&effect.duration.kind==='until-removed'&&owned.some(f=>f.publishedFeatSourceId===effect.option)?effect.option:undefined;
 }
-export function ownsBodyTranscendence(actor:ScopedClassOwner,actionId:string,ikonId:string){
- return ownedBodyIkons(actor).some(f=>f.publishedFeatSourceId===ikonId)&&actor.feats?.some(f=>f.id===prefix(actor)+actionId&&f.publishedFeatSourceId===actionId&&f.level===1&&f.actions===1)===true;
+export function ownsBodyTranscendence(actor:ScopedClassOwner,actionId:string,ikonId:string,actionCost:1|2=1){
+ return ownedBodyIkons(actor).some(f=>f.publishedFeatSourceId===ikonId)&&actor.feats?.some(f=>f.id===prefix(actor)+actionId&&f.publishedFeatSourceId===actionId&&f.level===1&&f.actions===actionCost)===true;
 }
 
 const catalog=inventory as unknown as FeatRuleCatalog;
