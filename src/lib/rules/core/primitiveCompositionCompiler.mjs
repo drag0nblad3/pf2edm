@@ -53,7 +53,6 @@ const leafContracts={
   const prior=['prior-damage','prior-hp-lost','prior-shared-roll'].includes(value.kind);
   return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
- 'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:problem('unsupported-input','Expected the reviewed recipient to lose Dying'),
  'vitality.temporary-hp':i=>{
   const d=i.duration,rounds=d===null?null:d?.unit==='round'||d?.unit==='rounds'?d.value:d?.unit==='minute'||d?.unit==='minutes'?d.value*10:0;
   const fail=()=>problem('unsupported-input','Expected reviewed temporary HP amount and duration');
