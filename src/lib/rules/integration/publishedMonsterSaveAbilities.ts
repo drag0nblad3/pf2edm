@@ -54,12 +54,12 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  // narrowing, rather than accepting an unchecked multiplier or effect table.
  if(validateExplicitSaveOutcomes(m.outcomes))return;
  // GM Core: adjust offensive DCs by two and damage by two (four for
- // limited-use abilities). For multi-type damage the source must declare
- // which packet gets the adjustment; do not apply the bonus to every type.
+ // limited-use abilities). Apply the adjustment to the first immediate
+ // damage packet once, preserving all other typed packets. Do not multiply
+ // the adjustment by the number of damage types.
  // Preserve the untemplated fingerprint exactly for existing receipts.
- if(delta&&m.damage.length>1)return;
  const damage=structuredClone(m.damage);
- if(delta&&damage.length===1){
+ if(delta&&damage.length){
   const bonus=delta*(m.frequency==='unlimited'?1:2),formula=damage[0].formula;
   damage[0].formula=/^\d+$/.test(formula)?String(Math.max(1,Number(formula)+bonus)):formula+(bonus>0?'+':'')+bonus;
  }
