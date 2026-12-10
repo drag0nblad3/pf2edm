@@ -127,3 +127,24 @@ export function commitRecharge(timers:readonly RechargeTimer[],key:string,curren
   if(!rechargeReady(active,key))throw new Error('Ability is recharging');
   return [...active,...startRecharge(key,currentTurn,delayRounds)];
 }
+
+/** Recover a bounded meter through the same resource recovery arithmetic.
+ * Report actual applied change; surplus is not carried into another pool. */
+export function increaseBoundedMeter(pool:ResourcePool,amount:number){
+ const recovered=recoverResourcePools({meter:pool},[{id:'meter',amount}]);
+ if(!recovered.ok)return;
+ const next=recovered.pools.meter;
+ return {pool:next,applied:next.current-pool.current,full:next.current===next.maximum};
+}
+/** One or more regular actions can be owned by each independently active
+ * component. No quickened or reaction pool is invented for machinery. */
+export interface ComponentActionGrant {id:string;actions:number}
+export function componentActionBudget(grants:readonly ComponentActionGrant[],inactiveIds:readonly string[]){
+ const ids=new Set(grants.map(g=>g.id)),inactive=new Set(inactiveIds);
+ if(ids.size!==grants.length||inactive.size!==inactiveIds.length||grants.some(g=>!g.id||!Number.isSafeInteger(g.actions)||g.actions<0)||
+    inactiveIds.some(id=>!ids.has(id)))return;
+ const active=grants.filter(g=>!inactive.has(g.id)),regular=active.reduce((sum,g)=>sum+g.actions,0);
+ if(!Number.isSafeInteger(regular))return;
+ const pool:ActionPool={regular,quickened:0,quickenedActions:[],reactionAvailable:false};
+ return {active,pool};
+}
