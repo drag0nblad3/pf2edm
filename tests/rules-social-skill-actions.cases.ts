@@ -43,3 +43,57 @@ const stronger=initialCombatantSnapshot([performer,{...bonTarget,level:3}]);
 assert.equal(perform(stronger,.99).snapshot.state[1].conditions.some(k=>k.name==='Fascinated'),false);
 const focused=initialCombatantSnapshot([{...performer,feats:[...performer.feats!,socialFeat('Focused Fascination','Class',1)]},bonTarget]);
 assert.equal(perform(focused,.45).snapshot.state[1].conditions.some(k=>k.name==='Fascinated'),true);
+
+// Shared roll and independent observer/history effects, through the real resolver.
+import {createDiversionRequest,diversionAlertDC} from '../src/lib/rules/integration/createDiversion';
+import {detectionFor} from '../src/lib/rules/combat/stealthDetection';
+const trickster={...bonActor,skills:{deception:10},skillRanks:{deception:2},feats:[]} as Combatant;
+const sharp={...bonTarget,id:'sharp',perception:15};
+const uninvolved={...bonTarget,id:'uninvolved',perception:6};
+const diversionStart=initialCombatantSnapshot([trickster,bonTarget,sharp,uninvolved]);
+let draws=0;
+const diverted=dispatchCombatAction(diversionStart,createDiversionRequest('diversion',trickster.id,[bonTarget.id,sharp.id]),0,bonGeometry,{next:()=>{draws++;return .45;}});
+assert.equal(diverted.route.route,'resolver');
+assert.equal(diverted.snapshot.state[0].actionsRemaining,2);
+assert.equal(draws,1,'one roll shared by all observers');
+const diversionChecks=diverted.snapshot.receipts[0].events.filter(e=>e.type==='check.after'&&e.data.kind==='skill');
+assert.equal(diversionChecks.length,2);
+assert.deepEqual(diversionChecks.map(e=>[e.data.total,e.data.dc]),[[20,16],[20,25]]);
+assert.equal(detectionFor(diverted.snapshot.state[0].conditions,bonTarget.id),'hidden');
+assert.equal(detectionFor(diverted.snapshot.state[0].conditions,sharp.id),'observed');
+assert.equal(detectionFor(diverted.snapshot.state[0].conditions,uninvolved.id),'observed');
+assert.equal(diverted.snapshot.state[0].conditions.find(c=>c.name==='Hidden')?.expiresAt,'end');
+for(const target of diverted.snapshot.state.slice(1,3))assert.equal(target.conditions.find(c=>c.name==='Diversion Alert'&&c.vsId===trickster.id)?.durationRounds,10);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id),20);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],'another-actor'),16);
+assert.equal(diverted.snapshot.state[3].conditions.some(c=>c.name==='Diversion Alert'),false);
+const retry=dispatchCombatAction(diverted.snapshot,createDiversionRequest('diversion-retry',trickster.id,[bonTarget.id]),diverted.snapshot.revision,bonGeometry,{next:()=>.4});
+assert.equal(retry.snapshot.state[0].actionsRemaining,1);
+assert.equal(detectionFor(retry.snapshot.state[0].conditions,bonTarget.id),'observed');
+const invalid=initialCombatantSnapshot([trickster,{...bonTarget,languages:['Elven']}]);
+const rejected=dispatchCombatAction(invalid,createDiversionRequest('diversion-invalid',trickster.id,[bonTarget.id]),0,bonGeometry,{next:()=>{throw Error('invalid target must not roll');}});
+assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
+
+// The same source-ranked previous-attempt modifier feeds ordinary Diversion
+// and Crossbow Ace. Owning the source and qualifying rank are both required.
+const confabulator={...trickster,level:2,skillRanks:{deception:4},feats:[socialFeat('Confabulator','Skill',2)]} as Combatant;
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,confabulator),18);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,{...confabulator,level:7,skillRanks:{deception:6}}),17);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,{...confabulator,level:15,skillRanks:{deception:8}}),16);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,{...confabulator,feats:[]}),20);
+const expertStart=initialCombatantSnapshot([confabulator,...diverted.snapshot.state.slice(1,2)]);
+const expertAttempt=dispatchCombatAction(expertStart,createDiversionRequest('confabulator-retry',confabulator.id,[bonTarget.id]),0,bonGeometry,{next:()=>.4});
+assert.equal(detectionFor(expertAttempt.snapshot.state[0].conditions,bonTarget.id),'hidden');
+assert.equal(expertAttempt.snapshot.receipts[0].events.find(e=>e.type==='check.after')?.data.dc,18);
+
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+const ordinaryHidden={name:'Hidden' as const,vsId:uninvolved.id};
+const legacyStart=diverted.snapshot.state.map(c=>c.id===trickster.id?{...c,conditions:[...c.conditions,ordinaryHidden]}:c);
+const legacyOrdinary=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1)!);
+assert.equal(legacyOrdinary[0].actionsRemaining,1);
+assert.equal(detectionFor(legacyOrdinary[0].conditions,bonTarget.id),'observed');
+assert.equal(detectionFor(legacyOrdinary[0].conditions,uninvolved.id),'hidden');
+const legacyStep=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1,0,'step')!);
+assert.equal(detectionFor(legacyStep[0].conditions,bonTarget.id),'hidden');
+const legacyHide=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1,0,'hide')!);
+assert.equal(detectionFor(legacyHide[0].conditions,bonTarget.id),'hidden');

@@ -1,43 +1,26 @@
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import {
   AttributeKey,
-  CharacterSheet,
-  CompanionKind,
-  PfsFaction,
-  SkillKey,
 } from '../types/pf2e';
 import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
 import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import type {WizardThesis} from '../types/pf2e';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
-import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
+import { recommendedWizardBook } from '../lib/rules/spellcasting/wizardSpellbook';
+import { bardMuseSpell, bardRepertoireChoices } from '../lib/rules/spellcasting/bardAcquisition';
 import {
-  ARMOR_CATALOG,
-  BUILDER_ANCESTRIES,
-  BUILDER_BACKGROUNDS,
   BUILDER_CLASSES,
   CharacterBuilderDraft,
-  SHIELD_CATALOG,
   SPELL_POOL_BY_TRADITION,
-  WEAPON_CATALOG,
-  buildCharacterSheetFromDraft,
-  computeDraftAttributes,
-  createRecommendedDraft,
   resolveClassTradition,
-  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
-  INITIAL_WARDEN_SPELLS,
-  rangerWardenChoiceCount,
-  selectedRangerWardenSpells,
-  rangerAnimalCompanionGranted,
-  rangerFavoredTerrainGranted,
-  auditDraftArchetypes,
+  rogueKeyAbilities,
 } from '../lib/pf2eBuilderData';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
-import { ORACLE_MYSTERIES, oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
+import { sorcererBloodline, sorcererFreeChoices } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { ORACLE_MYSTERIES, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
 import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from '../lib/alchemistClass';
-import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
-import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
+import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { canonicalFeatName } from '../lib/rulesFilter';
+import { druidOrder } from '../lib/classFeatSlots';
+import { druidVoiceOfNatureOptions, resolveDruidVoiceOfNature } from '../lib/druidVoiceOfNature';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderClassStep({context}: {context:CharacterBuilderViewContext}) {
@@ -152,9 +135,10 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
 
               {order && <div className="space-y-1">
                 <label className="block text-xs font-medium text-[#B4BAC6]">Voice of Nature</label>
-                <select value={draft.druidVoiceOfNature ?? 'Animal Empathy'} onChange={e=>setDraft({...draft,druidVoiceOfNature:e.target.value as 'Animal Empathy'|'Plant Empathy'})} className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                  <option>Animal Empathy</option><option>Plant Empathy</option>
+                <select value={resolveDruidVoiceOfNature(draft.druidVoiceOfNature,draft.selectedFeats) ?? ''} onChange={e=>setDraft({...draft,druidVoiceOfNature:e.target.value})} className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                  {druidVoiceOfNatureOptions(draft.selectedFeats).map(n=><option key={n}>{n}</option>)}
                 </select>
+                <p className="text-xs text-[#B4BAC6]">Animal Empathy and Plant Empathy are not implemented in this game, so Voice of Nature grants a 1st-level druid feat instead.</p>
                 <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
               </div>}
               {selectedClass.name==='Wizard'&&(

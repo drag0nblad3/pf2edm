@@ -28,7 +28,7 @@ import { INITIAL_SESSION_TWENTY_SIX as s26 } from '../src/data/campaigns/starsto
 import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standaloneEncounters';
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
-import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, footprintCells, creatureDistanceFt, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
+import { buildTileMap, canShareFootprint, footprintFits, footprintWidth, footprintCells, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
 import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
 import type { CombatEncounterData } from '../src/types/pf2e';
 const encounters=new Map<string,CombatEncounterData>();

@@ -59,3 +59,16 @@ assert.equal(resolveTargetedCombatSkillCheck(clever,'athletics',target,'disarm')
 assert.equal(resolveTargetedCombatSkillCheck(clever,'deception',target,'feint').total,5);
 assert.equal(clever.skillRanks?.athletics,0);
 assert.equal(clever.skillRanks?.deception,0);
+
+// Automatic Knowledge reuses the selected fixed check and the shared round ledger.
+import {automaticRecallOptions,automaticRecallOption,spendAutomaticRecall} from '../src/lib/rules/combat/recallKnowledge';
+const automaticActor={...actor,level:3,skillRanks:{...actor.skillRanks,society:4 as const},feats:[acquireSkillFeat('Automatic Knowledge','Skill',2,'Society'),acquireSkillFeat('Assurance','Skill',1,'Society')]};
+const clock={encounterId:'test-recall',round:1};
+const auto=automaticRecallOptions(automaticActor,target,clock);
+assert.equal(auto.length,1);assert.equal(auto[0].id,'assurance:skill:society');assert.equal(auto[0].fixedTotal,17);
+assert.equal(resolveOrganizedPlayRecallKnowledge(automaticActor,target,'lowest_save',null,auto[0],false,{roll:()=>{throw Error('Automatic Knowledge rolled');},next:()=>.5,factId:i=>'auto-'+i}).settledDegree,'success');
+const spent=spendAutomaticRecall(automaticActor,auto[0],clock);
+assert.equal(automaticRecallOptions(spent,target,clock).length,0);
+assert.equal(automaticRecallOptions(spent,target,{...clock,round:2}).length,1);
+assert.equal(automaticRecallOption({...automaticActor,skillRanks:{...automaticActor.skillRanks,society:2}},auto[0],clock),false);
+assert.equal(automaticRecallOptions({...automaticActor,feats:[automaticActor.feats[1]]},target,clock).length,0);

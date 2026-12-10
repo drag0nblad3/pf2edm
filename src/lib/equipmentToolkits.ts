@@ -6,12 +6,13 @@ import {explorationSkillModifier} from './rules/exploration/untrainedImprovisati
 import {resolveWornItemModifier} from './rules/imports/wornItemModifiers';
 import {ALL_SKILLS} from './pf2eRules';
 
-export type ToolkitKind='healing'|'repair'|'thievery';
+export type ToolkitKind='healing'|'repair'|'thievery'|'craft';
 export interface OwnedToolkit {ownerId:string;itemId:string;sourceId:string;bonus:number}
 const sources:Record<ToolkitKind,readonly string[]>={
  healing:['equipment:s1vB3HdXjMigYAnY','equipment:SGkOHFyBbzWdBk8D'],
  repair:['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'],
  thievery:['equipment:zvLyCVD8g2PdHJAc','equipment:6nrCxNQFycUVFOV2'],
+ craft:['equipment:y34yjumCFakrbtdw','equipment:0QgniSjpzksm5riV'],
 };
 export function toolkitItemIdentity(item:InventoryItemEntry,kind:ToolkitKind){
  const id=item.equipmentSourceId,source=id?lookupEquipment(id):undefined;
@@ -54,7 +55,7 @@ export function toolkitCheckModifier(pc:CharacterSheet,skill:SkillKey,kit:OwnedT
  const fallback=challengeModifier(pc,skill);
  if(!kit?.bonus)return fallback;
  const allowed=skill==='medicine'&&sources.healing.includes(kit.sourceId)||
-  skill==='crafting'&&sources.repair.includes(kit.sourceId)||
+  skill==='crafting'&&(sources.repair.includes(kit.sourceId)||sources.craft.includes(kit.sourceId))||
   skill==='thievery'&&sources.thievery.includes(kit.sourceId);
  if(!allowed)return fallback;
  const bonus={source:kit.sourceId,type:'item' as const,value:kit.bonus};

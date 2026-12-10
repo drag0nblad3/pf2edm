@@ -13,12 +13,12 @@ import {resolveSpellEntry} from '../src/lib/compendium/spellRules';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../src/lib/rules/combat/reachability';
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {reviewedWispLights,wispFeedRequest,wispFeedIssue,hasReviewedWispGlow} from '../src/lib/rules/integration/wispAbilities';
 import {computeSquareLightLevel} from '../src/lib/rules/combat/visibility';
 import {combatLightsForState,isReviewedWispShock} from '../src/lib/rules/integration/wispAbilities';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
-import { enemy, w, target, ready, victim, state, pay, encounter, wall, defenseEncounter, defenseActor, shadow, one, reviewed, mixed, ordinary, automaton } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { ready, victim, state, encounter, defenseEncounter, defenseActor, shadow, reviewed, ordinary, automaton } from './monster-rules.traits-defenses-and-source-facts.cases';
 
 
 // Authored frequency policies share the checkpoint-compatible resource ledger.
