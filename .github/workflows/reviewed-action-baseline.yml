@@ -37,6 +37,33 @@ jobs:
           node-version: '22'
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - name: Paired automatic spell activation trial (PR 610)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 610 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=9b1ba5b3de2f90b7da710cf31334fd42404bd214
+          trial="$RUNNER_TEMP/automatic-spell-trial"
+          mkdir -p "$trial"
+          git fetch --no-tags --depth=1 origin "$base"
+          git worktree add --detach "$trial/baseline" "$base"
+          cp scripts/compare-automatic-spell-activation.ts "$trial/baseline/scripts/"
+          if cmp -s bun.lock "$trial/baseline/bun.lock" && [ -d node_modules ]; then
+            ln -s "$PWD/node_modules" "$trial/baseline/node_modules"
+          else
+            (cd "$trial/baseline" && bun install --frozen-lockfile)
+          fi
+          (cd "$trial/baseline" && bun scripts/compare-automatic-spell-activation.ts run "$base" "$trial/baseline.json")
+          bun scripts/compare-automatic-spell-activation.ts run "$(git rev-parse HEAD)" "$trial/candidate.json"
+          bun scripts/compare-automatic-spell-activation.ts compare "$trial/baseline.json" "$trial/candidate.json" "$trial/comparison.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.number == 610 }}
+        with:
+          name: automatic-spell-activation-trial
+          path: |
+            ${{ runner.temp }}/automatic-spell-trial/baseline.json
+            ${{ runner.temp }}/automatic-spell-trial/candidate.json
+            ${{ runner.temp }}/automatic-spell-trial/comparison.json
       - name: Native action and checkpoint regression
         run: |
           bun tests/rules-atomic-strike.test.ts
