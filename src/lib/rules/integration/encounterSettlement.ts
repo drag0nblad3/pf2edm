@@ -1,3 +1,4 @@
+import {persistentAfflictionIssue} from './afflictionConditions';
 import {settledEncounterVitality} from './sessionVitality';
 import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
@@ -94,6 +95,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         const carry=combatCarrySettlement(c);if(carry)carryByPc[c.sourceCharacterId]=carry;
+        const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)return {ok:false,reason:afflictionIssue};
         const vitality=settledEncounterVitality(c);
         survivingHp[c.sourceCharacterId]=vitality.hp;
         if (c.spellcasters) {

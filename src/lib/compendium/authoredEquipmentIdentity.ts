@@ -69,6 +69,11 @@ export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
     damage.formula.replace(/\s/g,'')!==item.healFormula.replace(/\s/g,'')||uses?.max!==1||
     item.itemLevel!==undefined&&item.itemLevel!==source.l||
     !Number.isSafeInteger(item.quantity)||item.quantity<0)return item;
+ // The historical iconic minor elixir template incorrectly removed Sickened.
+ if(source.id==='equipment:hDLbR56Id2OtU318'&&item.removesConditions?.length===1&&item.removesConditions[0]==='Sickened'){
+  const {removesConditions,...rest}=item;
+  return {...rest,equipmentSourceId:source.id,effectNote:'Restores 1d6 HP; +1 item bonus against disease and poison for 10 minutes.'};
+ }
  return {...item,equipmentSourceId:source.id};
 }
 /** The iconic sheet itself is the acquisition authority for ordinary gear.

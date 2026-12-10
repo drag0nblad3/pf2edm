@@ -1,3 +1,4 @@
+import {compiledDamageDefenses} from '../effects/compiledDamageDefenses';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import {mitigateSourceDamage,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
 
@@ -18,7 +19,7 @@ export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.
  * actually inherent in a direct spell effect. */
 export interface DamageSourceContext {physicalDefenseAlternative?:'piercing'|'bludgeoning';physicalDefenseWeaponId?:string;magical?:boolean;sanctification?:'holy'|'unholy';ghostTouch?:boolean;materials?:readonly string[];resistanceIgnores?:readonly ResistanceIgnore[];packetResistanceIgnores?:readonly PacketResistanceIgnores[]}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
- Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'>>;
+ Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'compiledEffects'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
 const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
@@ -80,8 +81,13 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const immuneTypes=[...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
  const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
  const psychic=temporaryPsychicDefenses(target.conditions,target);
- const weaknesses=valued('weakness',[...simpleWeak,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
- const resistances=valued('resistance',[...simpleRes,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))]);
+ const timed=compiledDamageDefenses(target.compiledEffects,target.id);
+ // A new fixed-type grant is an alternative to existing same-type defenses.
+ const merge=(base:readonly {type:string;value:number}[],grants:readonly {type:string;value:number}[])=>{
+  const out=[...base];for(const g of grants){const matching=out.filter(d=>canonical(d.type)===g.type);const value=Math.max(g.value,...matching.map(d=>d.value));for(let i=out.length-1;i>=0;i--)if(canonical(out[i].type)===g.type)out.splice(i,1);out.push({type:g.type,value});}return out;
+ };
+ const weaknesses=valued('weakness',merge([...simpleWeak,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))],timed.weaknesses));
+ const resistances=valued('resistance',merge([...simpleRes,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))],timed.resistances));
  if(!suppress){
   const id=root.parentId+':attributes:resistance:0';labels.set(id,row.type);
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});

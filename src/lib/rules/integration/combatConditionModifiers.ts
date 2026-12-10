@@ -27,9 +27,9 @@ const profiles = {
 } as const satisfies Record<string,ConditionCheck>;
 export type CombatPenaltyTag=keyof typeof profiles;
 type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'>>;
-export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string):NumericModifier[]{
+export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);
- const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId};
+ const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId,effectTraits};
  const candidates:NumericModifier[]=conditionModifiers(effects,profile);
  // Existing spell/aura projection is separate from core conditions.
  if(tag.startsWith('attack-')){

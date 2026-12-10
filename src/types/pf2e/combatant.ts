@@ -237,6 +237,7 @@ export interface Combatant {
   unpackedItemIds?:string[];
   packedEquipmentLinks?:import('../../lib/combatCarriedItems').PackedEquipmentLink[];
   carriedItems?:import('../../lib/combatCarriedItems').CombatCarriedItem[];
+  arcaneBondItem?:import('../../lib/rules/spellcasting/wizardArcaneBond').ArcaneBondItem|null;
   /** Verified immutable inventory facts for supported live quantity changes. */
   combatBulkBasis?:import('../../lib/inventoryEncumbrance').CombatBulkBasis;
   shieldHeld?:boolean;

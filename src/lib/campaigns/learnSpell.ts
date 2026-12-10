@@ -4,6 +4,7 @@ import {resolveSpellEntry} from '../pf2eCompendium';
 import {getDowntimeBudget,settleDowntimeActivity} from '../campaignDowntime';
 import {challengeModifier,canParticipate} from './challengeChecks';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
+import {mainPreparedBookCaster} from '../rules/spellcasting/preparationAccess';
 import {slotRanks,preparesFromFullList} from '../spellcasting';
 import {merchantCopper} from './merchantAccounting';
 import {learnSpellMaterials,resolveLearnSpell} from '../rules/exploration/learnSpell';
@@ -14,7 +15,7 @@ function book(pc:CharacterSheet){
  // First supported family: native main class prepared book/familiar. Do not
  // grant repertoire slots, restricted spells, or unrelated archetype access.
  if(!['wizard','magus','witch'].includes(pc.className.trim().toLowerCase()))return;
- const caster=pc.spellcasters.find(s=>s.castingSource==='class'&&s.castingType==='prepared');
+ const caster=mainPreparedBookCaster(pc);
  if(!caster||preparesFromFullList(caster,pc.className))return;
  const skill=skillForTradition[caster.tradition];
  if(!skill||!canAttemptSkillAction(pc,pc.skills?.[skill]?.profRank,2))return;

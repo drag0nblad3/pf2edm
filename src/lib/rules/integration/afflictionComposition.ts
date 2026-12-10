@@ -11,7 +11,7 @@ import {ancestryIdentity} from '../../ancestryFeatSlots';
  * stage effect execution and commit. Never infer effect lifetime from prose. */
 export interface AfflictionEffectBinding {
  effectId:string;
- lifetime:'instant'|'stage-bound'|'independent';
+ lifetime:'instant'|'stage-bound'|'independent'|'affliction-bound';
 }
 export interface ReviewedAffliction {
  definition:AfflictionDefinition;
@@ -24,6 +24,8 @@ export interface AfflictionOccurrence {
  /** Exact active group for stage-bound effects; independent effects are not
   * members of this group. The authoritative occurrence inventory supplies it. */
  stageGroupId?:string;
+ /** One exact group for each condition locked until the affliction ends. */
+ afflictionGroupIds?:Record<string,string>;
 }
 export type AfflictionBoundary =
  | {kind:'expose';instanceId:string;ownerId:string;recipientId:string;nowSeconds:number}
@@ -37,6 +39,9 @@ export interface AfflictionBoundaryPlan {
  /** Only needed when the applying transaction creates stage-bound members.
   * It must register the group and all members atomically and bind this ID. */
  stageGroupId?:string;
+ /** New cure-bound groups to create, and exact groups to remove on cure. */
+ afflictionGroups?:readonly {effectId:string;groupId:string}[];
+ removeAfflictionGroups?:readonly {groupId:string;ownerId:string}[];
 }
 const id=(x:unknown):x is string=>typeof x==='string'&&x.trim()===x&&x.length>0;
 const time=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
@@ -50,11 +55,11 @@ function validateDefinition(review:ReviewedAffliction):void{
    d.onsetSeconds!==undefined&&!time(d.onsetSeconds)||d.maximumSeconds!==undefined&&!positive(d.maximumSeconds)||
    d.virulent!==undefined&&typeof d.virulent!=='boolean'||!Array.isArray(review.effects))throw Error('Invalid reviewed affliction');
  const effects=review.effects as readonly AfflictionEffectBinding[];
- if(effects.some(e=>!e||!id(e.effectId)||!['instant','stage-bound','independent'].includes(e.lifetime))||new Set(effects.map(e=>e.effectId)).size!==effects.length)throw Error('Invalid affliction effect binding');
+ if(effects.some(e=>!e||!id(e.effectId)||!['instant','stage-bound','independent','affliction-bound'].includes(e.lifetime))||new Set(effects.map(e=>e.effectId)).size!==effects.length)throw Error('Invalid affliction effect binding');
  const known=new Set(effects.map(e=>e.effectId));
  const used=new Set<string>();
- for(const stage of d.stages as readonly AfflictionDefinition['stages'][number][]){
-   if(!stage||!positive(stage.intervalSeconds)||!Array.isArray(stage.effectIds)||new Set(stage.effectIds).size!==stage.effectIds.length||stage.effectIds.some((e:string)=>!known.has(e)))throw Error('Incomplete stage effects');
+ for(const [index,stage] of (d.stages as readonly AfflictionDefinition['stages'][number][]).entries()){
+   if(!stage||(stage.terminal===true?(index!==d.stages.length-1||index<2||stage.intervalSeconds!==0||stage.intervalDie!==undefined):!positive(stage.intervalSeconds)||stage.intervalDie!==undefined&&![4,6,8,10,12].includes(stage.intervalDie))||!Array.isArray(stage.effectIds)||new Set(stage.effectIds).size!==stage.effectIds.length||stage.effectIds.some((e:string)=>!known.has(e)))throw Error('Incomplete stage effects');
    for(const e of stage.effectIds)used.add(e);
  }
  if(used.size!==known.size)throw Error('Unused stage effect binding');
@@ -65,6 +70,9 @@ function validateOccurrence(review:ReviewedAffliction,occ:AfflictionOccurrence,g
    typeof s.onsetPending!=='boolean'||!time(s.startedAt)||!positive(s.nextSaveAt)||s.nextSaveAt<=s.startedAt||
    ![0,1].includes(s.consecutiveSuccesses)||!d.virulent&&s.consecutiveSuccesses!==0||
    s.onsetPending&&(!d.onsetSeconds||s.nextSaveAt!==s.startedAt+d.onsetSeconds||s.consecutiveSuccesses!==0))throw Error('Invalid affliction occurrence');
+ if(d.stages[s.stage-1].terminal)throw Error('Terminal stage cannot remain active');
+ const locked=Object.entries(occ.afflictionGroupIds??{});
+ if(s.onsetPending&&locked.length||new Set(locked.map(([,g])=>g)).size!==locked.length||locked.some(([effectId,g])=>!review.effects.some(e=>e.effectId===effectId&&e.lifetime==='affliction-bound')||!id(g)||g===occ.stageGroupId||!groups.some(x=>x.id===g&&x.ownerId===occ.ownerId&&x.sourceId===d.id&&x.members.length>0&&x.members.every(m=>m.entityId===occ.recipientId))))throw Error('Unbound cure-locked affliction group');
  const stageBound=!s.onsetPending&&stageIds(d,s.stage).some(e=>review.effects.find(b=>b.effectId===e)!.lifetime==='stage-bound');
  if(stageBound!==!!occ.stageGroupId)throw Error('Missing or unexpected stage group');
  if(occ.stageGroupId){
@@ -115,23 +123,27 @@ function strongBloodedRecipient(recipientId:string,party:readonly AfflictionPart
  return Number.isSafeInteger(p.level)&&p.level>=1&&p.level<=20&&
    ancestryIdentity(p.ancestry)==='dwarf'&&ancestryIdentity(p.heritage)==='strong blooded dwarf';
 }
-export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[]):AfflictionBoundaryPlan{
+export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[],roll?:DieRoller):AfflictionBoundaryPlan{
  const {requiresSave}=prepare(review,command,groups);
  if(requiresSave?(degree===undefined||!degrees.includes(degree)):degree!==undefined)throw Error('Unexpected or missing affliction save degree');
  const d=review.definition;
  const previous=command.kind==='expose'?undefined:command.occurrence;
  const ownerId=command.kind==='expose'?command.ownerId:command.occurrence.ownerId;
  const recipientId=command.kind==='expose'?command.recipientId:command.occurrence.recipientId;
- const result=command.kind==='expose'?exposeAffliction(d,command.instanceId,command.nowSeconds,degree!):
+ const result=command.kind==='expose'?exposeAffliction(d,command.instanceId,command.nowSeconds,degree!,roll):
    command.kind==='repeat-poison'?repeatPoisonExposure(d,command.occurrence.lifecycle,degree!):
    advanceAffliction(d,command.occurrence.lifecycle,command.nowSeconds,degree,
-     strongBloodedRecipient(recipientId,authoritativeParty)?'strong-blooded-dwarf':undefined);
- const apply=result.applyStage===undefined?[]:stageIds(d,result.applyStage).map(e=>({...review.effects.find(b=>b.effectId===e)!}));
+     strongBloodedRecipient(recipientId,authoritativeParty)?'strong-blooded-dwarf':undefined,roll);
+ const held=previous?.afflictionGroupIds??{};
+ const apply=result.applyStage===undefined?[]:stageIds(d,result.applyStage).map(e=>({...review.effects.find(b=>b.effectId===e)!})).filter(e=>e.lifetime!=='affliction-bound'||!held[e.effectId]);
+ const added=result.state?apply.filter(e=>e.lifetime==='affliction-bound').map(e=>({effectId:e.effectId,groupId:JSON.stringify(['affliction-locked',result.state!.instanceId,e.effectId])})):[];
+ if(added.some(e=>groups.some(g=>g.id===e.groupId)))throw Error('Duplicate cure-locked affliction group');
+ const afflictionGroupIds={...held,...Object.fromEntries(added.map(e=>[e.effectId,e.groupId]))};
  const newGroup=result.state&&apply.some(e=>e.lifetime==='stage-bound')?groupId(result.state.instanceId,command.nowSeconds,command.kind):undefined;
  if(newGroup&&groups.some(g=>g.id===newGroup))throw Error('Duplicate affliction boundary application');
  const keptGroup=result.removeStageEffects?undefined:previous?.stageGroupId;
- const next=result.state?{ownerId,recipientId,lifecycle:result.state,...(newGroup??keptGroup?{stageGroupId:newGroup??keptGroup}:{})}:null;
- return {next,reason:result.reason,apply,...(result.removeStageEffects&&previous?.stageGroupId?{removeGroup:{groupId:previous.stageGroupId,ownerId}}:{}),...(newGroup?{stageGroupId:newGroup}:{})};
+ const next=result.state?{ownerId,recipientId,lifecycle:result.state,...(newGroup??keptGroup?{stageGroupId:newGroup??keptGroup}:{}),...(Object.keys(afflictionGroupIds).length?{afflictionGroupIds}:{})}:null;
+ return {next,reason:result.reason,apply,...(result.removeStageEffects&&previous?.stageGroupId?{removeGroup:{groupId:previous.stageGroupId,ownerId}}:{}),...(newGroup?{stageGroupId:newGroup}:{}),...(added.length?{afflictionGroups:added}:{}),...(!result.state&&Object.keys(held).length?{removeAfflictionGroups:Object.values(held).map(groupId=>({groupId,ownerId}))}:{})};
 }
 
 /** Typed operations for the EXISTING affliction planner. No second stage
@@ -139,7 +151,9 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  * still proves acquisition, damage/reaction authority and persistent groups. */
 export type AfflictionStageOperation=
  | {effectId:string;kind:'damage';formula:string;damageType:'poison'}
- | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed';value:number};
+ | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious';value?:never}
+ | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
 }
@@ -151,14 +165,15 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  for(const e of review.effects){
   const o=byId.get(e.effectId);
   if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||o.damageType!=='poison'||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&(e.lifetime!=='stage-bound'||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed'].includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value}))||
-    !['damage','condition'].includes(o.kind))throw Error('Unsupported affliction operation binding');
+    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious'].includes(o.name)||(o.name==='Unconscious'?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
+    !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }
  return byId;
 }
-export function planAfflictionStageOperations(review:ReviewedAfflictionOperations,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,party:readonly AfflictionPartyMember[]=[]){
+export function planAfflictionStageOperations(review:ReviewedAfflictionOperations,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,party:readonly AfflictionPartyMember[]=[],roll?:DieRoller){
  const byId=bindAfflictionStageOperations(review);
- const plan=planAfflictionBoundary(review,command,groups,degree,party);
+ const plan=planAfflictionBoundary(review,command,groups,degree,party,roll);
  return {...plan,operations:plan.apply.map(e=>({...byId.get(e.effectId)!}))};
 }
 /** Roll stage-entry damage only after the native clock/save owner accepts

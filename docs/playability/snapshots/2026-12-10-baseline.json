@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "kind": "historical-baseline",
+  "revision": "435a89fa",
+  "source": "https://github.com/drag0nblad3/pf2edm/pull/596#issuecomment-7600486877",
+  "scope": "Sessions 1–6, campaign occurrences (PR head, not a fresh main run)",
+  "campaign": {
+    "total": {
+      "total": 1431,
+      "automated": 294,
+      "partial": 51,
+      "manual": 1086,
+      "dni": null
+    },
+    "byKind": {
+      "ability": {
+        "total": 407,
+        "automated": 205,
+        "partial": 1,
+        "manual": 201,
+        "dni": null
+      },
+      "enemy": {
+        "total": 84,
+        "automated": 14,
+        "partial": 1,
+        "manual": 69,
+        "dni": null
+      },
+      "feat": {
+        "total": 206,
+        "automated": 23,
+        "partial": 21,
+        "manual": 162,
+        "dni": null
+      },
+      "feature": {
+        "total": 152,
+        "automated": 10,
+        "partial": 0,
+        "manual": 142,
+        "dni": null
+      },
+      "hazard": {
+        "total": 18,
+        "automated": 0,
+        "partial": 0,
+        "manual": 18,
+        "dni": null
+      },
+      "item": {
+        "total": 432,
+        "automated": 6,
+        "partial": 28,
+        "manual": 398,
+        "dni": null
+      },
+      "spell": {
+        "total": 132,
+        "automated": 36,
+        "partial": 0,
+        "manual": 96,
+        "dni": null
+      }
+    }
+  },
+  "estimates": {
+    "asOf": "2026-12-10",
+    "method": "Subjective engineering planning ranges from user-requested dashboard; not sampled rates, not verified, not DNI-adjusted, and not a confidence interval. Includes legacy ordinary-play routes; draft work not guaranteed available.",
+    "groups": {
+      "Character level": {
+        "1": [
+          65,
+          85
+        ],
+        "2": [
+          60,
+          80
+        ],
+        "3": [
+          55,
+          75
+        ],
+        "4": [
+          50,
+          70
+        ],
+        "5–6": [
+          40,
+          65
+        ],
+        "7–8": [
+          30,
+          55
+        ],
+        "9–12": [
+          15,
+          40
+        ],
+        "13–16": [
+          10,
+          30
+        ],
+        "17–20": [
+          5,
+          25
+        ]
+      },
+      "Class (levels 1–4)": {
+        "Fighter": [
+          75,
+          90
+        ],
+        "Rogue": [
+          70,
+          85
+        ],
+        "Barbarian": [
+          65,
+          85
+        ],
+        "Ranger": [
+          65,
+          80
+        ],
+        "Monk": [
+          60,
+          80
+        ],
+        "Cleric": [
+          55,
+          80
+        ],
+        "Wizard": [
+          55,
+          75
+        ],
+        "Champion": [
+          55,
+          75
+        ],
+        "Swashbuckler": [
+          50,
+          75
+        ],
+        "Sorcerer": [
+          50,
+          75
+        ],
+        "Bard": [
+          50,
+          75
+        ],
+        "Investigator": [
+          50,
+          70
+        ],
+        "Druid": [
+          45,
+          70
+        ],
+        "Witch": [
+          45,
+          70
+        ],
+        "Psychic": [
+          40,
+          65
+        ],
+        "Thaumaturge": [
+          40,
+          65
+        ],
+        "Magus": [
+          40,
+          65
+        ],
+        "Oracle": [
+          35,
+          60
+        ],
+        "Summoner": [
+          30,
+          55
+        ],
+        "Alchemist": [
+          30,
+          55
+        ],
+        "Kineticist": [
+          25,
+          55
+        ],
+        "Gunslinger": [
+          25,
+          50
+        ],
+        "Guardian": [
+          25,
+          50
+        ],
+        "Inventor": [
+          20,
+          50
+        ],
+        "Exemplar": [
+          20,
+          45
+        ],
+        "Animist": [
+          20,
+          45
+        ],
+        "Commander": [
+          15,
+          40
+        ],
+        "Runesmith": [
+          10,
+          35
+        ],
+        "Necromancer": [
+          10,
+          35
+        ]
+      },
+      "Spell tradition (ranks 1–3)": {
+        "Divine": [
+          40,
+          65
+        ],
+        "Arcane": [
+          35,
+          60
+        ],
+        "Primal": [
+          35,
+          60
+        ],
+        "Occult": [
+          25,
+          50
+        ]
+      },
+      "Spell rank": {
+        "1": [
+          40,
+          65
+        ],
+        "2": [
+          35,
+          60
+        ],
+        "3": [
+          30,
+          55
+        ],
+        "4": [
+          25,
+          50
+        ],
+        "5": [
+          20,
+          45
+        ],
+        "6": [
+          15,
+          40
+        ],
+        "7": [
+          15,
+          35
+        ],
+        "8": [
+          10,
+          35
+        ],
+        "9": [
+          10,
+          30
+        ],
+        "10": [
+          5,
+          25
+        ],
+        "Cantrip": [
+          45,
+          70
+        ]
+      },
+      "Creature level": {
+        "0": [
+          65,
+          85
+        ],
+        "1": [
+          65,
+          85
+        ],
+        "2": [
+          60,
+          80
+        ],
+        "3": [
+          55,
+          75
+        ],
+        "4": [
+          50,
+          75
+        ],
+        "5": [
+          45,
+          70
+        ],
+        "6": [
+          40,
+          65
+        ],
+        "-1": [
+          70,
+          90
+        ],
+        "7–8": [
+          35,
+          60
+        ],
+        "9–10": [
+          25,
+          50
+        ],
+        "11–15": [
+          15,
+          40
+        ],
+        "16–20": [
+          10,
+          30
+        ],
+        "21–25": [
+          5,
+          25
+        ]
+      },
+      "Other systems": {
+        "Core combat": [
+          75,
+          90
+        ],
+        "Conditions and modifiers": [
+          65,
+          85
+        ],
+        "Basic skill checks": [
+          65,
+          85
+        ],
+        "Weapons and armor": [
+          65,
+          85
+        ],
+        "Movement and targeting": [
+          60,
+          80
+        ],
+        "Character leveling 1–8": [
+          55,
+          80
+        ],
+        "Basic exploration": [
+          55,
+          75
+        ],
+        "Ancestry features": [
+          40,
+          65
+        ],
+        "General feats": [
+          40,
+          65
+        ],
+        "Skill feats": [
+          35,
+          60
+        ],
+        "Consumables": [
+          35,
+          60
+        ],
+        "Downtime": [
+          35,
+          60
+        ],
+        "Magical equipment": [
+          30,
+          55
+        ],
+        "Hazards": [
+          25,
+          55
+        ],
+        "Archetype feats": [
+          20,
+          45
+        ],
+        "Familiars and companions": [
+          20,
+          45
+        ]
+      },
+      "Overall": {
+        "Rules-engine foundations": [
+          65,
+          85
+        ],
+        "Ordinary low-level campaign": [
+          55,
+          75
+        ],
+        "Unrestricted low-level options": [
+          35,
+          60
+        ],
+        "Eligible content levels 1–8": [
+          25,
+          50
+        ],
+        "Eligible content levels 1–20+": [
+          15,
+          35
+        ]
+      }
+    }
+  },
+  "milestones": {
+    "classes": {
+      "earlierBaselines": 21,
+      "draftAdditional": 8,
+      "source": "https://github.com/drag0nblad3/pf2edm/pull/565"
+    },
+    "spells": {
+      "integratedRoots": 45,
+      "integratedProfiles": 416,
+      "draftRoots": 48,
+      "draftProfiles": 440,
+      "sources": [
+        "https://github.com/drag0nblad3/pf2edm/pull/586",
+        "https://github.com/drag0nblad3/pf2edm/pull/606"
+      ]
+    }
+  }
+}
