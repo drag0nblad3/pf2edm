@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {projectAnimistAttunement,preserveApparitionExpenditure,animistApparitionOptions} from '../src/lib/rules/spellcasting/animistAttunement';
+import {nativeLiteralClassGrants,acquiredClassFeatureEdges,passiveClassEdgeFeat} from '../src/lib/compendium/classFeatureIdentity';
 import {mandatoryClassSkillRank,advanceChosenSkills,skillIncreaseChoiceSlots} from '../src/lib/skillAdvancement';
 import {collectOwnedWeaponSteps} from '../src/lib/rules/integration/weaponStepRules';
 import {ownedFixedWeaponDamage} from '../src/lib/rules/imports/strikeDamageRiders';
@@ -299,4 +301,45 @@ console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_
   assert.equal(result.skills.crafting.profRank,4);
   assert.equal(result.skills.crafting.modifier,7);
  }
+}
+
+// Literal acquisition: bonus skill feats and actions do not occupy electives.
+{
+ const owned=(name:string,level:number)=>acquiredClassFeatureEdges(name,level).flatMap(e=>{const f=passiveClassEdgeFeat(e);return f?[f]:[];});
+ const inventor=nativeLiteralClassGrants('Inventor',1,owned('Inventor',1));
+ assert.ok(inventor.some(f=>f.publishedFeatSourceId==='feats:XR95taODq1sq82Du'&&f.category==='Skill'&&!f.slot));
+ assert.ok(inventor.some(f=>f.publishedFeatSourceId==='actions:3D9kGfwg4LUZBR9A'&&f.actions===1));
+ const rune=nativeLiteralClassGrants('Runesmith',2,owned('Runesmith',2));
+ assert.ok(rune.some(f=>f.publishedFeatSourceId==='feats:xWY5omyIcILNR7y1'&&f.category==='Skill'&&!f.slot));
+ assert.ok(rune.some(f=>f.publishedFeatSourceId==='actions:WcpJPssJB98lsdI5'&&f.actions===1));
+ assert.equal(nativeLiteralClassGrants('Runesmith',2,[]).length,0);
+ assert.equal(nativeLiteralClassGrants('Inventor',1,[...owned('Inventor',1),...inventor]).length,0);
+}
+// Source-owned Animist projection; no cross-pool preparation or slot refund.
+{
+ const feats=acquiredClassFeatureEdges('Animist',7).flatMap(e=>{const f=passiveClassEdgeFeat(e);return f?[f]:[];});
+ const owner={className:'Animist',level:1,attributes:{str:0,dex:1,con:2,int:0,wis:4,cha:0},feats};
+ const witness='class-features:k9P2mXRjyy5X24rH',steward='class-features:ILGq8LQBnwsAz2jK',custodian='class-features:EyRHVD4h2eZYIsk5';
+ const choice={attunedIds:[witness,steward],primaryId:witness};
+ assert.equal(animistApparitionOptions().length,13);
+ const initial=projectAnimistAttunement(owner,choice);
+ assert.ok(initial);
+ if(initial){
+  assert.equal(initial.pool.castingType,'spontaneous');
+  assert.equal(initial.pool.slotsMax[1],1);
+  assert.equal(initial.vessel.publishedSpellSourceId,'spells:X4On99Nti8gjWywG');
+  assert.ok(initial.pool.spells.some(s=>s.name==='Sure Strike'));
+  assert.ok(initial.loreNames.includes('Battlegrounds Lore'));
+  const spent={...initial.pool,slotsUsed:{1:1}};
+  const next=projectAnimistAttunement({...owner,level:7},{attunedIds:[witness,steward,custodian],primaryId:steward});
+  assert.ok(next);
+  if(next){
+   assert.equal(next.focusCapacity,2);
+   assert.equal(next.pool.proficiencyRank,4);
+   assert.equal(next.pool.slotsMax[4],1);
+   assert.equal(preserveApparitionExpenditure(spent,next.pool)?.slotsUsed[1],1);
+  }
+ }
+ assert.equal(projectAnimistAttunement(owner,{attunedIds:[witness,witness],primaryId:witness}),undefined);
+ assert.equal(projectAnimistAttunement({...owner,feats:[]},choice),undefined);
 }
