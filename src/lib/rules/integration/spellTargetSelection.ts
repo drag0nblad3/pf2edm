@@ -1,14 +1,16 @@
+import {reviewedPrimitiveAllyMaximum} from '../../compendium/primitiveSpellDisplay';
 import { isSizeSpell } from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
 import {validateSpellPoint} from './spellTargeting';
 
-type TargetRuleSource=Pick<SpellEntry,'name'|'targetType'|'targetCount'|'isSpellAttack'>;
+type TargetRuleSource=Pick<SpellEntry,'name'|'targetType'|'targetCount'|'isSpellAttack'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'>>;
 const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 export function validateSpellTargetCount(spell:TargetRuleSource):string|undefined{
  const rule:unknown=spell.targetCount;
  if(rule===undefined)return;
- if((spell.targetType!=='multiEnemy'&&!(spell.targetType==='singleAlly'&&isSizeSpell(spell)))||spell.isSpellAttack)return 'Target count requires a supported multi-target save or effect spell';
+ const max=reviewedPrimitiveAllyMaximum(spell);
+ if((spell.targetType!=='multiEnemy'&&!(spell.targetType==='singleAlly'&&(isSizeSpell(spell)||max!==undefined&&max>1&&spell.targetCount?.min===1&&spell.targetCount.max===max&&spell.targetCount.pairwiseWithinFt===undefined)))||spell.isSpellAttack)return 'Target count requires a supported multi-target save or effect spell';
  if(!rule||typeof rule!=='object'||Array.isArray(rule))return 'Invalid target count';
  const r=rule as Record<string,unknown>;
  if(!Object.keys(r).every(k=>['min','max','pairwiseWithinFt'].includes(k))||
