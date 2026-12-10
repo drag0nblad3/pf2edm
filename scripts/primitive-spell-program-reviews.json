@@ -883,6 +883,95 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:Llx0xKvtu8S4z6TI",
+      "sourceFingerprint": "b3c9f5ca90055ce7ff34ada156184660f8169cf2a0a996b758d70e34e26a97b0",
+      "target": "enemy",
+      "lastRank": 5,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
     }
   ]
 }
