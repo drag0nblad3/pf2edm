@@ -1,6 +1,6 @@
 import type { CompiledEffectDefinition } from '../../lib/rules/effects/compiledEffects';
 import type { AttributeKey, SaveKey, DegreeOfSuccess, ProficiencyRank } from './core';
-import type { DamageComponent } from './equipment';
+import type { DamageComponent, PersistentDamageComponent } from './equipment';
 import type { ConditionName } from './combat';
 
 /** Explicit outcomes of an actual saving throw, in the defender's degree
@@ -16,6 +16,8 @@ export interface SpellSaveOutcomeCondition {
   sustainRounds?: number;
   /** Reviewed source permission; currently source-wide sustained groups only. */
   dismissibleBy?: 'source';
+  /** Display projection of a native-only exact prior persistent grant. */
+  expiresWithPersistentType?:string;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
@@ -25,7 +27,9 @@ export interface SpellForcedMovement { direction:'away'|'toward'; feet:number }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
-  persistent?: {formula:string;type:string}[];
+  persistent?: PersistentDamageComponent[];
+  /** Display-only native persistent lifetime, bound to an exact condition occurrence at execution. */
+  persistentRequiresCondition?: ConditionName;
   forcedMovement?: SpellForcedMovement;
 }
 export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
@@ -213,7 +217,7 @@ export interface DailyResources {
   /** Once-per-day ancestry abilities, shared across encounters. */
   ancestryUses?: import('../../lib/ancestryReactions').AncestryDailyUse[];
   /** Explicitly selected bonded item; its possession is confirmed by the player/GM. */
-  arcaneBond?: { ownerId:string; school:string; itemName:string; familiarId?:string; usedRanks:number[] };
+  arcaneBond?: { ownerId:string; school:string; itemName:string; itemId?:string; familiarId?:string; usedRanks:number[] };
   /** Individual creatures already awarded Monster Hunter bonuses today. */
   monsterHunterDailyGrants?: string[];
   /** Unconsumed bonuses, keyed by stable individual creature identity. */
