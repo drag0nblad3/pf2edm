@@ -17,6 +17,7 @@ import {recordTumbleBehind} from './feintAttackEffects';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {resolveSkillAssurance,assuranceResult} from '../exploration/medicineFeats';
 import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
+import {bestCombatSkillStatistic} from '../combat/skillActionContributions';
 
 const result=(changes:StateChange[]=[],events:RuleEvent[]=[],disrupted=false)=>({status:disrupted?'disrupted' as const:'continue' as const,changes,events,trace:[]});
 const success=(d:DegreeOfSuccess)=>d==='success'||d==='criticalSuccess';
@@ -50,13 +51,15 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
+ const action=tumble?'tumble-through':'climb';
+ const selected=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(actor,stylishBonus):0}],action).total);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,skill,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishCombatantBonus(actor,stylishBonus):0}],tumble?'tumble-through':'climb').total;
+ const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const degree=climb?heritageAthleticsDegree(actor,'climb',rolled):rolled;
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
- return result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
+ return result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */

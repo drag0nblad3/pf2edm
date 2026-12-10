@@ -130,8 +130,9 @@ import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlem
 const thermal=buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),subclassName:'The Oscillating Wave',selectedFeats:[]});
 const thermalOptions=buildCastOptions(thermal).filter(o=>o.spell.name.startsWith('Thermal Stasis'));
 assert.equal(thermalOptions.length,2);
-assert.equal(thermalOptions[0].spell.conditionApplied?.value,4);
-assert.equal(thermalOptions[0].spell.conditionApplied?.durationRounds,1);
+assert.equal(thermalOptions[0].spell.manualOnly,false);
+assert.equal(thermalOptions[0].spell.conditionApplied,undefined);
+assert.equal(thermalOptions[0].spell.publishedSpellSourceId,'spells:dhpXpzt7TCm8TbHM');
 assert.equal(thermalOptions[1].spell.conditionApplied?.durationRounds,10);
 const warded={...actor,conditions:[{name:'Thermal Stasis' as const,value:4}]};
 assert.equal(resolveDamagePackets(warded,[{amount:8,type:'fire'}]).total,4);
