@@ -1,18 +1,25 @@
 import {hasIncapacitatingCondition,sessionSkillModifiers} from './campaigns/challengeChecks';
 import {stackModifiers} from './rules/resolution/modifiers';
-import {resolveCheck,evaluateCheckDegree,type DieRoller} from './rules/resolution/checks';
+import {resolveCheck,evaluateCheckDegree,applyDegreeAdjustments,type DieRoller} from './rules/resolution/checks';
 import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
+import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments} from './rules/exploration/authoredSkillActions';
+import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
-import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption } from '../types/pf2e';
+import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption, SkillKey } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
-export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
+export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
-/** Only the explicitly supported action/statistic pair is admitted. */
+/** Explicit authoring establishes the action context, not generic prose. */
 const validActionContext=(h:ExplorationHotspot)=>h.checkAction===undefined||
-  (h.checkAction==='climb'&&h.skill==='athletics'&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+ (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
+  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
+ const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
+ return kind?ownedToolkit(party,kind):undefined;
+}
 const validDc=(dc:number|undefined):dc is number=>Number.isSafeInteger(dc)&&dc!>0;
 /** The Ranger feat permits Diplomacy with animals, not arbitrary animal
  * control, hostile-combat pacification, or advanced conversation. */
@@ -24,6 +31,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
+  const kit=actionToolkit(hotspot,party);
   for (const actor of actors) {
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
     if(hotspot.animalEmpathy){
@@ -33,13 +41,15 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers(sessionSkillModifiers(actor,'diplomacy')).total,dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
-    if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)) {
-      const base=explorationSkillModifier(actor,hotspot.skill);
-      if(Number.isSafeInteger(base)){
-        const modifiers=sessionSkillModifiers(actor,hotspot.skill);
-        const modifier=hotspot.checkAction?resolveContextualFeatCheck(actor,hotspot.checkAction,hotspot.skill,base,modifiers).total:base+stackModifiers(modifiers).total;
-        checks.push({actor,label:hotspot.checkAction?'Athletics · Climb':hotspot.skill,modifier,dc:hotspot.dc});
-      }
+    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
+      const base=explorationSkillModifier(actor,skill);
+      if(!Number.isSafeInteger(base))continue;
+      const modifiers=sessionSkillModifiers(actor,skill);
+      const action=hotspot.checkAction;
+      const modifier=action==='climb'||action==='gather-information'||action==='decipher-writing'
+        ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
+        :kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
+      checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
       if (lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers(sessionSkillModifiers(actor,'lore')).total, dc: hotspot.alternateLore.dc });
@@ -53,11 +63,12 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
 export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
  if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
  const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
+ const kit=actionToolkit(hotspot,party);
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
-   if(hotspot.skill&&validDc(hotspot.dc)){
-     const fixedTotal=assuranceResult(actor,hotspot.skill,actor.level,actor.skills?.[hotspot.skill]?.profRank??0);
-     if(fixedTotal!==undefined)checks.push({actor,label:hotspot.skill,modifier:0,dc:hotspot.dc,fixedTotal});
+   if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
+     const fixedTotal=assuranceResult(actor,skill,actor.level,actor.skills?.[skill]?.profRank??0);
+     if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:hotspot.dc,fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
    if(hotspot.alternateLore&&validDc(hotspot.alternateLore.dc))for(const lore of actor.lores??[]){
      if(!hotspot.alternateLore.names.some(n=>normalizeLore(n)===normalizeLore(lore.name)))continue;
@@ -79,12 +90,13 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(check.actor.currentHp<=0||hasIncapacitatingCondition(check.actor)||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
- const succeeded=result.degree==='success'||result.degree==='criticalSuccess';
- const narrative=result.degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):
-  result.degree==='success'?hotspot.outcomes.success:
-  result.degree==='criticalFailure'?(hotspot.outcomes.criticalFailure??hotspot.outcomes.failure??'The investigation reveals nothing conclusive.'):
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,authoredDegreeAdjustments(hotspot,check.actor,check.actionSkill)).degree:result.degree;
+ const succeeded=degree==='success'||degree==='criticalSuccess';
+ const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):
+  degree==='success'?hotspot.outcomes.success:
+  degree==='criticalFailure'?(hotspot.outcomes.criticalFailure??hotspot.outcomes.failure??'The investigation reveals nothing conclusive.'):
   (hotspot.outcomes.failure??'The investigation reveals nothing conclusive.');
- return {succeeded,narrative,check:{natural:result.natural,total:result.total,degree:result.degree,modifier:check.modifier,dc:check.dc}};
+ return {succeeded,narrative,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
@@ -125,7 +137,7 @@ export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[]
 /** Dialogue skill checks use the same owned proficiency and check degree
  * logic as exploration. Background ties remain narrative, not a bonus. */
 export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
- return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
+ return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
 }
 export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
  return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);
@@ -136,7 +148,7 @@ export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[]
  const check=resolveExplorationCheck(hotspot,party,selectedPcId);
  if(!check)return undefined;
  const attempt=resolveExplorationAttempt(hotspot,check,roll);
- return attempt?.check?{actor:check.actor,...attempt,check:attempt.check}:undefined;
+ return attempt?.check?{actor:check.actor,...attempt,check:attempt.check,skillLabel:check.label,actionSkill:check.actionSkill}:undefined;
 }
 
 import {formatSecretRollText,degreeLabel} from './pf2eRules';
@@ -145,16 +157,18 @@ export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet
     let succeeded = true;
     const secret = Boolean(opt.isSecret);
     let gmDetail: string | undefined;
+    let actionSkill:SkillKey|undefined;
 
     if (opt.skill || opt.isSecret || opt.dc!==undefined) {
       const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll);
       if(!attempt||attempt.actor.id!==actor.id)return;
       const check=attempt.check;
+      actionSkill=attempt.actionSkill;
       succeeded=attempt.succeeded;
       text=attempt.narrative;
-      if(secret)gmDetail=`${actor.name} · ${opt.skill}: ${formatSecretRollText(check)}${check.degree==='criticalFailure'?' (impression may be misleading)':''}`;
-      else text=`[${actor.name}: ${opt.skill} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
+      if(secret)gmDetail=`${actor.name} · ${attempt.skillLabel}: ${formatSecretRollText(check)}${check.degree==='criticalFailure'?' (impression may be misleading)':''}`;
+      else text=`[${actor.name}: ${attempt.skillLabel} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
     }
 
- return {text,succeeded,secret,gmDetail};
+ return {text,succeeded,secret,gmDetail,actionSkill};
 }

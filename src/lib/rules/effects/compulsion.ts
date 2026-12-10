@@ -1,4 +1,4 @@
-import {effectiveConditions,conditionSources,type ConditionEffect} from './conditions';
+import {effectiveConditions,type ConditionEffect} from './conditions';
 export interface CompelledAction {
   id:string;
   reaction?:boolean;
@@ -14,14 +14,6 @@ export function compulsionRestrictions(effects:readonly ConditionEffect[],action
   }
   if(n.has('fleeing')&&( ['delay','ready'].includes(action.id)||(!action.reaction&&!action.facilitatesEscape)))reasons.push('Fleeing: must facilitate escape');
   return reasons;
-}
-/** Controllers and fear sources are supplied by effect definitions. Do not infer
- * control authority from team membership. Conflicting controllers are explicit. */
-export function compulsionState(effects:readonly ConditionEffect[]){
-  const n=effectiveConditions(effects);
-  return {confused:n.has('confused'),treatNobodyAsAlly:n.has('confused'),
-    fleeingSources:conditionSources(effects,'fleeing').map(e=>e.sourceId),
-    controllerSources:conditionSources(effects,'controlled').map(e=>e.sourceId)};
 }
 export function confusedTarget(viableTargets:readonly string[],selfId:string,random:()=>number):{targetId:string;automaticHit:boolean;canCrit:boolean}{
   const targets=[...new Set(viableTargets.filter(id=>id!==selfId))];

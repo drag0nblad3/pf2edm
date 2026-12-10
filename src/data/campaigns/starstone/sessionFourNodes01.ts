@@ -1,17 +1,7 @@
 import { nodes as continuation } from './sessionFourNodes01Continuation';
 import type { SessionNode } from '../../../types/pf2e';
-import {
-  FULLBODY_TOKEN_ASSETS,
-  FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
-} from '../../tokenAssets';
 import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
 import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-import { WOLF_GULLY_ENCOUNTER, RAIDER_CAMP_ENCOUNTER, CARAVAN_AMBUSH_ENCOUNTER, WATCHFORT_BREACH_ENCOUNTER, STAKE_CLIMAX_ENCOUNTER } from './sessionFourEncounters';
-
-const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;
-const cairnlandsWagonCampMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s4-horizon-prep': {

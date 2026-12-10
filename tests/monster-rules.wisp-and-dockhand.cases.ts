@@ -3,17 +3,17 @@ import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
-import {reviewedWispLights,wispFeedRequest,wispFeedIssue,hasReviewedWispGlow} from '../src/lib/rules/integration/wispAbilities';
-import {combatLightsForState,isReviewedWispShock} from '../src/lib/rules/integration/wispAbilities';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {reviewedWispLights,wispFeedRequest} from '../src/lib/rules/integration/wispAbilities';
+import {isReviewedWispShock} from '../src/lib/rules/integration/wispAbilities';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
 import {wispGoDarkRequest,wispGoDarkIssue} from '../src/lib/rules/integration/wispAbilities';
 import {wispDarkState,wispUnseenFor,locateDarkWisp,wispVisibilityIssue,settleWispSeek} from '../src/lib/rules/integration/wispVisibility';
 import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,dockhandBottleDrawRequest,bottleDrawIssue} from '../src/lib/rules/integration/dockhandBottle';
 import {heftCrateRequest,planHeftCrate,chooseHeftCrate} from '../src/lib/rules/integration/dockhandHeftCrate';
 import {projectBattlefieldTiles,CRATE_TERRAIN_CHANGE} from '../src/lib/rules/integration/battlefieldObjects';
-import { enemy, c, state, encounter, defenseEncounter, defenseActor, weaponSheet, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
-import { wisp, flyingWisp, flightEncounter, flightGeometry, afraid, shock } from './monster-rules.shadow-and-wisp.cases';
+import { defenseEncounter, defenseActor, weaponSheet } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { flyingWisp, flightEncounter, flightGeometry, afraid, shock } from './monster-rules.shadow-and-wisp.cases';
 
 
 const realShockTarget=initializeCombatants([weaponSheet],{...flightEncounter,pcSpawns:[{x:1,y:0}]},[]).find(c=>c.side==='pc')!;
@@ -182,4 +182,8 @@ assert.deepEqual(nativeFeedHeal.data.dice,[{sides:4,value:1},{sides:4,value:1}])
 
 import {CONDITION_TRANSITION} from '../src/lib/rules/integration/conditionTransitions';
 assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type===CONDITION_TRANSITION).length,1);
-for(const d of [dockhandSwigDefinition,wispFeedDefinition])assert.equal(d.effects[0].type,CONDITION_TRANSITION);
+// Swig now performs its subordinate Interacts before applying the benefit.
+for(const d of [dockhandSwigDefinition,wispFeedDefinition]){
+ const conditionIndex=d.effects.findIndex(e=>e.type===CONDITION_TRANSITION);
+ assert.ok(conditionIndex>=0&&conditionIndex<d.effects.findIndex(e=>e.type===ABILITY_SPEND_EFFECT));
+}

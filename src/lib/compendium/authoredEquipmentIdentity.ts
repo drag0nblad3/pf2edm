@@ -1,5 +1,6 @@
+import {bindAuthoredScroll} from '../rules/spellcasting/scrollCasting';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
-import {resolveEquipmentReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
+import {resolveEquipmentReference,resolveConsumableReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
 import {baseWeaponName,weaponPotency,weaponStriking} from '../rules/imports/equipmentProvenance';
 
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
@@ -46,16 +47,26 @@ export function linkAuthoredShield(shield:ShieldProfile):ShieldProfile{
  * Resolve only exact healing consumable names/categories with matching base
  * formulas. Scroll payloads and custom effects still require explicit links. */
 export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
+ if(item.category==='scroll'){
+  const explicit=item.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
+  if(explicit)return bindAuthoredScroll(item,explicit[1],Number(explicit[2]));
+  // These two historical authored catalog labels explicitly denote rank one.
+  if(item.name==='Scroll of Force Barrage'||item.name==='Scroll of Bless')return bindAuthoredScroll(item,item.name.slice(10),1);
+  return item;
+ }
  if(item.equipmentSourceId||!['potion','elixir'].includes(item.category)||!item.healFormula)return item;
- const prefix=/^(Minor|Lesser|Moderate|Greater|Major|True) (.+)$/i.exec(item.name.trim());
- const label=prefix?prefix[2]+' ('+prefix[1]+')':item.name;
- const source=resolveEquipmentReference(undefined,[label],'consumable');
+ const source=resolveConsumableReference(undefined,item.name);
  if(!source||!['ORC','OGL'].includes(source.license)||source.category!==item.category)return item;
  const damage=object(source.stats.damage),uses=object(source.stats.uses);
  if(!damage||damage.kind!=='healing'||typeof damage.formula!=='string'||
     damage.formula.replace(/\s/g,'')!==item.healFormula.replace(/\s/g,'')||uses?.max!==1||
     item.itemLevel!==undefined&&item.itemLevel!==source.l||
     !Number.isSafeInteger(item.quantity)||item.quantity<0)return item;
+ // The historical iconic minor elixir template incorrectly removed Sickened.
+ if(source.id==='equipment:hDLbR56Id2OtU318'&&item.removesConditions?.length===1&&item.removesConditions[0]==='Sickened'){
+  const {removesConditions,...rest}=item;
+  return {...rest,equipmentSourceId:source.id,effectNote:'Restores 1d6 HP; +1 item bonus against disease and poison for 10 minutes.'};
+ }
  return {...item,equipmentSourceId:source.id};
 }
 /** The iconic sheet itself is the acquisition authority for ordinary gear.
@@ -70,7 +81,7 @@ export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipm
   const source=resolveEquipmentReference(undefined,[label]);
   if(!source||norm(source.n)!==norm(label)||!['ORC','OGL'].includes(source.license)||
      source.l!==0||source.t.some(t=>['magical','invested','artifact','rune'].includes(t))||
-     !['equipment','armor','backpack','treasure'].includes(source.type))continue;
+     !(['equipment','armor','backpack','treasure'].includes(source.type)||source.type==='consumable'&&source.category==='other'))continue;
   ids[label]=source.id;
  }
  return Object.keys(ids).length?ids:undefined;

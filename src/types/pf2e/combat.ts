@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Affliction'
   | 'Distracting Feint'
   | 'Intercepting Attack'
   | 'Taunted'
@@ -126,15 +127,29 @@ export type ConditionName =
   | 'Familiar Luck Penalty'
   | 'Familiar Flowing Script'
   | 'Familiar Restored Spirit'
+  | 'Bon Mot'
   | 'Goblin Song'
   | 'Catfolk Dance'
   | 'Scamper'
-  | 'Chronicle Boon';
+  | 'Chronicle Boon'
+  | 'Action Restriction'
+  | 'Deferred Condition'
+  | 'Consumable Effect';
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
+  affliction?: import('../../lib/rules/integration/afflictionConditions').PersistentAffliction;
+  /** A condition granted by an exact affliction effect group. */
+  afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Source-owned allowlist; absence means no additional action restriction. */
+  allowedActionIds?: readonly string[];
+  /** An effect due on the recipient's next turn, lasting only its first paid action. */
+  firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
+  /** Reviewed effects whose duration continues after encounter exit. */
+  persistsAcrossEncounters?:true;
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
   value?: number;
@@ -152,6 +167,9 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** Exact same-recipient condition occurrence that owns this grant's lifetime.
+   * Both source and application IDs are required; unrelated grants never keep it alive. */
+  expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};
   /** Explicit refresh policy for a repeated application; default keeps the higher value. */
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
@@ -177,6 +195,8 @@ export interface ConditionInstance {
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
   damageFormula?: string;
+  /** Scale each deferred persistent damage roll, not its dice count. */
+  persistentMultiplier?: 0.5;
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
@@ -278,6 +298,8 @@ export interface EnemyAbility {
   damageType?: string;
   persistentDamage?: { formula: string; type: string };
   conditionApplied?: { name: ConditionName; value?: number };
+  /** Authored ordinary healing target predicate; amount uses damageFormula. */
+  healingTarget?: { kind: 'other-ally'; trait?: string; magical: boolean };
   /** Complete shared defender-degree outcomes for an authored save composition. */
   saveOutcomes?: SpellSaveOutcomes;
 }

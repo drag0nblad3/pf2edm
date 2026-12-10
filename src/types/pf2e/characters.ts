@@ -97,7 +97,10 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'widen_spell'
+    | 'conceal_spell'
     | 'class_stance'
+    | 'fascinating_performance'
+    | 'bon_mot'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
@@ -118,6 +121,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Exact published spell and fixed rank inscribed on an owned scroll. */
+  scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
   equipmentSourceId?: string;
   id: string;
@@ -465,6 +470,8 @@ export interface CharacterSheet {
   /** Durable external art request; cleared by a manual replacement or cancellation. */
   tokenArtRequest?: TokenArtRequest;
   externalRuleRequests?: ExternalRuleRequest[];
+  /** Player rechoices of Do Not Implement picks; the original name is kept. */
+  dniReplacements?: import('../../lib/dniRechoice').DniReplacementRecord[];
   // Player-authored story identity (preserved across Pathbuilder re-imports!)
   physicalDescription: string;
   backgroundSummary: string;
@@ -476,6 +483,8 @@ export interface CharacterSheet {
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
   downtimeUsage?: { sessionNumber: number; days: number };
+  /** Published spell source → level at last failed Learn a Spell attempt. */
+  failedSpellLearning?: Record<string,number>;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */

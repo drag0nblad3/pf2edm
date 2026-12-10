@@ -1,3 +1,4 @@
+import {planStrikeAffliction} from './strikeAffliction';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
@@ -9,35 +10,28 @@ import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephe
 import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from './strikeWeaponCapability';
 import {AUTHORED_NPC_STOCK,authoredNpcStockIssue,authoredNpcStockReceipt,applyAuthoredNpcStockChange} from './npcAttackStock';
 import {strikeSplashContextIssue,strikeSplashProjection,settleStrikeSplash,type StrikeSplashFollowup} from './strikeSplashSettlement';
-import {supportedStrikeTraits} from './strikeTraitAdmission';
 import {publishedCarriedStrikeIssue,publishedReloadBinding} from './publishedReloadStock';
-import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {consumeWhispersOfWeakness} from '../../oracleClass';
+import {combatReactionEligible} from './combatReactionDebit';
 import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
 import { championHitTargetEligible } from '../progression/champion';
-import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {isSedacthyJaws,reviewedSedacthyJaws} from './sedacthy';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,spendGuardBolt,npcRangedThreat} from './guardWeapons';
+import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,npcRangedThreat} from './guardWeapons';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,carriedThrowReceipt} from './dockhandBottle';
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {bindStrikePhysicalDefense,concussiveContextIssue} from './strikePhysicalDefense';
 import {combatLightsForState} from './wispAbilities';
-import {revealWispShock} from './wispVisibility';
-import {reviewedBosunPike} from './bosunPike';
-import {creatureSizeRank,getPf2eDistanceFt3D,creatureDistanceFt,withinCreatureReach,footprintsOverlap} from '../combat/gridGeometry';
-import {occupiedSquareKeys} from '../combat/areaGeometry';
+import {creatureSizeRank,withinCreatureReach} from '../combat/gridGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import {consumeMonsterHunterReward} from './monsterHunter';
-import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from './weaponHistory';
+import { weaponTurnId, countsAsWeaponStrike } from './weaponHistory';
 import { hasActionGrant } from '../imports/actionGrants';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
-import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
+import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
 import type { ActionInstance, RuleContext, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
-import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
-import { availableHands,canOfferReaction,consumeGuidance,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
+import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition } from '../../combatEngine';
+import { availableHands,canOfferReaction,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
 import {strikeLethality} from '../combat/statistics';
 import { validateStrike,rollStrikeCheck,type StrikeCheckContributions } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
@@ -46,12 +40,9 @@ import { applyCombatDamage,type RegenerationDamageAuthority } from './combatDama
 import {directRegenerationDamageAuthority,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import { mitigationEventFields } from '../combat/attackVfx';
 import { groupDamage } from '../../damagePackets';
-import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree,applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
 import {findPreparedAider,planPreparedAid} from './preparedAid';
-import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 import { explicitConditionImmunity,explicitEffectTraitImmunities } from './creatureImmunity';
-import { reconcileReachBoundConditions } from '../combat/conditionState';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 
 export const STRIKE='basic:strike';
@@ -191,9 +182,9 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid))return ['Reaction unavailable'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
- if(strikeWeaponEffectIssue(a,w,riderCovered)||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
+ if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||!(geometry.nativeRangedReactionWindow&&mode==='ordinary'&&actionId===STRIKE)&&((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
- {const traitIssue=strikeWeaponTraitIssue(a,w,geometry.encounter,true)??authoredNpcStockIssue(a,w,geometry,mode,actionId)??concussiveContextIssue(a,w,mode,actionId,geometry)??strikeSplashContextIssue(state,a,t,w,geometry,mode,actionId);if(traitIssue)return [traitIssue];}
+ {const traitIssue=strikeWeaponTraitIssue(a,w,geometry.encounter,true)??authoredNpcStockIssue(a,w,geometry,mode,actionId)??concussiveContextIssue(a,w,mode,actionId,geometry,individualDamageWindow)??strikeSplashContextIssue(state,a,t,w,geometry,mode,actionId);if(traitIssue)return [traitIssue];}
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
@@ -210,32 +201,8 @@ function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,d
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
 /** Shared paid Strike calculation; reactions have their own debit. */
-export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup }
-export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
- const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
- const roll=dieRollerFromRandom(random);
- const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,magicShieldHardness:plan.magicShieldHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
- const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
- const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
- const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance})}};
- const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
- const events=[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})];
- for(const h of preview.boneArmor?.hits??[]){
-   const react=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(instance,phase,h.targetId,data),id:instance.id+':bone-armor:'+phase+':'+h.targetId,actorId:plan.targetId,actionId:'creature:bone-armor'});
-   events.push(react('check.degree',{degree:h.degree,saveType:'reflex'}),react('damage.after',{amount:h.amount,hpLost:h.hpLost}));
- }
- const defender=preview.state.find(c=>c.id===plan.targetId);
- if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
-   const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
-   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
-     const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
-     const settled=applyStrikeChange(preview.state,rider);
-     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
-     return {changes:[change,rider],events,state:settled,trace:[]};
-   }
- }
- return {changes:[change],events,state:preview.state,trace:[]};
-}
+export {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageCompletion';
+import {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageCompletion';
 /** Only already-authorized, serializable damage directives cross the check window. */
 export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strikeContributions';
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
@@ -411,7 +378,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets,...(splash?.primary??[])]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
+   const affliction=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
+   const damagePlan:PendingStrikeDamage={...(affliction?{affliction}:{}),targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal).nonlethal&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(damage.extraPackets.length>0&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration);

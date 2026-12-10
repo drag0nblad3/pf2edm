@@ -91,8 +91,6 @@ export function holdModifiersCheckpointIssue(state:readonly Combatant[]):string|
   if(!validatedHoldModifiers(a,t,c))return 'Invalid source-owned hold modifiers';
  }
 }
-/** Compatibility facade for callers of the former source-specific validator. */
-export const pharyngealJawsCheckpointIssue=holdModifiersCheckpointIssue;
 const held=(c:Combatant)=>c.conditions.filter(v=>v.name==='Grabbed'||v.name==='Restrained');
 const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
 export const hasReviewedMultipleGrabLimbs=(a:Combatant)=>isPublishedMultiGrabRoot(a.monsterSaveRoot?.parentId??'');

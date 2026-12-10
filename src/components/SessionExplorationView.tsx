@@ -237,7 +237,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(hotspotMinutes(hs))}</span></div>
+                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(hotspotMinutes(hs,check?.actor,check?.actionSkill))}</span></div>
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (

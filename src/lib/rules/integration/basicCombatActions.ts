@@ -1,9 +1,12 @@
+import {MONSTER_PUSH,MONSTER_PULL} from './radialStrikeFollowup';
 import {WEAPON_PARRY} from '../traits/weaponParry';
 import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import { POINT_BLANK_STANCE, EVERSTAND_STANCE, AGILE_SHIELD_GRIP } from './fighterStances';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from './thaumaturgeActions';
 import { classStanceActionIds } from './classStanceActions';
+import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
+import {CREATE_DIVERSION} from './createDiversion';
 import { GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, ancestryActionIds, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './ancestryActions';
 import { SUDDEN_CHARGE, type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD } from './runningReload';
@@ -17,6 +20,8 @@ import {ENEMY_RETCH} from './enemyRetch';
 import { MORAY_PHARYNGEAL_JAWS } from './morayJaws';
 import { WOLF_WORRY, MIST_CONSTRICT } from './monsterConstrict';
 import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
+import {CLEAN_PENALTY} from './compiledPenaltyInteract';
+import {ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import { MONSTER_GRAB } from './monsterGrab';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import { ASTRAL_POUNCE } from './astralPounce';
@@ -36,7 +41,7 @@ import { type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './
 import type { ActionRequest } from '../core/contracts';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import { createLegacyAdapter } from './legacyAdapter';
-import { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, STEP, STRIDE, FLY, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY } from './basicCombatRegistry';
 import type { CombatantSnapshot } from './basicCombatState';
 import { createResolver } from './basicCombatResolver';
 export type { CombatantSnapshot } from './basicCombatState';
@@ -45,7 +50,7 @@ export { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, STEP, STRIDE, FLY, CRAWL, DUELIN
 
 const resolver=createResolver();
 import {GUARDIAN_TAUNT} from './guardianTaunt';
-const ownership = new Map([[GUARDIAN_TAUNT,'resolver' as const],[WEAPON_PARRY,'resolver' as const],...publishedReloadDefinitions.map(d=>[d.id,'resolver' as const] as const),...classStanceActionIds.map(id=>[id,'resolver' as const] as const),...ancestryActionIds.map(id=>[id,'resolver' as const] as const),[HUNTERS_AIM,'resolver' as const],[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[POINT_BLANK_STANCE,'resolver' as const],[EVERSTAND_STANCE,'resolver' as const],[AGILE_SHIELD_GRIP,'resolver' as const],[DEVOTED_GUARDIAN,'resolver' as const],[LIGHTNING_SWAP,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[ASSISTING_SHOT,'resolver' as const],[COMBAT_GRAB,'resolver' as const],[COMBAT_ASSESSMENT,'resolver' as const],[UNITED_ASSAULT,'resolver' as const],[BRUTISH_SHOVE,'resolver' as const],[DRAGGING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[TWIN_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[ENEMY_ESCAPE,'resolver' as const],[ENEMY_RETCH,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[IMPROVED_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[TUMBLE,'resolver' as const],[CLIMB,'resolver' as const],[SNEAK,'resolver' as const],[LEAP,'resolver' as const],[QUICK_JUMP,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[GUARDIAN_TAUNT,'resolver' as const],[CLEAN_PENALTY,'resolver' as const],...ordinaryAthleticsIds.map(id=>[id,'resolver' as const] as const),[CREATE_DIVERSION,'resolver' as const],[FASCINATING_PERFORMANCE,'resolver' as const],[BON_MOT,'resolver' as const],[WEAPON_PARRY,'resolver' as const],...publishedReloadDefinitions.map(d=>[d.id,'resolver' as const] as const),...classStanceActionIds.map(id=>[id,'resolver' as const] as const),...ancestryActionIds.map(id=>[id,'resolver' as const] as const),[HUNTERS_AIM,'resolver' as const],[DRINK_CHALICE,'resolver' as const],[FLING_MAGIC,'resolver' as const],[EXPLOIT_VULNERABILITY,'resolver' as const],[POINT_BLANK_STANCE,'resolver' as const],[EVERSTAND_STANCE,'resolver' as const],[AGILE_SHIELD_GRIP,'resolver' as const],[DEVOTED_GUARDIAN,'resolver' as const],[LIGHTNING_SWAP,'resolver' as const],[LUNGE_STRIKE,'resolver' as const],[SNAGGING_STRIKE,'resolver' as const],[INTIMIDATING_STRIKE,'resolver' as const],[VICIOUS_SWING,'resolver' as const],[EXACTING_STRIKE,'resolver' as const],[ASSISTING_SHOT,'resolver' as const],[COMBAT_GRAB,'resolver' as const],[COMBAT_ASSESSMENT,'resolver' as const],[UNITED_ASSAULT,'resolver' as const],[BRUTISH_SHOVE,'resolver' as const],[DRAGGING_STRIKE,'resolver' as const],[DUELING_PARRY,'resolver' as const],[TWIN_PARRY,'resolver' as const],[ACTIVATE_DEFENSES,'resolver' as const],[PACK_SEEK,'resolver' as const],[ENEMY_ESCAPE,'resolver' as const],[ENEMY_RETCH,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[MONSTER_GRAB,'resolver' as const],[MONSTER_PUSH,'resolver' as const],[MONSTER_PULL,'resolver' as const],[IMPROVED_GRAB,'resolver' as const],[MIST_CONSTRICT,'resolver' as const],[WOLF_WORRY,'resolver' as const],[MORAY_PHARYNGEAL_JAWS,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[SWIM,'resolver' as const],[CRAWL,'resolver' as const],[TUMBLE,'resolver' as const],[CLIMB,'resolver' as const],[SNEAK,'resolver' as const],[LEAP,'resolver' as const],[QUICK_JUMP,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function devotedGuardianRequest(id:string,actorId:string,targetId:string):ActionRequest{
  return {id,actorId,actionId:DEVOTED_GUARDIAN,targetIds:[targetId]};
@@ -57,7 +62,7 @@ export function standRequest(id:string,actorId:string):ActionRequest{
   return {id,actorId,actionId:STAND,targetIds:[]};
 }
 export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number,path?:readonly string[],assured=false):ActionRequest{
-  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:mode==='tumble'?TUMBLE:mode==='climb'?CLIMB:mode==='sneak'?SNEAK:mode==='leap'?LEAP:mode==='quick_jump'?QUICK_JUMP:STRIDE,targetIds:[],choices:{x,y,...(path?{path:[...path]}:{}),...(assured?{assured:true}:{})}};
+  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='swim'?SWIM:mode==='crawl'?CRAWL:mode==='tumble'?TUMBLE:mode==='climb'?CLIMB:mode==='sneak'?SNEAK:mode==='leap'?LEAP:mode==='quick_jump'?QUICK_JUMP:STRIDE,targetIds:[],choices:{x,y,...(path?{path:[...path]}:{}),...(assured?{assured:true}:{})}};
 }
 /** A zero-cost triggered action may not trust a mutable last-hit flag alone. */
 export function immediateNativeFollowupHit(snapshot:CombatantSnapshot){

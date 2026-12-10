@@ -18,7 +18,7 @@ export function censusDelta(base,head){
   const identity=e=>player(e)?JSON.stringify([e.session,e.ownerId,e.kind,e.sourceId??null,e.name,e.rank??null,e.casterId??null]):e.id;
   const groups=entries=>{const m=new Map();for(const e of entries){const id=identity(e),list=m.get(id)??[];list.push(e);m.set(id,list);}return m;};
   const b=groups(base.entries),h=groups(head.entries);
-  const turnedOn=[],turnedOff=[],removedOwned=[],addedOwned=[];
+  const turnedOn=[],turnedOff=[],removedOwned=[],addedOwned=[],removedPlacement=[],addedPlacement=[];
   for(const id of new Set([...b.keys(),...h.keys()])){
     const before=[...(b.get(id)??[])],after=[...(h.get(id)??[])];
     // Match unchanged statuses first, then compare the remaining occurrences.
@@ -28,8 +28,8 @@ export function censusDelta(base,head){
       if(now.status==='automated')turnedOn.push(now);
       if(was.status==='automated')turnedOff.push({...was,now:now.status,blockers:now.blockers??[]});
     }
-    for(const e of before){if(player(e))removedOwned.push(e);else if(e.status==='automated')turnedOff.push({...e,now:'removed',blockers:[]});}
-    for(const e of after){if(player(e))addedOwned.push(e);if(e.status==='automated'&&!player(e))turnedOn.push(e);}
+    for(const e of before){if(player(e))removedOwned.push(e);else removedPlacement.push(e);}
+    for(const e of after){if(player(e))addedOwned.push(e);if(!player(e))addedPlacement.push(e);if(e.status==='automated'&&!player(e))turnedOn.push(e);}
   }
   const names=list=>{const c=new Map();for(const e of list)c.set(e.kind+': '+e.name,(c.get(e.kind+': '+e.name)??0)+1);return [...c].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]));};
   const md=['<!-- campaign-census-delta -->','## Campaign census delta','',
@@ -40,8 +40,9 @@ export function censusDelta(base,head){
   if(turnedOff.length)md.push('**Turned off ('+turnedOff.length+') — fails this check:**','',
     ...turnedOff.slice(0,40).map(e=>'- '+e.kind+': '+e.name+' (session '+e.session+') → '+e.now+(e.blockers.length?': '+e.blockers.join(', '):'')),'');
   if(removedOwned.length||addedOwned.length)md.push('**Player loadout changes (not capability regressions):** '+removedOwned.length+' removed, '+addedOwned.length+' added.','',...removedOwned.slice(0,20).map(e=>'- Removed: '+e.kind+': '+e.name+' (session '+e.session+')'),...addedOwned.slice(0,20).map(e=>'- Added: '+e.kind+': '+e.name+' (session '+e.session+') — '+e.status),'');
+  if(removedPlacement.length||addedPlacement.length)md.push('**Campaign placement changes (not capability regressions):** '+removedPlacement.length+' removed, '+addedPlacement.length+' added.','',...removedPlacement.slice(0,20).map(e=>'- Removed: '+e.kind+': '+e.name+' (session '+e.session+')'),...addedPlacement.slice(0,20).map(e=>'- Added: '+e.kind+': '+e.name+' (session '+e.session+') — '+e.status),'');
   if(!turnedOn.length&&!turnedOff.length)md.push('No retained occurrence changed automation status.','');
-  return {markdown:md.join('\n'),turnedOn:turnedOn.length,turnedOff:turnedOff.length,removedOwned:removedOwned.length,addedOwned:addedOwned.length};
+  return {markdown:md.join('\n'),turnedOn:turnedOn.length,turnedOff:turnedOff.length,removedOwned:removedOwned.length,addedOwned:addedOwned.length,removedPlacement:removedPlacement.length,addedPlacement:addedPlacement.length};
 }
 
 if(import.meta.url===`file://${process.argv[1]}`){

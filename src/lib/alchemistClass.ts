@@ -75,11 +75,6 @@ export function versatileVialTier(level: number): { itemLevel: number; dice: num
   return { itemLevel: 1, dice: 1, splash: 1, attackItemBonus: 0 };
 }
 
-/** Versatile Vials: 2 + Intelligence modifier per day (also the maximum). */
-export function alchemistVialMax(intMod: number): number {
-  return Math.max(0, 2 + intMod);
-}
-
 /** Advanced Alchemy: 4 + Int alchemical consumables at daily preparations; Efficient
  * Alchemy (feats:c7jNms3ZQ8eaMUqv) raises it to 6 + Int. */
 export function advancedAlchemyLimit(intMod: number, featNames: readonly string[]): number {

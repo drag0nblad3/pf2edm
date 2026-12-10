@@ -2,6 +2,7 @@ import type {CampaignState,SessionModule,CharacterSheet} from '../../types/pf2e'
 import {campaignRoadmap} from '../../data/campaigns/definitions';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import {validatePartyForSession} from '../pf2eRules';
+import {partyDniIssue} from '../dniRechoice';
 import {applyPf2eLevelUpDraft,planAutomaticPf2eLevelUp} from './characterAdvancement';
 import {hasSavedLevelPlan,settleCampaignLevelUp,settleSavedPlanLevel,restrictedAdvancementIssue} from './campaignLevelUp';
 
@@ -26,6 +27,7 @@ export function sessionLaunchIssue(campaign:CampaignState,session:Pick<SessionMo
  const check=validatePartyForSession(party,session.levelRange);
  if(!check.valid)return check.reasons.join(' ');
  if(new Set(party.map(p=>p.id)).size!==party.length)return 'The deployed party contains duplicate members.';
+ return partyDniIssue(party);
 }
 
 /** Custom sessions may explicitly align their party to the scenario level.

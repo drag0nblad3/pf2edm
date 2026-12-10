@@ -10,7 +10,7 @@ import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
-import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
+import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,CONTEXTUAL_ACTIONS,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
 import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,type AttackEphemeralContext} from './ownedEphemeral';
 
 const registry = new RuleRegistry();
@@ -278,7 +278,7 @@ export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:r
  return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
 }
 
-export type ContextualFeatAction='climb'|'tumble-through'|'escape'|'aid';
+export type ContextualFeatAction=typeof CONTEXTUAL_ACTIONS[number];
 const reviewedCheckRules=new Set([
  'feats:eSP2938INGUG9b3w/rule:0', // Musetouched
  'feats:cT18roxM5P5MWDRT/rule:0', // Reliable Squire

@@ -4,11 +4,13 @@ import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
+import {spendScrollDose} from '../spellcasting/scrollCasting';
+import {primitiveCastChoices,requiresPrimitiveCastChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
-export interface CastSelection {actorId:string;optionKey:string;rank:number}
+export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string}
 type Actor=CasterLike&{id:string};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'>&{spellstrikeSpent?:boolean};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -52,6 +54,10 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
    if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
+ }else if(option.kind==='scroll'){
+   const paid=option.scrollItemId&&spendScrollDose(actor,option.scrollItemId);
+   if(!paid)return {ok:false,reason:'resource-mismatch'};
+   Object.assign(resources,paid);
  }else if(option.kind==='staff'){
    const charges=actor.daily?.staff?.charges,cost=option.staffCost;
    if(typeof charges!=='number'||!Number.isSafeInteger(charges)||typeof cost!=='number'||!Number.isSafeInteger(cost)||cost<0||charges<cost)return {ok:false,reason:'resource-mismatch'};
@@ -69,5 +75,18 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  if(!plan.ok)return plan;
  const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
  if(!variant.ok)return variant;
+ const requires=requiresPrimitiveCastChoice(variant.spell);
+ if(requires?!primitiveCastChoices(variant.spell)?.some(c=>c.key===selection.programChoice):selection.programChoice!==undefined)return {ok:false as const,reason:'Invalid or missing cast choice'};
  return {...plan,spell:variant.spell};
+}
+
+/** Presentation derives from the same authoritative plan as the cast debit. */
+export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|undefined):string|undefined{
+ if(!plan?.ok)return;
+ const {option,spell}=plan;
+ if(option.psiAmp||option.kind==='focus')return '1 Focus Point';
+ if(option.kind==='prepared'||option.kind==='spontaneous')return 'Rank '+spell.rank+' slot';
+ if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
+ if(option.kind==='innate')return 'Innate casting';
+ if(option.kind==='scroll')return '1 scroll';
 }

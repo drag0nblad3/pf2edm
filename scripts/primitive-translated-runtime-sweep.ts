@@ -6,7 +6,7 @@ import {createReadStream,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import readline from 'node:readline';
 import type {Combatant,ConditionInstance,SaveKey} from '../src/types/pf2e';
-import type {ActionDefinition,Json,StateChange} from '../src/lib/rules/core/contracts';
+import type {ActionDefinition,StateChange} from '../src/lib/rules/core/contracts';
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {isJson} from '../src/lib/rules/core/predicates';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';

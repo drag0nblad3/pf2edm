@@ -138,6 +138,8 @@ export interface Combatant {
   heavyArmor?: boolean;
   /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
   wearingArmor?: boolean;
+  /** Encounter-start published armor check facts; skills retain their unpenalized baselines. */
+  armorCheck?: import('../../lib/armorCheckRules').ArmorCheckProfile;
   /** Single verified worn armor category projected from encounter inventory. */
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
@@ -240,6 +242,7 @@ export interface Combatant {
   unpackedItemIds?:string[];
   packedEquipmentLinks?:import('../../lib/combatCarriedItems').PackedEquipmentLink[];
   carriedItems?:import('../../lib/combatCarriedItems').CombatCarriedItem[];
+  arcaneBondItem?:import('../../lib/rules/spellcasting/wizardArcaneBond').ArcaneBondItem|null;
   /** Verified immutable inventory facts for supported live quantity changes. */
   combatBulkBasis?:import('../../lib/inventoryEncumbrance').CombatBulkBasis;
   shieldHeld?:boolean;

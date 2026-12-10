@@ -1,6 +1,6 @@
 import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
 import {settleLinkedVitality} from './dyingState';
-import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,PersistentDamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {scaleBasicPackets,scaleSpellDamagePackets} from '../../spellEffects';
 import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
@@ -10,12 +10,12 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Confused','Off-Guard','Immobilized','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
 const valuedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
@@ -23,20 +23,22 @@ export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutc
  if(value.refreshValue!==undefined&&value.refreshValue!=='replace'&&value.refreshValue!=='maximum')return false;
  if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
  if(value.dismissibleBy!==undefined&&(value.dismissibleBy!=='source'||value.sustainRounds===undefined))return false;
+ if(value.expiresWithPersistentType!==undefined&&(typeof value.expiresWithPersistentType!=='string'||!damageTypes.has(value.expiresWithPersistentType)||value.durationRounds!==undefined||value.sustainRounds!==undefined||value.expiresOn!==undefined||value.expiresAt!==undefined))return false;
  if(value.durationRounds!==undefined&&!positive(value.durationRounds))return false;
  if(value.expiresOn!==undefined&&!['caster','target'].includes(String(value.expiresOn)))return false;
  if(value.expiresAt!==undefined&&!['start','end'].includes(String(value.expiresAt)))return false;
  return value.durationRounds!==undefined||value.expiresOn===undefined&&value.expiresAt===undefined;
 }
 function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellSaveOutcome{
- return record(value)&&keys(value,['damageMultiplier','conditions','persistent',...(allowForcedMovement?['forcedMovement']:[])])&&
+ return record(value)&&keys(value,['damageMultiplier','conditions','persistent','persistentRequiresCondition',...(allowForcedMovement?['forcedMovement']:[])])&&
    (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet'])&&['away','toward'].includes(String(value.forcedMovement.direction))&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
    typeof value.damageMultiplier==='number'&&[0,0.5,1,2].includes(value.damageMultiplier)&&
    Array.isArray(value.conditions)&&value.conditions.every(validSpellOutcomeCondition)&&
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&
+   (value.persistentRequiresCondition===undefined||typeof value.persistentRequiresCondition==='string'&&Array.isArray(value.persistent)&&value.persistent.length>0&&value.conditions.some(c=>c.name===value.persistentRequiresCondition))&&
    (value.persistent===undefined||Array.isArray(value.persistent)&&value.persistent.every(p=>record(p)&&
-     keys(p,['formula','type'])&&validFormula(p.formula)&&typeof p.type==='string'&&damageTypes.has(p.type))&&
-     new Set(value.persistent.map(p=>p.type)).size===value.persistent.length);
+     keys(p,['formula','type','persistentMultiplier'])&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5)&&validFormula(p.formula)&&typeof p.type==='string'&&damageTypes.has(p.type))&&
+     new Set(value.persistent.map(p=>p.type)).size===value.persistent.length)&&value.conditions.every(c=>c.expiresWithPersistentType===undefined||Array.isArray(value.persistent)&&value.persistent.some(p=>p.type===c.expiresWithPersistentType));
 }
 /** Explicit incomplete or malformed tables fail closed, not back to legacy
  * guessed outcomes. Legacy entries without tables remain valid. */
@@ -52,9 +54,10 @@ export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'
  if(casterLevel!==undefined){const rank=effectiveSpellRank(spell,casterLevel);if(!positive(rank)||rank>10)return 'Invalid effective cast rank';}
 }
 interface Context {casterId:string;casterLevel:number;targetId:string;spellDC?:number}
-export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
+export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:PersistentDamageComponent[];explicit:boolean;forcedMovement?:SpellForcedMovement}
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
- const {valuePerRank,expiresOn,sustainRounds,...condition}=def;
+ const {valuePerRank,expiresOn,sustainRounds,expiresWithPersistentType,...condition}=def;
+ if(expiresWithPersistentType!==undefined)throw Error('Linked conditions require native primitive composition');
  return {...condition,...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
@@ -72,6 +75,7 @@ export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,
  const issue=validateExplicitSaveOutcomes(table,context.rank,allowForcedMovement);
  if(issue)throw Error(issue);
  if(!degrees.includes(degree)||!context.originId||!context.targetId)throw Error('Invalid outcome context');
+ if(degrees.some(d=>(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[d].persistentRequiresCondition!==undefined||(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[d].conditions.some(c=>c.expiresWithPersistentType!==undefined)))throw Error('Linked persistent outcome requires native primitive composition');
  const outcome=(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[degree];
  return {explicit:true,packets:scaleSpellDamagePackets(basePackets,outcome.damageMultiplier),
    conditions:outcome.conditions.map(c=>materializeCondition(c,context.rank??1,{casterId:context.originId,targetId:context.targetId})),

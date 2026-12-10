@@ -35,6 +35,11 @@ assert.deepEqual(shriek.mechanics?.outcomes.criticalFailure?.conditions.map(c=>c
 // Single target from "a creature within N feet".
 const gaze=readMonsterSaveAbility(item(`<p>The hag gazes at a creature within 30 feet, which must attempt a @Check[will|dc:20] save.</p><p><strong>Critical Success</strong> The creature is unaffected.</p><p><strong>Success</strong> The creature is unaffected.</p><p><strong>Failure</strong> The creature is ${cond('Frightened','Frightened 1')}.</p><p><strong>Critical Failure</strong> The creature is ${cond('Frightened','Frightened 2')}.</p>`));
 assert.deepEqual(gaze.mechanics?.target,{kind:'single-hostile',rangeFt:30});
+const conditional=readMonsterSaveAbility(item(`<p>The creature exhales a @Template[cone|distance:15] of mist.</p><p>Each creature in the area must succeed at a @Check[will|dc:20] save or become ${cond('Stupefied','Stupefied 1')} and ${cond('Clumsy','Clumsy 1')} for 1 minute (${cond('Stupefied','Stupefied 2')} and ${cond('Clumsy','Clumsy 2')} on a critical failure).</p>`));
+assert.deepEqual(conditional.mechanics?.outcomes.success,{damageMultiplier:0,conditions:[]});
+assert.deepEqual(conditional.mechanics?.outcomes.failure?.conditions,[{name:'Stupefied',value:1,durationRounds:10,expiresOn:'caster',expiresAt:'start'},{name:'Clumsy',value:1,durationRounds:10,expiresOn:'caster',expiresAt:'start'}]);
+assert.deepEqual(conditional.mechanics?.outcomes.criticalFailure?.conditions.map(c=>c.value),[2,2]);
+assert.ok(readMonsterSaveAbility(item(`<p>The creature exhales a @Template[cone|distance:15] of mist.</p><p>Each creature in the area must succeed at a @Check[will|dc:20] save or become ${cond('Stupefied','Stupefied 1')} for 1 minute.</p><p>Each creature is then temporarily immune for 24 hours.</p>`)).reason);
 // Anything the reader cannot consume keeps the whole item manual.
 for(const [html,extra,reason] of [
  ['<p><strong>Requirements</strong> The dockhand is adjacent to a crate</p><p>Each creature in a @Template[burst|distance:5] within 15 feet takes @Damage[2d6[bludgeoning]] damage (@Check[reflex|dc:13|basic] save).</p>',{},'requirement-or-trigger'],
@@ -64,11 +69,21 @@ for(const r of catalog.records){
  assert.ok(d,r.id+' binds');
  assert.equal(reviewedSaveAbilityIssue(d),undefined,r.id);
  assert.deepEqual(abilityGreenlightIssues(actor,owned[0],encounter),[],r.id);
- // Elite/weak adjust DCs and damage; the pinned numbers no longer apply.
+ // Ordinary Elite adjustment is derived from the same pinned profile.
+ // One adjustment on the first immediate packet; subsequent typed packets stay intact.
  const elite=instantiateCreature({compendiumId:r.parentId,id:'probe',spawnX:1,spawnY:1,template:'elite'});
  const eliteEncounter={id:'monster-save-catalog',gridWidth:8,gridHeight:8,enemies:[elite],terrainTiles:[],pcSpawns:[],flagEffects:[]} as never;
  const eliteActor=initializeCombatants([],eliteEncounter,[]).find(c=>c.side==='enemy')!;
- assert.equal(bindPublishedMonsterSave(eliteActor,'monster-save:'+r.parentId+'/'+owned[0].ruleSlug,{...(g as object),encounter:eliteEncounter} as never),undefined,r.id+' elite');
+ const eliteDefinition=bindPublishedMonsterSave(eliteActor,'monster-save:'+r.parentId+'/'+owned[0].ruleSlug,{...(g as object),encounter:eliteEncounter} as never);
+ assert.ok(eliteDefinition,r.id+' elite binds');
+ assert.equal(reviewedSaveAbilityIssue(eliteDefinition),undefined,r.id+' elite definition');
+ assert.equal(eliteDefinition.dc,d.dc+2,r.id+' elite DC');
+ assert.deepEqual(eliteDefinition.frequency,d.frequency);
+ assert.deepEqual(eliteDefinition.outcomes,d.outcomes);
+ const bonus=d.frequency==='unlimited'?2:4;
+ const first=d.damage[0];
+ const expected=first?[{...first,formula:/^\d+$/.test(first.formula)?String(Number(first.formula)+bonus):first.formula+'+'+bonus},...d.damage.slice(1)]:[];
+ assert.deepEqual(eliteDefinition.damage,expected,r.id+' single elite damage adjustment');
  checked++;
 }
 assert.ok(checked>=40,'catalog sample '+checked);

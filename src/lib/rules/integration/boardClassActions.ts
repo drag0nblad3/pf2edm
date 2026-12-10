@@ -1,3 +1,5 @@
+import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
+import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
@@ -9,22 +11,23 @@ import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
-import type { BlastElement, PlayerActionKind } from '../../playerRules';
-import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
-import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
-import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
+import type { PlayerActionKind } from '../../playerRules';
+import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
+import { cannotAct, hasCondition, checkLineAndCover, addOrUpdateCondition, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
+import { rollD20, rollFormula, degreeLabel } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
 import { assuranceResult, medicineHealingBonus, treatWoundsDegree, battleMedicineImmune, recordBattleMedicineImmunity, shortBattleMedicineImmunity } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
-import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast, impulseAttackModifier, elementalBlastDice } from './dedicationCombatEffects';
+import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
+import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
 import { scamperReachableCells } from './ancestryActions';
 import { graspingReachWeaponEligible, graspingReachSelection } from '../../ancestryFeatEffects';
-import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
+import {consumeMonsterHunterReward} from './monsterHunter';
 import { recordWeaponAttempt, countsAsWeaponStrike } from './weaponHistory';
 import { validateStrike } from './strikeCheck';
 import type { GroundGeometry } from './groundMovement';
@@ -32,7 +35,7 @@ import type { ActionRequest } from '../core/contracts';
 import { DEFAULT_ACTION_LIST_QUERY, type ActionListQuery } from '../../rulesFilter';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { vfxColorForDamageType, type CombatVfxEvent } from '../../../components/CombatVfxLayer';
-import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../combat/attackVfx';
+import { cellsForCombatant, countFormulaDice } from '../combat/attackVfx';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -89,10 +92,8 @@ export interface BoardClassContext {
   boardStrikeGeometry: () => GroundGeometry;
   setChargeDraft: (draft: ChargePreviewDraft | null) => void;
   setMoveMode: (mode: BoardMoveMode) => void;
-  reachSpellActive: boolean;
-  setReachSpellActive: (active: boolean) => void;
-  widenSpellActive:boolean;
-  setWidenSpellActive:(active:boolean)=>void;
+  spellshapeActive:SpellshapeMode|null;
+  setSpellshapeActive:(mode:SpellshapeMode|null)=>void;
   medicineChoice: MedicineChoice | null;
   setMedicineChoice: (choice: MedicineChoice | null) => void;
   healCombatant: (id: string, amount: number) => void;
@@ -109,7 +110,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
@@ -220,6 +221,16 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='fascinating_performance'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(fascinatingPerformanceRequest('board:fascinating-performance:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Fascinating Performance',detail:'Select an observing enemy.'});
+      return;
+    }
+    if(key==='bon_mot'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(bonMotRequest('board:bon-mot:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Bon Mot',detail:'Select an enemy within 30 feet.'});
+      return;
+    }
     if(key==='goblin_song'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(goblinSongRequest('board:goblin-song:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Goblin Song',detail:'Select an enemy within 30 feet.'});
@@ -315,29 +326,25 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if (key === 'reach_spell') {
-      if (activeActionsRemaining < 1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)) return;
-      spendActions(activeCombatant.id, 1,0,'ordinary',true);
-      setReachSpellActive(true);
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Reach Spell (1◆)', detail: 'Next spell this turn gains +30 ft range.' });
-      return;
-    }
-    if(key==='widen_spell'){
-      if(activeActionsRemaining<1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)||
-        !activeCombatant.feats?.some(f=>f.name==='Widen Spell'&&f.level<=activeCombatant.level))return;
+    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'){
+      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':'conceal';
+      const name=mode==='reach'?'Reach Spell':mode==='widen'?'Widen Spell':'Conceal Spell';
+      if(activeActionsRemaining<1||spellshapeActive||!canPay(activeCombatant,1)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,{id:'spellshape:'+mode,traits:[mode==='widen'?'manipulate':'concentrate']}).length)return;
       spendActions(activeCombatant.id,1,0,'ordinary',true);
-      setWidenSpellActive(true);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Widen Spell (1◆)',detail:'Your next instantaneous burst, cone or line has an enlarged area.'});
+      setSpellshapeActive(mode);
+      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Applies to the next eligible spell this turn.'});
       return;
     }
     if (key === 'battle_medicine') {
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
-      if(!ally)return;
+      if(!ally||ally.defeated||ally.side!=='pc'||!canPay(activeCombatant,1))return;
+      const kit=battleMedicineToolkit(activeCombatant);
+      if(!kit||combatActionRestrictions(activeCombatant,{id:'battle-medicine',traits:['manipulate','healing']}).length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires a held healer’s toolkit, or a worn toolkit and a free hand.'});return;}
       const rank=activeCombatant.skillRanks?.medicine??0;
       const tiers=medicineChoices(rank);
       if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
-      if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
+      if (ally.id !== activeCombatant.id && (!withinCreatureReach(activeCombatant,ally,5)||checkCreatureLine(activeCombatant,ally,tileMap,5,true).blocked)) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
@@ -355,7 +362,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       spendActions(activeCombatant.id, 1);
       // Assurance ignores all ability, item, status and circumstance modifiers.
       // It does not consume Guidance because its bonus is not used.
-      const med = useMedicineAssurance?0:resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
+      const med = useMedicineAssurance?0:combatToolkitCheck(activeCombatant,'medicine',kit,[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]);
       if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
       const deg=check.degree;

@@ -1,6 +1,8 @@
+import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkits';
+import {toolkitCheckModifier} from '../equipmentToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
-import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
+import {canParticipate,projectSessionParty} from './challengeChecks';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
@@ -10,7 +12,7 @@ import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, Sp
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
-import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
+import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
 import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
@@ -144,14 +146,15 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     // Resolve the current party records rather than trusting stale UI objects.
     const practitioner=eligible.find(p=>p.id===medic.id);
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
-    if(!practitioner||patients.some(p=>!p))return;
+    const toolkit=partyRecoveryToolkit(liveParty,'healing');
+    if(!practitioner||patients.some(p=>!p)||!toolkit)return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
     if(targets.some(p=>(partyConditions[p.id]??[]).some(c=>c.name==='Dead')))return;
     const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = practitioner.skills?.[skill]?.profRank ?? 0;
-    const mod=challengeModifier(practitioner,skill);
+    const mod=toolkitCheckModifier(practitioner,skill,toolkit);
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
@@ -202,14 +205,15 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet, fixed=false) => {
     if (!shortRestCheck.allowed) return;
     const practitioner=eligible.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
-    if(!practitioner||!patient?.shield)return;
+    const toolkit=partyRecoveryToolkit(liveParty,'repair');
+    if(!practitioner||!patient?.shield||!repairPractitionerEligible(practitioner,toolkit))return;
     const shield=patient.shield;
     const cur=partyShieldHp[patient.id]??shield.currentHp;
     if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,practitioner.skills?.crafting?.profRank,0))return;
     const source=resolveEquipmentReference(shield.equipmentSourceId,[shield.name],'shield');
     if(shield.equipmentSourceId&&!source)return;
     const dc=getLevelDC(source?.l??0);
-    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),challengeModifier(practitioner,'crafting'));
+    const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),toolkitCheckModifier(practitioner,'crafting',toolkit));
     if(!check)return;
     const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0);
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));

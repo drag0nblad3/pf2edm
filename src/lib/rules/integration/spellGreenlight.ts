@@ -1,3 +1,4 @@
+import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
@@ -5,7 +6,8 @@ import {initialCombatantSnapshot} from './basicCombatActions';
 import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
+import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
+import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from './atomicSpellEffect';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nativeDamageWindows';
@@ -62,7 +64,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
   const spell=option.spell as SpellEntry;
   const rank=option.defaultRank??spell.rank;
   const base={key:option.key,name:spell.name,sourceId:spell.publishedSpellSourceId,rank,casterIndex:option.casterIndex,kind:option.kind};
-  if(spell.manualOnly){results.push({...base,issues:['bind:manual-only-spell']});continue;}
+  if(spell.manualOnly&&!([1,2,3] as const).some(cost=>primitiveSpellRow(spell,caster,cost))){results.push({...base,issues:['bind:manual-only-spell']});continue;}
   const ranks=option.kind==='prepared'||option.kind==='spontaneous'?option.ranks.filter(r=>r.free>0).map(r=>r.rank):[rank];
   const issues=new Set<string>(),testedModes:NonNullable<SpellProbe['testedModes']>=[],routes=new Set<NonNullable<SpellProbe['route']>>();
   for(const actualRank of [...new Set(ranks)]){
@@ -125,12 +127,52 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
         continue;
        }
+       const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
+       const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
+       const second={...foe,id:'greenlight-foe-2',x:3};
+       const vital=primitiveProfile?.vitality;
+       const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
+       const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
+       const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
+       const primitiveSnapshot=closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
+       const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
+        route='compiled-effect';
+        const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
+        if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
+        else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        else if(vital&&!primitiveProfile?.emanation){
+         // Single-target vitality/void spells choose heal or damage from the
+         // recipient's physiology. Prove both: the ally cast above must heal,
+         // and the same mode against the opposite physiology must settle as
+         // a Fortitude-save damage effect through the same native route.
+         // Recipients with unmigrated save responses are refused by preflight
+         // (primitiveSpellIssue), the same contract as other save spells.
+         const healed=result.snapshot.state.find(c=>c.id===vitalAlly.id);
+         if(!healed||healed.currentHp<=vitalAlly.currentHp)modeIssues.add('probe:vitality-heal-not-settled');
+         // Adjacent, so the 1-action touch mode is in range too.
+         const opposite={...vitalFoe,x:0,y:1},oppositeSnapshot=initialCombatantSnapshot([caster,vitalAlly,opposite]);
+         const harmRequest=compiledEffectSpellRequest('greenlight:primitive-opposite:'+seed,selection,opposite.id);
+         const harmPreview=previewCompiledEffectSpell(oppositeSnapshot,harmRequest,geometry,resolved);
+         if(!harmPreview.allowed){modeIssues.add('probe:vitality-opposite-physiology-preflight-rejected'+(harmPreview.issues?.[0]?': '+harmPreview.issues[0].message:''));continue;}
+         const harm=executeCompiledEffectSpell(oppositeSnapshot,harmRequest,oppositeSnapshot.revision,geometry,random,resolved);
+         const harmed=harm.status==='completed'?harm.snapshot.state.find(c=>c.id===opposite.id):undefined;
+         if(harm.status!=='completed')modeIssues.add('probe:vitality-opposite-physiology-'+harm.status);
+         else if(!harmed||harmed.currentHp>opposite.currentHp||harm.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:vitality-opposite-physiology-settlement');
+         else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
+        }
+        if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
+        continue;
+       }
+       if(primitiveProfile?.nativeOnly){modeIssues.add('bind:reviewed-primitive-preflight-rejected');break;}
        if(resolved.compiledEffect!==undefined){
         route='compiled-effect';
         const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe;
         const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,resolved);
         if(!ok(result.status))modeIssues.add('probe:compiled-effect-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.status==='completed'&&result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        for(const issue of basicTimedBuffCoverageIssues(resolved,actualRank))modeIssues.add(issue);
         continue;
        }
        const requests:[NonNullable<SpellProbe['route']>,ActionRequest|undefined][]=[

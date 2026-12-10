@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
+import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+
+// Authored lock approach: reuse actual carried toolkit and trained-action
+// permission, while a separately authored Lore route remains independent.
+import {createStarterRoster as lockRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {ensureCharacterInventory as lockInventory} from '../src/lib/inventorySynthesis';
+import {ownedToolkit as lockToolkit} from '../src/lib/equipmentToolkits';
+const lockBase=lockRoster(1).find(p=>p.id==='iconic-merisiel')!;
+assert.ok(lockToolkit([lockBase],'thievery'));
+const lockActor={...lockBase,lores:[],skills:{...lockBase.skills,thievery:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Assurance (Thievery)','Skill',1)]};
+const lock:ExplorationHotspot={id:'lock',label:'Pick the locker',description:'Simple campaign lock',skill:'thievery',checkAction:'pick-a-lock',dc:15,outcomes:{success:'Opened',failure:'Locked'}};
+assert.equal(resolveExplorationCheck(lock,[lockActor],'auto')?.label,'Thievery · Pick a Lock');
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[lockActor],'auto'),()=>15)?.succeeded,true);
+const kitId=lockToolkit([lockActor],'thievery')!.itemId;
+const noKit={...lockActor,inventory:lockInventory(lockActor).map(i=>i.id===kitId?{...i,carryState:'dropped' as const}:i)};
+assert.equal(resolveExplorationCheck(lock,[noKit],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(lock,[noKit],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(lock,[lockActor],'auto')?.fixedTotal,13);
+const noviceLock={...lockActor,skills:{...lockActor.skills,thievery:{profRank:0 as const,modifier:2}}};
+assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
+const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
+assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
+assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
+const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
+assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
+assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
+
+// Hobnobber's master Diplomacy protection uses the same degree primitive as
+// Recall Knowledge. It applies to the chosen statistic, not merely owning a feat.
+const hobnobber={...lockActor,level:7,skills:{...lockActor.skills,diplomacy:{profRank:6 as const,modifier:12}},feats:[classifyImportedFeat('Hobnobber','Skill',1)]};
+const rumor:ExplorationHotspot={id:'rumor',label:'Gather information',description:'Ask around',skill:'diplomacy',checkAction:'gather-information',dc:24,outcomes:{success:'Useful rumor',failure:'Nothing',criticalFailure:'Misleading rumor'}};
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[hobnobber],'auto'),()=>1)?.narrative,'Nothing');
+const expertHobnobber={...hobnobber,skills:{...hobnobber.skills,diplomacy:{profRank:4 as const,modifier:12}}};
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[expertHobnobber],'auto'),()=>1)?.narrative,'Misleading rumor');
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[{...hobnobber,feats:[]}],'auto'),()=>1)?.narrative,'Misleading rumor');
+const unrelated={...rumor,checkAction:'request' as const};
+assert.equal(resolveExplorationAttempt(unrelated,resolveExplorationCheck(unrelated,[hobnobber],'auto'),()=>1)?.narrative,'Misleading rumor');
+
+// Actual dialogue and authored identification use the same action choices.
+const performer={...lockActor,skills:{...lockActor.skills,diplomacy:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Impressive Performance','Skill',1)]};
+const impression:DialogueOption={id:'impression',label:'Introduce yourself',skill:'diplomacy',checkAction:'make-impression',dc:15,outcomes:{success:'Impressed',failure:'Not impressed'}};
+assert.equal(resolveDialogueCheck(impression,[performer],'auto')?.label,'Performance · Make an Impression');
+assert.equal(resolveDialogueAttempt(impression,[performer],'auto',()=>10)?.succeeded,true);
+assert.equal(resolveDialogueCheck({...impression,checkAction:'request'},[performer],'auto')?.label,'Diplomacy · Request');
+const appraiser={...lockActor,level:2,skills:{...lockActor.skills,arcana:{profRank:0 as const,modifier:1},crafting:{profRank:2 as const,modifier:9}},feats:[classifyImportedFeat("Crafter's Appraisal",'Skill',1)]};
+const identify:ExplorationHotspot={id:'identify',label:'Identify magic',description:'Examine a magic item',checkAction:'identify-magic-item',skill:'arcana',dc:15,isSecret:true,outcomes:{success:'Identified',failure:'Unclear',criticalFailure:'Misidentified'}};
+assert.equal(resolveExplorationCheck(identify,[appraiser],'auto')?.label,'Crafting · Identify Magic');
+assert.equal(resolveExplorationCheck({...identify,checkAction:'identify-magic'},[appraiser],'auto'),undefined);
+const identifier={...appraiser,skills:{...appraiser.skills,arcana:{profRank:4 as const,modifier:5}},feats:[classifyImportedFeat('Assured Identification','Skill',2)]};
+assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify,[identifier],'auto'),()=>1)?.narrative,'Unclear');
+assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify,[{...identifier,feats:[]}],'auto'),()=>1)?.narrative,'Misidentified');
+const decipher:ExplorationHotspot={...identify,checkAction:'decipher-writing',skill:'arcana'};
+assert.equal(resolveExplorationCheck(decipher,[appraiser],'auto'),undefined);
+assert.equal(resolveExplorationCheck(decipher,[identifier],'auto')?.label,'Arcana · Decipher Writing');
+
+// Published scoped bonuses are admitted by the registry and consumed by the
+// same authored campaign action used for actor selection and resolution.
+import {defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
+const cipherFeat=classifyImportedFeat('Multilingual Cipher','Skill',4);
+const cipherSource={...cipherFeat,id:'feats:B4nuabUvA1rk7Hej',publishedFeatSourceId:'feats:B4nuabUvA1rk7Hej',sourceLink:undefined,sourceBook:'Pathfinder Player Core 2',actions:'passive' as const};
+const cipherActor={...identifier,level:4,feats:[cipherSource]};
+assert.deepEqual(defaultOwnedRuleDisposition('feats:B4nuabUvA1rk7Hej'),[]);
+assert.equal(resolveExplorationCheck(decipher,[cipherActor],'auto')?.modifier,resolveExplorationCheck(decipher,[{...cipherActor,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveExplorationCheck(identify,[cipherActor],'auto')?.modifier,resolveExplorationCheck(identify,[{...cipherActor,feats:[]}],'auto')?.modifier);
+const entourageFeat=classifyImportedFeat('Entourage','Skill',7);
+const entourageSource={...entourageFeat,id:'feats:6vwLzzrFfeiR9pm0',publishedFeatSourceId:'feats:6vwLzzrFfeiR9pm0',sourceLink:undefined,sourceBook:'Pathfinder Lost Omens Character Guide',actions:'passive' as const};
+const gathering={...impression,checkAction:'gather-information' as const};
+const investigator={...performer,level:7,feats:[entourageSource]};
+assert.deepEqual(defaultOwnedRuleDisposition('feats:6vwLzzrFfeiR9pm0'),[]);
+assert.equal(resolveDialogueCheck(gathering,[investigator],'auto')?.modifier,resolveDialogueCheck(gathering,[{...investigator,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveDialogueCheck(impression,[investigator],'auto')?.modifier,resolveDialogueCheck(impression,[{...investigator,feats:[]}],'auto')?.modifier);
+
+// Quick Identification reuses the actual selected check statistic and clock.
+import {hotspotMinutes,dialogueMinutes} from '../src/lib/campaigns/explorationTime';
+import {resolveDialogueNarration} from '../src/lib/campaignExploration';
+const quickIdentifier={...identifier,feats:[classifyImportedFeat('Quick Identification','Skill',1)]};
+assert.equal(hotspotMinutes(identify,identifier,'arcana'),10);
+const idCheck=resolveExplorationCheck(identify,[quickIdentifier],'auto')!;
+assert.equal(hotspotMinutes(identify,idCheck.actor,idCheck.actionSkill),1);
+const masterIdentifier={...quickIdentifier,level:7,skills:{...quickIdentifier.skills,arcana:{profRank:6 as const,modifier:15}}};
+assert.equal(hotspotMinutes(identify,masterIdentifier,'arcana'),.1);
+assert.equal(hotspotMinutes({...identify,timeMinutes:.1},quickIdentifier,'arcana'),.1);
+const quickAppraiser={...appraiser,feats:[...appraiser.feats,...quickIdentifier.feats]};
+const appraisal=resolveExplorationCheck(identify,[quickAppraiser],'auto')!;
+assert.equal(appraisal.actionSkill,'crafting');
+assert.equal(hotspotMinutes(identify,appraisal.actor,appraisal.actionSkill),10);
+const inquiry:DialogueOption={id:'identify-dialogue',label:'Identify the item',skill:'arcana',checkAction:'identify-magic-item',dc:15,outcomes:{success:'Identified',failure:'Unclear'}};
+const outcome=resolveDialogueNarration(inquiry,masterIdentifier,[masterIdentifier],masterIdentifier.id,()=>10)!;
+assert.equal(outcome.actionSkill,'arcana');
+assert.equal(dialogueMinutes(inquiry,masterIdentifier,outcome.actionSkill),.1);

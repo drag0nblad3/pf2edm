@@ -21,7 +21,6 @@ import { HEFT_CRATE } from '../lib/rules/integration/battlefieldObjects';
 import { GUARD_RELOAD } from '../lib/rules/integration/guardWeapons';
 import { wispDarkState } from '../lib/rules/integration/wispVisibility';
 import { type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
-import { Shield } from 'lucide-react';
 import { Combatant, CombatLogEntry, DegreeOfSuccess } from '../types/pf2e';
 import { degreeLabel } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -33,18 +32,25 @@ type ReceiptPorts=ReturnType<typeof createTacticalVfxActions> & {
  combatantSnapshot:RuleSnapshot<Combatant[]>;
  presentedPilotReceipts:{current:number};
  setReachSpellActive:(active:boolean)=>void;
+ setConsumablesUsedByPc:(update:(prev:Record<string,string[]>)=>Record<string,string[]>)=>void;
  pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void;
  focusActionAndReturn:ReturnType<typeof useTacticalCamera>['focusActionAndReturn'];
  enemyStepDelayRef:{current:number};
  combatants:Combatant[];
  triggerReactiveStrikes:(actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase,strikeTarget?:Combatant)=>void;
 };
-export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes}:ReceiptPorts){
+export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes,setConsumablesUsedByPc}:ReceiptPorts){
     const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
     presentedPilotReceipts.current = combatantSnapshot.receipts.length;
     for (const receipt of receipts) {
       const actor = combatantSnapshot.state.find(c => c.id === receipt.request.actorId);
       if(!actor)continue;
+      for(const debit of receipt.changes.filter(c=>c.type==='spell.debit')){
+        const key=debit.data.optionKey;
+        const itemId=typeof key==='string'?key.match(/^scroll:\d+:(.+)$/)?.[1]:undefined;
+        const item=itemId&&actor.consumables?.find(i=>i.id===itemId&&i.scrollSpell);
+        if(item&&actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),item.name]}));
+      }
       setReachSpellActive(false);
       // Presentation is derived from newly committed events, including nested
       // reactions. Enemy AC is deliberately not printed in player-facing logs.
@@ -86,7 +92,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess|undefined;
           const detail=degree?'Rolled '+event.data.total+' — '+degreeLabel(degree):'Visibility flat check failed.';
-          pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',detail,degree});
+          pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?(receipt.request.actionId.startsWith('monster-activity:ally-reaction-strike:')?'Allied reaction Strike':'Reactive Strike'):'Strike',detail,degree});
           if(!degree||degree==='failure'||degree==='criticalFailure'){playSfx('miss');spawnFloat(t.x,t.y,'MISS','miss');}
         }
         if(event.actionId==='critical-specialization'&&event.type==='condition.apply'&&a&&t){
@@ -224,6 +230,14 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       else if(receipt.request.actionId==='creature:wisp-go-dark'){
         pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
+      }
+      else if(receipt.request.actionId.startsWith('monster-modifier:')){
+        const effect=receipt.changes.find(c=>c.type==='enemy.timed-modifiers');
+        if(effect)pushLog({actorName:actor.name,side:actor.side,action:effect.source.name,detail:'Allies gain status bonuses until the end of the origin’s next turn.'});
+      }
+      else if(receipt.request.actionId.startsWith('monster-heal:authored:')){
+        const heal=receipt.changes.find(c=>c.type==='primitive.native-healing');
+        if(heal){playSfx('heal');pushLog({actorName:actor.name,side:actor.side,action:heal.source.name,detail:'Restored '+String(heal.data.restored??0)+' HP.'});}
       }
       else if(receipt.request.actionId==='creature:wisp-feed-on-fear'){
         const amount=receipt.changes.find(c=>c.type==='primitive.native-healing')?.data.amount;

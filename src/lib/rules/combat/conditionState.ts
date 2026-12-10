@@ -1,3 +1,4 @@
+import {advanceFirstActionCondition} from '../effects/firstActionCondition';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
@@ -6,6 +7,7 @@ import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
 import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
+import {reconcileConditionDependencies} from '../integration/conditionDependencies';
 import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
 import { reduceCondition,type ConditionEffect } from '../effects/conditions';
 import { recoverActions } from '../resolution/resources';
@@ -87,7 +89,7 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
 export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  let changed=false;
  const next=state.map(c=>{
-   const conditions=c.conditions.filter(k=>conditionWithinSourceReach(c,k,state));
+   const conditions=reconcileConditionDependencies(c.conditions.filter(k=>conditionWithinSourceReach(c,k,state)));
    const base=conditions.length===c.conditions.length?c:{...c,conditions};
    const withReach=reconcileGraspingReach(base);
    const nextActor=reconcileCombatTemporaryHp(reconcileFighterStance(withReach));
@@ -109,12 +111,13 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
  return changed?hands:state;
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
-  return conditions.filter((c) => c.name !== name);
+  // Affliction-owned conditions end at their source lifecycle boundary.
+  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction));
 }
 
 /** Remove a single declared grant without deleting another actor's contribution. */
 export function removeLiveConditionSource(conditions:readonly ConditionInstance[], name:ConditionName, sourceId:string, applicationId?:string):ConditionInstance[]{
- return conditions.filter(c=>!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId)));
+ return reconcileConditionDependencies(conditions.filter(c=>!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
 }
 
 /**
@@ -135,6 +138,12 @@ export function tickConditionDurations(
     const conds: ConditionInstance[] = [];
     for (const original of c.conditions) {
       let cond=original;
+      if(owners.has(c.id)&&cond.firstActionWindow){
+       const advanced=advanceFirstActionCondition(cond,phase);
+       if(advanced!==cond)changed=true;
+       if(!advanced){expired.push({combatantId:c.id,name:cond.name});continue;}
+       cond=advanced;
+      }
       // Sustained applications own both the short renewal window and the cap.
       // Do not also advance the ordinary duration or tick a second counter.
       if(hasConditionSustainClock(cond)){
@@ -164,7 +173,9 @@ export function tickConditionDurations(
       else throw Error('Unexpected turn duration');
     }
     const suppressAura=c.hasChampionsReaction&&!c.championAuraSuppressed&&c.conditions.some(x=>x.name==='Unconscious');
-    const updated=changed||suppressAura ? { ...c, conditions: conds, ...(suppressAura?{championAuraSuppressed:true}:{}) } : c;
+    const retained=reconcileConditionDependencies(conds);
+    for(const removed of conds.filter(k=>!retained.includes(k)))expired.push({combatantId:c.id,name:removed.name});
+    const updated=changed||suppressAura||retained.length!==conds.length ? { ...c, conditions: retained, ...(suppressAura?{championAuraSuppressed:true}:{}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
     const ticked=tickCombatOwnedEffects(nextActor,turnOwnerIds,phase);
     return reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase));
@@ -191,7 +202,7 @@ export function reduceLiveCondition(conditions:readonly ConditionInstance[],name
  const canonical=name.toLowerCase().replace(/\s+/g,'-');
  const effects:ConditionEffect[]=conditions.flatMap((c,i)=>c.name===name?[{id:String(i),name:canonical,sourceId:c.sourceId??'unattributed',value:c.value??1,duration:{kind:'until-removed' as const}}]:[]);
  const values=new Map(reduceCondition(effects,canonical,amount).map(e=>[e.id,e.value]));
- return conditions.flatMap((c,i)=>c.name!==name?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]);
+ return reconcileConditionDependencies(conditions.flatMap((c,i)=>c.name!==name?[c]:values.has(String(i))?[{...c,value:values.get(String(i))}]:[]));
 }
 /** One action budget for every combatant. Permissions belong to each grant. */
 export function recoverLiveTurnActions(conditions:readonly ConditionInstance[],helpless=false){

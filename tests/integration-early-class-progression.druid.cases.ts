@@ -7,8 +7,7 @@ import { resolveCastVariant, availableCastCosts } from '../src/lib/rules/integra
 import { resolveSpellSaveOutcome, validateSpellSaveOutcomes } from '../src/lib/rules/integration/spellSaveOutcomes';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import { rank, encounter, packets } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
-import { fire } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
+import { encounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Druid initial order acquisition: source-backed options, no extra class slot,
 // fixed companion ownership and separate Voice of Nature selection.
@@ -22,10 +21,11 @@ for(const [sub,skill,feat,spells,kind] of [
  ['Wave Order','medicine','Shore Step',['Rising Surf'],undefined],
 ] as const) for(const level of [1,2,3]){
  const d=createRecommendedDraft('Druid',level);
- const pc=buildCharacterSheetFromDraft({...d,subclassName:sub,selectedFeats:[],trainedSkills:[],attachCompanion:false,companionKind:'eidolon',companionMature:true,druidVoiceOfNature:'Plant Empathy'});
+ const pc=buildCharacterSheetFromDraft({...d,subclassName:sub,selectedFeats:[],trainedSkills:[],attachCompanion:false,companionKind:'eidolon',companionMature:true,druidVoiceOfNature:'Widen Spell'});
  assert.ok(pc.skills[skill].profRank>=2,sub+' skill');
  assert.equal(pc.feats.filter(f=>f.name===feat&&f.slot==='Subclass grant').length,1);
- assert.ok(pc.feats.some(f=>f.name==='Plant Empathy'&&f.slot==='Voice of Nature grant'));
+ assert.ok(pc.feats.some(f=>f.name==='Widen Spell'&&f.slot==='Voice of Nature grant'));
+ assert.ok(!pc.feats.some(f=>/^(animal|plant) empathy$/i.test(f.name)),'Voice of Nature never grants a DNI feat');
  assert.ok(pc.languages.includes('Wildsong'));
  assert.deepEqual(pc.focusSpells.map(s=>s.name),[...spells]);
  assert.ok(pc.focusSpells.every(s=>s.isFocus&&s.rank===Math.ceil(level/2)));

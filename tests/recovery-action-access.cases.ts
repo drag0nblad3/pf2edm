@@ -37,3 +37,51 @@ test('Recovery candidates and Repair use the same modifier and actual rank as th
  assert.equal(repairMinutes(clever),10);
  assert.equal(repairCheck({...clever,skills:{} as CharacterSheet['skills']},15,false,20),undefined);
 });
+
+import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../src/lib/campaigns/recoveryToolkits';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+test('Expedition recovery tools come from actual carried equipment and can be shared',()=>{
+ const party=createStarterRoster(1);
+ const healer=party.find(p=>p.id==='iconic-kyra')!,fighter=party.find(p=>p.id==='iconic-valeros')!,ranger=party.find(p=>p.id==='iconic-harsk')!;
+ assert.equal(partyRecoveryToolkit([fighter],'healing'),undefined);
+ assert.equal(partyRecoveryToolkit([fighter,healer],'healing')?.ownerId,healer.id);
+ assert.equal(partyRecoveryToolkit([fighter,ranger],'repair')?.ownerId,ranger.id);
+ const inventory=ensureCharacterInventory(healer);
+ const kit=inventory.find(i=>i.equipmentSourceId==='equipment:s1vB3HdXjMigYAnY')!;
+ assert.ok(kit);
+ const changed=(carryState:'stowed'|'dropped',sourceId=kit.equipmentSourceId)=>({...healer,inventory:inventory.map(i=>i.id===kit.id?{...i,carryState,equipmentSourceId:sourceId}:i)});
+ assert.ok(partyRecoveryToolkit([changed('stowed')],'healing'));
+ assert.equal(partyRecoveryToolkit([changed('dropped')],'healing'),undefined);
+ assert.equal(partyRecoveryToolkit([changed('stowed','equipment:fake')],'healing'),undefined);
+});
+
+import {ownedToolkit,toolkitCheckModifier} from '../src/lib/equipmentToolkits';
+test('Improved toolkit grants its scoped item bonus only on a known rolled baseline',()=>{
+ const healer=createStarterRoster(1).find(p=>p.id==='iconic-kyra')!;
+ const inventory=ensureCharacterInventory(healer);
+ const kit=inventory.find(i=>i.equipmentSourceId==='equipment:s1vB3HdXjMigYAnY')!;
+ const upgraded={...healer,equipment:healer.equipment.map(n=>n===kit.name?"Healer's Toolkit (Expanded)":n),inventory:inventory.map(i=>i.id===kit.id?{...i,name:"Healer's Toolkit (Expanded)",equipmentSourceId:'equipment:SGkOHFyBbzWdBk8D'}:i)};
+ const best=ownedToolkit([healer,upgraded],'healing')!;
+ assert.equal(best.bonus,1);
+ assert.equal(toolkitCheckModifier(healer,'medicine',best),healer.skills.medicine.modifier+1);
+ assert.equal(toolkitCheckModifier(healer,'nature',best),healer.skills.nature.modifier);
+ const opaque={...healer,source:'pathbuilder' as const,passiveItemBase:undefined};
+ assert.equal(toolkitCheckModifier(opaque,'medicine',best),opaque.skills.medicine.modifier);
+});
+
+import {canImproviseRepair} from '../src/lib/rules/exploration/repairFeats';
+test('Improvise Tool grants ordinary Repair without generating a toolkit',()=>{
+ const feat=classifyImportedFeat('Improvise Tool','Skill',1);
+ assert.equal(feat.publishedFeatSourceId,'feats:3HChkcD1IRqv4DbA');
+ const crafter={id:'improvise',level:2,skills:{crafting:{profRank:2,modifier:7}},attributes:{int:3},feats:[feat]} as unknown as CharacterSheet;
+ const other:CharacterSheet={...crafter,id:'other',skills:{...crafter.skills,crafting:{profRank:2,modifier:9}},feats:[]};
+ assert.equal(canImproviseRepair(crafter),true);
+ assert.equal(repairPractitionerEligible(other),false);
+ assert.equal(recoveryCandidates([], [other,crafter],10).bestCrafter?.id,crafter.id);
+ assert.equal(recoveryCandidates([], [other],10).bestCrafter,undefined);
+ assert.equal(repairCheck(crafter,15,false,10)?.degree,'success');
+ assert.equal(repairHpDelta(2,'success',5),10);
+ assert.equal(repairMinutes(crafter),10);
+ assert.equal(canImproviseRepair({...crafter,feats:[{...feat,publishedFeatSourceId:'feats:foreign'}]}),false);
+});
