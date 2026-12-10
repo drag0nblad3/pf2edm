@@ -86,7 +86,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess|undefined;
           const detail=degree?'Rolled '+event.data.total+' — '+degreeLabel(degree):'Visibility flat check failed.';
-          pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',detail,degree});
+          pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?(receipt.request.actionId.startsWith('monster-activity:ally-reaction-strike:')?'Allied reaction Strike':'Reactive Strike'):'Strike',detail,degree});
           if(!degree||degree==='failure'||degree==='criticalFailure'){playSfx('miss');spawnFloat(t.x,t.y,'MISS','miss');}
         }
         if(event.actionId==='critical-specialization'&&event.type==='condition.apply'&&a&&t){

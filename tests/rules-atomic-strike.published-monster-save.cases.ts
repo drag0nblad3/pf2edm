@@ -114,3 +114,25 @@ for(const [parentId,slug,type] of [
  assert.equal(routeNativeDamageRequest(initial,badRequest,g,{next:()=>{throw Error('Forged input must not roll');}})?.route.kind,'unsupported');
 }
 console.log('Published Earth and Water Scamp save abilities: exact placement/source, recharge, ordinary debit, independent replay and suppression passed.');
+
+import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
+{
+ const scout='pathfinder-monster-core:qRUezfNovWdrZtdt',speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';
+ const encounter={...geometry.encounter,id:'allied-strike',enemies:[instantiateCreature({compendiumId:scout,id:'scout',spawnX:1,spawnY:1}),instantiateCreature({compendiumId:speaker,id:'speaker',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='scout'?-1:b.sourceEnemyId==='scout'?1:0).map(c=>({...c,actionsRemaining:3,reactionAvailable:true,attacksThisTurn:0,conditions:[]}));
+ const prey={...hero,x:2,y:1,currentHp:999,maxHp:999,ac:10,conditions:[],heroPoints:0,reactionAvailable:false};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+ const snapshot=initialCombatantSnapshot([actor,ally,prey]),request=chooseAllyReactionStrike(snapshot,actor.id,'ally-reaction',g);
+ assert.ok(request,'Shared Feast native candidate');
+ const hit=routeNativeDamageRequest(snapshot,request,g,{next:()=>0.99999});
+ assert.ok(hit?.route.kind==='native'&&hit.route.result.status==='completed',JSON.stringify(hit));
+ const after=hit.route.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,1);assert.equal(after[0].attacksThisTurn,1);
+ assert.equal(after[1].actionsRemaining,3);assert.equal(after[1].attacksThisTurn,0);assert.equal(after[1].reactionAvailable,false);
+ assert.equal(hit.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').length,2);
+ const miss=routeNativeDamageRequest(snapshot,request,g,{next:()=>0});
+ assert.ok(miss?.route.kind==='native'&&miss.route.result.status==='completed');
+ assert.equal(miss.route.result.snapshot.state[1].reactionAvailable,true);
+ assert.equal(miss.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').length,1);
+}
+console.log('Shared Feast: ordinary two-action activity, first hit gates allied reaction Strike, no allied actions or MAP spent.');
