@@ -1,99 +1,26 @@
 import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
-import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
-import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
+import {effectiveShieldHardness} from '../lib/playerRules';
+import {planPhaseFamiliar} from '../lib/rules/integration/witchHexEffects';
+import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
+import { cellsForCombatant, effectiveVfxDiceCount, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
 import {
   addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
   cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
   isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
   getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
-  computeMAP,
-  degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
   rollD20,
-  rollDie,
   rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage, resolveDamagePackets } from '../lib/damagePackets';
-import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import { physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../lib/damagePackets';
+import type { DefensiveReactionChoice } from '../types/pf2e';
+import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
 import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
   vfxColorForDamageType,
 } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';

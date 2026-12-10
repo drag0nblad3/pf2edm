@@ -1,15 +1,10 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
-  GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import { instantiateCreature } from '../../../lib/bestiary';
 import {
   FULLBODY_TOKEN_ASSETS,
-  FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { puddlesBondedYardMap, RAW_FOUNDRY_RAID_ENCOUNTER, RAW_PIER_AMBUSH_ENCOUNTER } from './sessionThreeEncounterPart01';
 import { RAW_WAREHOUSE_BREACH_ENCOUNTER, RAW_VAULT_CLIMAX_ENCOUNTER } from './sessionThreeEncounterPart02';

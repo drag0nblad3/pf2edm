@@ -1,13 +1,13 @@
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
-import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {instantiateCreature} from '../src/lib/bestiary';
 import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
-import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,dockhandBottleDrawRequest,bottleDrawIssue} from '../src/lib/rules/integration/dockhandBottle';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dockhandBottleDrawRequest} from '../src/lib/rules/integration/dockhandBottle';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rules/integration/packAnimalSeek';
@@ -16,8 +16,8 @@ import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reac
 import {planGroundMovement as ruggedPlan} from '../src/lib/rules/integration/groundMovement';
 import {hasReviewedOrcFerocity,orcScrapperRootId} from '../src/lib/rules/imports/monsterSaveModifiers';
 import {ORC_JAVELIN_ID,reviewedOrcJavelin,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';
-import { enemy, wolf, c, victim, state, encounter, wall, defenseEncounter, defenseActor, one, expected, ordinary } from './monster-rules.traits-defenses-and-source-facts.cases';
-import { bottleTarget, bottleGeometry, bottle } from './monster-rules.wisp-and-dockhand.cases';
+import { defenseEncounter, defenseActor } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { bottleTarget, bottleGeometry } from './monster-rules.wisp-and-dockhand.cases';
 import { guardTarget, pounceEncounter, pounceG } from './monster-rules.guard-watcher-and-stalker.cases';
 
 

@@ -5,7 +5,6 @@ import {
 } from '../../tokenAssets';
 import {
   S7_BEACON_PATROL_ENCOUNTER,
-  S7_GUARDIAN_SOLO_ENCOUNTER,
 } from './sessionSevenEncounters';
 
 const arodenBeaconMap = FUTURE_SESSION_BATTLEMAPS.arodenBeaconMap;

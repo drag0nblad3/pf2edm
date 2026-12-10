@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getPf2eDistanceFt3D,getTileElevationFt,checkLineAndCover,tileKey,occupiedSquareKeys,sizeSquares} from '../../combatEngine';
+import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getTileElevationFt,occupiedSquareKeys} from '../../combatEngine';
 
 import {creatureDistanceFt,footprintFits,footprintWidth} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';

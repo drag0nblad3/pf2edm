@@ -47,7 +47,9 @@ const source:RuleSource={id:'spell:direct-save',kind:'spell',name:'Cast a Spell 
 const registry=new RuleRegistry();
 for(const cost of costs)for(const area of [false,true])registry.registerAction({id:actionId(cost,area),source,automation:'automated',traits:{},
  costs:[{id:actionId(cost,area)+':actions',resource:'actions',amount:cost}],
- target:{min:area?0:1,max:area?128:2,kind:'creature'},effects:[{id:actionId(cost,area)+':resolve',type:'spell.direct-save',data:{}}]});
+ // Source-bound targetPlan enforces the actual spell's count; the registry
+ // ceiling must not prevent an ordinary heightened multi-target cast.
+ target:{min:area?0:1,max:128,kind:'creature'},effects:[{id:actionId(cost,area)+':resolve',type:'spell.direct-save',data:{}}]});
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function directSaveSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[],bloodMagic?:string):ActionRequest{
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(bloodMagic?{bloodMagic}:{})}};

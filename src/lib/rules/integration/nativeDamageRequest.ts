@@ -1,3 +1,4 @@
+import {STRIKE_SAVE_PREFIX,routeStrikeSave} from './strikeSaveActivity';
 import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {ALLY_REACTION_STRIKE_PREFIX,routeAllyReactionStrike} from './allyReactionStrike';
 import {AUTHORED_ENEMY_HEAL_PREFIX,routeAuthoredEnemyHealing} from './authoredEnemyHealing';
@@ -38,6 +39,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    route=routeAuthoredEnemyHealing(snapshot,request,g,random,decision);
  }else if(actionId.startsWith(ALLY_REACTION_STRIKE_PREFIX)){
    route=routeAllyReactionStrike(snapshot,request,g,random,decision);
+ }else if(actionId.startsWith(STRIKE_SAVE_PREFIX)){
+   route=routeStrikeSave(snapshot,request,g,random,decision);
  }else if(actionId.startsWith(PUBLISHED_MONSTER_SAVE_PREFIX)){
    route=routePublishedMonsterSave(snapshot,request,g,random,decision);
  }else if(actionId.startsWith('custom-feat:')){

@@ -2,81 +2,24 @@ import {MoreHorizontal} from 'lucide-react';
 import {visiblePlanningTarget} from '../lib/rules/integration/boardActionPlanning';
 import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
 import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
   getTargetVisibilityState,
-  getTileElevationFt,
-  hasCondition,
-  initializeEncounterWithExploration,
   isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
   formatEnemyAcLabel,
   formatEnemyHpStatus,
-  formatNumericBound,
-  getEnemyKnowledge,
-  getEnemyWoundStatus,
-  getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
-  updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
-import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
+import { DM_DIM_TEXT_CLASS } from '../lib/dmMode';
 import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
   PersistentDamageIcon,
-  SpellTargetPromptIcon,
   StatModifierIcon,
-  vfxColorForDamageType,
 } from './CombatVfxLayer';
 import {
   buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
-  buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
 } from './InspectOverlay';
-import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
+import { CombatAvatarThumb } from './CombatBoardTokens';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTargetHud({context}: {context:TacticalBoardViewContext}) {
