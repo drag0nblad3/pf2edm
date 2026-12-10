@@ -95,11 +95,14 @@ export function receivesVoidHealing(c:Pick<Combatant,'traits'|'voidHealing'>):bo
 export function isLiving(c:Pick<Combatant,'traits'|'voidHealing'>):boolean {
  return !receivesVoidHealing(c)&&!c.traits?.includes('construct');
 }
-export function vitalSpellMode(name:string,target:Pick<Combatant,'traits'|'voidHealing'>,friendly:boolean,area=false):'heal'|'damage'|'none' {
- const voidSpell=name.toLowerCase()==='harm',undead=receivesVoidHealing(target),living=isLiving(target);
+export function vitalityRecipientMode(energy:'vitality'|'void',target:Pick<Combatant,'traits'|'voidHealing'>,friendly:boolean,area=false):'heal'|'damage'|'none'{
+ const voidSpell=energy==='void',undead=receivesVoidHealing(target),living=isLiving(target);
  if(voidSpell?undead:living)return friendly||area?'heal':'none';
  if(voidSpell?living:undead)return 'damage';
  return 'none';
+}
+export function vitalSpellMode(name:string,target:Pick<Combatant,'traits'|'voidHealing'>,friendly:boolean,area=false){
+ return vitalityRecipientMode(name.toLowerCase()==='harm'?'void':'vitality',target,friendly,area);
 }
 
 /** Only explicitly defined direct damage is rolled. The caller rolls once per

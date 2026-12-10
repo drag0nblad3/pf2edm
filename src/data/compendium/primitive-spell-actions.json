@@ -10946,6 +10946,1824 @@
         "formula": "1d4+1",
         "type": "force"
       }
+    },
+    {
+      "sourceId": "spells:rfZpqmj0AIIdkVIs",
+      "sourceFingerprint": "2fd7c7960301c1da7c9402d8eef56e2c578a08049fb88587e69a3d6139234d5c",
+      "name": "Heal",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "healing",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [
+        "divine",
+        "primal"
+      ],
+      "target": "physiology",
+      "targetText": "1 willing living creature or 1 undead",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "vitality": {
+        "energy": "vitality",
+        "rangedBonus": 8
+      },
+      "rangedProfiles": {
+        "1": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8+8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8+16"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8+24"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8+32"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8+40"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8+48"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8+56"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8+64"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8+72"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "living",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8+80"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8",
+                    "type": "vitality",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:wdA52JJnsuQWeyqz",
+      "sourceFingerprint": "960ca95651344e9504bb07783336983a7daff1b8342d1786b931a27abe212c40",
+      "name": "Harm",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "manipulate",
+        "void"
+      ],
+      "traditions": [
+        "divine"
+      ],
+      "target": "physiology",
+      "targetText": "1 living creature or 1 willing undead creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "vitality": {
+        "energy": "void",
+        "rangedBonus": 8
+      },
+      "rangedProfiles": {
+        "1": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8+8"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "1d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8+16"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "2d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8+24"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "3d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8+32"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "4d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8+40"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "5d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8+48"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "6d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8+56"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "7d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8+64"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "8d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8+72"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "9d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "when": {
+                "recipient": {
+                  "trait": "undead",
+                  "willing": true
+                }
+              },
+              "then": [
+                {
+                  "primitive": "vitality.healing",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8+80"
+                  }
+                }
+              ],
+              "otherwise": [
+                {
+                  "primitive": "check.roll",
+                  "result": "save-degree",
+                  "input": {
+                    "kind": "save",
+                    "statistic": "fortitude",
+                    "actor": "recipient",
+                    "basic": true
+                  }
+                },
+                {
+                  "primitive": "damage.combat-application",
+                  "using": "save-degree",
+                  "input": {
+                    "recipient": "recipient",
+                    "formula": "10d8",
+                    "type": "void",
+                    "multiplierBinding": "basic-save-degree"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   ]
 }

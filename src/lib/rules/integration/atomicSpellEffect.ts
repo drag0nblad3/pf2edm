@@ -13,7 +13,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
-import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
+import {spellActionTraits,spellEffectImmunity,rollSpellDisruption,spellCastingIssue} from './spellDisruption';
 import {planProjectileAllocation} from './spellAllocation';
 import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint} from './spellTargeting';
@@ -52,6 +52,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const owner=snapshot.state.find(c=>c.id===request.actorId);
  const marker=spell&&owner?selfConditionSpellBinding(spell,owner):undefined;
  const profile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost):undefined;
+ const castingSpell=spell&&profile?.vitality&&profile.cost===2?{...spell,traits:[...new Set([...(spell.traits??[]),'concentrate'])]}:spell;
  const projectileTargets=request.choices?.projectileTargets;
  const allocationFor=(state:readonly Combatant[])=>{
   const caster=state.find(c=>c.id===request.actorId);
@@ -90,6 +91,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }else if(spell.targetType==='singleAlly'){
    if(!Number.isSafeInteger(spell.rangeFt)||spell.rangeFt<=0||!validateSpellPoint(caster,target,spell.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid allied target or range';
   }else return 'Unsupported effect target';
+  if(castingSpell&&spellCastingIssue(caster,castingSpell))return 'Casting traits restricted';
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
   if(caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
@@ -153,7 +155,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   },
   onStart:(state,_action,_event,random)=>{
    if(!spell)throw Error('Effect spell unavailable');
-   const interruption=rollSpellDisruption(getActors(state).caster!,spell,dieRollerFromRandom(random));
+   const interruption=rollSpellDisruption(getActors(state).caster!,castingSpell??spell,dieRollerFromRandom(random));
    return {status:interruption.success?'continue':'disrupted',changes:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
   },
   resolve:()=>{throw Error('Registered recipient effect runner required');}
