@@ -32713,6 +32713,293 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:qt35NBcFwQDGdNFO",
+      "sourceFingerprint": "8d09704efba8d3faff2ee8fc9055c425011f81c917d8fd6bd45f8c38ebcadbdd",
+      "name": "Blessing of Vigor",
+      "publication": "Pathfinder Impossible Magic",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "healing",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [
+        "divine"
+      ],
+      "target": "ally",
+      "targetText": "you or 1 ally",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 3,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 6,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 9,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 12,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 15,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 18,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 21,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 24,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 27,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 30,
+              "eligibility": "living",
+              "duration": {
+                "value": 3,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:tBC1QmB33KWIuBFX",
+      "sourceFingerprint": "56181593754e93c4dcb7bf74bb38463705317029a4f68c35f10b2b9625811e14",
+      "name": "Spiritual Renewal",
+      "publication": "Pathfinder Lost Omens Shining Kingdoms",
+      "baseRank": 4,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "healing",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [
+        "divine"
+      ],
+      "target": "ally",
+      "targetText": "1 living creature",
+      "profiles": {
+        "4": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 8,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 10,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 12,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 14,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 16,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 18,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 20,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch"
     }
   ]
 }
