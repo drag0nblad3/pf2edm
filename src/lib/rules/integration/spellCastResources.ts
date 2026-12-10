@@ -76,3 +76,14 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  if(!variant.ok)return variant;
  return {...plan,spell:variant.spell};
 }
+
+/** Presentation derives from the same authoritative plan as the cast debit. */
+export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|undefined):string|undefined{
+ if(!plan?.ok)return;
+ const {option,spell}=plan;
+ if(option.psiAmp||option.kind==='focus')return '1 Focus Point';
+ if(option.kind==='prepared'||option.kind==='spontaneous')return 'Rank '+spell.rank+' slot';
+ if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
+ if(option.kind==='innate')return 'Innate casting';
+ if(option.kind==='scroll')return '1 scroll';
+}
