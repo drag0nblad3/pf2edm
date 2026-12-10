@@ -1507,6 +1507,22 @@
       "target": "ally",
       "recurringHealing": true,
       "linkedRecipient": "eidolon"
+    },
+    {
+      "sourceId": "spells:2B0C22OuX9YrIJ5y",
+      "sourceFingerprint": "a63711f891ea547aabeeec81f896501b5c4e6fa0d76aaebf48cb5e3905acbd8e",
+      "dependencies": [
+        {
+          "id": "spell-effects:zPPZz6lcp87ALUde",
+          "fingerprint": "bbba0521e8aca6202f1a83f15822ed1dd86c292f438b1d0918d565ecb6fb8588"
+        }
+      ],
+      "target": "self",
+      "combinedVitalityDefense": true,
+      "manualFollowups": [
+        "Tiny-gap movement and wind-area damage remain manual.",
+        "Polymorph and form restrictions require GM adjudication."
+      ]
     }
   ]
 }
