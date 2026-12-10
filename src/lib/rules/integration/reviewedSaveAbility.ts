@@ -22,6 +22,8 @@ import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTarge
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {rollFormula} from '../../pf2eRules';
+import {liveCompiledModifiers} from './liveCompiledEffects';
+import {stackModifiers} from '../resolution/modifiers';
 import type {StrikeGeometry} from './atomicStrike';
 import {enemyAbilityIssue,spendEnemyAbility} from '../combat/enemyAbilityLimits';
 import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,type AbilityClock} from './abilityResources';
@@ -119,7 +121,12 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
       },
-      rollDamage:roll=>d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total})),
+      rollDamage:roll=>{
+        const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
+        const bonus=origin.side==='enemy'?stackModifiers(liveCompiledModifiers(origin,'damage')).total:0;
+        if(packets.length&&bonus)packets[0].amount=Math.max(0,packets[0].amount+bonus);
+        return packets;
+      },
       settle:(working,target,check,base,roll)=>{
         const run=()=>settle(applyNativeSaveResponses(working,target.id,{save:d.save,traits:d.traits,magical:d.magical},saveResponseData(check),fortuneEnabled),d,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
         return windows?windows.record(target.id,run):run();
