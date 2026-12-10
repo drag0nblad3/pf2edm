@@ -1,0 +1,65 @@
+import type {CharacterSheet,ImportedFeat,ProficiencyRank} from '../types/pf2e';
+import {classLevelFeatureRequirements} from './characterSourceFacts';
+import {lookupTactic} from './pf2eRulesCompendium';
+
+/** Reviewed Battlecry! tactic action IDs and their pinned ChoiceSet tags.
+ * Acquisition is separate from squad drill, preparation and combat execution. */
+const basic=[
+ ['Shields Up!','LAo3ERyiaHx3E8qg'],['Strike Hard!','73W3mBLXRPfeVl3G'],['Gather to Me!','URxnrN8ji84AoVup'],
+ ['Reload!','NjS64g60oV74XZjq'],['Protective Screen','5yBBgZ7OCWWJsnLo'],['Passage of Lines','BfC5pWAns8PNewW3'],
+ ['Shadows in the Moonlight','EZcykqDJzQyZmJ7E'],['Coordinating Maneuvers','Kp325Qf0qpF6RCDE'],
+ ['Tactical Takedown','KtxzyElOleyy74Lg'],['Defensive Retreat','UJi0VYnhVSdnl9II'],
+ ['Mountaineering Training','bAXkEXAlnBx78S7t'],['Double Team','c5jVVnNYlP5HB6Ob'],['End It!','lI4JCQcqvrZE2U5n'],
+ ['Pincer Attack','zLFfwNmmPTND6OMO'],['Naval Training','zuTNF3UEr0ZNleqR'],
+] as const;
+const expert=[
+ ['Buckle-Cut Blitz','3sNSr6NEVkUZ0dIr'],['Wait For It...','5stdIykWux9WHqce'],['Stupefying Raid','7HRhXh46dJVb241Y'],
+ ['Take the High Ground','HUJBYqs2vTTBeZgO'],['Slip and Sizzle','OULAoPQYFoiRhjXP'],
+ ['Alley-Oop','Z0HyZyvCe3Y1Chaa'],['Seek and Destroy','h3NqgU6MEEF7mgzH'],['Demoralizing Charge','q1dvlKJI2Kfegc4Y'],
+] as const;
+const all=[...basic,...expert];
+export const COMMANDER_TACTICS='class-features:2IysodKQuf62jmd7';
+export const EXPERT_TACTICIAN='class-features:ZvsiPWL9mVZk5Tz1';
+type Requirement=NonNullable<ReturnType<typeof classLevelFeatureRequirements>>[number];
+export function expertTacticEdge(g:Requirement){
+ return g.identityResolved&&g.sourceId===EXPERT_TACTICIAN&&g.level===7&&g.choices.length===2&&
+ ['firstTactic','secondTactic'].every(flag=>g.choices.some(c=>c.flag===flag)&&g.grants.some(x=>x.uuid==='{item|flags.system.rulesSelections.'+flag+'}'));
+}
+function tacticRecord(entry:readonly [string,string],level:number):ImportedFeat|undefined{
+ const [name,id]=entry,t=lookupTactic(name);
+ if(!t||t.n!==name||t.src!=='Pathfinder Battlecry!'||!t.rm||!['1','2','3'].includes(t.a))return;
+ return {id:'commander-tactic:'+id,name,category:'Feature',level,actions:Number(t.a) as 1|2|3,
+  publishedFeatSourceId:'actions:'+id,sourceBook:t.src,traits:t.t,rulesText:t.d,
+  summary:'Folio tactic acquired; squad drill and execution require manual adjudication.',ruleStatus:'resolved'};
+}
+export function defaultCommanderFolio(level:number){
+ const entries=[...basic.slice(0,5),...(level>=7?expert.slice(0,2):[])];
+ return entries.flatMap((entry,i)=>{const record=tacticRecord(entry,i<5?1:7);return record?[record]:[];});
+}
+export function defaultPreparedCommanderTactics(level:number){
+ const folio=defaultCommanderFolio(level);
+ return folio.slice(0,level>=7?4:3).map(f=>f.publishedFeatSourceId!);
+}
+function pairs(pc:CharacterSheet){
+ if(pc.source!=='builder'||pc.className!=='Commander'||pc.level!==6||!pc.feats.some(f=>f.publishedFeatSourceId===COMMANDER_TACTICS&&f.category==='Feature'))return [];
+ const owned=new Set(pc.feats.map(f=>f.publishedFeatSourceId));
+ if(basic.filter(e=>owned.has('actions:'+e[1])).length<5)return [];
+ const available=[...expert,...basic].filter(e=>!owned.has('actions:'+e[1])&&tacticRecord(e,7));
+ return available.flatMap((first,i)=>available.slice(i+1).map(second=>({value:first[0]+' + '+second[0],entries:[first,second]})));
+}
+export function expertTacticOptions(pc:CharacterSheet){return pairs(pc).map(p=>p.value);}
+export function settleExpertTactics(pc:CharacterSheet,staged:CharacterSheet,value:string){
+ const pair=pairs(pc).find(p=>p.value===value);
+ if(!pair||staged.id!==pc.id||staged.className!=='Commander'||staged.level!==7)return;
+ const children=pair.entries.map(e=>tacticRecord(e,7));
+ if(children.some(f=>!f||staged.feats.some(owned=>owned.publishedFeatSourceId===f.publishedFeatSourceId)))return;
+ // Preserve the existing daily preparation. The increased capacity is not a
+ // daily reset, and does not automatically drill any additional squadmate.
+ return {children:children as ImportedFeat[]};
+}
+export function warfareLoreRank(level:number):ProficiencyRank{return level>=15?8:level>=7?6:level>=3?4:2;}
+export function withCommanderWarfareLore(lores:CharacterSheet['lores'],level:number,intelligence:number){
+ const existing=lores.find(l=>l.name.trim().toLowerCase()==='warfare lore');
+ const profRank=Math.max(existing?.profRank??0,warfareLoreRank(level)) as ProficiencyRank;
+ return [...lores.filter(l=>l!==existing),{name:'Warfare Lore',profRank,modifier:existing?existing.modifier+profRank-existing.profRank:level+intelligence+profRank}];
+}
