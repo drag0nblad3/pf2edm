@@ -6,6 +6,7 @@ import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} f
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
+import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
 import {rollFormula} from '../../pf2eRules';
 import {scaleSpellDamagePackets} from '../../spellEffects';
@@ -157,6 +158,8 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 }
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
+ if(modifier!==undefined)return modifier;
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);

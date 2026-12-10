@@ -123,7 +123,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       },
       rollDamage:roll=>{
         const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
-        const bonus=origin.side==='enemy'?stackModifiers(liveCompiledModifiers(origin,'damage')).total:0;
+        const bonus=actor.side==='enemy'?stackModifiers(liveCompiledModifiers(actor,'damage')).total:0;
         if(packets.length&&bonus)packets[0].amount=Math.max(0,packets[0].amount+bonus);
         return packets;
       },
