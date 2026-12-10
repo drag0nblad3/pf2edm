@@ -2,7 +2,7 @@ import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
-import {sourceClassRankFloor} from './sourceClassProgression';
+import {acquiredClassChoiceRanks,sourceClassRankFloor} from './sourceClassProgression';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
@@ -81,7 +81,7 @@ function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,s
  if(reviewed)return reviewed[category];
  if(sourceProjection||['Commander','Guardian','Exemplar','Runesmith'].includes(pc.className)){
   const rank=sourceClassRankFloor(pc.className,level,pc.subclass)?.[category];
-  if(rank!==undefined&&[0,2,4,6,8].includes(rank))return rank as ProficiencyRank;
+  if(rank!==undefined&&[0,2,4,6,8].includes(rank))return Math.max(rank,acquiredClassChoiceRanks(pc.className,level,pc.feats)[category]??0) as ProficiencyRank;
  }
  if(!trained||category!=='unarmored'&&!trained.includes(category))return;
  const profile=getClassProgressionProfile(pc.className);
