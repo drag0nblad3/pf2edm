@@ -32,9 +32,9 @@ function warp(d:FrozenHazardDefinition,actor:Combatant,roll:DieRoller):WarpOutco
 function applyWarpOutcomes(actors:readonly Combatant[],s:FrozenHazardState,outcomes:readonly WarpOutcome[],nowSeconds:number){
  let state=[...actors];
  for(const row of outcomes){
-  if(row.confusion==='next-action')state=settleCombatConditionGrants(state,row.actorId,[deferredFirstActionCondition('Confused')],{sourceId:'spells:8kJbiBEjMWG4VUjs',applicationId:s.transactionId+':warp:'+nowSeconds});
+  if(row.confusion==='next-action')state=settleCombatConditionGrants(state,row.actorId,[{...deferredFirstActionCondition('Confused'),persistsAcrossEncounters:true}],{sourceId:'spells:8kJbiBEjMWG4VUjs',applicationId:s.transactionId+':warp:'+nowSeconds});
   else if(row.confusion==='one-minute'||row.confusion==='permanent'){
-   const grant={name:'Confused' as const,...(row.confusion==='one-minute'?{expiresAtSeconds:nowSeconds+60}:{})};
+   const grant={name:'Confused' as const,persistsAcrossEncounters:true as const,...(row.confusion==='one-minute'?{expiresAtSeconds:nowSeconds+60}:{})};
    state=settleCombatConditionGrants(state,row.actorId,[grant],{sourceId:'spells:8kJbiBEjMWG4VUjs',applicationId:s.transactionId+':warp:'+nowSeconds});
   }
  }

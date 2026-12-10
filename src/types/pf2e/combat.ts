@@ -138,6 +138,8 @@ export interface ConditionInstance {
   allowedActionIds?: readonly string[];
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
+  /** Reviewed effects whose duration continues after encounter exit. */
+  persistsAcrossEncounters?:true;
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
   value?: number;
