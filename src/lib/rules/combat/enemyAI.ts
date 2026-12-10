@@ -43,10 +43,10 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../../../types/pf2e';
-import { getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, getConditionValue, cannotAct } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
-import { computeReachableCells,reviewedFlySpeed,reviewedHorizontalFlightCells } from './reachability';
+import { computeReachableCells,enemyMovementCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
@@ -55,7 +55,7 @@ export interface EnemyDecision {
   type: 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
-  moveMode?:'stride'|'crawl';
+  moveMode?:'stride'|'crawl'|'swim';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -318,12 +318,11 @@ export function decideEnemyAction(
   }
 
   // Close distance or flank.
-  const flight=reviewedFlySpeed(enemy)!==undefined;
-  const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
+  const {flight,reachable,swimDestinations}=enemyMovementCells(enemy,encounter,tileMap,allCombatants);
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,reachable,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile);
-  if(destination)return {type:flight?'fly':'move',destX:destination.x,destY:destination.y};
+  if(destination)return {type:flight?'fly':'move',...(swimDestinations.has(tileKey(destination.x,destination.y))?{moveMode:'swim' as const}:{}),destX:destination.x,destY:destination.y};
 
   if (rangedWeapon && !rangedNeedsReload && canAttack) {
     const losTarget = pickTarget(sortedByDist.filter(

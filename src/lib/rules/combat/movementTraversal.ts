@@ -1,3 +1,4 @@
+import {waterFootprint,reviewedSwimSpeed} from './waterMovement';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
@@ -34,6 +35,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
  const up=Math.max(nextElev-currElev,...deltas),down=Math.min(nextElev-currElev,...deltas);
  const {mode,flying,blind,rugged}=profile;
+ if(mode==='swim'&&(reviewedSwimSpeed(actor)===undefined||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
  const isDiag=dx!==0&&dy!==0;
@@ -43,7 +45,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step')return;
      cost+=10;
-   }else if(tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t))||t?.terrain==='water')||blind){
+   }else if(tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim')||blind){
      if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else {if(mode==='step')return;cost+=5;}
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
