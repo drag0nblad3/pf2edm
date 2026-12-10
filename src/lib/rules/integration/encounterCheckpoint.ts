@@ -3,7 +3,7 @@ import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
-import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles} from './battlefieldObjects';
+import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
@@ -185,11 +185,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  const p=s.pending;
  if(p){
    if(value.auraGroups?.length||auraAuthority?.applications.length)throw Error('Pending aura transaction requires working parent authority');
-   if(p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE||c.type==='dockhand.crate-damage'))throw Error('Unsupported pending crate terrain');
-   if(p.request?.actionId===HEFT_CRATE){
-    const continuation=p.continuation as {kind?:string;actionId?:string}|undefined;
-    if(p.phase!=='start'||continuation?.kind!=='root-manipulate-v1'||continuation.actionId!==HEFT_CRATE)throw Error('Unsupported pending crate terrain');
-   }
+   const crateIssue=pendingCrateTerrainIssue(p);if(crateIssue)throw Error(crateIssue);
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
    if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
