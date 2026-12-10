@@ -19,8 +19,10 @@ function sourceFor(a:Combatant,w:WeaponAttack){
  return {...b,sourceItemId:b.source.rootId+'/item:'+b.source.itemId};
 }
 export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:StrikeGeometry,mode:string,actionId:string):StrikeAfflictionPlan|undefined{
- const b=sourceFor(a,w),placed=g.encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(!b||placed.length!==1||placed[0].compendiumId!==b.source.rootId||placed[0].appliedTemplate||
+ const b=sourceFor(a,w);
+ if(!b||!Array.isArray(g.encounter.enemies))return;
+ const placed=g.encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
+ if(placed.length!==1||placed[0].compendiumId!==b.source.rootId||placed[0].appliedTemplate||
     a.id!=='comb-en-'+placed[0].id+'-'+g.encounter.enemies.indexOf(placed[0])||placed[0].level!==a.level||
     !placed[0].weapons.some(v=>v.id===w.id&&v.attackBonus===w.attackBonus&&v.damageDice===w.damageDice&&v.damageDie===w.damageDie&&v.damageBonus===w.damageBonus&&v.damageType===w.damageType&&JSON.stringify(v.attackEffects)===JSON.stringify(w.attackEffects))||
     mode!=='ordinary'||actionId!=='basic:strike'||g.turnOwnerId!==a.id||g.legacyDynamicStrike||
