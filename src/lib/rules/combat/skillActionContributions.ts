@@ -13,7 +13,7 @@ const rules:readonly ActionRule[]=[
  {source:'feats:dc8X2Mbtwq6kGp7F',minimumLevel:7,minimumRank:6,actions:['demoralize'],
   condition:{degree:'criticalSuccess',lowerLevelTarget:true,grant:{name:'Fleeing',durationRounds:1,expiresAt:'end'}}},
 ];
-function owns(owner:Owner,rule:ActionRule){
+function owns(owner:Owner,rule:Pick<ActionRule,'source'|'minimumLevel'>){
  return owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
   (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.source&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
    (f.publishedFeatSourceId??f.id)===rule.source))===true;
@@ -36,4 +36,16 @@ export function skillActionContributions(actor:Owner,context:SkillContext){
   if(condition&&context.degree===condition.degree&&(!condition.lowerLevelTarget||context.targetLevel<actor.level))grants.push({...condition.grant});
  }
  return {modifiers,ignoreLanguagePenalty,grants};
+}
+
+/** Movement allowances are alternatives, not stacking speed bonuses.
+ * Both reachability and transaction settlement use the effective Speed. */
+type MovementAllowanceRule={source:string;minimumLevel:number;skill:SkillKey;minimumRank:number;action:string;speedFraction:number};
+const movementAllowanceRules:readonly MovementAllowanceRule[]=[
+ {source:'feats:Imvu2RV2ggjJ2HZt',minimumLevel:7,skill:'stealth',minimumRank:6,action:'sneak',speedFraction:1},
+];
+export function skillMovementAllowance(actor:Owner,action:string,speed:number,ordinaryAllowance:number):number{
+ return Math.max(ordinaryAllowance,...movementAllowanceRules.filter(r=>r.action===action&&
+  (actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r))
+  .map(r=>Math.min(speed,Math.floor(speed*r.speedFraction/5)*5)));
 }
