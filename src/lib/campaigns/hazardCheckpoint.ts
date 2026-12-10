@@ -5,7 +5,7 @@ import {replaceCampaignStorage} from './indexedSaveStorage';
 import {equalJson} from '../rules/core/predicates';
 import type {Json} from '../rules/core/contracts';
 import type {RuleSnapshot,TransactionReceipt} from '../rules/core/transactions';
-import type {HazardSettlementState} from '../rules/exploration/hazardSettlement';
+import {hazardActorPartyId,type HazardSettlementState} from '../rules/exploration/hazardSettlement';
 import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/exploration/hazardState';
 import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
 import {combatVitality,dyingAfterDamage} from '../rules/integration/dyingState';
@@ -27,7 +27,7 @@ type Projection={status:'applied'|'replayed';progress:SavedSessionProgress};
  * additional lifecycle still needs its own owner. */
 function knockoutConditions(old:Combatant,updated:Combatant,damage:number,critical:boolean){
  if(old.conditions.some(c=>['Dying','Dead','Unconscious','Raging'].includes(c.name))||
-    old.rageSecondWind||old.kineticAuraActive||old.hasChampionsReaction)return;
+    old.rageSecondWind||old.kineticAuraActive)return;
  const massive=isMassiveDamage(damage,combatVitality(old).maxHp);
  const dying=dyingAfterDamage(old,critical);
  let expected=old.conditions;
@@ -65,30 +65,30 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
  if(oldReceipt)return saved.phase==='spent'&&equal(saved,next)&&equal(oldReceipt,receipt)?{status:'replayed',progress}:undefined;
  if(!equal(saved,previous))return;
  const from=before.state.combatants,to=settlement.snapshot.state.combatants;
- if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||!from.some(c=>c.id===next.targetId))return;
+ if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||from.filter(c=>hazardActorPartyId(c)===next.targetId).length!==1||new Set(from.map(hazardActorPartyId)).size!==from.length)return;
  const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp};
  for(const old of from){
-  const updated=to.find(c=>c.id===old.id);
-  if(!updated||old.side!=='pc'||!Object.hasOwn(hp,old.id)||hp[old.id]!==old.currentHp||
-   !equal(conditions[old.id]??[],old.conditions)||old.currentHp<=0||
+  const updated=to.find(c=>c.id===old.id),partyId=hazardActorPartyId(old);
+  if(!partyId||!updated||hazardActorPartyId(updated)!==partyId||old.side!=='pc'||!Object.hasOwn(hp,partyId)||hp[partyId]!==old.currentHp||
+   !equal(conditions[partyId]??[],old.conditions)||old.currentHp<=0||
    !Number.isSafeInteger(updated.currentHp)||updated.currentHp<0||updated.currentHp>old.maxHp||
    old.defeated||updated.defeated&&updated.currentHp!==0)return;
   const damageEvent=receipt.events.find(e=>e.type==='damage.after');
-  const damage=old.id===next.targetId?damageEvent?.data.amount??0:0;
+  const damage=partyId===next.targetId?damageEvent?.data.amount??0:0;
   if(typeof damage!=='number')return;
-  if(old.tempHp!==0||updated.tempHp!==0||temporaryHp[old.id]!==undefined){
+  if(old.tempHp!==0||updated.tempHp!==0||temporaryHp[partyId]!==undefined){
    if(nowSeconds===undefined)return;
-   const projected=projectSessionTemporaryHp(temporaryHp[old.id],old,updated,damage,nowSeconds);
+   const projected=projectSessionTemporaryHp(temporaryHp[partyId],old,updated,damage,nowSeconds);
    if(!projected)return;
-   if(projected.pool)temporaryHp[old.id]=projected.pool;else delete temporaryHp[old.id];
+   if(projected.pool)temporaryHp[partyId]=projected.pool;else delete temporaryHp[partyId];
   }
   // Only changes in the campaign-supported vitality fields are representable
   // here. Reject any extra effect on companions/resources/reactions/clocks.
   const {currentHp:_oldHp,conditions:_oldConditions,tempHp:_oldTemp,temporaryHpSource:_oldSource,...oldRest}=old;
   const {currentHp:_newHp,conditions:_newConditions,tempHp:_newTemp,temporaryHpSource:_newSource,...newRest}=updated;
-  if(old.id!==next.targetId&&!equal(canonicalActor({...old}),canonicalActor({...updated})))return;
+  if(partyId!==next.targetId&&!equal(canonicalActor({...old}),canonicalActor({...updated})))return;
   let projectedConditions=updated.conditions;
-  if(old.id===next.targetId){
+  if(partyId===next.targetId){
    const hits=receipt.events.filter(e=>e.type==='damage.after');
    const checks=receipt.events.filter(e=>e.type==='check.degree');
    if(checks.length!==1||hits.length>1)return;
@@ -103,12 +103,12 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
     if(!knockout)return;
     projectedConditions=knockout;
     // Only the exact ordinary encounter-local action debits may differ.
-    const expectedRest={...oldRest,defeated:updated.defeated,actionsRemaining:0,reactionAvailable:false,quickenedAction:false,rageSecondWind:false,kineticAuraActive:false};
+    const expectedRest={...oldRest,defeated:updated.defeated,actionsRemaining:0,reactionAvailable:false,quickenedAction:false,rageSecondWind:false,kineticAuraActive:false,...(old.hasChampionsReaction&&!isMassiveDamage(amount,combatVitality(old).maxHp)?{championAuraSuppressed:true}:{})};
     if(!equal(canonicalActor(expectedRest),canonicalActor(newRest)))return;
    }else if(!equal(canonicalActor(oldRest),canonicalActor(newRest))||!equal(old.conditions,updated.conditions))return;
   }
-  hp[old.id]=updated.currentHp;
-  conditions[old.id]=structuredClone(projectedConditions);
+  hp[partyId]=updated.currentHp;
+  conditions[partyId]=structuredClone(projectedConditions);
  }
  return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),
   simpleHazardStates:{...progress.simpleHazardStates,[id]:next},

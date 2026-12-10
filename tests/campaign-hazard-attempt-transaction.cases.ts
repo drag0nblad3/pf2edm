@@ -131,3 +131,21 @@ assert.equal(pendingHazardStrike(session,entry.progress,[levelTwo],()=>undefined
 assert.equal(pendingHazardStrike(session,entry.progress,[levelTwo],()=>({...projector(),actor:{...projector().actor,currentHp:1}})),undefined);
 assert.equal(pendingHazardStrike(session,reward,[levelTwo],projector),undefined);
 console.log('Hazard coordinator: exact pending target, native projection gate, source-owned XP, no duplicate awards.');
+
+import {ordinarySideOfficeProjection} from '../src/lib/campaigns/sideOfficeHazard';
+import {dyingMaximum} from '../src/lib/rules/integration/dyingState';
+const diehardPc={...levelTwo,ancestry:'Orc',heritage:'Hold-Scarred Orc',tempHp:0,maxHp:100,explorationActivity:'Search' as const,companions:[]};
+const dyingProgress={...entry.progress,partyHp:{[actor.id]:1},partyConditions:{[actor.id]:[{name:'Wounded' as const,value:2}]}};
+const diehardNative=ordinarySideOfficeProjection(dyingProgress,area.hazard,diehardPc)!;
+assert.ok(diehardNative);
+assert.equal(dyingMaximum(diehardNative.actor),5);
+const diehardReady=pendingHazardStrike(session,dyingProgress,[diehardPc],ordinarySideOfficeProjection)!;
+assert.ok(diehardReady);
+const diehardStrike=settleReservedHazardStrike(diehardReady.snapshot,area.hazard,0,()=>({...diehardReady.native.authority,effectiveAc:10}),{next:()=>.99})!;
+const diehardResult=projectHazardCheckpoint(dyingProgress,area.hazard,diehardReady.snapshot,diehardStrike)!;
+assert.ok(diehardResult);
+assert.equal(diehardResult.progress.partyHp[actor.id],0);
+assert.equal(diehardResult.progress.partyConditions?.[actor.id].find(c=>c.name==='Dying')?.value,4);
+assert.equal(diehardResult.progress.partyConditions?.[actor.id].some(c=>c.name==='Dead'),false);
+assert.deepEqual(diehardStrike.receipt.request.targetIds,[actor.id]);
+console.log('Side-office hazard: canonical combatant acquisition identity, roster checkpoint identity, Diehard knockout.');
