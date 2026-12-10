@@ -1,5 +1,5 @@
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
+import type {Combatant,DamagePacket,PersistentDamageComponent,ConditionInstance} from '../../../types/pf2e';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import type {GridTile} from '../../../types/pf2e';
 import {applyCombatDamage,resolveCombatDamageMitigation,type RegenerationDamageAuthority} from './combatDamage';
@@ -11,7 +11,7 @@ import type {DieRoller} from '../resolution/checks';
 export interface SaveOutcomePayload {
  packets:DamagePacket[];
  conditions:ConditionInstance[];
- persistent:DamageComponent[];
+ persistent:PersistentDamageComponent[];
  /** Add to the live effective condition value after damage settles. */
  conditionIncreases?:readonly {name:ConditionInstance['name'];amount:number}[];
 }
