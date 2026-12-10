@@ -6,14 +6,6 @@ import {
   ForeshadowingSeed,
   SessionModule,
 } from '../../../types/pf2e';
-import {
-  FUTURE_SESSION_BATTLEMAPS,
-} from '../../tokenAssets';
-
-
-const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
-const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
-const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
 const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
   {
