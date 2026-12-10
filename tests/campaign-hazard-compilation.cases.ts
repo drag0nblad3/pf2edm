@@ -38,3 +38,18 @@ assert.ok(wail.operations.some(o=>o.type==='condition.increase'&&o.data.name==='
 assert.ok(wail.operations.some(o=>o.type==='condition.increase'&&o.data.name==='Drained'&&o.data.amount===4));
 assert.equal(compilePrimitiveSteps([{primitive:'condition.increase',input:{recipient:'recipient',name:'Drained',amount:0}}]).status,'blocked');
 console.log('Environmental save composition: three actual hazard profiles compile; shared roll, save branches, persistent and additive conditions remain explicitly unbound.');
+
+import {bindEnvironmentalSaveProfile} from '../src/lib/rules/integration/environmentalSaveBinding';
+import {resolveHazardSaveEffect} from '../src/lib/rules/exploration/hazardSaveEffects';
+import type {HazardSaveEffect} from '../src/lib/rules/exploration/hazardSaveEffects';
+for(const profile of profiles){
+ const review:HazardSaveEffect=profile;
+ const {steps}=compileEnvironmentalSaveProfile(review);
+ assert.deepEqual(bindEnvironmentalSaveProfile(review,steps)?.rows,review.rows);
+ const altered=structuredClone(steps);
+ altered[0].input={...altered[0].input,sourceId:'hazards:other'};
+ assert.equal(bindEnvironmentalSaveProfile(review,altered),undefined);
+}
+const invalid={...bladeProfile,rows:{...bladeProfile.rows,criticalFailure:{...bladeProfile.rows.criticalFailure,increase:{name:'Wounded' as const,amount:0}}}};
+assert.equal(resolveHazardSaveEffect(invalid,[],{recipients:[],allRecipientsAndResponsesAuthorized:true},'bad',()=>{throw Error('unbound profile rolled');}),undefined);
+console.log('Native environmental group binding: all three profiles lower to exact atomic settlement rows; mismatched source and invalid increase fail before dice.');
