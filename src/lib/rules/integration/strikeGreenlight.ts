@@ -1,5 +1,7 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
+import {reviewedStandaloneThrow} from './standaloneThrownProfiles';
+import {dockhandBottleDrawRequest} from './dockhandBottle';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,equipmentRequest} from './basicCombatActions';
 import {strikeWeaponNativeIssues} from './strikeWeaponCapability';
@@ -19,7 +21,8 @@ const probeTarget=(actor:Combatant,x:number):Combatant=>({
 export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData,drawStowedWeapon=false):string[]{
  const weapon=actor.weapons.find(w=>w.id===weaponId);
  if(!weapon)return ['Weapon not projected'];
- const requiresDraw=drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
+ const needsNpcDraw=actor.side==='enemy'&&weapon.loaded===false&&reviewedStandaloneThrow(actor)?.id===weaponId;
+ const requiresDraw=needsNpcDraw||drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
  const staticIssues=requiresDraw?[]:strikeWeaponNativeIssues(actor,weapon,encounter);
  if(staticIssues.length)return staticIssues;
  // Adjacent for melee; one square further for ranged (within first increment).
@@ -34,12 +37,12 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
    const random=new SeededRandom(seed);
    let initial=initialCombatantSnapshot([attacker,target]);
    if(requiresDraw){
-    const draw=dispatchCombatAction(initial,equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
+    const draw=dispatchCombatAction(initial,needsNpcDraw?dockhandBottleDrawRequest('greenlight:draw:'+seed,attacker.id):equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
     const owner=draw.snapshot.state.find(c=>c.id===attacker.id);
-    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||!weaponHeld(owner,weapon)||owner.actionsRemaining!==2||owner.attacksThisTurn!==0){
+    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||(needsNpcDraw?owner.weapons.find(w=>w.id===weaponId)?.loaded!==true:!weaponHeld(owner,weapon))||owner.actionsRemaining!==2||owner.attacksThisTurn!==0){
      issues.add('Native Draw unavailable or did not settle exact hand and action cost');continue;
     }
-    const drawnIssues=strikeWeaponNativeIssues(owner,weapon,encounter);
+    const drawnIssues=strikeWeaponNativeIssues(owner,owner.weapons.find(w=>w.id===weaponId)!,encounter);
     if(drawnIssues.length){drawnIssues.forEach(i=>issues.add(i));continue;}
     initial=draw.snapshot;
    }
