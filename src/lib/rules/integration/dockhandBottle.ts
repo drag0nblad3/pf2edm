@@ -53,7 +53,7 @@ export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBot
 function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'{return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
 function legacyCarriedThrowBinding(weapon:WeaponAttack):PhysicalThrowBinding{
  const generated=standaloneThrownRecords.find(r=>r.weaponId===weapon.id);
- if(generated)return {parentId:generated.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:generated.itemId,thrownId:generated.weaponId,quantity:generated.quantity,explicitGrip:false};
+ if(generated&&generated.itemId!==null&&generated.quantity!==null)return {parentId:generated.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:generated.itemId,thrownId:generated.weaponId,quantity:generated.quantity,explicitGrip:false};
  const id=thrownStockId(weapon),row=npcCombatStock[id];
  return {parentId:row.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:row.itemId,
   thrownId:row.weaponId,...(id==='dagger'?{meleeId:SCAVENGER_MELEE_DAGGER_ID}:{}),quantity:row.quantity,explicitGrip:false};
