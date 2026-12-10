@@ -14,9 +14,7 @@ for(const [root,count,map] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',2,2],
  const binding=bindPublishedStrikeSeries(a,g.strike);
  assert.ok(binding,root+' exact source');
  const state=[a,...targets],selection=choosePublishedStrikeSeries(a,state,g.strike);
- // Child legality is checked before selection. Unsupported individual Strike
- // routes remain blockers rather than partially running the parent.
- if(!selection){console.log(root+' series source bound, ordinary Strike route still blocked');continue;}
+ assert.ok(selection,root+' must have an executable ordinary Strike series');
  assert.equal(selection.targetIds.length,count);
  const start=initialCombatantSnapshot(state),req=publishedStrikeSeriesRequest('series',a.id,selection);
  const done=dispatchCombatAction(start,req,0,g,{next:()=>0.75});
@@ -24,6 +22,10 @@ for(const [root,count,map] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',2,2],
  const after=done.snapshot.state.find(c=>c.id===a.id)!;
  assert.equal(after.actionsRemaining,a.actionsRemaining-2);
  assert.equal(after.attacksThisTurn,map);
+ const attacks=done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.equal(attacks.length,count);
+ assert.deepEqual(attacks.map(e=>e.data.map),Array(count).fill(0));
+ assert.deepEqual(attacks.map(e=>e.data.bonus),selection.weaponIds.map(id=>a.weapons.find(w=>w.id===id)!.attackBonus+binding.penalty));
  assert.ok(targets.every(t=>done.snapshot.state.find(c=>c.id===t.id)!.currentHp<t.currentHp));
  const duplicate={...selection,targetIds:selection.targetIds.map(()=>selection.targetIds[0])};
  assert.equal(dispatchCombatAction(start,publishedStrikeSeriesRequest('duplicate',a.id,duplicate),0,g,{next:()=>{throw Error('Illegal targets rolled');}}).snapshot.revision,0);
