@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`6876644bf1`](https://github.com/drag0nblad3/pf2edm/commit/6876644bf14ff516b4319c68bc8d2df05496316d). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`27d9c47103`](https://github.com/drag0nblad3/pf2edm/commit/27d9c47103020daf1aeabe5b92367aa3b2fca7f6). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -185,21 +185,21 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - dedication-reminder: 23
 - import:automated: 46
 - import:resolved: 2462
-- manual-fallback: 1443
+- manual-fallback: 1442
 - rank-1:automated: 42
-- rank-1:manual-fallback: 389
+- rank-1:manual-fallback: 388
 - rank-1:resolved: 474
 - rank-1:reviewed-atomic-direct-save: 5
 - rank-1:save-outcomes: 23
 - rank-2:automated: 46
-- rank-2:manual-fallback: 598
+- rank-2:manual-fallback: 597
 - rank-2:resolved: 716
-- rank-2:reviewed-atomic-direct-save: 9
+- rank-2:reviewed-atomic-direct-save: 10
 - rank-2:save-outcomes: 29
 - rank-3:automated: 48
-- rank-3:manual-fallback: 802
+- rank-3:manual-fallback: 801
 - rank-3:resolved: 970
-- rank-3:reviewed-atomic-direct-save: 14
+- rank-3:reviewed-atomic-direct-save: 15
 - rank-3:save-outcomes: 36
 - registered-stance: 6
 - scoped-spell-evidence: 36
@@ -388,12 +388,12 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Unwavering Mien | ancestry | partial | Sleep degree and mental-duration helper; live duration choice and all saves need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Very Sneaky | ancestry | partial | Sneak distance increase; chained Sneak visibility exception remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Well-Met Traveler | ancestry | partial | Diplomacy training and Hobnobber grant; granted social feat not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
-| Cornucopia | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
+| Cornucopia | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
 | Gravity Weapon | focus | partial | First weapon Strike ledger and spell effect; full cast routes not established. ([code](../src/lib/compendium/spellRules.ts)) | [test reference](../tests/rules-atomic-strike.ranger-and-sustain.cases.ts) |
-| Heal Animal | focus | partial | One/two-action heal variants; complete targeting/cast paths not established. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
-| Tempest Surge | focus | partial | Explicit four-degree outcomes; full variant/ownership coverage not established. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
-| Untamed Form | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
-| Untamed Shift | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/spellRules.ts)) | Unverified |
+| Heal Animal | focus | partial | One/two-action heal variants; complete targeting/cast paths not established. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
+| Tempest Surge | focus | partial | Explicit four-degree outcomes; full variant/ownership coverage not established. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
+| Untamed Form | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
+| Untamed Shift | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
 
 ## Unmatched evidence entries
 - feat:Dragging Strike (Pathfinder Player Core)

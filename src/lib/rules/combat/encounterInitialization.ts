@@ -1,5 +1,7 @@
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
+import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
-import { ordinaryCombatItems,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
+import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
@@ -138,14 +140,14 @@ export function initializeEncounterWithExploration(
     let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
-    // The sheet carries final Perception/skill modifiers, not initiative's
-    // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
+    // Stack initiative-only bonuses with final sheet skills.
+    const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
       initiativeStatistic=statistic;
       const die=d20();
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
-      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[])],statistic);
+      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -296,6 +298,7 @@ export function initializeEncounterWithExploration(
     if(thaumaturgeImplementWeaponId){
       held.heldWeaponHands=occupied<2?{[thaumaturgeImplementWeaponId]:1}:{};held.shieldHeld=false;held.freeHands=Math.max(0,1-occupied);
     }
+    const carriedItems=ordinaryCombatItems(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -320,7 +323,8 @@ export function initializeEncounterWithExploration(
       currentHp: downed?0:Math.max(1, pc.currentHp),
       tempHp: pc.tempHp,
       ac: pc.ac,
-      speedFt: pc.speedFt,
+      speedFt: nativeArmorSpeed(pc,armorCheck),
+      ...(armorCheck?{armorCheck}:{}),
       resistances: characterAncestryResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
@@ -335,7 +339,8 @@ export function initializeEncounterWithExploration(
       lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
       weapons: playerWeapons,
       ...held,
-      carriedItems:ordinaryCombatItems(pc),
+      carriedItems,
+      unpackedItemIds:initialPackedDoseIds(carriedItems,held.heldItemHands),
       packedEquipmentLinks:packedEquipmentLinks(pc),
       combatBulkBasis:combatBulkBasis(pc),
       thaumaturgeImplement,
@@ -406,7 +411,7 @@ export function initializeEncounterWithExploration(
 
     if(downed){
       const actor=combatants[combatants.length-1];
-      actor.defeated=actor.conditions.some(c=>c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
+      actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
     // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!
@@ -430,7 +435,7 @@ export function initializeEncounterWithExploration(
           y: pos.y,
           zFt: getTileElevationFt(pos.x, pos.y, tileMap),
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
-          currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
+          currentHp: isEidolon ? (downed?0:Math.max(1,pc.currentHp)) : companionHp(comp),
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
           ac: familiarStats?.ac ?? (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
@@ -470,7 +475,7 @@ export function initializeEncounterWithExploration(
               : comp.kind === 'familiar'
               ? 'Familiar Minion'
               : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
-          defeated: false,
+          defeated: isEidolon?downed:companionHp(comp)===0,
           companionKind: comp.kind,
           masterCombatantId: masterId,
           isMature: comp.isMature,

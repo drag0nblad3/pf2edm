@@ -1,3 +1,4 @@
+import {settleOrdinaryStabilization} from '../lib/rules/integration/dyingState';
 import {resolveLegacySpellBuff} from './resolveLegacySpellBuff';
 import {resolveLegacySpellDamageAndHealing} from './resolveLegacySpellDamageAndHealing';
 import {resolveLegacySpellEnvironment} from './resolveLegacySpellEnvironment';
@@ -36,7 +37,7 @@ import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
 import { buildCastOptions } from '../lib/spellcasting';
-import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
+import {applyWidenSpell,spellshapeRange,applyConcealSpell,spellCastingObservable,spellEffectPrivate} from '../lib/rules/spellcasting/wizardSpellshape';
 import { planCastResources, planCastExecution } from '../lib/rules/integration/spellCastResources';
 import { availableCastCosts } from '../lib/rules/integration/spellCastVariants';
 import { vfxColorForDamageType } from './CombatVfxLayer';
@@ -57,13 +58,17 @@ export function executeLegacyBoardSpell(ports:Ports,
     const castChoice=castChoiceRef.current;
     const castPlan=castChoice?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
     if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
-    if(castPlan?.ok&&castPlan.option.psiAmp&&reachSpellActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'An amp cannot be combined with spellshape.'});return;}
+    if(castPlan?.ok&&castPlan.option.psiAmp&&spellshapeActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'An amp cannot be combined with spellshape.'});return;}
     if(castPlan?.ok){
       if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
       spell=castPlan.spell;
     }
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
     if(widenSpellActive)spell=applyWidenSpell(spell);
+    if(spellshapeActive==='conceal'){
+      spell=applyConcealSpell(spell);
+      if(spellCastingObservable(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Conceal Spell requires a reviewed casting definition.'});return;}
+    }
     if(witchHex(spell)&&activeCombatant.hexCastThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one hex can be cast per turn.'});return;}
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
@@ -79,6 +84,10 @@ export function executeLegacyBoardSpell(ports:Ports,
     const spellDC = resolveSpellDC(activeCombatant,devotion?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6,spellAbility).total;
     const spellAtk = devotion?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const stabilization=spell.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'&&!spell.manualOnly&&spell.isCantrip&&spell.actions===2&&spell.targetType==='singleAlly';
+    if(stabilization&&(!castPlan?.ok||!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.currentHp!==0||!hasCondition(chosenTarget,'Dying')||!vitalSpellMode('heal',chosenTarget,true).includes('heal'))){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a living, dying ally.'});return;
+    }
     const composition=isBardComposition(spell);
     const hymn=lowerSpellName==='hymn of healing';
     if(hymn&&(!chosenTarget||chosenTarget.side==='enemy'||chosenTarget.defeated||chosenTarget.voidHealing||chosenTarget.traits?.includes('undead')))return;
@@ -87,7 +96,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(composition&&activeCombatant.compositionUsedThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one composition can be cast per turn.'});return;}
     const lingeringOption=selection?.lingering?buildCastOptions(activeCombatant).find(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable):undefined;
     const lingeringPlan=lingeringOption?planCastResources(activeCombatant,{actorId:activeCombatant.id,optionKey:lingeringOption.key,rank:lingeringOption.spell.rank}):undefined;
-    if(selection?.lingering&&(!castPlan?.ok||castPlan.option.kind!=='cantrip'||!supportsLingeringComposition(spell)||!lingeringPlan?.ok||reachSpellActive))return;
+    if(selection?.lingering&&(!castPlan?.ok||castPlan.option.kind!=='cantrip'||!supportsLingeringComposition(spell)||!lingeringPlan?.ok||spellshapeActive))return;
     const castKind=castPlan?.ok?castPlan.option.kind:undefined;
     const potency=sorcerousPotency(activeCombatant,castKind,spell.rank);
     const psychicDamage=psycheDamageBonus(activeCombatant,spell,castKind,castPlan?.ok?sc:undefined);
@@ -101,15 +110,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!spell.manualOnly&&lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(!spell.manualOnly&&lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
-    const baseRange =
-      (lowerSpellName === 'heal'||lowerSpellName==='harm'||lowerSpellName==='heal animal')
-        ? cost === 1
-          ? 5
-          : 30
-        : spell.rangeFt > 0
-        ? spell.rangeFt
-        : 30;
-    const effectiveRange = !composition&&reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
+    const effectiveRange=spellshapeRange(spell,cost,!composition&&reachSpellActive);
 
     // Directional aim is not a ranged target. For ordinary area spells,
     // validate the actual geometry before spending slots/focus/actions.
@@ -249,21 +250,24 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(composition)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,compositionUsedThisTurn:true}:c));
     setReachSpellActive(false);
 
-    // Casting a spell reveals a hidden or undetected caster.
-    setCombatants((prev) =>
+    // Observable casting reveals the caster; subtle effects are handled below.
+    const observable=spellCastingObservable(spell);
+    const reveal=()=>setCombatants((prev) =>
       prev.map((c) =>
         c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') } : c
       )
     );
+    if(observable)reveal();
     // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
     const isManipulate=spellActionTraits(spell,true).includes('manipulate');
-    if(isManipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
+    if(isManipulate&&observable)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
     const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20(),true);
     if(!disruption.success){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});
       return;
     }
 
+    if(!observable&&!spellEffectPrivate(spell))reveal();
     if(witchHex(spell)&&turnOwner?.id===activeCombatant.id)setCombatants(prev=>openWitchPatronTrigger(prev,activeCombatant.id,round));
     if(composition)setCombatants(prev=>clearBardComposition(prev,activeCombatant.id));
     if(hymn&&chosenTarget){
@@ -293,6 +297,13 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(spellEffectImmunity(chosenTarget,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});return;}
       setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains '+effect.name+' '+effect.value+'.'});return;
+    }
+    if(stabilization&&chosenTarget){
+      if(!spellEffectImmunity(chosenTarget,spell).length){
+        setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?settleOrdinaryStabilization(c)??c:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' loses Dying, gains Wounded, and remains unconscious at 0 HP.'});
+      }
+      return;
     }
     if (spell.manualOnly) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });

@@ -40,3 +40,27 @@ assert.ok(executed,'At least one real session-one Strike is greenlit by native e
 assert.deepEqual(strikeGreenlightIssues({...actor,weapons:[odd]},odd.id,encounter),['Unsupported weapon trait']);
 assert.deepEqual(strikeGreenlightIssues(actor,'missing-weapon',encounter),['Weapon not projected']);
 console.log('Strike greenlight by native execution: real placement settles through the resolver; unsupported weapons fail before execution passed');
+
+import {hero,enemy,tileMap} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {authoredNpcStockHistoryIssue,AUTHORED_NPC_STOCK} from '../src/lib/rules/integration/npcAttackStock';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+const thrown:WeaponAttack={id:'finite-spear',name:'Spear',group:'spear',attackBonus:10,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',propertyRunes:[],isRanged:true,rangeIncrementFt:20,reachFt:5,reload:0,loaded:true,traits:['Thrown 20 ft.'],damageComponents:[{formula:'1d6',type:'piercing'}]};
+const thrower:Combatant={...enemy,id:'comb-en-finite-0',sourceEnemyId:'finite',weapons:[thrown]};
+const finite={...encounter,id:'finite-stock-probe',gridWidth:8,gridHeight:8,ambientLight:'bright' as const,enemies:[{id:'finite',weapons:[thrown],attackStock:{[thrown.id]:2}}]} as typeof encounter;
+const geo={encounter:finite,tileMap,strike:{encounter:finite,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:thrower.id}};
+let stockSnapshot=initialCombatantSnapshot([thrower,{...hero,currentHp:100,maxHp:100,reactionAvailable:false}]);
+for(let i=0;i<2;i++){
+ const req=strikeRequest('finite-attempt-'+i,thrower.id,hero.id,thrown.id);
+ const result=dispatchCombatAction(stockSnapshot,req,stockSnapshot.revision,geo,new SeededRandom(42+i));
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ stockSnapshot=result.snapshot;
+ assert.equal(stockSnapshot.state[0].abilityResources?.entries[0].uses.length,i+1);
+ assert.equal(authoredNpcStockHistoryIssue(stockSnapshot,finite,1),undefined);
+ const replay=dispatchCombatAction(stockSnapshot,req,stockSnapshot.revision,geo,{next:()=>{throw Error('replayed stock rolled');}});
+ assert.deepEqual(replay.snapshot,stockSnapshot);
+}
+const denied=dispatchCombatAction(stockSnapshot,strikeRequest('finite-exhausted',thrower.id,hero.id,thrown.id),stockSnapshot.revision,geo,{next:()=>{throw Error('exhausted attack rolled');}});
+assert.deepEqual(denied.snapshot,stockSnapshot);
+assert.ok(authoredNpcStockHistoryIssue({...stockSnapshot,state:stockSnapshot.state.map(v=>v.id===thrower.id?{...v,abilityResources:undefined}:v)},finite,1));
+assert.ok(authoredNpcStockHistoryIssue({...stockSnapshot,receipts:stockSnapshot.receipts.map(r=>({...r,changes:r.changes.filter(v=>v.type!==AUTHORED_NPC_STOCK)}))},finite,1));

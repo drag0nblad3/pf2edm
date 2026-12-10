@@ -1,5 +1,5 @@
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
-import { suggestAdvancementFeatChoices } from '../advancementFeatChoices';
+import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
@@ -8,6 +8,10 @@ import { advanceOpaqueArmor, advanceVerifiedArmor } from '../inventoryArmor';
 import {sourceClassRankDeltas} from '../sourceClassProgression';
 import { advanceAcquiredWeapon, weaponAttributeAdvancement } from '../inventoryWeapon';
 import { fullListAdvancementPool, settleFullListPreparedAdvance } from './preparedSpellAdvancement';
+import {suggestOracleAccess} from './oracleDivineAccess';
+import {preparedBookRequirements,suggestPreparedBook,settlePreparedBook} from './preparedBookAdvancement';
+import {psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
+import {repertoireRequirements,suggestRepertoire,settleRepertoire} from './repertoireAdvancement';
 import { advanceCharacterSpellcasting } from './characterSpellAdvancement';
 import { advanceVerifiedProficiencies } from '../characterSheetPresentation';
 import {ownedMaximumHpDelta} from '../rules/imports/ownedVitalityRuntime';
@@ -60,7 +64,7 @@ function normalizeAttrMod(raw: number | undefined): number {
 }
 
 
-function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft } {
+function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly AttributeKey[], draft?:LevelAdvancementDraft,automatic=false,inspectFeatStage=false,freeArchetype=false): { updated: CharacterSheet; preview: LevelUpPreview; automaticDraft?:LevelAdvancementDraft; featStage?:CharacterSheet } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
   const blocked=(reason:string)=>({updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}});
@@ -73,7 +77,17 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const iconicPlan = getIconicPlan(pc);
   if(draft&&(iconicPlan||pc.pathbuilderBlueprint&&toLevel<=pc.pathbuilderBlueprint.sourceLevel))return blocked('This level is owned by a saved character plan');
   const explicitPrepared=draft&&pc.spellcasters.length?fullListAdvancementPool(pc,toLevel):undefined;
-  if(draft&&pc.spellcasters.length&&!explicitPrepared)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
+  const explicitBook=draft?preparedBookRequirements(pc,toLevel):undefined;
+  if(draft&&automatic&&pc.className==='Oracle'&&toLevel===11){
+    const oracleAccessChoice=suggestOracleAccess(pc);
+    if(!oracleAccessChoice)return blocked('No reviewed Divine Access deity available');
+    draft={...draft,oracleAccessChoice};
+  }
+  const explicitRepertoire=draft?repertoireRequirements(pc,toLevel,draft.oracleAccessChoice):undefined;
+  if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
+  if(draft?.preparedBookChoices&&!explicitBook)return blocked('No supported prepared book choices for this level');
+  if(draft?.oracleAccessChoice&&(pc.className!=='Oracle'||toLevel!==11||!explicitRepertoire))return blocked('Invalid Divine Access choice');
+  if(draft?.repertoireChoices&&!explicitRepertoire)return blocked('No supported repertoire choices for this level');
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
@@ -301,12 +315,35 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     }
   }
 
-  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!explicitPrepared);
+  const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!(explicitPrepared||explicitBook||explicitRepertoire),explicitRepertoire?.capacity??explicitBook?.capacity);
   if(explicitPrepared){
     const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[0],toLevel);
     if(!settled)return blocked('Prepared spell capacity or restricted resources could not be reconciled');
     updatedSpellcasters[0]=settled;
     highlights.push('New ordinary spell slots remain empty until preparation');
+  }
+
+  if(explicitBook&&draft){
+    if(automatic){
+      const choices=suggestPreparedBook(explicitBook,toLevel);
+      if(!choices)return blocked('No complete validated book choices');
+      draft={...draft,preparedBookChoices:choices};
+    }
+    const settled=settlePreparedBook(explicitBook,updatedSpellcasters[0],toLevel,draft.preparedBookChoices);
+    if(!settled.ok)return blocked(settled.reason);
+    updatedSpellcasters[0]=settled.pool;
+    highlights.push(...settled.highlights);
+  }
+  if(explicitRepertoire&&draft){
+    if(automatic){
+      const choices=suggestRepertoire(explicitRepertoire,toLevel);
+      if(!choices)return blocked('No complete validated repertoire choices');
+      draft={...draft,repertoireChoices:choices};
+    }
+    const settled=settleRepertoire(explicitRepertoire,updatedSpellcasters[0],toLevel,draft.repertoireChoices);
+    if(!settled.ok)return blocked(settled.reason);
+    updatedSpellcasters[0]=settled.pool;
+    highlights.push(...settled.highlights);
   }
 
   // Auto-heighten Focus Spells to Math.ceil(toLevel / 2)
@@ -350,22 +387,24 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
-    ...(nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
+    ...(!draft && nativeSorcererPool && toLevel === 3 && !pc.feats.some(f => normalizeRulesName(f.name) === 'signature spells') ? {feats:[...pc.feats, classifyImportedFeat('Signature Spells','Feature',3)]} : {}),
     focusSpells: updatedFocusSpells,
+    focusPointsMax: explicitRepertoire&&pc.className==='Psychic'?psychicFocusCapacity(toLevel):pc.focusPointsMax,
     focusPointsCurrent: pc.focusPointsCurrent,
     companions: updatedCompanions,
   };
   let planned:{character:CharacterSheet;highlights:string[]};
   if(draft){
-    const mandatory=stageDirectClassFeatures(pc,leveled,draft);
+    const mandatory=stageDirectClassFeatures(pc,applyOwnedDedicationSkillFloors(leveled),draft);
     if(!mandatory.ok)return blocked(mandatory.reason);
     if(mandatory.unresolved.length)return blocked('Mandatory feature choices or grants unresolved: '+mandatory.unresolved.map(g=>g.name).join(', '));
+    if(inspectFeatStage)return {...blocked('Choose the remaining advancement feats'),featStage:mandatory.character};
     if(automatic){
-      const suggested=suggestAdvancementFeatChoices(mandatory.character);
+      const suggested=suggestAdvancementFeatChoices(mandatory.character,freeArchetype);
       if(!suggested.ok)return blocked(suggested.reason);
       draft={...draft,featChoices:suggested.picks};
     }
-    const chosen=stageLevelFeatChoices(pc,draft,mandatory.character);
+    const chosen=stageLevelFeatChoices(pc,draft,mandatory.character,freeArchetype);
     if(!chosen.ok)return blocked(chosen.reason);
     planned={character:chosen.character,highlights:[...mandatory.highlights,...chosen.highlights]};
   }else planned=applyIconicFeatPlan(leveled);
@@ -438,23 +477,23 @@ export function applyPf2eLevelUp(pc: CharacterSheet, selectedBoosts?: readonly A
 
 /** Explicit draft preview and commit use the same shared progression path.
  * Campaign authorization (milestone/XP) belongs to the caller. */
-export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):LevelUpPreview {
-  return computeLevelUpDelta(pc,undefined,draft).preview;
+export function previewPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):LevelUpPreview {
+  return computeLevelUpDelta(pc,undefined,draft,false,false,freeArchetype).preview;
 }
-export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft):
+export function applyPf2eLevelUpDraft(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):
  {ok:true;character:CharacterSheet;preview:LevelUpPreview}|{ok:false;character:CharacterSheet;reason:string} {
-  const {updated,preview}=computeLevelUpDelta(pc,undefined,draft);
+  const {updated,preview}=computeLevelUpDelta(pc,undefined,draft,false,false,freeArchetype);
   if(updated.level!==pc.level+1)return {ok:false,character:pc,reason:preview.proficiencyNote};
   return {ok:true,character:withLevelUpRecord(pc,updated,'level-up',preview.highlights,preview.hpGain),preview};
 }
 
 /** Automatic selection is a producer of the very same serializable draft
  * consumed by manual settlement. It never publishes an incomplete actor. */
-export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[]):
+export function planAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:readonly AttributeKey[],freeArchetype=false):
  {ok:true;draft:LevelAdvancementDraft;preview:LevelUpPreview}|{ok:false;reason:string}{
  const draft=seedAutomaticLevelDraft(pc,selectedBoosts);
  if(!draft)return {ok:false,reason:'No automatic advancement draft available; finish or discard any saved draft'};
- const result=computeLevelUpDelta(pc,undefined,draft,true);
+ const result=computeLevelUpDelta(pc,undefined,draft,true,false,freeArchetype);
  if(result.updated.level!==pc.level+1||!result.automaticDraft)return {ok:false,reason:result.preview.proficiencyNote};
  return {ok:true,draft:result.automaticDraft,preview:result.preview};
 }
@@ -463,4 +502,12 @@ export function applyAutomaticPf2eLevelUp(pc:CharacterSheet,selectedBoosts?:read
  const plan=planAutomaticPf2eLevelUp(pc,selectedBoosts);
  if(!plan.ok)return {ok:false,character:pc,reason:plan.reason};
  return applyPf2eLevelUpDraft(pc,plan.draft);
+}
+
+/** Read-only target-level projection for the feat picker, after validated
+ * ability, skill, class and spell obligations. Never commits an incomplete actor. */
+export function projectLevelFeatStage(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false):
+ {ok:true;character:CharacterSheet}|{ok:false;reason:string}{
+ const result=computeLevelUpDelta(pc,undefined,draft,false,true,freeArchetype);
+ return result.featStage?{ok:true,character:result.featStage}:{ok:false,reason:result.preview.proficiencyNote};
 }

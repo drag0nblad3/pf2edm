@@ -1,4 +1,5 @@
 import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
+import {infiltrationCheckDelta,offerInfiltrationReroll,settleInfiltrationCheck} from '../lib/campaigns/infiltrationProgress';
 import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -13,7 +14,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { CharacterSheet, InfiltrationScene, SkillKey } from '../types/pf2e';
+import { CharacterSheet, InfiltrationScene, SkillKey, DegreeOfSuccess } from '../types/pf2e';
 import {
   degreeColorClass,
   degreeLabel,
@@ -55,6 +56,9 @@ interface PendingHeroReroll {
   skill: SkillKey;
   dc: number;
   awarenessDeltaOnCrit?: number;
+  /** Missing on legacy checkpoints, whose original failure was already applied. */
+  originalDegree?: 'failure'|'criticalFailure';
+  originalTotal?: number;
 }
 
 interface PersistedInfilState {
@@ -150,157 +154,59 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     ]);
   };
 
-  const resolveAttempt = (
-    pc: CharacterSheet,
-    obstacleId: string,
-    approach: { id: string; label: string; skill: SkillKey; dc: number; flavor: string; awarenessDeltaOnCrit?: number },
-    isReroll = false,
-  ) => {
-    const obs = scene.obstacles.find((o) => o.id === obstacleId);
-    if (!obs || outcome !== 'active' || !canParticipate(pc) || (!isReroll&&(actedIds.includes(pc.id)||pendingReroll))) return;
+  const applyAttempt = (pc:CharacterSheet, obstacleId:string, approach:InfiltrationScene['obstacles'][number]['approaches'][number], degree:DegreeOfSuccess, total:number, isReroll:boolean) => {
+    const obs=scene.obstacles.find(o=>o.id===obstacleId);
+    if(!obs)return false;
+    const next=settleInfiltrationCheck(scene,{beat,awareness,infiltrationPoints,obstacleProgress,clearedObstacleIds,actedIds,flagsEarned,lootEarned,outcome},pc.id,party.filter(canParticipate).map(p=>p.id),obstacleId,degree,approach.awarenessDeltaOnCrit);
+    if(!next)return false;
+    const {ipGain,awareDelta}=infiltrationCheckDelta(degree,approach.awarenessDeltaOnCrit);
+    const newlyCleared=next.clearedObstacleIds.length>clearedObstacleIds.length;
+    playSfx(degree==='criticalSuccess'?'victory':degree==='success'?'click':'miss');
+    setAwareness(next.awareness);setInfiltrationPoints(next.infiltrationPoints);
+    setObstacleProgress(next.obstacleProgress);setClearedObstacleIds(next.clearedObstacleIds);
+    setFlagsEarned(next.flagsEarned);setLootEarned(next.lootEarned);setOutcome(next.outcome);
+    setActedIds(next.actedIds);setBeat(next.beat);setPendingReroll(null);
+    const deltaText=ipGain>0?`+${ipGain} IP${awareDelta!==0?` & ${awareDelta} Awareness`:''}`:`+${awareDelta} Awareness`;
+    setLogs(prev=>[{id:`inf-log-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,beat,actor:pc.name,degree,text:`${isReroll?'[Hero Point Reroll] ':''}${approach.skill.toUpperCase()} ${total} vs DC ${approach.dc} (${degreeLabel(degree)}) on "${obs.title}" → ${deltaText}.${newlyCleared?' Obstacle cleared!':''}`},...prev]);
+    if(newlyCleared){const nextOpen=scene.obstacles.find(o=>!next.clearedObstacleIds.includes(o.id));if(nextOpen)setActiveObstacleId(nextOpen.id);}
+    return true;
+  };
 
+  const resolveAttempt = (pc:CharacterSheet,obstacleId:string,approach:InfiltrationScene['obstacles'][number]['approaches'][number]) => {
+    if(outcome!=='active'||!canParticipate(pc)||actedIds.includes(pc.id)||pendingReroll)return;
     const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
     if(!check)return;
-    const {total,degree:deg}=check;
-
-    let ipGain = 0;
-    let awareDelta = 0;
-    if (deg === 'criticalSuccess') {
-      ipGain = 2;
-      awareDelta = approach.awarenessDeltaOnCrit ?? -1;
-      playSfx('victory');
-    } else if (deg === 'success') {
-      ipGain = 1;
-      playSfx('click');
-    } else if (deg === 'failure') {
-      awareDelta = 1;
-      playSfx('miss');
-    } else {
-      awareDelta = 2;
-      playSfx('miss');
+    const {total,degree}=check;
+    if(offerInfiltrationReroll(degree,heroPoints[pc.id]??0,false)&&(degree==='failure'||degree==='criticalFailure')){
+      setPendingReroll({pcId:pc.id,obstacleId,approachId:approach.id,label:approach.label,skill:approach.skill,dc:approach.dc,awarenessDeltaOnCrit:approach.awarenessDeltaOnCrit,originalDegree:degree,originalTotal:total});
+      return;
     }
-
-    if (!isReroll && (deg === 'failure' || deg === 'criticalFailure') && (heroPoints[pc.id] ?? 0) > 0) {
-      setPendingReroll({
-        pcId: pc.id,
-        obstacleId,
-        approachId: approach.id,
-        label: approach.label,
-        skill: approach.skill,
-        dc: approach.dc,
-        awarenessDeltaOnCrit: approach.awarenessDeltaOnCrit,
-      });
-    } else {
-      setPendingReroll(null);
-    }
-
-    const nextAware = Math.max(0, awareness + awareDelta);
-    const nextObsProg = (obstacleProgress[obs.id] ?? 0) + ipGain;
-    const newlyCleared = !clearedObstacleIds.includes(obs.id) && nextObsProg >= obs.pointsRequired;
-    const nextCleared = newlyCleared ? [...clearedObstacleIds, obs.id] : clearedObstacleIds;
-    const nextIp = infiltrationPoints + ipGain;
-
-    const newFlags = [...flagsEarned];
-    if (newlyCleared && obs.setsFlagOnClear && !newFlags.includes(obs.setsFlagOnClear)) {
-      newFlags.push(obs.setsFlagOnClear);
-    }
-    for (const th of scene.awarenessThresholds) {
-      if (nextAware >= th.points && th.setsFlag && !newFlags.includes(th.setsFlag)) {
-        newFlags.push(th.setsFlag);
-      }
-    }
-
-    const newLoot = [...lootEarned];
-    if (newlyCleared && obs.lootFound && !newLoot.some((l) => l.name === obs.lootFound!.name)) {
-      newLoot.push(obs.lootFound);
-    }
-
-    let nextOutcome: 'active' | 'clean' | 'blown' = 'active';
-    if (nextAware >= scene.maxAwareness) {
-      nextOutcome = 'blown';
-      if (!newFlags.includes(scene.blownCoverFlag)) newFlags.push(scene.blownCoverFlag);
-    } else if (nextIp >= scene.targetInfiltrationPoints) {
-      nextOutcome = 'clean';
-      if (!newFlags.includes(scene.cleanInfiltrationFlag)) newFlags.push(scene.cleanInfiltrationFlag);
-      for (const bf of scene.cleanBonusFlags ?? []) {
-        if (!newFlags.includes(bf)) newFlags.push(bf);
-      }
-      if (scene.cleanLoot && !newLoot.some((l) => l.name === scene.cleanLoot!.name)) {
-        newLoot.push(scene.cleanLoot);
-      }
-    }
-
-    const nextActed = isReroll ? actedIds : actedIds.includes(pc.id) ? actedIds : [...actedIds, pc.id];
-    const allActed = party.filter(canParticipate).every(p=>nextActed.includes(p.id));
-
-    setAwareness(nextAware);
-    setInfiltrationPoints(nextIp);
-    setObstacleProgress((prev) => ({ ...prev, [obs.id]: nextObsProg }));
-    setClearedObstacleIds(nextCleared);
-    setFlagsEarned(newFlags);
-    setLootEarned(newLoot);
-    setOutcome(nextOutcome);
-
-    if (nextOutcome === 'active' && allActed) {
-      setActedIds([]);
-      setBeat((b) => b + 1);
-    } else {
-      setActedIds(nextActed);
-    }
-
-    const deltaText =
-      ipGain > 0 && awareDelta < 0
-        ? `+${ipGain} IP & ${awareDelta} Awareness`
-        : ipGain > 0
-          ? `+${ipGain} IP`
-          : `+${awareDelta} Awareness`;
-
-    setLogs((prev) => [
-      {
-        id: `inf-log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        beat,
-        actor: pc.name,
-        degree: deg,
-        text: `${isReroll ? '[Hero Point Reroll] ' : ''}${approach.skill.toUpperCase()} ${total} vs DC ${approach.dc} (${degreeLabel(deg)}) on "${obs.title}" → ${deltaText}.${
-          newlyCleared ? ' Obstacle cleared!' : ''
-        }`,
-      },
-      ...prev,
-    ]);
-
-    if (newlyCleared) {
-      const nextOpen = scene.obstacles.find((o) => !nextCleared.includes(o.id));
-      if (nextOpen) setActiveObstacleId(nextOpen.id);
-    }
+    applyAttempt(pc,obstacleId,approach,degree,total,false);
   };
 
+  const pendingApproach=()=>pendingReroll?scene.obstacles.find(o=>o.id===pendingReroll.obstacleId)?.approaches.find(a=>a.id===pendingReroll.approachId):undefined;
   const handleSpendHeroPoint = () => {
-    if (!pendingReroll) return;
-    const pc = party.find((p) => p.id === pendingReroll.pcId);
-    if (!pc || (heroPoints[pc.id] ?? 0) <= 0) return;
-    setHeroPoints((prev) => ({ ...prev, [pc.id]: Math.max(0, (prev[pc.id] ?? 1) - 1) }));
-    const saved = pendingReroll;
-    setPendingReroll(null);
-    resolveAttempt(
-      pc,
-      saved.obstacleId,
-      {
-        id: saved.approachId,
-        label: saved.label,
-        skill: saved.skill,
-        dc: saved.dc,
-        flavor: '',
-        awarenessDeltaOnCrit: saved.awarenessDeltaOnCrit,
-      },
-      true,
-    );
+    const saved=pendingReroll;
+    if(!saved?.originalDegree||outcome!=='active')return;
+    const pc=party.find(p=>p.id===saved.pcId),approach=pendingApproach();
+    if(!pc||!approach||(heroPoints[pc.id]??0)<=0)return;
+    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    if(!check)return;
+    if(applyAttempt(pc,saved.obstacleId,approach,check.degree,check.total,true)){
+      setHeroPoints(prev=>({...prev,[pc.id]:Math.max(0,(prev[pc.id]??0)-1)}));
+    }
   };
-
+  const handleKeepRoll=()=>{
+    const saved=pendingReroll;
+    if(!saved)return;
+    // Legacy failure was already applied. Do not invent a baseline or apply twice.
+    if(!saved.originalDegree){setPendingReroll(null);return;}
+    const pc=party.find(p=>p.id===saved.pcId),approach=pendingApproach();
+    if(pc&&approach&&saved.originalTotal!==undefined)applyAttempt(pc,saved.obstacleId,approach,saved.originalDegree,saved.originalTotal,false);
+  };
   const handleEndBeatEarly = () => {
-    if (outcome !== 'active') return;
-    setActedIds([]);
-    setBeat((b) => b + 1);
-    setPendingReroll(null);
+    if(outcome!=='active'||pendingReroll)return;
+    setActedIds([]);setBeat(b=>b+1);
   };
 
   const handleFinish = () => {
@@ -552,20 +458,20 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
               <div className="rounded-lg bg-[#D4A24C]/15 border border-[#D4A24C]/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-[#FDE68A] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Failed roll on {pendingReroll.skill.toUpperCase()} — spend a Hero Point to reroll and keep Awareness
-                  down?
+                  {pendingReroll.originalDegree ? `Failed ${pendingReroll.skill.toUpperCase()} check — choose whether to spend a Hero Point before its consequences apply.` : 'This older checkpoint already applied the failure. Keep the recorded result to continue.'}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleSpendHeroPoint}
+                    disabled={!pendingReroll.originalDegree}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" /> Spend Hero Point
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPendingReroll(null)}
+                    onClick={handleKeepRoll}
                     className="text-xs text-[#9CA3AF] hover:text-white cursor-pointer"
                   >
                     Keep Roll

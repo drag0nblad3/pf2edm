@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import {checkPlayerSplashRecipients} from './alchemist-player-splash.cases';
 import type {Combatant,ConsumableItem,GridTile,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
-import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
 import {splashRecipients} from '../src/lib/rules/combat/splashTargets';
-import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
-import {routeNativeAuthoredDamageItem} from '../src/lib/rules/integration/nativeAuthoredDamageItem';
 import {strikeSplashHistoryIssue} from '../src/lib/rules/integration/strikeSplashHistory';
 import {ownedStrikeSplash} from '../src/lib/rules/integration/strikeSplashSource';
+import {strikeSplashContextIssue} from '../src/lib/rules/integration/strikeSplashSettlement';
+import {monsterDamageRevision} from '../src/lib/rules/imports/monsterDamageDefenses';
+import {alchemicalBombDamageSource,strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import {dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -15,49 +16,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 
 export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Combatant,fire:ConsumableItem,tiles:Map<string,GridTile>,foe:(over?:Partial<Combatant>)=>Combatant,encounter:CombatEncounterData){
  const rng=(...values:number[])=>{let i=0;return {next:()=>values[Math.min(i++,values.length-1)]};};
-// Splash targets use closest footprint squares and include the thrower.
-{
- const adjacent=withFire.map(c=>c.id===fum.id?{...c,x:2,y:1}:c);
- const others=[ally,foe({id:'other-enemy',x:4,y:1}),foe({id:'distant',x:5,y:1}),foe({id:'removed',x:3,y:2,defeated:true})];
- const full=planBombStrike([...adjacent,...others],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:false});
- assert.ok(full.ok&&full.plan.degree==='criticalSuccess');
- const secondary=full.plan.damage.filter(d=>d.splash);
- assert.deepEqual(secondary.map(d=>d.targetId).sort(),[fum.id,'ally','other-enemy'].sort());
- assert.ok(secondary.every(d=>d.amount===fire.splashDamage&&!d.isCrit&&!d.persistent),'splash is not doubled and has no direct rider');
- assert.equal(full.plan.damage.filter(d=>d.targetId==='foe').length,1,'single primary damage event');
- const ordinary=adjacent.map(c=>c.id===fum.id?{...c,playerSubclass:'Chirurgeon',playerSpecials:[]}:c);
- const forged=planBombStrike([...ordinary,ally],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:true});
- assert.ok(forged.ok&&forged.plan.damage.some(d=>d.targetId===fum.id&&d.splash)&&forged.plan.damage.some(d=>d.targetId==='ally'&&d.splash),'non-Bomber cannot request selective splash');
- const safeOrdinary=ordinary.map(c=>c.id===fum.id?{...c,tempHp:0,immunities:[],weaknesses:[],resistances:[]}:c);
- const snapshot=initialCombatantSnapshot([...safeOrdinary,ally]);
- const geometry={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:fum.id};
- const choice={kind:'held' as const,itemId:'af'};
- const native=routeNativeBomb(snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,rng(0.99,0.5));
- assert.ok(native.kind==='native'&&native.result.status==='completed',JSON.stringify(native));
- const after=native.result.snapshot.state;
- const beforeActor=snapshot.state.find(c=>c.id===fum.id)!;
- const afterActor=after.find(c=>c.id===fum.id)!;
- assert.equal(afterActor.currentHp,beforeActor.currentHp-fire.splashDamage!,'native thrower takes undoubled splash');
- assert.equal(afterActor.actionsRemaining,beforeActor.actionsRemaining-1);
- assert.equal(afterActor.attacksThisTurn,beforeActor.attacksThisTurn+1);
- assert.equal(afterActor.consumables?.find(i=>i.id==='af')?.usedThisSession,1);
- assert.equal(after.find(c=>c.id==='ally')?.currentHp,ally.currentHp-fire.splashDamage!);
- const replay=routeNativeBomb(native.result.snapshot,'ordinary-splash',fum.id,'foe',choice,geometry,{next:()=>{throw Error('replayed splash rolled');}});
- assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
- assert.deepEqual(replay.result.snapshot.state,after);
- const payload={...fire,id:'authored-splash',category:'scroll' as const,damageFormula:'2',damageType:'cold',splashDamage:2,persistentDamage:undefined,appliesConditionToTarget:undefined};
- const authoredActor={...beforeActor,consumables:[payload]};
- const authored=initialCombatantSnapshot([authoredActor,foe({weaknesses:[]}),ally]);
- const used=routeNativeAuthoredDamageItem(authored,'authored-splash',fum.id,'foe',payload.id,geometry,rng(0.99,0.5));
- assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
- assert.equal(used.result.snapshot.state.find(c=>c.id===fum.id)?.currentHp,authoredActor.currentHp-2);
- assert.equal(used.result.snapshot.state.find(c=>c.id==='ally')?.currentHp,ally.currentHp-2);
- assert.equal(used.result.snapshot.state.find(c=>c.id==='foe')?.currentHp,54);
-
- const selective=planBombStrike([...adjacent,ally],fum.id,fum.id,'foe','af',rng(0.99,0.5),tiles,{selectiveSplash:true});
- assert.ok(selective.ok&&selective.plan.damage.length===1,'owned Bomber choice still works');
-}
-
+ checkPlayerSplashRecipients(withFire,fum,ally,fire,tiles,foe,encounter);
 
  // Source-bound fixed splash components; no inference from a trait alone.
  const w:WeaponAttack={id:'probe-bomb',name:'Probe Bomb',group:'bomb',attackBonus:10,damageDice:1,damageDie:6,damageBonus:0,damageType:'fire',propertyRunes:[],isRanged:true,rangeIncrementFt:20,reachFt:5,reload:0,loaded:true,traits:['Splash','Bomb','Fire'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'2',type:'fire',category:'splash'}]};
@@ -82,6 +41,32 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const far=foe({id:'far',x:6,y:1,reactionAvailable:false});
  const geometry={encounter:sprayArena,tileMap:tiles,strike:{encounter:sprayArena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id}};
  const snap=initialCombatantSnapshot([caster,primary,near,far]);
+ // Conditional source facts cannot be invented for a secondary splash.
+ const shadow:Combatant={...near,side:'enemy',sourceEnemyId:'shadow-probe',monsterSaveRoot:{actorId:near.id,placementId:'shadow-probe',parentId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',revision:monsterDamageRevision}};
+ const contextIssue=(actors:Combatant[])=>strikeSplashContextIssue(actors,caster,primary,spray,geometry.strike,'ordinary','basic:strike');
+ assert.equal(contextIssue([caster,primary,shadow,far]),'Splash recipient conditional damage defense requires source context');
+ assert.equal(contextIssue([caster,primary,{...shadow,x:6},far]),undefined,'out of splash range does not block the attack');
+ assert.equal(contextIssue([caster,primary,{...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,parentId:'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG'}},far]),undefined,'energy splash has no unresolved physical-material exception');
+ // Explicit alchemical source facts resolve nonmagical resistance, but
+ // an unlabelled bomb and a conflicting magic modification stay unknown.
+ const acidBomb:WeaponAttack={...w,id:'alchemical-splash-probe',traits:['Splash','Bomb','Alchemical','Fire'],damageComponents:[{formula:'1d6',type:'fire'},{formula:'12',type:'fire',category:'splash'}]};
+ const acidCaster={...caster,weapons:[acidBomb]};
+ const acidArena={...arena,enemies:[{...arena.enemies[0],weapons:[acidBomb]}]};
+ const acidGeometry={...geometry,encounter:acidArena,strike:{...geometry.strike,encounter:acidArena}};
+ assert.deepEqual(alchemicalBombDamageSource(acidCaster,acidBomb),{magical:false,ghostTouch:false});
+ assert.deepEqual(strikeDamageSource(acidCaster,acidBomb),{magical:false,ghostTouch:false});
+ assert.equal(alchemicalBombDamageSource(caster,w),undefined);
+ assert.equal(alchemicalBombDamageSource(acidCaster,{...acidBomb,potency:1}),undefined);
+ assert.equal(alchemicalBombDamageSource(acidCaster,{...acidBomb,traits:[...acidBomb.traits,'Magical']}),undefined);
+ assert.ok('issue' in ownedStrikeSplash({...acidCaster,weapons:[{...acidBomb,potency:1}]},{...acidBomb,potency:1},acidArena));
+ const protectedShadow={...shadow,resistances:[],weaknesses:[],immunities:[]};
+ const acidStart=initialCombatantSnapshot([acidCaster,primary,protectedShadow,far]);
+ const acidRequest=strikeRequest('alchemical-splash-shadow',acidCaster.id,primary.id,acidBomb.id);
+ assert.equal(strikeSplashContextIssue(acidStart.state,acidCaster,primary,acidBomb,acidGeometry.strike,'ordinary','basic:strike'),undefined);
+ const acidResult=dispatchCombatAction(acidStart,acidRequest,0,acidGeometry,rng(0.45,0.5));
+ assert.ok(acidResult.route.route==='resolver'&&acidResult.route.result.status==='completed',JSON.stringify(acidResult.route));
+ assert.equal(acidResult.snapshot.state.find(v=>v.id===protectedShadow.id)?.currentHp,58,'12 nonmagical fire splash minus doubled resistance 10');
+ assert.equal(strikeSplashHistoryIssue(acidResult.snapshot,acidArena,1),undefined);
  const bombCaster={...caster,weapons:[w]},bombGeometry={...geometry,encounter:arena,strike:{...geometry.strike,encounter:arena}};
  let bombSnapshot=initialCombatantSnapshot([bombCaster,{...primary,currentHp:999,maxHp:999},near,far]);
  for(let i=0;i<3;i++){
@@ -178,7 +163,25 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const next=resumeCombatAction(both.snapshot,combatPromptDecision(leadPrompt,leadPrompt.choices[0].id),both.snapshot.revision,orcGeometry,rng(0.5));
  const nextPrompt=pendingCombatPrompt(next.snapshot);
  assert.ok(nextPrompt&&nextPrompt.reactorId===orc.id);
+ assert.equal(strikeSplashHistoryIssue(both.snapshot,sprayArena,1),undefined);
  assert.equal(strikeSplashHistoryIssue(next.snapshot,sprayArena,1),undefined);
+ // The queue is independently authenticated, not just the already settled prefix.
+ for(const [stage,original] of [['primary',both.snapshot],['secondary',next.snapshot]] as const){
+  const originalPending=original.pending!;
+  const clone=()=>structuredClone(originalPending.continuation) as unknown as {inner:{phase:{followup?:{recipientIds:string[]};plan?:{splashFollowup?:{recipientIds:string[]}}};event:{targetIds:string[]}}};
+  for(const mutate of [(ids:string[])=>[],(ids:string[])=>[...ids,far.id],(ids:string[])=>[...ids,...ids]]){
+   const saved=clone(),queue=stage==='primary'?saved.inner.phase.plan!.splashFollowup!:saved.inner.phase.followup!;
+   queue.recipientIds=mutate(queue.recipientIds);
+   const tampered={...original,pending:{...originalPending,continuation:saved as unknown as typeof originalPending.continuation}};
+   assert.ok(strikeSplashHistoryIssue(tampered,sprayArena,1),stage+' tampered recipient queue');
+   const response=stage==='primary'?leadPrompt:nextPrompt;
+   const rejected=resumeCombatAction(tampered,combatPromptDecision(response,response.choices[0].id),tampered.revision,orcGeometry,{next:()=>{throw Error('Invalid queue must not draw dice');}});
+   assert.ok(rejected.route.route==='resolver'&&rejected.route.result.status==='rejected');
+   assert.deepEqual(rejected.snapshot,tampered);
+  }
+  const wrongWindow=clone();wrongWindow.inner.event.targetIds=[far.id];
+  assert.ok(strikeSplashHistoryIssue({...original,pending:{...originalPending,continuation:wrongWindow as unknown as typeof originalPending.continuation}},sprayArena,1),stage+' mismatched window');
+ }
  const final=resumeCombatAction(next.snapshot,combatPromptDecision(nextPrompt,nextPrompt.choices[0].id),next.snapshot.revision,orcGeometry,rng(0.5));
  assert.ok(final.route.route==='resolver'&&final.route.result.status==='completed',JSON.stringify(final.route));
  for(const id of [lead.id,orc.id])assert.equal(final.snapshot.state.find(v=>v.id===id)?.currentHp,1);

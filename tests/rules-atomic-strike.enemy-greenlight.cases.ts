@@ -42,9 +42,110 @@ const fighter={...hero,className:'Fighter',level:2,sourceCharacterId:'fighter-pr
 const [reactionProof]=probeMovementReaction(fighter,vault);
 assert.ok(reactionProof,'Class-progression Reactive Strike grant missing');
 assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-manipulate')),JSON.stringify(reactionProof));
-assert.ok(reactionProof.issues.includes('bind:reactive-strike-other-manipulate-and-ranged-triggers-unverified'));
+assert.ok(reactionProof.issues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'));
+assert.ok(!reactionProof.issues.some(i=>i.startsWith('probe:reactive-strike-ranged')),JSON.stringify(reactionProof));
 assert.equal(reactionProof.verified,true);
 const [legacyProof]=probeMovementReaction({...fighter,className:'Rogue',feats:[]},vault);
 assert.ok(legacyProof.issues.includes('bind:reactive-strike-exact-source-not-owned'));
 assert.equal(legacyProof.verified,false);
 console.log('Owned Reactive Strike equipment Manipulate probe and unowned source rejection passed');
+
+import {probePartyWeapons} from '../src/lib/rules/integration/partyWeaponGreenlight';
+import {sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+const stowedWeapon={...sword,equipmentSourceId:'equipment:probe-sword'};
+const stowedOwner:Combatant={...hero,sourceCharacterId:'draw-strike-probe',weapons:[stowedWeapon],heldWeaponHands:{},shieldHeld:false,heldItemHands:{},freeHands:2};
+const [drawStrike]=probePartyWeapons(stowedOwner,vault);
+assert.equal(drawStrike.strikeVerified,true,JSON.stringify(drawStrike));
+assert.deepEqual(stowedOwner.heldWeaponHands,{});
+assert.equal(stowedOwner.actionsRemaining,3);
+const [blockedDraw]=probePartyWeapons({...stowedOwner,heldItemHands:{'held-object':2},freeHands:0},vault);
+assert.equal(blockedDraw.strikeVerified,false);
+assert.ok(blockedDraw.issues.some(i=>i.includes('Native Draw')));
+console.log('Stowed weapon greenlight: paid native Draw then Strike, occupied hand rejection, unchanged original owner');
+
+import {optionalGripIssues} from '../src/lib/rules/integration/partyWeaponGripGreenlight';
+const staffWeapon={...sword,id:'staff',name:'Staff',equipmentSourceId:'equipment:FVjTuBCIefAgloUU',damageDie:4,damageType:'bludgeoning',traits:['monk','two-hand-d8'],handsRequired:1 as const};
+const staffOwner:Combatant={...stowedOwner,weapons:[staffWeapon],heldWeaponHands:{staff:1},freeHands:1};
+assert.deepEqual(optionalGripIssues(staffOwner,staffWeapon,vault),[]);
+assert.deepEqual(staffOwner.heldWeaponHands,{staff:1});
+const [staffProof]=probePartyWeapons(staffOwner,vault);
+assert.ok(staffProof.verifiedModes?.includes('two-hand'));
+assert.ok(!staffProof.issues.includes('bind:additional-weapon-mode-verification-required'));
+assert.ok(optionalGripIssues({...staffOwner,shieldHeld:true,freeHands:0},staffWeapon,vault).length);
+assert.ok(optionalGripIssues(staffOwner,{...staffWeapon,traits:['monk','two-hand-d12']},vault).length);
+console.log('Exact Staff Two-Hand native grip, normal hit damage, free release and wrong-source/occupied-hand refusal');
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {refreshCantrip} from '../src/lib/rules/spellcasting/preparation';
+import {settleOrdinaryStabilization} from '../src/lib/rules/integration/dyingState';
+const stabilize=resolveSpellEntry('Stabilize',0,'divine',3);
+assert.equal(stabilize.publishedSpellSourceId,'spells:SnjhtQYexDtNDdEg');
+assert.equal(stabilize.manualOnly,false);
+assert.equal(stabilize.targetType,'singleAlly');
+assert.equal(stabilize.actions,2);
+assert.equal(refreshCantrip({...stabilize,manualOnly:true},3).manualOnly,false);
+const dyingAlly:Combatant={...hero,currentHp:0,conditions:[{name:'Dying',value:3},{name:'Wounded',value:1},{name:'Unconscious'}]};
+const stable=settleOrdinaryStabilization(dyingAlly)!;
+assert.equal(stable.currentHp,0);
+assert.ok(!stable.conditions.some(c=>c.name==='Dying'));
+assert.equal(stable.conditions.find(c=>c.name==='Wounded')?.value,2);
+assert.ok(stable.conditions.some(c=>c.name==='Unconscious'));
+assert.equal(stable.heroPoints,dyingAlly.heroPoints);
+assert.equal(settleOrdinaryStabilization({...dyingAlly,defeated:true}),null);
+assert.equal(settleOrdinaryStabilization(hero),null);
+console.log('Stabilize source, prior manual save refresh and ordinary Dying removal without HP restoration');
+
+import {AZLANTI_SANCTUM_ENCOUNTER} from '../src/data/initialCampaign';
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounters';
+import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounters';
+import {WAREHOUSE_BREACH_ENCOUNTER,VAULT_CLIMAX_ENCOUNTER as SESSION_THREE_VAULT} from '../src/data/campaigns/starstone/sessionThreeEncounters';
+import {enemyAbilityIssue} from '../src/lib/rules/combat/enemyAbilityLimits';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {authoredMonsterSaveId,bindPublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+// Actual differently shaped enemy actions use the same save/damage/condition
+// settlement and authoritative placement binding, not named executors.
+for(const [enc,enemyId,abilityName] of [
+ [road,'causeway-captain','Cut-Off Bark'],
+ [AZLANTI_SANCTUM_ENCOUNTER,'resonance-construct','Starstone Arc Pulse'],
+ [STAKE_CLIMAX_ENCOUNTER,'s4-cabal-surveyor','Resonance Tuning Pulse'],
+ [SUNKEN_LANTERN_CLIMAX_ENCOUNTER,'s2-vaelen-specter','Harmonic Archival Wail'],
+ [WAREHOUSE_BREACH_ENCOUNTER,'s3-ledger-arcanist','Pyrite Ward Pulse'],
+ [SESSION_THREE_VAULT,'s3-overseer-vexen','Split-Astrolabe Flashbang'],
+ [STAKE_CLIMAX_ENCOUNTER,'s4-alpha-siege-hound','Starstone Resonance Howl'],
+] as const){
+ const actor=spawn(enc).find(c=>c.sourceEnemyId===enemyId)!;
+ assert.ok(actor,enemyId);
+ const index=actor.abilities!.findIndex(a=>a.name===abilityName);
+ assert.ok(index>=0,abilityName);
+ const g={...geometry.strike,encounter:enc,turnOwnerId:actor.id};
+ const id=authoredMonsterSaveId(enemyId,index);
+ const bound=bindPublishedMonsterSave(actor,id,g);
+ assert.ok(bound,abilityName);
+ assert.equal(bound.actions,actor.abilities![index].actions);
+ assert.deepEqual(abilityGreenlightIssues(actor,actor.abilities![index],enc),[],abilityName);
+ const forged={...actor,abilities:actor.abilities!.map((a,i)=>i===index?{...a,dc:99}:a)};
+ assert.equal(bindPublishedMonsterSave(forged,id,g),undefined);
+}
+console.log('Enemy save compositions: ordinary repeatable debuff, basic emanation and scoped burst with timed condition use the shared native route.');
+
+const rechargeEncounter={...SUNKEN_LANTERN_CLIMAX_ENCOUNTER,ambientLight:'bright' as const,terrainTiles:[]};
+const wailer=spawn(rechargeEncounter).find(c=>c.sourceEnemyId==='s2-vaelen-specter')!;
+const wi=wailer.abilities!.findIndex(a=>a.name==='Harmonic Archival Wail'),wa=wailer.abilities![wi],wid=authoredMonsterSaveId(wailer.sourceEnemyId!,wi);
+const worigin={...wailer,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+const prey={...hero,x:2,y:1,zFt:0,currentHp:100,maxHp:100,heroPoints:0,reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
+const wg={...geometry.strike,encounter:rechargeEncounter,tileMap:new Map(),turnOwnerId:worigin.id,round:1};
+const initial=initialCombatantSnapshot([worigin,prey]);
+const wr=[...publishedMonsterSaveCandidates(initial,worigin.id,'wail-recharge',wg)].find(r=>r.actionId===wid);
+assert.ok(wr);
+const wresult=routeNativeDamageRequest(initial,wr,wg,{next:()=>.5});
+assert.ok(wresult?.route.kind==='native'&&wresult.route.result.status==='completed');
+const after=wresult.route.result.snapshot.state.find(a=>a.id===worigin.id)!;
+assert.equal(after.actionsRemaining,1);
+assert.equal(after.abilityResources?.entries[0].timers[0].readyTurn,4);
+assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
+assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
+console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');

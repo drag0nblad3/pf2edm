@@ -1,3 +1,4 @@
+import {companionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 /**
  * Daily-preparation resources beyond spell slots, and what the familiar's chosen abilities
@@ -79,7 +80,8 @@ export function applyFamiliarAbilities(pc: CharacterSheet): CharacterSheet {
 
 /** Familiar Focus is available today (familiar has it, the PC has a focus pool, not used yet). */
 export function familiarFocusAvailable(pc: CharacterSheet, daily: DailyResources | undefined, day: number): boolean {
-  return (pc.focusPointsMax ?? 0) > 0 && hasFamiliarAbility(pc, 'Familiar Focus') && daily?.familiarFocusDay !== day;
+  const familiar=familiarOf(pc);
+  return !!familiar&&companionHp(familiar)>0&&(pc.focusPointsMax ?? 0)>0&&hasFamiliarAbility(pc,'Familiar Focus')&&daily?.familiarFocusDay!==day;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +271,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   d.innateUsed={};
   delete d.medicOverrideUsed;
+  delete d.familiarFocusDay;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;
   d.ancestryUses=[];
