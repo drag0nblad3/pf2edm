@@ -134,3 +134,17 @@ assert.equal(hasCoveredReload(sniperActor),true);
 assert.equal(hasCoveredReload({...sniperActor,feats:sniperActor.feats!.filter(f=>f.publishedFeatSourceId!==COVERED_RELOAD)}),false);
 assert.equal(hasCoveredReload({...sniperActor,className:'Fighter'}),false);
 assert.equal(planEquipmentAction([sniperActor],sniperActor.id,COVERED_RELOAD,{kind:'weapon',weaponId:'missing'},commandGeometry).route,'rejected');
+
+import {hasRaconteurReload,raconteurDemoralizeChange,applyRaconteurDemoralizeChange} from '../src/lib/rules/integration/gunslingerReloadDemoralize';
+const pistolDraft=createRecommendedDraft('Gunslinger',1);
+pistolDraft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Pistolero — intimidation'}];
+const pistolSheet=buildCharacterSheetFromDraft(pistolDraft);
+const pistolActor={...sniperActor,id:'pistolero',feats:pistolSheet.feats,skills:{intimidation:15},languages:['Common']};
+const pistolTarget={...foe,id:'pistol-target',traits:[],immunities:[],languages:['Common']};
+assert.equal(hasRaconteurReload(pistolActor),true);
+assert.equal(hasRaconteurReload(sniperActor),false);
+const pistolCheck=raconteurDemoralizeChange([pistolActor,pistolTarget],pistolActor.id,pistolTarget.id,thrallTiles,'raconteur-test',()=>20);
+assert.ok(pistolCheck);
+const pistolResult=applyRaconteurDemoralizeChange([pistolActor,pistolTarget],pistolCheck.change);
+assert.equal(pistolResult[1].conditions.find(c=>c.name==='Frightened')?.value,2);
+assert.equal(raconteurDemoralizeChange(pistolResult,pistolActor.id,pistolTarget.id,thrallTiles,'repeat-test',()=>20),undefined);
