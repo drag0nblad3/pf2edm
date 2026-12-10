@@ -1418,6 +1418,18 @@
           "fingerprint": "2423caa43756b44b647e59284ddf9a31b60ea397cb6805ece572b17114147e31"
         }
       ]
+    },
+    {
+      "sourceId": "spells:Fr58LDSrbndgld9n",
+      "sourceFingerprint": "af8a7a58525ff8a17128bd957a6ea85c559b46e9c12ec3051ccb3b9ba158e9b5",
+      "target": "ally",
+      "selectedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:con2Hzt47JjpuUej",
+          "fingerprint": "260b82c03eef9d0544ee02bb8f3bdda0645e2841be8357958c5dc090c0ca447c"
+        }
+      ]
     }
   ]
 }

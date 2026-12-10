@@ -9,7 +9,8 @@ import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
 import type {ActionRequest,RandomSource,RuleEvent,Json} from '../rules/core/contracts';
 import {checkedDie,dieRollerFromRandom} from '../rules/resolution/checks';
 import {combatActionRestrictions} from '../rules/integration/combatConditionProjection';
-import {livingHazardTarget,flatHazardBoardValid} from '../rules/exploration/hazardBoardGeometry';
+import {livingHazardTarget,flatHazardBoardValid,actorsOnHazardArea,mapHazardEmanation} from '../rules/exploration/hazardBoardGeometry';
+import {observeSpatialOccupancy,spatialDwell} from '../rules/combat/spatialOccupancy';
 import {creatureDistanceFt} from '../rules/combat/gridGeometry';
 import {projectHazardCampaignActors,canUseHazardToolkit,hazardDispelChoices} from './hazardCampaignActors';
 import {chamberBoard,galleryBoard,hazardCenter,hazardCell,initialChamberPosition,chamberTriggerCells,cardinalDirections,ordinaryHazardStride,chooseHauntPath,type Cardinal} from './complexHazardGeometry';
@@ -109,9 +110,9 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
  let snapshot:RuleSnapshot<RoutineEncounterState>=old?.snapshot??{revision:0,receipts:[],state:{combatants:projection,disabled:false}};
  let e:ComplexHazardEncounter=old??{placementId:id,sceneId:node.id,snapshot,order:[],cursor:0,round:1,message:''};
  let serial=0;
+ let entryEvidence:Pick<RoutineEncounterAuthority,'enteredActorId'|'dwell'>={};
  const authority=():RoutineEncounterAuthority=>({encounter:bound.board,responsesAuthorized:true,turnOwnerId:current(e)??'',round:e.round,nowSeconds:clock(p),
-  triggerCell:hazardCell,triggerArea:chamberTriggerCells,enteredActorId:snapshot.state.combatants[2]?.id,
-  dwell:{actorIds:snapshot.state.combatants.filter(livingHazardTarget).map(a=>a.id),seconds:6},
+  triggerCell:hazardCell,triggerArea:chamberTriggerCells,...entryEvidence,
   disableAccess:(actor,stat)=>readyDisable(bound,{...p,complexHazardEncounter:snapshot.state.routine?{...e,snapshot}:undefined},party,actor,stat,!!snapshot.state.routine),
   disableModifier:(actor,stat,base)=>{
    const pc=party.find(pc=>pc.id===rosterId(actor)),kit=pc&&stat==='thievery'?ownedToolkit([pc],'thievery'):undefined;
@@ -168,7 +169,26 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
  };
  if(!old){
   if(action.kind==='enter'){
+   // The authored entry action moves the party from outside this optional
+   // chamber into the projected legal positions. Observe that boundary,
+   // then the uninterrupted wait (no intervening movement in this action).
+   const members=()=>d.kind==='moving'?actorsOnHazardArea(authority(),snapshot.state.combatants,chamberTriggerCells):
+    mapHazardEmanation(authority(),snapshot.state.combatants,hazardCenter,d.value.radiusFt,true)?.recipients.map(r=>r.actorId);
+   const before=observeSpatialOccupancy(id,undefined,[],clock(p)),entered=members();
+   const entry=before&&entered&&observeSpatialOccupancy(id,before.state,entered,clock(p));
+   if(!entry)return;
    p.restClock=advanceMinutes(p.restClock!,.1,'Enter '+bound.placement.name);
+   const remaining=members(),elapsed=remaining&&observeSpatialOccupancy(id,entry.state,remaining,clock(p));
+   if(!elapsed)return;
+   if(d.kind==='moving'){
+    const entrant=entry.entered.at(d.value.triggerCount-1);
+    if(!entrant)return;
+    entryEvidence={enteredActorId:entrant};
+   }else{
+    const dwell=spatialDwell(elapsed.state,d.value.triggerSeconds);
+    if(!dwell||dwell.actorIds.length<d.value.triggerCount)return;
+    entryEvidence={dwell};
+   }
    if(!execute('hazard:trigger',id))return;
   }else if(action.kind==='pre-disable'||action.kind==='pre-counteract'){
    const actorId='comb-pc-'+action.actorId;e.order=[actorId];
@@ -180,7 +200,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
    // solo scout. The ordinary three-creature dwell trigger remains strict;
    // use the explicit forced trigger port for this response.
    if(receipt.events.some(e=>e.type==='check.degree'&&e.data.degree==='criticalFailure')){
-    const a=authority();a.dwell={actorIds:[actorId],seconds:6};a.forcedTrigger=true;
+    const a=authority();a.dwell={actorIds:[actorId],seconds:0};a.forcedTrigger=true;
     const triggered=executeHazardRoutine(snapshot,d,request('hazard:trigger',id),snapshot.revision,a,random);
     if(!triggered)return;snapshot=triggered.snapshot;e.snapshot=snapshot;
    }
