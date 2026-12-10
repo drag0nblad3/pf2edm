@@ -1,0 +1,47 @@
+import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
+import {creatureSizeRank} from './gridGeometry';
+import {settleCombatConditionGrants} from '../integration/combatConditionGrants';
+import links from '../../../data/compendium/feats-source-links.json';
+
+export const ATHLETICS_MANEUVER_OUTCOMES={
+ trip:{save:'reflex',success:'Prone',criticalSuccess:'Prone',criticalFailureSelf:'Prone',criticalDamageDie:6},
+ grapple:{save:'fortitude',success:'Grabbed',criticalSuccess:'Restrained',holdRounds:2},
+ shove:{save:'fortitude',criticalFailureSelf:'Prone'},
+} as const;
+
+const titanSource='feats:KxaYlC50zzHysJj8';
+export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>){
+ const rank=actor.skillRanks?.athletics??0;
+ const titan=rank>=2&&actor.feats?.some(f=>f.level>=1&&f.level<=actor.level&&
+   (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===titanSource&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===titanSource):
+   (f.publishedFeatSourceId??f.id)===titanSource));
+ return titan?(rank>=8?3:2):1;
+}
+export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>,target:Pick<Combatant,'size'>){
+ return creatureSizeRank(target.size)-creatureSizeRank(actor.size)<=athleticsTargetSizeLimit(actor);
+}
+export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
+ return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);
+}
+export function tripOutcome(degree:DegreeOfSuccess):{target:ConditionInstance[];self:ConditionInstance[];damageDie:0|6}{
+ const row=ATHLETICS_MANEUVER_OUTCOMES.trip;
+ return {target:degree==='criticalSuccess'?[{name:row.criticalSuccess}]:degree==='success'?[{name:row.success}]:[],
+ self:degree==='criticalFailure'?[{name:row.criticalFailureSelf}]:[],damageDie:degree==='criticalSuccess'?row.criticalDamageDie:0};
+}
+/** Ordinary Grapple replaces only this holder's prior grip. Failure releases it.
+ * The free-hand grip participates in the existing combatGrabHands reconciler.
+ * For critical failure the target's permitted counter choice defaults to Prone;
+ * a future target choice UI can supply the alternative counter-grab. */
+export function settleOrdinaryGrapple(state:readonly Combatant[],actorId:string,targetId:string,degree:DegreeOfSuccess,reachFt:number,freeHand:boolean){
+ const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
+ if(!actor||!target||actorId===targetId||!Number.isFinite(reachFt)||reachFt<=0)return [...state];
+ const prior=heldByGrappler(target,actorId);
+ const released=state.map(c=>c.id===targetId&&prior.length?{...c,conditions:c.conditions.filter(k=>!prior.includes(k))}:c);
+ if(degree==='criticalFailure')return settleCombatConditionGrants(released,actorId,[{name:'Prone',sourceId:targetId}]);
+ if(degree==='failure')return released;
+ const row=ATHLETICS_MANEUVER_OUTCOMES.grapple;
+ const condition:ConditionInstance={name:degree==='criticalSuccess'?row.criticalSuccess:row.success,sourceId:actorId,
+   holdingReachFt:reachFt,durationRounds:row.holdRounds,expiresOnId:actorId,expiresAt:'end',
+   ...(freeHand?{combatGrabHold:true}:{})};
+ return settleCombatConditionGrants(released,targetId,[condition]);
+}

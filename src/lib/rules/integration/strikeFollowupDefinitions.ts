@@ -1,4 +1,5 @@
 import type {EffectDefinition} from '../core/contracts';
+import {ATHLETICS_MANEUVER_OUTCOMES} from '../combat/athleticsManeuvers';
 
 /** A subordinate Athletics check with the printed no-MAP exception.
  * The parent action owns the ordinary action cost. */
@@ -15,10 +16,9 @@ export interface FollowupPolicy {
  renewHold:boolean;
  criticalDamageDie:0|6;
 }
-export const holdPolicy:FollowupPolicy={save:'fortitude',success:'Grabbed',criticalSuccess:'Restrained',
- criticalFailureSelf:'none',holdRounds:2,renewHold:true,criticalDamageDie:0};
-export const pronePolicy:FollowupPolicy={save:'reflex',success:'Prone',criticalSuccess:'Prone',
- criticalFailureSelf:'Prone',holdRounds:0,renewHold:false,criticalDamageDie:6};
+export const holdPolicy:FollowupPolicy={...ATHLETICS_MANEUVER_OUTCOMES.grapple,
+ criticalFailureSelf:'none',renewHold:true,criticalDamageDie:0};
+export const pronePolicy:FollowupPolicy={...ATHLETICS_MANEUVER_OUTCOMES.trip,holdRounds:0,renewHold:false};
 export function strikeFollowupEffect(id:string,policy:FollowupPolicy):EffectDefinition{
  return {id,type:STRIKE_FOLLOWUP,data:{...policy}};
 }
