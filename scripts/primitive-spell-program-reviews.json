@@ -1373,6 +1373,27 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:D6T17BdazhNy3KPm",
+      "sourceFingerprint": "8db7ac4127ee111e7ce302467f48a53ba7813da27d578019e719fe5d4f2825d9",
+      "target": "enemy",
+      "receiptTemporaryHp": {
+        "valueBinding": "prior-hp-lost",
+        "duration": null,
+        "conditionByDegree": {
+          "criticalFailure": {
+            "conditionId": "conditions:4D2KBtexWXa6oUMR",
+            "name": "Drained",
+            "value": 2
+          },
+          "failure": {
+            "conditionId": "conditions:4D2KBtexWXa6oUMR",
+            "name": "Drained",
+            "value": 1
+          }
+        }
+      }
     }
   ]
 }

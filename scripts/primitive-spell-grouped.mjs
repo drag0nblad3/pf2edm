@@ -26,3 +26,15 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
  }
  return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
+
+/** A reviewed numeric receipt can include a condition's actual vitality loss.
+ * The save branch, condition identity and expiry are source data. */
+export function receiptHpProgram(grant,save,formula,type,requireThat){
+ const {conditionByDegree,...hp}=grant;
+ requireThat(['prior-capped-damage','prior-hp-lost','prior-damage'].includes(hp.valueBinding)&&Object.hasOwn(hp,'duration')&&(Object.keys(hp).length===2||Object.keys(hp).length===3&&hp.multiplier===.5),'Invalid receipt-based HP grant');
+ requireThat(conditionByDegree?save.basic===false&&Object.keys(conditionByDegree).length>0&&Object.entries(conditionByDegree).every(([d,c])=>['criticalFailure','failure','success'].includes(d)&&c&&Object.keys(c).length===3&&typeof c.conditionId==='string'&&typeof c.name==='string'&&Number.isSafeInteger(c.value)&&c.value>0)&&hp.valueBinding==='prior-hp-lost':save.basic===true,'Invalid condition receipt review');
+ return [{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:save.basic}},{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([degree,multiplier])=>{
+  const c=conditionByDegree?.[degree];
+  return [degree,multiplier?[{primitive:'damage.combat-application',result:'settled',input:{recipient:'recipient',packets:[{formula,type}],multiplier,rounding:'whole-roll'}},...(c?[{primitive:'condition.apply',using:'settled',result:'combined-loss',input:{recipient:'recipient',...c,valueBinding:'prior-hp-lost'}}]:[]),{primitive:'vitality.temporary-hp',using:c?'combined-loss':'settled',input:{recipient:'origin',...hp,...(c?{valueBinding:'prior-total-hp-lost'}:{})}}]:[]];
+ }))}}];
+}
