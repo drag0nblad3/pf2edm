@@ -22,11 +22,20 @@ type DefenseGrant={
   successRounds?:number; criticalSuccessRounds:number;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
-export type SkillInteractionHistory={condition:ConditionInstance['name'];rounds:number;dcBonus:number};
+export type RankedHistoryAdjustment={sourceId:string;skill:SkillKey;minimumLevel:number;rankValues:readonly {rank:number;bonus:number}[]};
+export type SkillInteractionHistory={condition:ConditionInstance['name'];rounds:number;dcBonus:number;rankedAdjustment?:RankedHistoryAdjustment};
+function historyBonus(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>|undefined,history:SkillInteractionHistory):number{
+ const rule=history.rankedAdjustment;
+ if(!actor||!rule||actor.level<rule.minimumLevel||!actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&
+  (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId)))return history.dcBonus;
+ const rank=actor.skillRanks?.[rule.skill]??0;
+ return [...rule.rankValues].sort((a,b)=>b.rank-a.rank).find(row=>rank>=row.rank)?.bonus??history.dcBonus;
+}
 /** Both native opposed checks and existing composed activities use the same
  * condition ownership, clock and typed circumstance contribution. */
-export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string):NumericModifier[]{
- return target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:history.dcBonus}]:[];
+export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>):NumericModifier[]{
+ const bonus=historyBonus(actor?.id===actorId?actor:undefined,history);
+ return bonus>0&&target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:bonus}]:[];
 }
 export function interactionHistoryCondition(actorId:string,history:SkillInteractionHistory):ConditionInstance{
  return {name:history.condition,vsId:actorId,sourceId:actorId,durationRounds:history.rounds,expiresOnId:actorId,expiresAt:'start'};
@@ -99,7 +108,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history'):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?'success':'failure'):evaluateCheckDegree(natural,total,dc);
         const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));

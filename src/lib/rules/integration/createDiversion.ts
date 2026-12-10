@@ -8,7 +8,8 @@ import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {hasCondition} from '../combat/conditionState';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {defenseEffect,interactionHistoryModifiers,interactionHistoryCondition,type DefenseBinding,type SkillDefensePolicy,type SkillInteractionHistory} from './skillDefenseEffects';
-const diversionHistory:SkillInteractionHistory={condition:'Diversion Alert',rounds:10,dcBonus:4};
+const diversionHistory:SkillInteractionHistory={condition:'Diversion Alert',rounds:10,dcBonus:4,
+ rankedAdjustment:{sourceId:'feats:6Z4e3B9vePYpibcy',skill:'deception',minimumLevel:2,rankValues:[{rank:4,bonus:2},{rank:6,bonus:1},{rank:8,bonus:0}]}};
 export const diversionHistoryCondition=(actorId:string)=>interactionHistoryCondition(actorId,diversionHistory);
 const spokenTraits=['mental','auditory','linguistic'];
 /** A chosen line-of-effect opponent known to understand distracting words.
@@ -21,13 +22,13 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
    !!actor.languages?.some(l=>target.languages?.some(t=>t.trim().toLowerCase()===l.trim().toLowerCase()))&&
    Number.isFinite(target.perception)&&!checkCreatureLine(actor,target,tileMap).blocked;
 }
-export function diversionAlertDC(target:Combatant,actorId:string):number{
- return resolveCombatPerceptionDC(target,actorId,interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert')).dc;
+export function diversionAlertDC(target:Combatant,actorId:string,actor?:Combatant):number{
+ return resolveCombatPerceptionDC(target,actorId,interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor)).dc;
 }
 export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller){
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});
  if(requirement&&!resolveFlatCheck(requirement.dc,die).success)return {disrupted:true as const};
- const natural=die(20),total=natural+resolveCombatSkillCheck(actor,'deception').total,dc=diversionAlertDC(target,actor.id);
+ const natural=die(20),total=natural+resolveCombatSkillCheck(actor,'deception').total,dc=diversionAlertDC(target,actor.id,actor);
  return {disrupted:false as const,natural,total,dc,success:total>=dc};
 }
 
