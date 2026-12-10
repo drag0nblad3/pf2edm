@@ -4,7 +4,7 @@ import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isJson,isRecord,equalJson} from '../core/predicates';
-import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank,resolveSpellDC} from './spellChecks';
 import {championDevotionStatistic} from '../progression/champion';
@@ -43,7 +43,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
  const vital=row&&'vitality' in row?row.vitality:undefined;
  const area=row&&'area' in row?row.area:undefined;
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
-  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''):hit.rng!==row.rangeFt+' feet')||(hit.tg??'')!==row.targetText||
+  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''):hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
@@ -56,7 +56,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
- const nativeOnly=isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps);
+ const nativeOnly=isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps);
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
