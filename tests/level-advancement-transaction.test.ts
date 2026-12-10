@@ -151,7 +151,7 @@ const unresolvedDoctrine=stageDirectClassFeatures(unknownCleric,{...unknownCleri
 assert.equal(unresolvedDoctrine.ok,true);
 if(unresolvedDoctrine.ok)assert.ok(unresolvedDoctrine.unresolved.some(g=>g.sourceId===doctrineParent));
 
-import {fullListAdvancementPool,settleFullListPreparedAdvance} from '../src/lib/campaigns/preparedSpellAdvancement';
+import {fullListAdvancementPool} from '../src/lib/campaigns/preparedSpellAdvancement';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {applyClassSpellRules,ensurePreparedSlots} from '../src/lib/spellcasting';
 for(const subclass of ['Warpriest','Cloistered Cleric']){

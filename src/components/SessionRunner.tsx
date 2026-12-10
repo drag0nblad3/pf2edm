@@ -21,12 +21,7 @@ import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/ca
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
 import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib/campaigns/sessionDebrief';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
-import { SceneErrorBoundary } from './SceneErrorBoundary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Copy,
-  Shield,
-} from 'lucide-react';
 import {
   CampaignState,
   CharacterSheet,
@@ -36,7 +31,6 @@ import {
   ConversationScene,
   DebriefScene,
   DialogueOption,
-  DowntimeScene,
   ExplorationActivity,
   ExplorationScene,
   HubLead,
@@ -52,57 +46,41 @@ import {
 } from '../types/pf2e';
 import {
   RestClock,
-  advanceMinutes,
   formatDuration,
-  isFatiguedFromAwakeTime,
-  newRestClock,
 } from '../lib/restTracking';
 import { buildCastOptions } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import { explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
-import { familiarFocusAvailable, regainVials } from '../lib/dailyResources';
+import { resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
-import { ArchetypeItemCounters } from './ArchetypeItemCounters';
-import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
-import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
+import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import {
   degreeLabel,
-  formatMod,
   rollD20,
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { InfluenceSubsystem } from './InfluenceSubsystem';
-import { ChaseSubsystem } from './ChaseSubsystem';
-import { InfiltrationSubsystem } from './InfiltrationSubsystem';
-import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
-import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
-import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { merchantStock, type MerchantOffer } from '../lib/merchantStock';
-import { MerchantShop } from './MerchantShop';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { useInspect } from './InspectOverlay';
 import { useDmMode } from '../lib/dmMode';
 import {
   buildChoiceNote,
   buildChoiceRecord,
   choiceFlag,
-  describeFlagGate,
   isChoiceDecided,
   meetsFlagGate,
   selectReflectionQuestion,
 } from '../lib/storyChoices';
-import { DowntimeSceneView, DowntimeProgress } from './DowntimeSceneView';
-import { ChoiceChronicle } from './ChoiceChronicle';
+import { DowntimeProgress } from './DowntimeSceneView';
 
 
 const STARTING_STIPEND_GP = 24;
 
 
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
-import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
+import {type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 
 interface SessionRunnerProps {
   settling?:boolean;

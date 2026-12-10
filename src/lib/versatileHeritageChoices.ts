@@ -1,6 +1,6 @@
 import exemplars from '../data/characterBuilder/draconicExemplars.json';
 import {ancestryIdentity} from './ancestryFeatSlots';
-import type {ImportedFeat,CharacterSheet,Combatant} from '../types/pf2e';
+import type {ImportedFeat,Combatant} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
 export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string}

@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
-import {heftCrateRequest,planHeftCrate,chooseHeftCrate} from '../src/lib/rules/integration/dockhandHeftCrate';
-import {projectBattlefieldTiles,CRATE_TERRAIN_CHANGE} from '../src/lib/rules/integration/battlefieldObjects';
+import {planHeftCrate,chooseHeftCrate} from '../src/lib/rules/integration/dockhandHeftCrate';
+import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadRequest,guardReloadIssue} from '../src/lib/rules/integration/guardWeapons';
 import {hasReviewedKeenEyes,keenEyesTargetDC,keenEyesSeekModifiers} from '../src/lib/rules/integration/keenEyes';
@@ -15,9 +15,8 @@ import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {npcCombatInventory,npcCombatStockIssue,npcStockKey,npcStockPolicy} from '../src/lib/rules/integration/npcCombatInventory';
 import {ownsAstralBlink,astralBlinkIssue,astralBlinkRequest,chooseAstralBlink,TELEPORT_EFFECT,applyTeleportChange} from '../src/lib/rules/integration/astralBlink';
 import {astralPounceRequest,astralPounceIssue,ownsAstralPounce,chooseAstralPounce} from '../src/lib/rules/integration/astralPounce';
-import { enemy, w, target, c, ready, state, encounter, wall, defenseEncounter, defenseActor, ordinary, settlement } from './monster-rules.traits-defenses-and-source-facts.cases';
-import { cooldown } from './monster-rules.shadow-and-wisp.cases';
-import { bottleEncounter, bottleTarget, bottleGeometry, bottle, emptyBottles, crateEncounter, crateActor, crateTarget, crateChoice, crateTiles, crateState, crateRestored, debris } from './monster-rules.wisp-and-dockhand.cases';
+import { enemy, defenseEncounter, defenseActor } from './monster-rules.traits-defenses-and-source-facts.cases';
+import { bottleEncounter, bottleTarget, bottleGeometry, emptyBottles, crateEncounter, crateActor, crateTarget, crateChoice, crateTiles, crateState, crateRestored, debris } from './monster-rules.wisp-and-dockhand.cases';
 
 
 const crateAuthority=expectedMonsterSaveRoots(crateEncounter.enemies);

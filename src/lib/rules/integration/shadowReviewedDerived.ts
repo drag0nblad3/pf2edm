@@ -2,7 +2,7 @@ import type { CharacterSheet, Combatant, SkillKey } from '../../../types/pf2e';
 import { freshBuilderRankBase, computeDraftAttributes, type CharacterBuilderDraft } from '../../pf2eBuilderData';
 import { playerRecoveryDC } from '../../playerRules';
 import type { RuntimeContext } from '../core/runtimeOwnership';
-import { projectOwnedDerived, type DerivedBase, type DerivedSlot, type FreshDerivedSnapshot, type DerivedProjection } from '../core/ownedDerivedAlterations';
+import { projectOwnedDerived, type DerivedBase, type FreshDerivedSnapshot, type DerivedProjection } from '../core/ownedDerivedAlterations';
 import { bindReviewedDerivedRoots, type ReviewedDerivedRoot } from '../core/reviewedDerivedRoots';
 import { collectStampedFeatSources, type ReviewedFeatAcquisition } from './persistedFeatSources';
 import { collectReviewedChoices, type ReviewedChoiceDecision } from './reviewedChoiceSelections';
