@@ -3,6 +3,7 @@ import {bindPublishedHazard,resolveHazardSaveEffect,type BoundPublishedHazard,ty
 import {resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {counteract} from '../effects/counteract';
+import {settleCheckProgress,multiSuccessCheckProgress} from '../resolution/checkProgress';
 export interface EchoHazardDefinition extends BoundPublishedHazard{
  radiusFt:number;triggerCount:number;triggerSeconds:number;disableSuccesses:number;counteract:{rank:number;dc:number};effect:HazardSaveEffect;
 }
@@ -45,11 +46,12 @@ export function advanceEchoHazard(d:EchoHazardDefinition,s:EchoHazardState,actor
  return result?{...result,emitter,routine:update({...s,round:turn.round},result.outcomes)}:undefined;
 }
 export function disableEchoHazard(d:EchoHazardDefinition,s:EchoHazardState|undefined,actor:HazardCheckActor,authorized:boolean,roll:DieRoller){
- if(!authorized||s&&(s.placementId!==d.placementId||s.ended))return;
+ if(!authorized||s&&(s.placementId!==d.placementId||s.ended||!Number.isSafeInteger(s.successes)||s.successes<0||s.successes>=d.disableSuccesses))return;
  const check=resolveHazardCheck(d.evidence.disable[s?1:0],actor,true,roll);
  if(!check)return;
- const success=check.degree==='success'||check.degree==='criticalSuccess',successes=(s?.successes??0)+Number(success),disabled=s?successes>=d.disableSuccesses:success;
- return {check,disabled,routine:s?{...s,successes,ended:disabled}:undefined};
+ const progress=settleCheckProgress({required:s?d.disableSuccesses:1,completed:s?.successes??0},check.degree,multiSuccessCheckProgress);
+ if(!progress)return;
+ return {check,disabled:progress.finished,routine:s?{...s,successes:progress.completed,ended:progress.finished}:undefined};
 }
 export function counteractDormantEcho(d:EchoHazardDefinition,rank:number,degree:Parameters<typeof counteract>[2]){
  return counteract(rank,{kind:'spell',...d.counteract},degree);

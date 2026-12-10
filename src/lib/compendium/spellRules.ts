@@ -1,4 +1,4 @@
-import {projectPrimitiveSaveSpell} from './primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice} from './primitiveSpellDisplay';
 import {basicTimedBuffSpell} from './basicTimedBuffSpells';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
@@ -30,6 +30,10 @@ export function resolveSpellEntry(
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
   if(!hit)return display;
+  if(requiresPrimitiveCastChoice(display)){
+    const canonical=spellFromCompendium(hit,{id:display.id,name:display.name,rank:display.rank,tradition:display.tradition,isFocus:display.isFocus,isCantrip:display.isCantrip,isInnate:display.isInnate},effectiveRank);
+    return projectPrimitiveSaveSpell(canonical,hit,effectiveRank);
+  }
   // Prefer a complete canonical primitive save projection to stale summaries.
   if(hit.sv&&!isInnate&&!display.compiledEffect&&!display.rankProfiles&&display.ruleStatus!=='custom'){
     const canonical=spellFromCompendium(hit,{id:display.id,name:display.name,rank:display.rank,tradition:display.tradition,isFocus:display.isFocus,isCantrip:display.isCantrip,isInnate:display.isInnate},effectiveRank);

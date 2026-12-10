@@ -24,7 +24,7 @@ export interface CompiledEffectClockContext extends DurationClockContext {auraGr
 export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
-const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -32,13 +32,21 @@ function boundPredicate(p:Predicate):boolean{
  if('any' in p)return p.any.length>0&&p.any.every(boundPredicate);
  return 'option' in p&&p.option.startsWith('effect:trait:')&&effectTraits.has(p.option.slice(13));
 }
+/** Untyped finite movement penalties are not bonuses to imported base statistics. */
+export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
+ return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value<0&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]==='all-speeds'&&m.requiresEffectTraits===false;
+}
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
  // origin-next-end lifetime and no condition or item-rule inference.
- if(d.source.kind==='creature'&&(d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'||d.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type))))return 'Unsupported creature effect definition';
+ if(d.source.kind==='creature'){
+  const ordinary=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='modifier'&&['status','circumstance'].includes(m.type));
+  const penalty=d.duration.kind==='origin-start-or-elapsed'&&d.members.length===1&&isCompiledSpeedPenaltyMember(d.members[0]);
+  if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
+ }
  const timingIssue=durationTemplateIssue(d.duration);
  if(timingIssue)return timingIssue;
  for(const m of d.members){

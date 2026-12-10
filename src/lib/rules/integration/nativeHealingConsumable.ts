@@ -6,6 +6,8 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect} from './timedConsumableEffects';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
@@ -36,7 +38,7 @@ registry.registerAction(definition);
 export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
  return !!item&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
-  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
+  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual&&(!hasReviewedHealingDoseEffectSource(item)||!!healingDoseEffect(item));
 }
 /** Shared physical-readiness check for board controls and the native resolver. */
 export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{
@@ -91,7 +93,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
   const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
-  const next=reconcileCombatMutation(state,healed.state);
+  const grant=timedConsumableGrant(item,g.nowSeconds,recipientId);
+  const effected=grant?settleCombatConditionGrants(healed.state,recipientId,[grant]):healed.state;
+  const next=reconcileCombatMutation(state,effected);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored};
  }

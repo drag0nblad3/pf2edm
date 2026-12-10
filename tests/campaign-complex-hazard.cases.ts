@@ -122,3 +122,15 @@ const missLive=planPitAction(pitSession,hitLive,attackParty,strikeDoor,()=>1)!;
 assert.equal(missLive.pitEncounter!.state.componentHp?.door,54);assert.equal(missLive.pitEncounter!.attacksThisTurn,2);
 assert.equal(pitCheckpointIssue(pitSession,missLive,attackParty.map(p=>p.id)),undefined);
 console.log('Object Strike: held weapon, native check/MAP/debit, critical immunity, hardness, live campaign checkpoint.');
+
+import {advanceInitiativeCursor,orderInitiativeSlots,isNextOwnedRound} from '../src/lib/rules/combat/initiativeOrder';
+import {componentActionBudget,increaseBoundedMeter} from '../src/lib/rules/resolution/resources';
+const environmentalOrder=orderInitiativeSlots([{id:'machine',initiative:20},{id:'agent',initiative:30},{id:'ally',initiative:10}])!;
+assert.deepEqual(environmentalOrder.map(e=>e.id),['agent','machine','ally']);
+assert.deepEqual(advanceInitiativeCursor(environmentalOrder,{cursor:0,round:1}),{cursor:1,round:1,roundEnded:false,ownerId:'machine'});
+assert.deepEqual(advanceInitiativeCursor(environmentalOrder,{cursor:2,round:1}),{cursor:0,round:2,roundEnded:true,ownerId:'agent'});
+assert.equal(isNextOwnedRound('machine',1,{turnOwnerId:'agent',round:2}),false);
+assert.equal(isNextOwnedRound('machine',1,{turnOwnerId:'machine',round:2}),true);
+assert.equal(componentActionBudget([{id:'pump-a',actions:2},{id:'pump-b',actions:1}],['pump-b'])?.pool.regular,2);
+assert.deepEqual(increaseBoundedMeter({current:28,maximum:30},5),{pool:{current:30,maximum:30},applied:2,full:true});
+console.log('Shared environmental initiative, component action budgets and capped resource recovery.');
