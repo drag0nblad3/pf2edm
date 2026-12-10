@@ -75,7 +75,7 @@ test('Improvise Tool grants ordinary Repair without generating a toolkit',()=>{
  const feat=classifyImportedFeat('Improvise Tool','Skill',1);
  assert.equal(feat.publishedFeatSourceId,'feats:3HChkcD1IRqv4DbA');
  const crafter={id:'improvise',level:2,skills:{crafting:{profRank:2,modifier:7}},attributes:{int:3},feats:[feat]} as unknown as CharacterSheet;
- const other={...crafter,id:'other',skills:{crafting:{profRank:2,modifier:9}},feats:[]};
+ const other:CharacterSheet={...crafter,id:'other',skills:{...crafter.skills,crafting:{profRank:2,modifier:9}},feats:[]};
  assert.equal(canImproviseRepair(crafter),true);
  assert.equal(repairPractitionerEligible(other),false);
  assert.equal(recoveryCandidates([], [other,crafter],10).bestCrafter?.id,crafter.id);
