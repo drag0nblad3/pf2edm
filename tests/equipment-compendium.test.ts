@@ -143,3 +143,22 @@ const opaque={...starter,inventory:undefined,ac:99};
 assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership against an inconsistent authored AC');
 assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
 console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
+
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../src/lib/armorCheckRules';
+import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
+{
+ const fighter=createStarterRoster(1).find(p=>p.id==='iconic-valeros')!;
+ const weak={...fighter,attributes:{...fighter.attributes,str:1}};
+ const profile=nativeArmorCheckProfile(weak)!;
+ assert.equal(profile.checkPenalty,-2);
+ assert.equal(nativeArmorSpeed(weak),weak.speedFt-5);
+ assert.equal(nativeArmorSpeed(fighter),fighter.speedFt);
+ assert.equal(challengeModifier(weak,'athletics'),weak.skills.athletics.modifier-2);
+ assert.deepEqual(armorSkillCandidates(profile,1,'medicine'),[]);
+ const chain={...profile,flexible:true,noisy:true,checkPenalty:-1,strength:1};
+ assert.deepEqual(armorSkillCandidates(chain,0,'athletics'),[]);
+ assert.equal(armorSkillCandidates(chain,3,'stealth')[0].value,-1);
+ const inventory=ensureCharacterInventory(weak).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i);
+ assert.equal(nativeArmorSpeed({...weak,inventory}),weak.speedFt);
+ assert.equal(nativeArmorCheckProfile({...weak,source:'pathbuilder'}),undefined);
+}
