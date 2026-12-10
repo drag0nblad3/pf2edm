@@ -38,13 +38,13 @@ function vitalSteps(rank,energy,bonus){
 function groupedDamageProgram(review,sys,rank,check){
  const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
  requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
- const row=id=>{
+ const row=(id,category=null,multiplier=1)=>{
   const p=source[id];
-  requireThat(p?.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&Object.hasOwn(height,id),'Unsupported structured damage component');
+  requireThat(p?.kinds.length===1&&p.kinds[0]==='damage'&&(p.category??null)===category&&!p.applyMod&&!p.materials?.length&&Object.hasOwn(height,id),'Unsupported structured damage component');
   const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height[id]),steps=Math.floor((rank-base)/interval);
   requireThat(die===dd,'Mixed die scaling');
-  const f=flat+steps*df;
-  return {formula:(n+steps*dn)+'d'+die+(f?'+'+f:''),type:p.type};
+  const f=(flat+steps*df)*multiplier;
+  return {formula:(n+steps*dn)*multiplier+'d'+die+(f?'+'+f:''),type:p.type};
  };
  const table={};
  for(const d of degrees){
@@ -52,10 +52,13 @@ function groupedDamageProgram(review,sys,rank,check){
   if(b===null){table[d]=[];continue;}
   requireThat(b&&Array.isArray(b.packets)&&b.packets.length&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
   const persistent=(b.persistent??[]).map(p=>{
+   if(p.sourceId){requireThat([1,2].includes(p.multiplier),'Invalid structured persistent scaling');return row(p.sourceId,'persistent',p.multiplier);}
    requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
    return {formula:(p.baseDice+Math.floor((rank-base)/p.interval)*p.incrementDice)+'d'+p.die,type:p.type};
   });
-  table[d]=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:b.packets.map(row),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}}];
+  const after=b.after??[];
+  requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)),'Invalid grouped lifetime rider');
+  table[d]=[{primitive:'damage.combat-application',...(after.length?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}},...after];
  }
  return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
