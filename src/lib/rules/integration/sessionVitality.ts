@@ -1,11 +1,19 @@
-import type {ConditionInstance,CharacterSheet} from '../../../types/pf2e';
-import {effectiveMaxHp,finishRest,healHp,clearWounded,type Vitality} from '../effects/vitality';
+import {persistentAfflictionCondition} from './afflictionConditions';
+import {nativeDiehardAcquisition} from './dyingState';
+import {projectHeritageDiehard} from './ancestryAuthority';
+import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
+import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
+import {resolveCheck,type DieRoller} from '../resolution/checks';
+import {persistentElapsedCondition} from './elapsedConditions';
+import {applyRageFatigue} from '../../playerRules';
+import type {ConditionInstance,CharacterSheet,Combatant} from '../../../types/pf2e';
+import {effectiveMaxHp,finishRest,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
 
 type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
 export function sessionVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[]):Vitality{
  const value=(name:ConditionInstance['name'])=>Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
  const drained=value('Drained'),maxHp=effectiveMaxHp(pc.maxHp,drained,pc.level);
- return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:false};
+ return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:conditions.some(c=>c.name==='Dead')};
 }
 export function restClearsWounded(pc:Patient,hp:number,conditions:readonly ConditionInstance[],minutes:number):boolean{
  const before=sessionVitality(pc,hp,conditions);
@@ -14,19 +22,61 @@ export function restClearsWounded(pc:Patient,hp:number,conditions:readonly Condi
 /** Carry remaining condition applications, not fresh anonymous replacements. */
 export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,reduction=1){
  const before=sessionVitality(pc,hp,conditions);
+ if(before.dead||before.dying>0)return {hp:before.hp,maxHp:before.maxHp,conditions:[...conditions]};
  const rested=finishRest(before,pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
-  if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0)return [];
+  if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
  return {hp:after.hp,maxHp:after.maxHp,conditions:next};
 }
-export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,surgeryDamage:number,success:boolean){
+export function sessionDeathMaximum(pc:CharacterSheet):number{return nativeDiehardAcquisition(pc)||projectHeritageDiehard(pc)?5:4;}
+export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,surgeryDamage:number,success:boolean,baseDeath=4){
  const before=sessionVitality(pc,hp,conditions);
- const injured={...before,hp:Math.max(0,before.hp-surgeryDamage)};
- const after=healing>=0?healHp(injured,healing):{...injured,hp:Math.max(0,injured.hp+healing)};
+ if(before.dead)return {hp:0,conditions:[...conditions]};
+ const injured=loseHp(before,surgeryDamage,false,true,baseDeath);
+ const after=healing>=0?healHp(injured,healing):loseHp(injured,-healing,false,true,baseDeath);
  const cleared=success?clearWounded(after,{kind:'treat-wounds',hpRestored:Math.max(0,after.hp-injured.hp)}):after;
- return {hp:cleared.hp,conditions:conditions.filter(c=>c.name!=='Wounded'||cleared.wounded>0)};
+ return {hp:cleared.dead?0:cleared.hp,conditions:projectSessionVitality(conditions,cleared)};
+}
+
+/** Defeated primary PCs are dead, even when massive damage removed Dying.
+ * A living zero-HP PC remains downed. Never grant a free HP on victory. */
+export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
+ const hp=actor.defeated?0:Math.max(0,actor.currentHp);
+ const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)||persistentAfflictionCondition(c)).map(c=>persistentAfflictionCondition(c)?structuredClone(c):({name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})}));
+ if(actor.defeated)conditions.push({name:'Dead'});
+ else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
+ return {hp,conditions};
+}
+
+/** Project only lifecycle changes; preserve unrelated source-owned effects. */
+export function projectSessionVitality(conditions:readonly ConditionInstance[],v:Vitality):ConditionInstance[]{
+ const next=conditions.filter(c=>c.name!=='Dying'&&c.name!=='Dead'&&c.name!=='Unconscious'&&c.name!=='Wounded');
+ if(v.wounded>0)next.push({name:'Wounded',value:v.wounded});
+ if(v.dead)next.push({name:'Dead'});
+ else if(v.hp===0){if(v.dying>0)next.push({name:'Dying',value:v.dying});next.push({name:'Unconscious'});}
+ return next;
+}
+export function sessionRecoveryDc(pc:CharacterSheet,dying:number):number{
+ const owner={...pc,side:'pc' as const,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage};
+ return Math.max(1,heritageRecoveryCheckDC(owner,dying,false)-ownedRecoveryDcReduction(owner));
+}
+/** Resolve one six-second recovery round for every dying character. The
+ * selected heroic recoveries consume all that character's remaining points. */
+export function planSessionRecoveryRound(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,ConditionInstance[]>,heroPoints:Record<string,number>,heroic:readonly string[],roll:DieRoller){
+ const dying=party.filter(pc=>hp[pc.id]===0&&sessionVitality(pc,0,conditions[pc.id]??[]).dying>0&&!conditions[pc.id]?.some(c=>c.name==='Dead'));
+ if(!dying.length||new Set(heroic).size!==heroic.length||heroic.some(id=>!dying.some(pc=>pc.id===id)||!Number.isSafeInteger(heroPoints[id])||heroPoints[id]<1||heroPoints[id]>3))return;
+ const next={...conditions},heroes={...heroPoints},messages:string[]=[];
+ for(const pc of dying){
+  const before=sessionVitality(pc,0,conditions[pc.id]??[]);
+  let after:Vitality;
+  if(heroic.includes(pc.id)){after=stabilizeVitality(before);heroes[pc.id]=0;messages.push(pc.name+' uses Heroic Recovery.');}
+  else{const dc=sessionRecoveryDc(pc,before.dying),check=resolveCheck({baseModifier:0,dc},roll);after=resolveRecovery(before,check.degree,sessionDeathMaximum(pc));messages.push(pc.name+': '+check.total+' vs DC '+dc+' — '+(after.dead?'Dead':after.dying?'Dying '+after.dying:'Stable'));}
+  next[pc.id]=projectSessionVitality(conditions[pc.id]??[],after);
+ }
+ return {conditions:next,heroPoints:heroes,messages};
 }

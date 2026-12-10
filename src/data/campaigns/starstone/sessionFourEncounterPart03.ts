@@ -252,6 +252,12 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
           damageFormula: '3d8',
           damageType: 'sonic',
           conditionApplied: { name: 'Frightened', value: 1 },
+          saveOutcomes: {
+            criticalSuccess: { damageMultiplier: 0, conditions: [] },
+            success: { damageMultiplier: 0.5, conditions: [] },
+            failure: { damageMultiplier: 1, conditions: [{ name: 'Frightened', value: 1 }] },
+            criticalFailure: { damageMultiplier: 2, conditions: [{ name: 'Frightened', value: 1 }] },
+          },
         },
         {
           name: 'Overclocked Mauling Charge',
@@ -338,6 +344,12 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
           damageFormula: '3d8+4',
           damageType: 'sonic',
           conditionApplied: { name: 'Dazzled' },
+          saveOutcomes: {
+            criticalSuccess: { damageMultiplier: 0, conditions: [] },
+            success: { damageMultiplier: 0.5, conditions: [] },
+            failure: { damageMultiplier: 1, conditions: [{ name: 'Dazzled', durationRounds: 1, expiresOn: 'caster', expiresAt: 'start' }] },
+            criticalFailure: { damageMultiplier: 2, conditions: [{ name: 'Dazzled', durationRounds: 1, expiresOn: 'caster', expiresAt: 'start' }] },
+          },
         },
         {
           name: 'Harmonic Mending Pulse',
@@ -348,6 +360,7 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
           type: 'heal',
           rangeFt: 30,
           damageFormula: '3d8+10',
+          healingTarget: { kind: 'other-ally', trait: 'construct', magical: true },
         },
       ],
       recallKnowledgeDC: 22,

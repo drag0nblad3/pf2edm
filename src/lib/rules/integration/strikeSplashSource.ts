@@ -20,7 +20,7 @@ export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounter
  const owned=a.weapons.filter(v=>v.id===w.id),placed=placements[0].weapons.filter(v=>v.id===w.id);
  // Compare all recorded attack data except mutable loaded state, using the
  // same structured fields on live and placed weapons.
- const key=(v:WeaponAttack)=>JSON.stringify([v.id,v.name,v.group,v.attackBonus,v.attackAttribute,v.damageDice,v.damageDie,v.damageBonus,v.damageType,v.isRanged,v.rangeIncrementFt,v.reachFt,v.reload,[...v.traits].sort(),v.damageComponents?.map(p=>[p.formula,p.type,p.category??null]),v.propertyRunes,v.attackEffects??[],v.equipmentSourceId,v.critPersistentDamage]);
+ const key=(v:WeaponAttack)=>JSON.stringify([v.id,v.name,v.group,v.attackBonus,v.attackAttribute,v.damageDice,v.damageDie,v.damageBonus,v.damageType,v.isRanged,v.rangeIncrementFt,v.reachFt,v.reload,[...v.traits].sort(),v.damageComponents?.map(p=>[p.formula,p.type,p.category??null]),v.propertyRunes,v.potency,v.striking,v.attackEffects??[],v.equipmentSourceId,v.critPersistentDamage]);
  if(owned.length!==1||placed.length!==1||key(owned[0])!==key(w)||key(placed[0])!==key(w))return fail('Splash weapon source mismatch');
  if(placements[0].compendiumId&&!exactPublishedRangedPlacement(a,w,enc))return fail('Splash published source mismatch');
  if(npcExpendableAttack(w)&&authoredNpcAttackStock(a,w,enc)!=='unlimited')return fail('Explicit or unverified NPC attack stock requires source settlement');

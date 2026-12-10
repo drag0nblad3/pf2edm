@@ -64,11 +64,20 @@ for(const r of catalog.records){
  assert.ok(d,r.id+' binds');
  assert.equal(reviewedSaveAbilityIssue(d),undefined,r.id);
  assert.deepEqual(abilityGreenlightIssues(actor,owned[0],encounter),[],r.id);
- // Elite/weak adjust DCs and damage; the pinned numbers no longer apply.
+ // Ordinary Elite adjustment is derived from the same pinned profile.
+ // Mixed damage types need an explicit allocation and remain unsupported.
  const elite=instantiateCreature({compendiumId:r.parentId,id:'probe',spawnX:1,spawnY:1,template:'elite'});
  const eliteEncounter={id:'monster-save-catalog',gridWidth:8,gridHeight:8,enemies:[elite],terrainTiles:[],pcSpawns:[],flagEffects:[]} as never;
  const eliteActor=initializeCombatants([],eliteEncounter,[]).find(c=>c.side==='enemy')!;
- assert.equal(bindPublishedMonsterSave(eliteActor,'monster-save:'+r.parentId+'/'+owned[0].ruleSlug,{...(g as object),encounter:eliteEncounter} as never),undefined,r.id+' elite');
+ const eliteDefinition=bindPublishedMonsterSave(eliteActor,'monster-save:'+r.parentId+'/'+owned[0].ruleSlug,{...(g as object),encounter:eliteEncounter} as never);
+ if(r.mechanics.damage.length>1)assert.equal(eliteDefinition,undefined,r.id+' mixed damage template');
+ else {
+  assert.ok(eliteDefinition,r.id+' elite binds');
+  assert.equal(reviewedSaveAbilityIssue(eliteDefinition),undefined,r.id+' elite definition');
+  assert.equal(eliteDefinition.dc,d.dc+2,r.id+' elite DC');
+  assert.deepEqual(eliteDefinition.frequency,d.frequency);
+  assert.deepEqual(eliteDefinition.outcomes,d.outcomes);
+ }
  checked++;
 }
 assert.ok(checked>=40,'catalog sample '+checked);

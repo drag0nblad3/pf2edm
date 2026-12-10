@@ -15,6 +15,7 @@ import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
 import {spendGuardBolt} from './guardWeapons';
 import {spendPublishedReloadRound} from './publishedReloadStock';
 import {publishedPhysicalThrowBinding,spendPhysicalThrow} from './physicalWeaponModes';
+import {isStandaloneThrownId} from './standaloneThrownProfiles';
 import {spendCarriedThrow,SCAVENGER_DAGGER_ID,ORC_JAVELIN_ID,DOCKHAND_BOTTLE_ID} from './dockhandBottle';
 import {isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
@@ -98,6 +99,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid Guard bolt expenditure');
    const next=spendGuardBolt(actor,{encounterId:d.encounterId,round:d.round});
+   return state.map(c=>c.id===actor.id?next:c);
+ }
+ if(change.type==='strike.stock-throw'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor||change.source.id!=='basic:strike'||Object.keys(d).length!==3||typeof d.weaponId!=='string'||!isStandaloneThrownId(d.weaponId)||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid carried throw receipt');
+   const next=spendCarriedThrow(actor,{encounterId:d.encounterId,round:d.round},d.weaponId);
    return state.map(c=>c.id===actor.id?next:c);
  }
  if(change.type==='strike.bottle-throw'||change.type==='strike.javelin-throw'||change.type==='strike.dagger-throw'){

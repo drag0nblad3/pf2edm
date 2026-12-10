@@ -71,7 +71,8 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-cantina-bluff',
           label: 'Pick the Back-Room Watch-Slate Locker & Swap the Shift Order (Thievery)',
-          description: 'Slip behind the rum-bar, pop the brass padlock on the Aspis watch-board, and alter the Pier Four shift rotation.',
+          description: 'Slip behind the rum-bar, pick the simple brass padlock on the Aspis watch-board, and alter the Pier Four shift rotation. Alternatively, exploit knowledge of dockside rosters to redirect the shift without opening the locker.',
+          checkAction: 'pick-a-lock',
           skill: 'thievery',
           dc: 20,
           alternateLore: { names: ['Mercantile', 'Underworld'], dc: 18 },

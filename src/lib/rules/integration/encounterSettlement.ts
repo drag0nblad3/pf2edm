@@ -1,9 +1,9 @@
+import {persistentAfflictionIssue} from './afflictionConditions';
+import {settledEncounterVitality} from './sessionVitality';
+import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';
 import { bindEncounterConsumableUses } from '../../campaigns/sessionConsumables';
 import { combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,type CombatCarrySettlement } from '../../combatCarriedItems';
-import {persistentElapsedCondition} from './elapsedConditions';
-import {persistentAfflictionCondition,persistentAfflictionIssue} from './afflictionConditions';
-import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, ConditionName, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
-import {applyRageFatigue} from '../../playerRules';
+import type { CharacterSheet, Combatant, CombatEncounterData, CombatObjective, ConsumableItem, ConditionInstance, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {settleMonsterHunterDaily} from './monsterHunter';
 import {settleAdvancedAlchemy} from '../../alchemistClass';
 import type { RestrictedSpellAuthority } from './restrictedSpellAuthority';
@@ -13,6 +13,7 @@ export interface CombatCompletionPayload {
   victory: boolean;
   rounds: number;
   survivingHp: Record<string, number>;
+  companionHpByPc?: CompanionHpByOwner;
   consumablesUsedByPc: Record<string, string[]>;
   /** Exact-ID receipts where encounter stock and use log agree. */
   consumableExpendituresByPc?:Record<string,string[]>;
@@ -75,6 +76,7 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 /** Validate restricted resources before producing any encounter completion payload. */
 export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    const companion=collectCompanionVitality(party,combatants);if(!companion.ok)return companion;
     const carryByPc:Record<string,CombatCarrySettlement>={};
     if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
@@ -90,11 +92,12 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const battleMedicineTimedExpiryRounds: Record<string, Record<string, number>> = {};
     const shieldHpByPc: Record<string, number> = {};
     // Cursebound lasts until the oracle Refocuses (Oracular Curse, class-features:ibX2EhKkyUtbOHLj).
-    const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued', 'Cursebound'];
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         const carry=combatCarrySettlement(c);if(carry)carryByPc[c.sourceCharacterId]=carry;
-        survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
+        const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)return {ok:false,reason:afflictionIssue};
+        const vitality=settledEncounterVitality(c);
+        survivingHp[c.sourceCharacterId]=vitality.hp;
         if (c.spellcasters) {
           const expected=initialRestrictedAuthority.get(c.id);
           const settled=settledParty.get(c.sourceCharacterId);
@@ -104,10 +107,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         const daily=settleAdvancedAlchemy(settleMonsterHunterDaily(c,combatants),c.consumables);
         if(daily)dailyByPc[c.sourceCharacterId]=daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
-        const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
-        conditionsByPc[c.sourceCharacterId] = (c.rageSecondWind&&c.conditions.some(k=>k.name==='Raging')?applyRageFatigue(c.conditions):c.conditions)
-          .filter((cond) => LASTING_CONDITIONS.includes(cond.name)||persistentElapsedCondition(cond)||persistentAfflictionCondition(cond))
-          .map((cond) => persistentAfflictionCondition(cond)?structuredClone(cond):({ name: cond.name, value: cond.value,...(persistentElapsedCondition(cond)?{expiresAtSeconds:cond.expiresAtSeconds}:{}),...(cond.sourceId?{sourceId:cond.sourceId}:{}),...(cond.applicationId?{applicationId:cond.applicationId}:{}) }));
+        conditionsByPc[c.sourceCharacterId]=vitality.conditions;
         battleMedicineImmunity[c.sourceCharacterId] = [];
         battleMedicineTimedExpiryRounds[c.sourceCharacterId] = {};
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
@@ -133,6 +133,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const completedObjs = (encounter.objectives ?? []).filter((o) => completedObjectiveIds.includes(o.id));
     return { ok: true, payload: {
       carryByPc,
+      companionHpByPc:companion.value,
       heroPointsByPc,
       conditionsByPc,
       battleMedicineImmunity,
