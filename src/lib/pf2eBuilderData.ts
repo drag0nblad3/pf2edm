@@ -8,7 +8,8 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
-import {defaultCommanderFolio,defaultPreparedCommanderTactics,withCommanderWarfareLore} from './commanderTactics';
+import {defaultCommanderFolio,withCommanderWarfareLore} from './commanderTactics';
+import {ensureDailyResources} from './dailyResources';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -584,6 +585,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
   const built={ ...sheet, creationRecord, levelHistory, inventory,
-    ...(cls.name==='Commander'?{lores:withCommanderWarfareLore(sheet.lores,lvl,mods.int),commanderPreparedTactics:defaultPreparedCommanderTactics(lvl)}:{}) };
+    ...(cls.name==='Commander'?{lores:withCommanderWarfareLore(sheet.lores,lvl,mods.int),daily:ensureDailyResources(sheet)}:{}) };
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }
