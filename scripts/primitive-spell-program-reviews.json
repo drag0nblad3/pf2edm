@@ -1494,6 +1494,19 @@
       "castTraits": [
         "auditory"
       ]
+    },
+    {
+      "sourceId": "spells:lOZhcvtej10TqlQm",
+      "sourceFingerprint": "19363f4a4cf7f1da05aac64f08a2a1810e079cfc3a7d7b01e10a9da0a98338a3",
+      "dependencies": [
+        {
+          "id": "spell-effects:h2JzNunzO8hXiNV3",
+          "fingerprint": "af2594f8be127596affc309188db81da99264e7c50a1b87461228fc7386b932a"
+        }
+      ],
+      "target": "ally",
+      "recurringHealing": true,
+      "linkedRecipient": "eidolon"
     }
   ]
 }
