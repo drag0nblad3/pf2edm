@@ -20,6 +20,7 @@ import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import {consumeSuccessfulStrikeRiders} from '../lib/rules/imports/strikeDamageRiders';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
   Combatant,
@@ -354,6 +355,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
     const isCrit = degree === 'criticalSuccess';
     const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,weaponHistoryTurnId:historyTurn,tileMap},rollDie);
+    setCombatants(prev=>prev.map(c=>c.id===attacker.id?consumeSuccessfulStrikeRiders(c,target):c));
     let {baseDmg}=damagePlan;
     const {precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
     if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));

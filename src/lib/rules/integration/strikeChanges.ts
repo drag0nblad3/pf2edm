@@ -1,4 +1,5 @@
 import {settleTauntedHostileAction} from './guardianActions';
+import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
@@ -134,7 +135,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return state.map(c=>c.id===actor.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
  }
  if(change.type==='strike.check'){
-   let next=state.map(c=>{
+   const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
+   let next=state.map(original=>{
+     const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget):original;
      if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};

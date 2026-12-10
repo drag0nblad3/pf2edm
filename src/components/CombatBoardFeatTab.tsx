@@ -1,5 +1,5 @@
 import {ExemplarSparkActions} from './ExemplarSparkActions';
-import {SHIFT_IMMANENCE,NO_SCAR} from '../lib/rules/integration/exemplarSpark';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING} from '../lib/rules/integration/exemplarSpark';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -88,7 +88,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR).map((ft) => (
+                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING).map((ft) => (
                                 <div key={ft.id} className="flex items-stretch gap-1">
                                   <button
                                     type="button"
