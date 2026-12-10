@@ -1,3 +1,4 @@
+import {nativeArmorCheckProfile,type ArmorCheckProfile} from './armorCheckRules';
 import type { CharacterSheet, Combatant, InventoryItemEntry, ConsumableItem } from '../types/pf2e';
 import { combatBulkBasis,liveCombatBulk,INVENTORY_BULK_SOURCE,type CombatBulkBasis } from './inventoryEncumbrance';
 import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,containerCapacityIssue} from './inventoryContainers';
@@ -77,9 +78,9 @@ export function reconcilePackedEquipment(actor:Combatant):Combatant{
  if(!retrieved.some(id=>!actor.unpackedItemIds?.includes(id)))return actor;
  return {...actor,unpackedItemIds:[...new Set([...(actor.unpackedItemIds??[]),...retrieved])].sort()};
 }
-export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean}>;
+export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean}>;
 export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),bulk:combatBulkBasis(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
@@ -87,6 +88,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   const transient=(actor.consumables??[]).flatMap(c=>{const link=quickHealingDoseLink(c);return link?[link]:[];});
   if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';
   const expected=trusted?[...trusted.items,...transient]:undefined;
+  if(JSON.stringify(actor.armorCheck)!==JSON.stringify(trusted?.armorCheck))return 'Armor check profile differs from encounter-start inventory.';
   if(JSON.stringify(actor.combatBulkBasis)!==JSON.stringify(trusted?.bulk))return 'Combat Bulk basis differs from encounter-start inventory.';
   if(trusted?.bulk){
    const bulk=liveCombatBulk(actor,trusted.bulk);

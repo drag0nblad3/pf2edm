@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import type {CharacterSheet,ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
+import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+
+// Authored lock approach: reuse actual carried toolkit and trained-action
+// permission, while a separately authored Lore route remains independent.
+import {createStarterRoster as lockRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {ensureCharacterInventory as lockInventory} from '../src/lib/inventorySynthesis';
+import {ownedToolkit as lockToolkit} from '../src/lib/equipmentToolkits';
+const lockBase=lockRoster(1).find(p=>p.id==='iconic-merisiel')!;
+assert.ok(lockToolkit([lockBase],'thievery'));
+const lockActor={...lockBase,lores:[],skills:{...lockBase.skills,thievery:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Assurance (Thievery)','Skill',1)]};
+const lock:ExplorationHotspot={id:'lock',label:'Pick the locker',description:'Simple campaign lock',skill:'thievery',checkAction:'pick-a-lock',dc:15,outcomes:{success:'Opened',failure:'Locked'}};
+assert.equal(resolveExplorationCheck(lock,[lockActor],'auto')?.label,'Thievery · Pick a Lock');
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[lockActor],'auto'),()=>15)?.succeeded,true);
+const kitId=lockToolkit([lockActor],'thievery')!.itemId;
+const noKit={...lockActor,inventory:lockInventory(lockActor).map(i=>i.id===kitId?{...i,carryState:'dropped' as const}:i)};
+assert.equal(resolveExplorationCheck(lock,[noKit],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(lock,[noKit],'auto'),undefined);
+assert.equal(resolveExplorationAssurance(lock,[lockActor],'auto')?.fixedTotal,13);
+const noviceLock={...lockActor,skills:{...lockActor.skills,thievery:{profRank:0 as const,modifier:2}}};
+assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
+const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
+assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
+assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
+const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
+assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
+assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
+
+// Actual dialogue and authored identification use the same action choices.
+const performer={...lockActor,skills:{...lockActor.skills,diplomacy:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Impressive Performance','Skill',1)]};
+const impression:DialogueOption={id:'impression',label:'Introduce yourself',skill:'diplomacy',checkAction:'make-impression',dc:15,outcomes:{success:'Impressed',failure:'Not impressed'}};
+assert.equal(resolveDialogueCheck(impression,[performer],'auto')?.label,'Performance · Make an Impression');
+assert.equal(resolveDialogueAttempt(impression,[performer],'auto',()=>10)?.succeeded,true);
+assert.equal(resolveDialogueCheck({...impression,checkAction:'request'},[performer],'auto')?.label,'Diplomacy · Request');
+const appraiser={...lockActor,level:2,skills:{...lockActor.skills,arcana:{profRank:0 as const,modifier:1},crafting:{profRank:2 as const,modifier:9}},feats:[classifyImportedFeat("Crafter's Appraisal",'Skill',1)]};
+const identify:ExplorationHotspot={id:'identify',label:'Identify magic',description:'Examine a magic item',checkAction:'identify-magic-item',skill:'arcana',dc:15,isSecret:true,outcomes:{success:'Identified',failure:'Unclear',criticalFailure:'Misidentified'}};
+assert.equal(resolveExplorationCheck(identify,[appraiser],'auto')?.label,'Crafting · Identify Magic');
+assert.equal(resolveExplorationCheck({...identify,checkAction:'identify-magic'},[appraiser],'auto'),undefined);
+const identifier={...appraiser,skills:{...appraiser.skills,arcana:{profRank:4 as const,modifier:5}},feats:[classifyImportedFeat('Assured Identification','Skill',2)]};
+assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify,[identifier],'auto'),()=>1)?.narrative,'Unclear');
+assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify,[{...identifier,feats:[]}],'auto'),()=>1)?.narrative,'Misidentified');
+const decipher:ExplorationHotspot={...identify,checkAction:'decipher-writing',skill:'arcana'};
+assert.equal(resolveExplorationCheck(decipher,[appraiser],'auto'),undefined);
+assert.equal(resolveExplorationCheck(decipher,[identifier],'auto')?.label,'Arcana · Decipher Writing');
