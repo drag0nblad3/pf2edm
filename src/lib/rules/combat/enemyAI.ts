@@ -42,7 +42,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../../../types/pf2e';
-import { getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, getConditionValue, cannotAct } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import { computeReachableCells,enemyMovementCells } from './reachability';
