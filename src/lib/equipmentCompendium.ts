@@ -74,3 +74,19 @@ export function equipmentWeaponReload(e:EquipmentRecord|undefined):number|undefi
 }
 
 export {lookupEquipmentSourceMechanics} from '../data/compendium/equipment-facts';
+
+/** Baseline AC of a published mundane physical suit. The instance owns its
+ * rune tiers separately; do not use a named magic item's base as plain armor. */
+export function mundaneArmorRecord(e:EquipmentRecord|undefined){
+ if(!e||e.type!=='armor'||!['ORC','OGL'].includes(e.license)||
+    !['unarmored','light','medium','heavy'].includes(e.category??'')||
+    e.t.some(t=>['magical','invested','artifact','rune'].includes(t)))return;
+ const {acBonus,dexCap,runes,material}=e.stats;
+ const r=runes as {potency?:unknown;resilient?:unknown;property?:unknown}|undefined;
+ const m=material as {grade?:unknown;type?:unknown}|undefined;
+ if(typeof acBonus!=='number'||!Number.isSafeInteger(acBonus)||acBonus<0||
+    typeof dexCap!=='number'||!Number.isSafeInteger(dexCap)||dexCap<0||
+    r?.potency!==0||r.resilient!==0||!Array.isArray(r.property)||r.property.length||
+    m?.grade!=null||m?.type!=null)return;
+ return {id:e.id,name:e.n,category:e.category as 'unarmored'|'light'|'medium'|'heavy',acBonus,dexCap};
+}

@@ -6,7 +6,10 @@ import {
 } from '../lib/battleMapSpriteResolver';
 import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
 import { projectExpendedPhysicalCopies } from '../lib/rules/integration/physicalGroundInventory';
+import type {Combatant,MapLightSource} from '../types/pf2e';
+import {projectBoardSummonAnchors} from '../lib/rules/integration/boardVisualState';
 import { occupiedSquareKeys } from '../lib/combatEngine';
+import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
@@ -27,6 +30,8 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   const top = (placement.y + (placement.offsetYRatio ?? 0)) * tilePx;
   const scale = placement.scale ?? 0.92;
   const rotation = placement.rotationDeg ?? 0;
+  // Clip broad spell surfaces to the same authoritative cells as the rules overlay.
+  const clipPath = placement.clipCells ? spriteCellClipPath(placement.clipCells, left, top, tilePx) : undefined;
 
   const blendClass =
     blendMode === 'screen'
@@ -54,6 +59,7 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
         width,
         height,
         opacity: placement.opacity ?? 1,
+        clipPath,
       }}
     >
       <img
@@ -76,17 +82,17 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
 export function useBattleMapSpritePlacements(
   context: TacticalBoardViewContext,
   areas: readonly BoardEffectArea[],
-  showEffectAreas: boolean
+  showEffectAreas: boolean,
+  visualActors: readonly Combatant[],
+  positionedLights: readonly MapLightSource[]
 ): { underlay: BattleMapSpritePlacement[]; overlay: BattleMapSpritePlacement[] } {
   const {
     encounter,
     visibleTileMap,
-    lightSources,
     completedObjectiveIds,
     hazardsDisabled,
     mapLayerMode,
     combatantSnapshot,
-    storedCombatants,
     dmMode,
     round,
   } = context;
@@ -101,18 +107,12 @@ export function useBattleMapSpritePlacements(
 
   const occupiedTileKeys = useMemo(() => {
     const keys = new Set<string>();
-    for (const actor of storedCombatants) {
+    for (const actor of visualActors) {
       if (actor.defeated) continue;
       for (const key of occupiedSquareKeys(actor)) keys.add(key);
     }
     return keys;
-  }, [storedCombatants]);
-
-  const positionedLights = useMemo(() => lightSources.flatMap(light => {
-    if (!light.attachedToCombatantId) return [light];
-    const actor = storedCombatants.find(c => c.id === light.attachedToCombatantId && !c.defeated);
-    return actor ? [{ ...light, x: actor.x, y: actor.y }] : [];
-  }), [lightSources, storedCombatants]);
+  }, [visualActors]);
 
   return useMemo(() => {
     const all = collectBattleMapSpritePlacements({
@@ -122,11 +122,12 @@ export function useBattleMapSpritePlacements(
       areas,
       showEffectAreas,
       completedObjectiveIds,
+      round,
       hazardsDisabled,
       mapLayerMode,
       physicalGroundCopies,
       occupiedTileKeys,
-      summonedUnits: storedCombatants.filter(actor => actor.isSummoned && !actor.defeated && (dmMode || actor.side !== 'enemy')),
+      summonedUnits: projectBoardSummonAnchors(visualActors,dmMode),
     });
     const underlay: BattleMapSpritePlacement[] = [];
     const overlay: BattleMapSpritePlacement[] = [];
@@ -142,11 +143,12 @@ export function useBattleMapSpritePlacements(
     areas,
     showEffectAreas,
     completedObjectiveIds,
+    round,
     hazardsDisabled,
     mapLayerMode,
     physicalGroundCopies,
     occupiedTileKeys,
-    storedCombatants,
+    visualActors,
     dmMode,
   ]);
 }

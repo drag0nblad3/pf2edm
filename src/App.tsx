@@ -1,17 +1,20 @@
-import {sellCampaignVaultItem} from './lib/campaigns/vaultSale';
+import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
-import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
+import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
+import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
 import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
+import {restoreExpeditionRest} from './lib/campaigns/restCheckpoint';
 import {clearSessionProgress} from './lib/campaigns/sessionProgress';
-import {usesMilestoneAdvancement,campaignLevelReady,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
-import { requiresLevelBoostChoices } from './lib/campaigns/characterAdvancement';
+import {usesMilestoneAdvancement,advanceToCampaignMilestone} from './lib/campaigns/milestoneAdvancement';
+import {persistCampaignLevelDraft,commitCampaignLevelUp} from './lib/campaigns/campaignLevelUp';
+import type {LevelAdvancementDraft} from './lib/campaigns/levelAdvancementDraft';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
@@ -74,6 +77,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const settlementBusy=useRef(false);
   const [settling,setSettling]=useState(false);
+  const [expeditionRevision,setExpeditionRevision]=useState(0);
   const [openImportModal, setOpenImportModal] = useState(false);
   const {store,setStore,storageWarning,backupNotice,exportDevice,importDevice}=useCampaignPersistence(()=>setActiveView('lodge'));
   const campaign=store.campaigns.find(c=>c.id===store.activeCampaignId)??store.campaigns[0];
@@ -546,6 +550,8 @@ export default function App() {
     setActiveView('session');
   };
 
+  const handleRestoreRest=()=>restoreExpeditionRest({store,campaign,session:activeSession,busy:settlementBusy,setSettling,onRestored:next=>{setStore(next);setExpeditionRevision(n=>n+1);}});
+
   const handleCompleteSession = async (
     record: CompletedSessionRecord,
     newFlags: string[],
@@ -618,35 +624,15 @@ export default function App() {
   };
 
   const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
-    const plan=prepareDowntimeProject(campaign,pcId,kind,days,description);
-    if(!plan)return false;
-    updateActiveCampaign(prev=>settleDowntimeActivity(prev,plan.entry,plan.expectedUsed));
+    const settle=planDowntimeProject(campaign,pcId,kind,days,description,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
+    if(!settle)return false;
+    updateActiveCampaign(settle);
     return true;
   };
 
-  const handleLevelUpCharacter = (pcId: string, boosts?: readonly AttributeKey[]) => {
-    if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => {
-      const target = prev.roster.find((c) => c.id === pcId);
-      if(!target||!campaignLevelReady(prev,target)||requiresLevelBoostChoices(target)&&boosts?.length!==4)return prev;
-      const upgraded=usesMilestoneAdvancement(prev)?advanceToCampaignMilestone(prev,target,target.level+1,c=>applyPf2eLevelUp(c,boosts)):applyPf2eLevelUp(target,boosts);
-      if(upgraded.level<=target.level)return prev;
-      const entry: DowntimeActivityRecord = {
-        id: `dt-lvl-${Date.now()}`,
-        timestamp: new Date().toISOString(),
-        afterSessionNumber: prev.completedSessions.length,
-        characterId: upgraded.id,
-        characterName: upgraded.name,
-        activityType: 'level_up',
-        summary: `${upgraded.name} advanced to Level ${upgraded.level} (Max HP ${upgraded.maxHp}, AC ${upgraded.ac}).`,
-      };
-      return {
-        ...prev,
-        roster: prev.roster.map((c) => (c.id === pcId ? upgraded : c)),
-        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
-      };
-    });
-  };
+  const handleSaveLevelDraft=(pcId:string,draft?:LevelAdvancementDraft)=>updateActiveCampaign(prev=>persistCampaignLevelDraft(prev,pcId,draft));
+  const handleLevelUpCharacter=(pcId:string,boosts?:readonly AttributeKey[],draft?:LevelAdvancementDraft)=>
+    updateActiveCampaign(prev=>commitCampaignLevelUp(prev,pcId,boosts,draft,new Date().toISOString()));
 
   const handleBuyLodgeSupply = (offer:MerchantOffer,targetPcId:string,funding:MerchantFunding='treasury') => {
     if(campaign.activeSessionId)return;
@@ -661,12 +647,7 @@ export default function App() {
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
     if(campaign.activeSessionId)return;
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      vaultItems: (prev.vaultItems ?? []).map((v) =>
-        v.id === itemId ? { ...v, assignedToPcId: pcId || undefined } : v
-      ),
-    }));
+    updateActiveCampaign(prev=>assignCampaignVaultItem(prev,itemId,pcId));
   };
 
   const handlePackVaultConsumable = (itemId:string,pcId:string) => {
@@ -726,6 +707,7 @@ export default function App() {
               onEarnIncome={handleEarnIncome}
               onRecordDowntimeProject={handleRecordDowntimeProject}
               onLevelUpCharacter={handleLevelUpCharacter}
+              onSaveLevelDraft={handleSaveLevelDraft}
               onBuyLodgeSupply={handleBuyLodgeSupply}
               onSellVaultItem={handleSellVaultItem}
               onAssignVaultItem={handleAssignVaultItem}
@@ -759,14 +741,14 @@ export default function App() {
           {activeView === 'session' &&
             (activeSession ? (
               <SessionRunner
-                key={`${campaign.id}:${activeSession.id}`}
+                key={`${campaign.id}:${activeSession.id}:${expeditionRevision}`}
                 campaign={campaign}
                 session={activeSession}
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
                 onUpdateCharacter={handleUpdateCharacter}
                 settling={settling} onCompleteSession={handleCompleteSession}
-                onExitToLodge={() => setActiveView('lodge')}
+                onExitToLodge={() => setActiveView('lodge')} onRestoreRest={handleRestoreRest}
               />
             ) : (
               <div className="max-w-xl mx-auto px-4 py-12 text-center space-y-3">

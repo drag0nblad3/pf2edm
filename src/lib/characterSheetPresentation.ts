@@ -1,3 +1,6 @@
+import { expectedWornSaveAcquisitions, projectWornSaveState } from './rules/imports/wornItemModifiers';
+import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
+import { stackModifiers } from './rules/resolution/modifiers';
 import { innateResourceKey } from './rules/spellcasting/castOptions';
 import heritageSheetReference from '../data/compendium/heritage-sheet-reference.json';
 import { characterSourceRevision, heritageSourceFacts } from './characterSourceFacts';
@@ -169,4 +172,22 @@ export function publishedHeritageSheetFacts(pc:Pick<CharacterSheet,'ancestry'|'h
   return value===undefined?[]:[{type:row.type,value}];
  });
  return {sourceId:source.id,senses:facts.senses,speeds:facts.speeds,weaknesses};
+}
+
+
+/** Equipment-only save projection. Reuse the encounter's source authority
+ * and modifier stacking, without fabricating a combatant or effect traits.
+ * The stored total includes resilient; remove that exact subtotal first. */
+export function equipmentSaveProjection(pc:CharacterSheet) {
+ const id='comb-pc-'+pc.id;
+ const wornSaveState=projectWornSaveState(pc);
+ const wornSaveAcquisition=expectedWornSaveAcquisitions([pc]).get(id);
+ if(!wornSaveState||!wornSaveAcquisition)return undefined;
+ const owner={id,side:'pc' as const,sourceCharacterId:pc.id,wornSaveState,wornSaveAcquisition};
+ return (['fortitude','reflex','will'] as const).map(save=>{
+  const worn=wornSaveModifiers(owner,save);
+  const stacked=stackModifiers(worn.candidates);
+  return {save,stored:pc.saves[save],includedResilient:worn.included,
+   total:pc.saves[save]-worn.included+stacked.total,trace:stacked.trace,issues:worn.issues};
+ });
 }

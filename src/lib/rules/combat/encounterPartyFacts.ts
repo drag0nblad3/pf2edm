@@ -5,7 +5,7 @@ import type { CharacterSheet, ProficiencyRank } from '../../../types/pf2e';
 /** Preserve explicit standalone PC vitality, not ambiguous legacy zero-HP
  * sheets or the yet-unbound shared eidolon pool. */
 export function explicitlyDowned(pc:CharacterSheet):boolean{
- return pc.currentHp===0&&!pc.companions?.some(c=>c.kind==='eidolon')&&!!pc.persistentConditions?.some(c=>c.name==='Dying'||c.name==='Unconscious');
+ return pc.currentHp===0&&!!pc.persistentConditions?.some(c=>c.name==='Dying'||c.name==='Unconscious'||c.name==='Dead');
 }
 
 /** Weapon/attack proficiency rank by class progression (remaster class tables). */

@@ -21,7 +21,7 @@ const crossbow = (atk:number):Strike => ['Crossbow','crossbow',atk,8,0,'piercing
 const staff:Strike = ['Staff','club',3,4,0,'bludgeoning',['Two-Hand d8']];
 const dagger = (atk:number,damage=0):Strike => ['Dagger','knife',atk,4,damage,'piercing',['Agile','Finesse','Versatile S']];
 const shield = (name:string,acBonus:number,hardness:number,maxHp:number) => ({name,acBonus,hardness,maxHp,currentHp:maxHp});
-const commonGear = ['Backpack','Bedroll','Chalk (×10)','Flint and Steel','Rations (2 weeks)','Rope (50 feet)','Soap','Torch (×5)','Waterskin'];
+const commonGear = ['Backpack','Bedroll','Chalk (×10)','Flint and Steel','Rations (×2)','Rope','Soap','Torch (×5)','Waterskin'];
 const profiles: Record<string,Profile> = {
   valeros: {
     attr:[4,2,2,1,0,0], defenses:[20,18,5,7,7,3], heritage:'Skilled Human',background:'Farmhand',
@@ -119,7 +119,7 @@ const profiles: Record<string,Profile> = {
     trained:'acrobatics athletics crafting diplomacy medicine society stealth survival thievery',lores:['Cooking Lore','Pathfinder Society Lore'],
     feats:[['Ancestry','Goblin Weapon Familiarity'],['Class','Quick Bomber'],['Skill','Additional Lore (Cooking Lore)'],['Feature','Alchemical Crafting'],['Feature','Formula Book']],
     strikes:[['Dogslicer','sword',6,6,0,'slashing',['Agile','Backstabber','Finesse','Goblin']]],
-    gear:['Leather Armor','Alchemist’s Toolkit','Dogslicer','Thieves’ Toolkit','Formula Book','Hooded Lantern','Oil (×8)','Repair Kit'],
+    gear:['Leather Armor','Alchemist’s Toolkit','Dogslicer','Thieves’ Toolkit','Formula Book','Hooded Lantern','Oil (×8)','Repair Toolkit'],
     supplies:[['Lesser Acid Flask',2],["Lesser Alchemist's Fire",4],['Lesser Cheetah’s Elixir',1],['Minor Elixir of Life',2]],
     languages:['Common','Draconic','Goblin','Jotun','Orcish','Osiriani'],specials:['Bomber Field (Selective Splash)','Darkvision','Fire Resistance 1'],
   },

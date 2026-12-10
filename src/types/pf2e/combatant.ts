@@ -138,6 +138,8 @@ export interface Combatant {
   heavyArmor?: boolean;
   /** Wearing armor (not unarmored or explorer's clothing); unknown on older snapshots. */
   wearingArmor?: boolean;
+  /** Encounter-start published armor check facts; skills retain their unpenalized baselines. */
+  armorCheck?: import('../../lib/armorCheckRules').ArmorCheckProfile;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   quickTemperAvailable?: boolean;
