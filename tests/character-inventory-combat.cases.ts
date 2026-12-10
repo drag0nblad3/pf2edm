@@ -33,3 +33,25 @@ import type {CharacterSheet} from '../src/types/pf2e';
  assert.equal(changeOrdinaryHeldItem(actor,'unknown',true),null);
 }
 
+
+import {battleMedicineToolkit,combatToolkitCheck} from '../src/lib/rules/integration/combatToolkits';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+{
+ const pc=createStarterRoster(1).find(p=>p.id==='iconic-kyra')!;
+ const inventory=ensureCharacterInventory(pc),kit=inventory.find(i=>i.equipmentSourceId==='equipment:s1vB3HdXjMigYAnY')!;
+ assert.ok(kit);
+ const projected={...pc,inventory:inventory.map(i=>i.id===kit.id?{...i,carryState:'worn' as const}:i)};
+ const actor={id:'comb-pc-'+pc.id,side:'pc',level:pc.level,skills:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.modifier])),skillRanks:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.profRank])),playerAttributes:pc.attributes,conditions:[],weapons:[],heldWeaponHands:{},shieldHeld:false,carriedItems:ordinaryCombatItems(projected),feats:[]} as unknown as import('../src/types/pf2e').Combatant;
+ assert.equal(battleMedicineToolkit(actor)?.sourceId,kit.equipmentSourceId);
+ assert.equal(battleMedicineToolkit({...actor,heldWeaponHands:{weapon:2}}),undefined);
+ assert.equal(changeOrdinaryHeldItem(actor,kit.id,true),null);
+ assert.equal(combatCarrySettlement(actor)?.ordinary.some(i=>i.itemId===kit.id),false);
+ const stowed={...projected,inventory:projected.inventory.map(i=>i.id===kit.id?{...i,carryState:'stowed' as const}:i)};
+ const stowedActor={...actor,carriedItems:ordinaryCombatItems(stowed)};
+ assert.equal(battleMedicineToolkit(stowedActor),undefined);
+ const drawn=changeOrdinaryHeldItem(stowedActor,kit.id,true);assert.ok(drawn);
+ assert.equal(battleMedicineToolkit({...stowedActor,...drawn})?.sourceId,kit.equipmentSourceId);
+ const expanded={...projected,inventory:projected.inventory.map(i=>i.id===kit.id?{...i,name:"Healer's Toolkit (Expanded)",equipmentSourceId:'equipment:SGkOHFyBbzWdBk8D'}:i),equipment:projected.equipment.map(n=>n===kit.name?"Healer's Toolkit (Expanded)":n)};
+ const improved={...actor,carriedItems:ordinaryCombatItems(expanded)};
+ assert.equal(combatToolkitCheck(improved,'medicine',battleMedicineToolkit(improved)!),pc.skills.medicine.modifier+1);
+}
