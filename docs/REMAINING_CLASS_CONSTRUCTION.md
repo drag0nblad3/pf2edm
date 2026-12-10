@@ -136,3 +136,7 @@ Exact owned Scar and Gaze spark selections now bind the pinned source's FlatModi
 ## Animist primary switching during Refocus
 
 Ordinary session recovery exposes a ten-minute Refocus action to select a different already attuned apparition. The existing source-owned primary vessel replacement is reused; no new spells or slots are created, no spent slot or live HP ledger is overwritten, and the parallel recovery clock restores Focus and consumes one window normally. Invalid, unowned, incapacitated or unavailable choices reject before time/state changes. A production session recovery case covers ordinary transfer and blocked windows. Full daily set replacement still requires temporary Lore ownership; vessel round-use and spell effects remain open. CI pending.
+
+## Guardian's class-granted Diehard
+
+Tough To Kill's exact level-three parent and literal Diehard child now produce an acquisition proof through the existing encounter/session vitality owner rather than requiring a general feat slot. The proof is revalidated against both owned source IDs, class and level when resolving death or restoring combat; a class grant does not stack with general or heritage Diehard. Regression cases cover normal creation, session and encounter thresholds and missing parent rejection. The separate first-daily Dying 3+ prevention requires shared daily resource consumption on all damage/recovery/noncombat paths and remains manual. CI pending.
