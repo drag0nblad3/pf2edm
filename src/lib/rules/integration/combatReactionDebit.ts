@@ -41,7 +41,7 @@ function validPolicy(p:RestrictedReactionPolicy){
  (p.scope?.kind==='recipient-start'||p.scope?.kind==='window'&&text(p.scope.windowId));
 }
 function scope(p:RestrictedReactionPolicy):ScopedEffectIdentity{
- return {ownerId:p.recipientId,sourceId:p.sourceId,targetId:p.grantorId,option:JSON.stringify(['restricted-reaction',p.encounterId,p.occurrenceId,p.scope.kind,p.scope.kind==='window'?p.scope.windowId:null])};
+ return {ownerId:p.recipientId,sourceId:p.sourceId,targetId:p.grantorId,option:JSON.stringify(['restricted-reaction',p.encounterId,p.occurrenceId,p.scope.kind,p.scope.kind==='window'?p.scope.windowId:null,[...p.actionIds].sort()])};
 }
 function duration(p:RestrictedReactionPolicy):EffectDuration{
  return p.scope.kind==='window'?{kind:'encounter',encounterId:p.encounterId}:{kind:'turns',actorId:p.recipientId,boundary:'start',remaining:1};
@@ -64,7 +64,9 @@ export function restrictedReactionEligible(actor:RestrictedReactor,action:Condit
  if(!validPolicy(p)||actor.id!==p.recipientId||!p.actionIds.includes(action.id)||!inScope(p,c)||
   scopedInventoryIssue(inventory,actor.id)||!combatReactionEligible(actor,action,true))return false;
  const key=scope(p),mark=inventory.find(e=>e.id===scopedEffectId(key));
- return !!mark&&JSON.stringify(mark.duration)===JSON.stringify(duration(p))&&scopedEffectActivity(inventory,key,c)===true;
+ const d=mark?.duration;
+ const matches=p.scope.kind==='window'?d?.kind==='encounter'&&d.encounterId===p.encounterId:d?.kind==='turns'&&d.actorId===p.recipientId&&d.boundary==='start'&&d.remaining===1;
+ return matches&&scopedEffectActivity(inventory,key,c)===true;
 }
 /** Prefer an explicitly selected restricted pool without consuming an
  * ordinary reaction; absent that selection the existing debit is unchanged. */
