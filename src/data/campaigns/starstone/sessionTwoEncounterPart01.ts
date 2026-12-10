@@ -1,17 +1,14 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import { instantiateCreature } from '../../../lib/bestiary';
-import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
+import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
 
 const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
 const lanternAlleyMap = FUTURE_SESSION_BATTLEMAPS.lanternAlleyMap;
 export const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
-const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 /**
  * 24x32 (3:4 portrait) Precipice Quarter Broken Angel Fountain & Night Alley Flip-Mat.

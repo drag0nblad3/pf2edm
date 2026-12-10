@@ -1,11 +1,11 @@
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
-import type {SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
-import {getEffectiveAC,getEffectiveAttackBonus,resolveEffectSave,resolveEffectiveSave,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,tickConditionDurations} from '../src/lib/combatEngine';
+import type {SpellEntry} from '../src/types/pf2e';
+import {getEffectiveAC,resolveEffectSave,tickConditionDurations} from '../src/lib/combatEngine';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {reviewedBosunPike,bosunPikeShift,bosunRootId,FORCED_STEP_EFFECT,applyPikeForcedStep} from '../src/lib/rules/integration/bosunPike';
@@ -17,8 +17,7 @@ import {computeReachableCells} from '../src/lib/combatEngine';
 import {dockhandSwigRequest,dockhandSwigIssue} from '../src/lib/rules/integration/dockhandSwig';
 import {dockhandSwigModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
 import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import { sword, hero, enemy, encounter, tileMap, geometry, attack, pending, receipt, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { fist } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } from './rules-atomic-strike.spell-transactions.cases';
 
 
@@ -221,3 +220,37 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  assert.equal(routeNativeDamageRequest(wrong,req,g,{next:()=>{throw Error('Invalid recipient must not roll');}})?.route.kind,'unsupported');
  console.log('Authored allied construct healing: shared effect, two-use ledger, action debit and invalid recipient rejection.');
 }
+
+import {heftCrateRequest} from '../src/lib/rules/integration/dockhandHeftCrate';
+import {projectBattlefieldTiles,CRATE_TERRAIN_CHANGE} from '../src/lib/rules/integration/battlefieldObjects';
+import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
+{
+ const dock={...recipient,x:2,y:3,currentHp:100,maxHp:100,actionsRemaining:3};
+ const reactor={...hero,x:3,y:3,hasReactiveStrike:true,actionsRemaining:0,attacksThisTurn:2,currentHp:100,maxHp:100,saves:{fortitude:5,reflex:5,will:5}};
+ const enc={...commandEncounter,terrainTiles:[{x:2,y:2,terrain:'cover' as const,objectKind:'crate' as const}],enemies:[commandEncounter.enemies[1]]};
+ const tiles=buildTileMap(enc.terrainTiles);
+ const g={encounter:enc,tileMap:tiles,strike:{...swigGeometry.strike,encounter:enc,tileMap:tiles,defensiveWindows:true,outcomeWindows:true}};
+ const req=heftCrateRequest('heft-reactive',dock.id,{crateX:2,crateY:2,x:4,y:3});
+ const rng={next:()=>0.999999};
+ const opened=dispatchCombatAction(initialCombatantSnapshot([dock,reactor]),req,0,g,rng);
+ const p=opened.snapshot.pending;
+ assert.ok(p,JSON.stringify(opened.route));
+ assert.equal(p.phase,'start');
+ assert.equal(p.workingState.find(c=>c.id===dock.id)?.actionsRemaining,1);
+ assert.ok(!p.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE));
+ const choice=p.choices.find(c=>c.actionId==='reaction:reactive-strike'&&c.reactorId===reactor.id);
+ assert.ok(choice);
+ for(const accept of [true,false]){
+  const restored=JSON.parse(JSON.stringify(opened.snapshot));
+  const result=resumeCombatAction(restored,{id:'heft-response:'+accept,transactionId:req.id,windowId:p.windowId,choiceId:accept?choice.id:null},restored.revision,g,rng);
+  const receipt=result.snapshot.receipts.at(-1);
+  assert.equal(receipt?.status,accept?'disrupted':'completed',JSON.stringify(result.route));
+  assert.equal(result.snapshot.state.find(c=>c.id===dock.id)?.actionsRemaining,1);
+  assert.equal(result.snapshot.state.find(c=>c.id===reactor.id)?.reactionAvailable,!accept);
+  assert.equal(result.snapshot.state.find(c=>c.id===reactor.id)?.attacksThisTurn,2);
+  const projected=projectBattlefieldTiles(enc,result.snapshot.receipts,result.snapshot.state,tiles);
+  assert.equal(projected.get('2,2')?.objectKind,accept?'crate':undefined);
+  assert.equal(receipt?.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE),!accept);
+ }
+}
+console.log('Heft Crate shared root Manipulate reaction, paid disruption and terrain journal passed.');

@@ -12,15 +12,17 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
-import {spellEffectImmunity} from './spellDisruption';
+import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
+import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {unseenStateFor} from '../combat/conditionState';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
 import {enemyAbilityIssue,spendEnemyAbility} from '../combat/enemyAbilityLimits';
@@ -30,12 +32,17 @@ export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex});
 
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
-import {reviewedSaveAbilityIssue,isOwnedSaveAbility,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
+import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
+ if(d.target.kind==='multi-hostile'){
+   if(!isEnemySaveSpell(d)||Object.keys(r.choices??{}).length)return;
+   const result=resolveSpellTargetSelection(actor,d.nativeAbility.spell!,r.targetIds,state,d.target.rangeFt,g.encounter,g.tileMap);
+   return result.ok?result.targets.map(t=>({id:t.id,coverBonus:0})):undefined;
+ }
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
@@ -60,6 +67,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(isOwnedSaveAbility(d)){const bound=binder?.(actor);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
  if(g.turnOwnerId!==actor.id||linked(state,actor)||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
+ if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!))return 'Enemy spell casting restricted';
  if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
@@ -78,13 +86,13 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
-   if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
+   if(d.target.kind!=='area'&&(getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden'||unseenStateFor(target,actor)==='undetected'))return 'Unobserved direct targeting not migrated';
  }
 }
 function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
@@ -95,7 +103,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)throw Error(issue);
  const registry=new RuleRegistry();
- const action:ActionDefinition={id:d.id,source:d.source,automation:'automated',traits:{action:d.traits.map(id=>({id})),effect:d.traits.map(id=>({id}))},costs:[{id:d.id+':actions',resource:'actions',amount:d.actions}],target:{min:d.target.kind==='area'?0:1,max:d.target.kind==='area'?0:1,kind:d.target.kind},effects:[{id:d.id+':save',type:'ability.save',data:isOwnedSaveAbility(d)?{owner:d.owner}:{revision:d.revision,fingerprint:d.fingerprint}}]};
+ const action:ActionDefinition={id:d.id,source:d.source,automation:'automated',traits:{action:d.traits.map(id=>({id})),effect:d.traits.map(id=>({id}))},costs:[{id:d.id+':actions',resource:'actions',amount:d.actions}],target:{min:d.target.kind==='area'?0:d.target.kind==='multi-hostile'?d.target.min:1,max:d.target.kind==='area'?0:d.target.kind==='multi-hostile'?d.target.max:1,kind:d.target.kind},effects:[{id:d.id+':save',type:'ability.save',data:isOwnedSaveAbility(d)?{owner:d.owner}:{revision:d.revision,fingerprint:d.fingerprint}}]};
  registry.registerAction(action);
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data'],targetId?:string):RuleEvent=>({id:r.id+':'+suffix,type,transactionId:r.id,actorId:r.actorId,actionId:r.actionId,targetIds:targetId?[targetId]:r.targetIds,data});
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
@@ -108,8 +116,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions,0,g.nowSeconds):undefined;
     const batch=composeSaveBatch(state,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
-        if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
-        if(d.target.kind==='single-hostile'){
+        if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,isEnemySaveSpell(d)?d.nativeAbility.spell!:{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
+        if(d.target.kind!=='area'){
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
@@ -193,7 +201,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const delay=rollAbilityRecharge(d.frequency,roll);
       changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});
     }
-    const requirement=actionDisruption(projectCombatConditions(actor),{id:d.id,traits:d.traits,castsSpell:false});
+    const requirement=actionDisruption(projectCombatConditions(actor),{id:d.id,traits:d.traits,castsSpell:isEnemySaveSpell(d)});
     if(!requirement)return {status:'continue',changes,events:[],trace:[]};
     const flat=resolveFlatCheck(requirement.dc,roll);
     return {status:flat.success?'continue':'disrupted',changes,events:[event('disruption','check.after',{success:flat.success})],trace:[]};

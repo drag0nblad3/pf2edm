@@ -5,12 +5,11 @@ import {movementConsequenceIssue,enteredHazardTiles,type MovementConsequenceAuth
 import { scoundrelCanStepAfterFeint } from '../../playerRules';
 import {reconcileReachBoundConditions} from '../combat/conditionState';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
-import { occupiedSquareKeys } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
+import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from '../../combatEngine';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';

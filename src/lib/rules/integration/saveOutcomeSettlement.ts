@@ -1,6 +1,6 @@
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
-import {planBoneArmor} from './ruggedTravel';
+import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import type {GridTile} from '../../../types/pf2e';
 import {applyCombatDamage,resolveCombatDamageMitigation,type RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
@@ -20,6 +20,8 @@ export interface SaveOutcomeSettlementContext {
  turnOwnerId:string|undefined;
  fallbackDamageType:string;
  criticalDamage:boolean;
+ /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
+ nonlethal?:boolean;
  magical:boolean;
  /** The outcome comes from a spell (Arcane Cascade resistance). */
  spell?:boolean;
@@ -52,11 +54,10 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
  const packets=protection?.packets??outcome.packets;
  const amount=packets.reduce((sum,p)=>sum+p.amount,0);
- const target=state.find(c=>c.id===context.targetId)!;
- const boneArmor=context.tileMap&&outcome.packets.some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,state,context.tileMap):undefined;
+ const boneArmor=planDamageTriggeredRetaliation(state,context.targetId,packets,context.tileMap);
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:origin,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{nonlethal:context.nonlethal,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:origin,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,split.after,origin,protectedByRegeneration));
  return {...result,state:final};

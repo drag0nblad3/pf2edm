@@ -1,9 +1,7 @@
 import type { SessionNode } from '../../../types/pf2e';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
 import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import mapAmberMortarApothecary from '../../../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
 import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
-import { VAULT_CLIMAX_ENCOUNTER, PUDDLES_DOCKS_ENCOUNTER, CAIRNLANDS_CAUSEWAY_ENCOUNTER, AZLANTI_SANCTUM_ENCOUNTER } from './sessionOneEncounters';
+import { CAIRNLANDS_CAUSEWAY_ENCOUNTER } from './sessionOneEncounters';
 
 export const nodes: Record<string, SessionNode> = {
     'node-precipice-chase': {

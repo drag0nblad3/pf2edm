@@ -1,7 +1,7 @@
 import { activityChildInvocation } from './activityChild';
 import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
-import type { ActionDefinition, ActionInstance, EventResolution, Json, RandomSource, ReactionDecision, RuleTrace, RuleEvent, StateChange } from '../core/contracts';
+import type { ActionDefinition, ActionInstance, EventResolution, Json, RandomSource, ReactionDecision } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';

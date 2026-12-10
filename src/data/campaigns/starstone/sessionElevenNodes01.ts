@@ -7,7 +7,6 @@ import {
 } from './sessionElevenEncounters';
 
 const manaWastesCanyonMap = FUTURE_SESSION_BATTLEMAPS.manaWastesCanyonMap;
-const silentSunMesaMap = FUTURE_SESSION_BATTLEMAPS.silentSunMesaMap;
 const crystalBurrowMap = FUTURE_SESSION_BATTLEMAPS.crystalBurrowMap;
 
 export const nodes: Record<string, SessionNode> = {

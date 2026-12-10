@@ -2,7 +2,7 @@ import { meleeReachFt } from '../combat/sizeEffects';
 import { withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, GridTile } from '../../../types/pf2e';
-import { cannotAct, checkLineAndCover, getPf2eDistanceFt3D } from '../../combatEngine';
+import { cannotAct } from '../../combatEngine';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { weaponReady } from '../../playerRules';
 
