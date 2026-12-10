@@ -1,3 +1,4 @@
+import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
@@ -258,6 +259,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
       : isTrained ? (heritageExpert||lvl >= 3 && !isAdditionalClass(cls.name) && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }
+  for(const [skill,rank] of Object.entries(classSkillRankFloors(cls.name,lvl,feats)) as [SkillKey,ProficiencyRank][])
+    baseSkillRanks[skill]=Math.max(baseSkillRanks[skill],rank) as ProficiencyRank;
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,

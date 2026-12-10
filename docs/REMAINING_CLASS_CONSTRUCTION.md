@@ -52,3 +52,7 @@ Daily session preparation now selects a primary from the existing attuned identi
 ## Weapon-group precision
 
 Pinned Slinger's Precision now contributes +2 precision to ordinary non-repeating crossbow Strikes or 1d4 precision to ordinary non-repeating firearm Strikes through the existing registry and native Strike damage path, not the stored weapon base. Critical multiplication and precision immunity remain with the ordinary damage owner. Exact feature ownership is required. Level 13+ upgrade and combination melee proficiency are not implemented here; the route is bounded below 13. Focused ownership/group/trait tests added, no whole-class promotion.
+
+## Fixed skill progression
+
+Inventor Expert/Master/Legendary Overdrive grants their exact Crafting rank floors; Exemplar root epithets grant their source-selected trained skills. Native builder and its shadow base share the floor, and validated advancement projects mandatory ranks on the old-level base before elective skill increases, retaining existing higher proficiency. No extra elective slots are spent. Combat components of Overdrive and epithets remain incomplete. Focused regression added; CI required.
