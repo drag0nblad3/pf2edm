@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {scopedClassModifiers,scopedClassDyingMaximum} from '../src/lib/rules/imports/scopedClassRules';
+import {dyingMaximum} from '../src/lib/rules/integration/dyingState';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
 import {collectStrikeDamageRiders,consumeSuccessfulStrikeRiders,settleStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
@@ -49,3 +52,16 @@ assert.equal(collect(afterEnd).length,1);
 const expired={...afterEnd,sourceScopedEffects:advanceScopedEffects(afterEnd.sourceScopedEffects??[],{kind:'turn',actorId:actor.id,boundary:'end'}).active};
 assert.equal(collect(expired).length,0);
 assert.equal(collect({...moment,feats:[]}).length,0);
+
+assert.equal(scopedClassModifiers(actor,'fortitude').length,0);
+assert.equal(scopedClassDyingMaximum(actor),4);
+assert.equal(dyingMaximum(shifted[0]),5);
+assert.equal(stackModifiers(scopedClassModifiers(shifted[0],'fortitude')).total,1);
+assert.equal(scopedClassModifiers(shifted[0],'perception').length,0);
+assert.equal(dyingMaximum(healed[0]),4);
+assert.equal(stackModifiers(scopedClassModifiers(healed[0],'perception')).total,1);
+assert.equal(stackModifiers(scopedClassModifiers(healed[0],'ac',{ranged:true})).total,2);
+assert.equal(scopedClassModifiers(healed[0],'ac',{ranged:false}).length,0);
+assert.equal(scopedClassModifiers(healed[0],'ac').length,0);
+assert.equal(stackModifiers([...scopedClassModifiers(healed[0],'ac',{ranged:true}),{source:'other',type:'status',value:1}]).total,2);
+assert.equal(scopedClassDyingMaximum({...shifted[0],feats:[]}),4);
