@@ -1,6 +1,6 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
-import type {TransactionReceipt} from '../core/transactions';
+import type {TransactionReceipt,PendingTransaction} from '../core/transactions';
 import {buildTileMap,tileKey,getTileElevationFt,getPf2eDistanceFt} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {checkLineAndCover} from '../combat/visibility';
@@ -55,6 +55,9 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
  for(const r of receipts){
   const changes=r.changes.filter(c=>c.type===CRATE_TERRAIN_CHANGE);
   if(r.request.actionId!==HEFT_CRATE){if(changes.length)throw Error('Foreign battlefield terrain change');continue;}
+  // A critically disrupted throw has paid its action cost but has not lifted
+  // or broken the crate. Never project terrain or crate damage from it.
+  if(r.status==='disrupted'&&!changes.length&&!r.changes.some(c=>c.type==='dockhand.crate-damage'))continue;
   if(r.status!=='completed'||changes.length!==1)throw Error('Invalid committed Heft Crate receipt');
   const c=changes[0],choice=validateCrateTerrainChange(c),req=readCrateThrow(r.request.choices);
   const actor=actors.find(a=>a.id===r.request.actorId),root=actor?.monsterSaveRoot;
@@ -68,4 +71,13 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
   tiles=plan.tileMap;
  }
  return tiles;
+}
+
+/** Only the pre-effect paid root reaction may suspend a crate throw.
+ * Terrain and direct crate damage remain atomic at final commitment. */
+export function pendingCrateTerrainIssue(p:PendingTransaction<Combatant[]>):string|undefined{
+ if(p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE||c.type==='dockhand.crate-damage'))return 'Unsupported pending crate terrain';
+ if(p.request?.actionId!==HEFT_CRATE)return;
+ const continuation=p.continuation as {kind?:string;actionId?:string}|undefined;
+ if(p.phase!=='start'||continuation?.kind!=='root-manipulate-v1'||continuation.actionId!==HEFT_CRATE)return 'Unsupported pending crate terrain';
 }

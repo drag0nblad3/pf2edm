@@ -1,4 +1,5 @@
-import type {SkillKey} from '../types/pf2e';
+import type {SkillKey,ProficiencyRank} from '../types/pf2e';
+import {ALL_SKILLS} from './pf2eRules';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
@@ -58,13 +59,35 @@ export function generalSkillFeatIdentity(name:string):string{
 export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>){
   return featKind(feat)==='skill'||featKind(feat)==='archetype'&&feat.t.includes('skill')&&!feat.t.includes('dedication');
 }
-/** A restricted bonus slot needs a provable associated skill. An unparameterized
- * choice such as Assurance or an ambiguous multi-skill prerequisite is not proof. */
-export function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
+const skillNames=new Set<string>([...ALL_SKILLS.map(s=>s.key),'lore']);
+const rankMinimum={trained:2,expert:4,master:6,legendary:8} as const;
+/** Determine the published skill association without inventing one from prose.
+ * A mixed or unrecognized clause still requires review. When OR alternatives
+ * cross the restricted boundary, the qualifying allowed skill needs actual
+ * rank evidence, rather than using an unrelated eligible alternative. */
+export function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string,
+ ranks?:Readonly<Partial<Record<string,ProficiencyRank>>>){
   if(!slot.allowedSkills)return true;
+  const allowed=slot.allowedSkills;
+  const parameter=assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name);
+  if(parameter)return allowed.includes(parameter);
   const pre=feat.pre?.trim().toLowerCase()??'';
-  const skill=assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name)??/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
-  return !!skill&&slot.allowedSkills.includes(skill);
+  const clauses=pre.split(/;\s*/).filter(Boolean);
+  const parsed=clauses.flatMap(clause=>{
+    const match=/^(trained|expert|master|legendary) in (.+)$/.exec(clause);
+    if(!match)return [];
+    const list=match[2],and=/\band\b/.test(list),or=/\bor\b/.test(list);
+    if(and&&or||!and&&!or&&list.includes(','))return [];
+    const names=list.split(/,\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+/).map(s=>s.trim());
+    if(!names.length||names.some(s=>!skillNames.has(s)))return [];
+    return [{names,or,minimum:rankMinimum[match[1] as keyof typeof rankMinimum]}];
+  });
+  if(!parsed.length)return false;
+  return parsed.every(({names,or,minimum})=>{
+    if(names.every(s=>allowed.includes(s)))return true;
+    if(!or)return false;
+    return names.some(s=>allowed.includes(s)&&(ranks?.[s]??0)>=minimum);
+  });
 }
 export function exactGeneralFeat(documentId:string){
   const row=REVIEWED_GENERAL_FEATS.find(r=>r.documentId===documentId);
@@ -110,7 +133,7 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     const choice=skillChoices[i];
     // Prefer an empty eligible slot to moving an earlier selection.
     const fits=(j:number)=>!visited.has(j)&&choice.feat.l<=available[j].slot.level&&
-      (available[j].general?choice.feat.t.includes('general')&&featKind(choice.feat)==='skill':fitsRestrictedSkill(choice.feat,available[j].slot,choice.name));
+      (available[j].general?choice.feat.t.includes('general')&&featKind(choice.feat)==='skill':fitsRestrictedSkill(choice.feat,available[j].slot,choice.name,Object.fromEntries((d.trainedSkills??[]).map(s=>[s,2 as const]))));
     const order=available.map((_,j)=>j).sort((a,b)=>Number(owners[a]!==-1)-Number(owners[b]!==-1));
     for(const j of order){
       if(!fits(j))continue;

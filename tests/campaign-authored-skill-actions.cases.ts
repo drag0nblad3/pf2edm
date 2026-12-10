@@ -44,3 +44,20 @@ assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify
 const decipher:ExplorationHotspot={...identify,checkAction:'decipher-writing',skill:'arcana'};
 assert.equal(resolveExplorationCheck(decipher,[appraiser],'auto'),undefined);
 assert.equal(resolveExplorationCheck(decipher,[identifier],'auto')?.label,'Arcana · Decipher Writing');
+
+// Published scoped bonuses are admitted by the registry and consumed by the
+// same authored campaign action used for actor selection and resolution.
+import {defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
+const cipherFeat=classifyImportedFeat('Multilingual Cipher','Skill',4);
+const cipherSource={...cipherFeat,id:'feats:B4nuabUvA1rk7Hej',publishedFeatSourceId:'feats:B4nuabUvA1rk7Hej',sourceLink:undefined,sourceBook:'Pathfinder Player Core 2',actions:'passive' as const};
+const cipherActor={...identifier,level:4,feats:[cipherSource]};
+assert.deepEqual(defaultOwnedRuleDisposition('feats:B4nuabUvA1rk7Hej'),[]);
+assert.equal(resolveExplorationCheck(decipher,[cipherActor],'auto')?.modifier,resolveExplorationCheck(decipher,[{...cipherActor,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveExplorationCheck(identify,[cipherActor],'auto')?.modifier,resolveExplorationCheck(identify,[{...cipherActor,feats:[]}],'auto')?.modifier);
+const entourageFeat=classifyImportedFeat('Entourage','Skill',7);
+const entourageSource={...entourageFeat,id:'feats:6vwLzzrFfeiR9pm0',publishedFeatSourceId:'feats:6vwLzzrFfeiR9pm0',sourceLink:undefined,sourceBook:'Pathfinder Lost Omens Character Guide',actions:'passive' as const};
+const gathering={...impression,checkAction:'gather-information' as const};
+const investigator={...performer,level:7,feats:[entourageSource]};
+assert.deepEqual(defaultOwnedRuleDisposition('feats:6vwLzzrFfeiR9pm0'),[]);
+assert.equal(resolveDialogueCheck(gathering,[investigator],'auto')?.modifier,resolveDialogueCheck(gathering,[{...investigator,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveDialogueCheck(impression,[investigator],'auto')?.modifier,resolveDialogueCheck(impression,[{...investigator,feats:[]}],'auto')?.modifier);
