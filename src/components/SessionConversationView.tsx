@@ -1,6 +1,6 @@
 import {formatDuration} from '../lib/restTracking';
 import {dialogueMinutes} from '../lib/campaigns/explorationTime';
-import { ArrowRight, Check, Feather, MessageSquare, Sparkles } from 'lucide-react';
+import { ArrowRight, Feather, MessageSquare, Sparkles } from 'lucide-react';
 import { formatMod } from '../lib/pf2eRules';
 import { buildCharacterInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
