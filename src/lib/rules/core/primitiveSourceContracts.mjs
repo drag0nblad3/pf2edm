@@ -22,7 +22,7 @@ export const sourceContracts={
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
   const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
-  if(!exact(i,['recipient','defenses','duration'])||i.recipient!=='recipient'||!exact(i.duration,['value','unit'])||!pos(rounds)||rounds>600||!Array.isArray(i.defenses)||!i.defenses.length||i.defenses.length>8||!i.defenses.every(d=>exact(d,['defense','damageType','value'])&&['resistance','weakness'].includes(d.defense)&&types.includes(d.damageType)&&pos(d.value))||new Set(i.defenses.map(d=>d.defense+':'+d.damageType)).size!==i.defenses.length)return issue('Expected fixed typed defense group and duration');
+  if(!exact(i,['recipient','defenses','duration'])||i.recipient!=='recipient'||!exact(i.duration,['value','unit'])||!pos(rounds)||rounds>600||!Array.isArray(i.defenses)||!i.defenses.length||i.defenses.length>8||!i.defenses.every(d=>exact(d,['defense','damageType','value'])&&(d.defense==='immunity'?(types.includes(d.damageType)||['precision','fall-damage'].includes(d.damageType))&&d.value===1:['resistance','weakness'].includes(d.defense)&&types.includes(d.damageType)&&pos(d.value)))||new Set(i.defenses.map(d=>d.defense+':'+d.damageType)).size!==i.defenses.length)return issue('Expected fixed typed defense group and duration');
   return {scope:'target',operation:'defense.timed',data:{recipient:i.recipient,defenses:i.defenses,rounds},requires:['damage-defense-policy','duration-policy','owning-application']};
  },
  'composition.source-reference':i=>{
