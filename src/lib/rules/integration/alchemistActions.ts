@@ -25,6 +25,7 @@ import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatHealing } from './combatHealing';
+import {getClassWeaponRank} from '../../pf2eClassProgression';
 import { availableHands } from '../../playerRules';
 import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLinks,heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
 import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
@@ -125,11 +126,14 @@ const doubleFormula = (f: string) => /^\d+$/.test(f) ? String(Number(f) * 2) : f
  * otherwise the legacy board estimate. */
 export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAttack {
   const legacy = Math.max(a.weapons.reduce((m, w) => Math.max(m, w.attackBonus), 5), a.level + 5);
+  const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
+  const rank=a.className?getClassWeaponRank(a.className,a.level,'martial','bomb' as WeaponAttack['group'],undefined,a.playerSubclass):0;
+  const publishedAttack=(a.playerAttributes?.dex??0)+(rank?a.level+rank:0)+(item.attackItemBonus??0);
   return {
     id: `bomb-${item.id}`, name: item.name, group: 'bomb' as WeaponAttack['group'],
-    attackBonus: alchemicalBombAttackBonus(a, item.attackItemBonus ?? 0) ?? legacy,
+    attackBonus: alchemicalBombAttackBonus(a, item.attackItemBonus ?? 0) ?? (owned?publishedAttack:legacy),
     damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'acid', propertyRunes: [],
-    traits: ['Alchemical', 'Bomb', 'Splash', 'Thrown'], isRanged: true,
+    traits: ['Alchemical', 'Bomb', 'Splash', 'Thrown'], isRanged: true,attackAttribute:'dex',
     rangeIncrementFt: bombRangeIncrementFt(featNames(a))===30?30:item.rangeIncrementFt??20, reachFt: 5, reload: 0,
   } as WeaponAttack;
 }
