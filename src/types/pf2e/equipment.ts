@@ -1,7 +1,8 @@
 import type { AttributeKey, WeaponGroup } from './core';
-import type { ConditionName } from './combat';
+import type { ConditionInstance, ConditionName } from './combat';
 
 export interface DamageComponent { formula: string; type: string; category?: string }
+export interface PersistentDamageComponent extends DamageComponent { persistentMultiplier?: 0.5; expiresWithCondition?:ConditionInstance['expiresWithCondition'] }
 export interface DamagePacket { amount: number; type: string; precision?: number }
 
 /** Actual weapon attempts, not the shared multiple attack penalty counter. */
