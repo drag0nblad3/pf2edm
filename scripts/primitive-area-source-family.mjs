@@ -37,6 +37,18 @@ export function deriveAreaProgram(source){
  const traits=s.traits?.value, traditions=s.traits?.traditions;
  if(!Array.isArray(traits)||!Array.isArray(traditions)||!traits.every(t=>typeof t==='string')||!traditions.every(t=>typeof t==='string')||traits.some(t=>['attack','linguistic','incapacitation','psychic','eidolon','necromancer','summon','death','nonlethal'].includes(t))||(!traits.includes('focus')&&!traditions.length))return fail('traits:unbound-special-policy');
  const entries=Object.entries(s.damage??{});
+ // A basic save scales both the initial shared roll and fixed persistent
+ // damage. The two packets have independent structured rank increments.
+ if(entries.length===2){
+  const immediate=entries.find(([,p])=>!p.category),persistent=entries.find(([,p])=>p.category==='persistent');
+  if(!immediate||!persistent)return fail('damage:unsupported-mixed-packets');
+  const [id,p]=immediate,[pid,q]=persistent;
+  if(![p,q].every(v=>noExtra(v,['applyMod','category','formula','kinds','materials','type'])&&!v.applyMod&&!v.materials?.length&&v.kinds?.length===1&&v.kinds[0]==='damage')||!dice.test(p.formula)||!types.has(p.type)||q.type!=='bleed'||!/^[1-9]\d{0,2}$/.test(q.formula)||Number(q.formula)<2||!noExtra(h,['area','damage','interval','type'])||h.type!=='interval'||(h.area??0)!==0||!Number.isSafeInteger(h.interval)||h.interval<1||Object.keys(h.damage??{}).length!==2||!dice.test(h.damage[id]??'')||dice.exec(p.formula)[2]!==dice.exec(h.damage[id])[2]||!/^[1-9]\d{0,2}$/.test(h.damage[pid]??'')||traits.some(t=>!['concentrate','manipulate'].includes(t)))return fail('damage:unbound-fixed-persistent');
+  const text=String(s.description?.value??'').trim();
+  const pattern=new RegExp('^<p>You conjure a horrific cloud of tiny dancing bone shards that collapses like a torrent of rain upon those unfortunate enough to be nearby\\. Creatures in the area take '+escape(p.formula)+' '+escape(p.type)+' damage and '+escape(q.formula)+' persistent '+q.type+' damage \\(basic '+stats[save.statistic]+' save\\)\\.</p>\\s*<hr\\s*/?>\\s*<p><strong>Heightened \\(\\+'+h.interval+'\\)</strong> The '+escape(p.type)+' damage increases by '+escape(h.damage[id])+', and the persistent '+q.type+' damage increases by '+escape(h.damage[pid])+'\\.</p>$');
+  if(!pattern.test(text))return fail('text:unbound-fixed-persistent');
+  return {ok:true,review:{target:'area',persistentBasic:{packetId:pid}}};
+ }
  if(entries.length!==1)return fail('damage:multiple-or-missing-packets');
  const [id,p]=entries[0];
  if(!noExtra(p,['applyMod','category','formula','kinds','materials','type'])||p.applyMod||p.category||p.materials?.length||p.kinds?.length!==1||p.kinds[0]!=='damage'||!types.has(p.type)||!dice.test(p.formula))return fail('damage:unsupported-packet');

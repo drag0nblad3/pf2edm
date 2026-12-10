@@ -6990,6 +6990,544 @@
         "type": "burst",
         "value": 5
       }
+    },
+    {
+      "sourceId": "spells:yil09OX5uMCs3Z8v",
+      "sourceFingerprint": "eabb57c4087bbe17d87f12bc67b9d3086bdb57a08f9ca3e888856ed7972bd760",
+      "name": "Calcium Rain",
+      "publication": "Pathfinder Impossible Magic",
+      "baseRank": 5,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult"
+      ],
+      "target": "area",
+      "targetText": "",
+      "profiles": {
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "10d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "10"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "5"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "2"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "12d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "12"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "6"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "3"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "14d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "14"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "7"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "3"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "16d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "16"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "8"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "4"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "18d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "18"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "9"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "4"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "shared-amount",
+            "input": {
+              "kind": "amount",
+              "actor": "origin",
+              "formula": "20d4",
+              "rollPolicy": "shared-action"
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 2,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "20"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 1,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "10"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "shared-amount",
+                    "input": {
+                      "recipient": "recipient",
+                      "type": "piercing",
+                      "multiplier": 0.5,
+                      "valueBinding": "prior-shared-roll",
+                      "persistent": [
+                        {
+                          "type": "bleed",
+                          "formula": "5"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "burst",
+        "value": 30
+      }
     }
   ]
 }

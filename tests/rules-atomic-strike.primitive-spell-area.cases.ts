@@ -167,3 +167,14 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
    assert.equal(strong[0].status,'blocked');
   }
  }
+
+ // Fixed persistent area damage follows each recipient's save, not the
+ // shared damage die or a second persistent roll at casting time.
+ for(const rank of [5,6,10]){
+  const spell=resolvePrimitiveSpell('Calcium Rain',rank,'arcane',rank*2-1);
+  assert.equal(spell.manualOnly,false);
+  assert.deepEqual(spell.saveOutcomes?.success.persistent,[{formula:String(Math.floor(rank/2)),type:'bleed'}]);
+  assert.deepEqual(spell.saveOutcomes?.failure.persistent,[{formula:String(rank),type:'bleed'}]);
+  assert.deepEqual(spell.saveOutcomes?.criticalFailure.persistent,[{formula:String(rank*2),type:'bleed'}]);
+  assert.equal(spell.saveOutcomes?.criticalSuccess.persistent,undefined);
+ }

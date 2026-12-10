@@ -74,15 +74,24 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta});continue;
   }
   if(review.target==='area'){
-   const area=sys.area,save=sys.defense?.save,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],height=sys.heightening;
-   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save&&(save.basic===true||save.basic===false&&review.explicitDamageDegrees===true)&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!height.area&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary shared area source');
+   const area=sys.area,save=sys.defense?.save,ps=Object.entries(sys.damage??{}),[id,p]=ps.find(([,packet])=>!packet.category)??[],height=sys.heightening;
+   const persistentBasic=review.persistentBasic;
+   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save&&(save.basic===true||save.basic===false&&review.explicitDamageDegrees===true)&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&ps.length===(persistentBasic?2:1)&&p&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!height.area&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary shared area source');
    const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height.damage[id]);requireThat(die===dd,'Unsupported shared area heightening');
    const profiles={};
    for(let rank=baseRank;rank<=10;rank++){
     const step=Math.floor((rank-baseRank)/height.interval),f=flat+step*df;
     const rider=review.persistentRank;
     if(rider)requireThat(save.basic&&rider.type===p.type&&Number.isSafeInteger(rider.base)&&rider.base>0&&rider.interval===height.interval&&Number.isSafeInteger(rider.increment)&&rider.increment>0,'Unbound rank-scaled persistent rider');
-    const persistent=rider?{criticalFailure:[{type:rider.type,formula:String(rider.base+step*rider.increment)}]}:undefined;
+    let persistent=rider?{criticalFailure:[{type:rider.type,formula:String(rider.base+step*rider.increment)}]}:undefined;
+    if(persistentBasic){
+     const q=sys.damage[persistentBasic.packetId],increment=height.damage[persistentBasic.packetId];
+     requireThat(!rider&&save.basic&&persistentBasic.packetId!==id&&q?.category==='persistent'&&q.type==='bleed'&&q.kinds?.length===1&&q.kinds[0]==='damage'&&!q.applyMod&&!q.materials?.length&&/^[1-9]\d*$/.test(q.formula)&&/^[1-9]\d*$/.test(increment),'Unsupported basic fixed persistent packet');
+     const amount=Number(q.formula)+step*Number(increment);
+     requireThat(Number.isSafeInteger(amount)&&amount>=2&&amount<=4999,'Unbound fixed persistent amount');
+     const packet=m=>[{type:q.type,formula:String(Math.floor(amount*m))}];
+     persistent={criticalFailure:packet(2),failure:packet(1),success:packet(.5)};
+    }
     const steps=sharedSaveSteps((n+step*dn)+'d'+die+(f?'+'+f:''),p.type,save.statistic,review.saveBranches,save.basic,persistent);
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
