@@ -1,3 +1,4 @@
+import {isPublishedAttackEphemeralRoot} from './monsterAttackEphemeral';
 import {isSedacthyRoot} from '../integration/sedacthy';
 import {isPublishedWaterSenseRoot} from '../integration/impreciseWaterSense';
 import {isPublishedKickbackRoot,publishedKickbackAttributeIssue} from './publishedKickback';
@@ -40,7 +41,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id);
+const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id)||isPublishedAttackEphemeralRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
