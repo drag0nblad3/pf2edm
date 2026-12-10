@@ -1,4 +1,5 @@
 import {executeBoardShove} from './executeBoardShove';
+import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
@@ -326,7 +327,9 @@ export function executeLegacyBoardSkill(ports:Ports,
     // Weapon maneuver trait synergy (Trip / Shove / Grapple / Disarm) -> reach + Agile MAP!
     const maneuverTraitName =
       kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind==='reposition'?'reposition':kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
-    const traitWeapon = maneuverTraitName
+    const ownGrip=heldByGrappler(target,activeCombatant.id);
+    const renewingHandGrip=kind==='grapple'&&ownGrip.some(c=>c.combatGrabHold);
+    const traitWeapon = maneuverTraitName&&!renewingHandGrip
       ? activeCombatant.weapons.find(
           (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
@@ -348,13 +351,11 @@ export function executeLegacyBoardSkill(ports:Ports,
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind==='reposition' || kind === 'grapple' || kind === 'disarm';
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
     if(isAttackManeuver){
-      const titan=activeCombatant.feats?.some(f=>f.name.toLowerCase()==='titan wrestler');
-      const maxDifference=titan?((activeCombatant.skillRanks?.athletics??0)>=8?3:2):1;
-      if(creatureSizeRank(target.size)-creatureSizeRank(activeCombatant.size)>maxDifference){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
+      if(!athleticsTargetSizeAllowed(activeCombatant,target)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
-    const holdingTarget=target.conditions.some(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===activeCombatant.id);
-    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!(kind==='reposition'&&holdingTarget)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
+    const holdingTarget=ownGrip.length>0;
+    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!(kind==='reposition'&&holdingTarget)&&!renewingHandGrip){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
     if(kind==='reposition'){
       if(!canPay(activeCombatant,1)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
@@ -472,9 +473,10 @@ export function executeLegacyBoardSkill(ports:Ports,
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
-        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Prone'}],origin));
-        if (deg === 'criticalSuccess') {
-          const tripDmg = rollDie(6);
+        const outcome=tripOutcome(deg);
+        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,outcome.target,origin));
+        if (outcome.damageDie) {
+          const tripDmg = rollDie(outcome.damageDie);
           applyDamageToCombatant(target.id, tripDmg, 'bludgeoning', false, 'Trip');
           extraNote = ` Critical Trip dealt ${tripDmg} bludgeoning damage!`;
         }
@@ -490,26 +492,8 @@ export function executeLegacyBoardSkill(ports:Ports,
         extraNote=shove.extraNote;
         if(shove.appliedLabel)appliedLabel=shove.appliedLabel;
       } else if (kind === 'grapple') {
-        const cond: ConditionName = deg === 'criticalSuccess' ? 'Restrained' : 'Grabbed';
-        appliedLabel = cond.toUpperCase();
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id
-              ? {
-                  ...c,
-                  // Exact source and reach of the holding application.
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: cond,
-                    holdingReachFt:maneuverReachFt,
-                    durationRounds: 2,
-                    expiresOnId: activeCombatant.id,
-                    expiresAt: 'end',
-                    sourceId: activeCombatant.id,
-                  }),
-                }
-              : c
-          )
-        );
+        appliedLabel=deg==='criticalSuccess'?'RESTRAINED':'GRABBED';
+        setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
       } else if (kind === 'disarm') {
         appliedLabel = deg === 'criticalSuccess' ? 'WEAPON DROPPED' : 'DISARMED (-2)';
         setCombatants((prev) =>
@@ -558,31 +542,13 @@ export function executeLegacyBoardSkill(ports:Ports,
         else if(choice){setAdjNote('Counter-reposition requires a force check or adjudication.');setShowAdjudicate(true);extraNote=' Counter-reposition requires adjudication.';}
         else extraNote=' Target has no legal counter-reposition.';
       } else if (kind === 'trip' || kind === 'shove') {
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-        );
+        setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,kind==='trip'?tripOutcome(deg).self:[{name:'Prone'}]));
         spawnFloat(activeCombatant.x, activeCombatant.y, 'FELL PRONE!', 'miss');
         extraNote = ` Critical Failure: ${activeCombatant.name} loses balance and falls Prone!`;
       } else if (kind === 'grapple') {
-        // The target can grab you (or knock you prone); the app has it grab you until the end of its next turn.
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Grabbed',
-                    durationRounds: 1,
-                    expiresOnId: target.id,
-                    expiresAt: 'end',
-                    sourceId: target.id,
-                  }),
-                }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'GRABBED!', 'miss');
-        extraNote = ` Critical Failure: ${target.name} turns the hold around and grabs ${activeCombatant.name}!`;
+        setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
+        spawnFloat(activeCombatant.x,activeCombatant.y,'FELL PRONE!','miss');
+        extraNote=' Critical Failure: target counters by knocking you prone; your previous hold ends.';
       } else if (kind === 'disarm') {
         setCombatants((prev) =>
           prev.map((c) =>
@@ -601,6 +567,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         spawnFloat(target.x, target.y, 'RESISTED', 'miss');
       }
     } else {
+      if(kind==='grapple')setCombatants(prev=>settleOrdinaryGrapple(prev,activeCombatant.id,target.id,deg,maneuverReachFt,!traitWeapon));
       spawnFloat(target.x, target.y, 'RESISTED', 'miss');
     }
 
