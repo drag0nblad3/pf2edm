@@ -3,8 +3,8 @@ import type {ActionDefinition,EffectDefinition,StateChange} from '../core/contra
 import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
-import {isJson} from '../core/predicates';
-import {equalJson} from '../core/predicates';
+import {isJson,isRecord,equalJson} from '../core/predicates';
+import {projectPrimitiveSaveSpell} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank,resolveSpellDC} from './spellChecks';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
@@ -40,10 +40,10 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!isJson(steps)||!Array.isArray(steps))return;
- const saveProgram=steps.some(step=>!!step&&typeof step==='object'&&!Array.isArray(step)&&step.primitive==='check.roll'&&typeof step.input==='object'&&step.input!==null&&!Array.isArray(step.input)&&step.input.kind==='save');
+ const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
  if(saveProgram){
-  const canonical=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
-  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate}));
+  const canonical=projectPrimitiveSaveSpell(spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank),hit,rank);
+  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
  return {row,rank,steps};

@@ -5,6 +5,7 @@ import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompen
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
+import {projectPrimitiveSaveSpell} from '../../compendium/primitiveSpellDisplay';
 import {legacyPreparationAccess} from './preparationAccess';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
@@ -292,7 +293,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
-  const h = spellFromCompendium(
+  const h = projectPrimitiveSaveSpell(spellFromCompendium(
     hit,
     {
       id: spell.id,
@@ -304,7 +305,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
       isInnate: spell.isInnate,
     },
     rank
-  );
+  ),hit,rank);
   return {
     ...spell,
     rank,
