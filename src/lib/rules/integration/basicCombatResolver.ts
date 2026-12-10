@@ -54,7 +54,7 @@ import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
-import { actorFor, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
+import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap);
