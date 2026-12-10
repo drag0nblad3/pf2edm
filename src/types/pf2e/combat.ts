@@ -126,12 +126,15 @@ export type ConditionName =
   | 'Goblin Song'
   | 'Catfolk Dance'
   | 'Scamper'
-  | 'Chronicle Boon';
+  | 'Chronicle Boon'
+  | 'Action Restriction';
 
 export interface ConditionInstance {
   name: ConditionName;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Source-owned allowlist; absence means no additional action restriction. */
+  allowedActionIds?: readonly string[];
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
   value?: number;
