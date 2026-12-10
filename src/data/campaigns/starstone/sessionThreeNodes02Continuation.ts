@@ -6,8 +6,6 @@ import grandLodgeHero from '../../../assets/images/grand_lodge_hero_179605362533
 import { BONDED_YARD_ENCOUNTER, PIER_AMBUSH_ENCOUNTER } from './sessionThreeEncounters';
 
 const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
-const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
-const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s3-archive-cipher': {
