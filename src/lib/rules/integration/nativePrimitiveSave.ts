@@ -5,6 +5,7 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import {resolveSpellSave,type ScopedSpellCheckAdjustments} from './spellChecks';
+import type {NumericModifier} from '../resolution/modifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid save evidence');return v;};
@@ -23,6 +24,7 @@ export interface NativeSaveAuthority{
  readonly ordinaryRollAuthorized:true;
  readonly dc:number;
  readonly adjustments?:ScopedSpellCheckAdjustments;
+ readonly extra?:readonly NumericModifier[];
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>NativeSaveAuthority|undefined;
 const type='primitive.native-save';
@@ -43,7 +45,7 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    new Set(state.map(a=>a.id)).size!==state.length||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId)||
    !origin||!recipient||origin.defeated||recipient.defeated||!Number.isSafeInteger(recipient.saves?.[data.statistic])||
-   !Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||explicitEffectTraitImmunities(recipient,data.spell.traits).length)
+   !Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||(!v.effect.when||!registered.effects.some(e=>e.type==='recipient.eligibility'))&&explicitEffectTraitImmunities(recipient,data.spell.traits).length)
    throw Error('Unbound or unsupported native save scope');
   const authority=authorize(state,origin,recipient,context.source,data.statistic);
   if(!authority||authority.ordinaryRollAuthorized!==true||!validDC(authority.dc)||data.dc!==null&&data.dc!==authority.dc)
@@ -55,8 +57,9 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,rng){
    const {data,origin,recipient,instance,authority}=invoke(state,v);
+   if(explicitEffectTraitImmunities(recipient,data.spell.traits).length)throw Error('Immune recipient reached native save');
    const natural=checkedDie(dieRollerFromRandom(rng),20);
-   const result=resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,[],authority.adjustments);
+   const result=resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,authority.extra??[],authority.adjustments);
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
    return {status:'continue',outcome:result.degree,changes:[],trace:[],events:[{
     id:v.occurrenceId+':check',type:'check.degree',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[recipient.id],

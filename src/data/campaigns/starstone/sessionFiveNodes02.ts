@@ -1,10 +1,8 @@
 import type { SessionNode } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import { S5_WHARF_SHAKEDOWN_ENCOUNTER, S5_CUSTOMS_LOCKUP_ENCOUNTER, S5_COVE_AMBUSH_ENCOUNTER, S5_COVE_PICKET_ENCOUNTER, S5_GILDED_BARNACLE_ENCOUNTER } from './sessionFiveEncounters';
+import { S5_WHARF_SHAKEDOWN_ENCOUNTER, S5_CUSTOMS_LOCKUP_ENCOUNTER, S5_COVE_AMBUSH_ENCOUNTER } from './sessionFiveEncounters';
 
 const diobelDocksMap = FUTURE_SESSION_BATTLEMAPS.diobelDocksMap;
 const diobelCoveMap = FUTURE_SESSION_BATTLEMAPS.diobelCoveMap;

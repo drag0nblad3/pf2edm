@@ -1,3 +1,4 @@
+import './monster-rules.template-admission.cases';
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './monster-rules.traits-defenses-and-source-facts.cases';
 import './monster-rules.shadow-and-wisp.cases';
@@ -46,3 +47,5 @@ for(const ab of authoredAbilities){
  assert.equal(routePublishedMonsterSave(snapshot,reviewedSaveAbilityRequest('authored-over-limit',actor.id,id,choice),g,{next:()=>0.5}).kind,'unsupported',ab.name+' limit survives a successful save / multiple uses');
 }
 console.log('Authored enemy native save activities and scoped resources passed.');
+
+import './monster-rules.standalone-throws.cases';

@@ -1,4 +1,4 @@
-import React,{useState,useMemo} from 'react';
+import {useState,useMemo} from 'react';
 import {searchEquipment,equipmentPrice} from '../lib/equipmentCompendium';
 export function EquipmentCompendiumPanel(){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[type,setType]=useState(''),[max,setMax]=useState(''),[common,setCommon]=useState(false),[limit,setLimit]=useState(30),[expanded,setExpanded]=useState<string|null>(null);

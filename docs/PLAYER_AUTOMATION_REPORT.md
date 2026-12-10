@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`321a59d30f`](https://github.com/drag0nblad3/pf2edm/commit/321a59d30f242fd4cd67e054fd2c9669f3736fbf). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`3dcd7043a9`](https://github.com/drag0nblad3/pf2edm/commit/3dcd7043a9340650832e8e4e9becad4ca8dfe7ca). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,7 +9,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3611 | 3 | 0 | 171 | 3 | 3 | 3431 |
+| All playable | 3611 | 3 | 0 | 178 | 3 | 3 | 3424 |
 | familiar/familiar | 79 | 0 | 0 | 0 | 0 | 0 | 79 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 977 | 0 | 0 | 62 | 0 | 0 | 915 |
@@ -17,9 +17,9 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | feat/class | 674 | 3 | 0 | 10 | 0 | 3 | 658 |
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
 | feat/skill | 162 | 0 | 0 | 0 | 0 | 0 | 162 |
-| spell/cantrip | 120 | 0 | 0 | 7 | 0 | 0 | 113 |
-| spell/focus | 292 | 0 | 0 | 9 | 3 | 0 | 280 |
-| spell/ranked | 606 | 0 | 0 | 22 | 0 | 0 | 584 |
+| spell/cantrip | 120 | 0 | 0 | 10 | 0 | 0 | 110 |
+| spell/focus | 292 | 0 | 0 | 10 | 3 | 0 | 279 |
+| spell/ranked | 606 | 0 | 0 | 25 | 0 | 0 | 581 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -96,10 +96,10 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/wayang | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/yaksha | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/yaoguai | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| cantrip/arcane | 57 | 0 | 0 | 6 | 0 | 0 | 51 |
-| cantrip/divine | 34 | 0 | 0 | 2 | 0 | 0 | 32 |
-| cantrip/occult | 40 | 0 | 0 | 2 | 0 | 0 | 38 |
-| cantrip/primal | 46 | 0 | 0 | 5 | 0 | 0 | 41 |
+| cantrip/arcane | 57 | 0 | 0 | 8 | 0 | 0 | 49 |
+| cantrip/divine | 34 | 0 | 0 | 4 | 0 | 0 | 30 |
+| cantrip/occult | 40 | 0 | 0 | 3 | 0 | 0 | 37 |
+| cantrip/primal | 46 | 0 | 0 | 7 | 0 | 0 | 39 |
 | class/alchemist | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
 | class/animist | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | class/barbarian | 29 | 0 | 0 | 0 | 0 | 3 | 26 |
@@ -129,10 +129,10 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 424 | 0 | 0 | 19 | 0 | 0 | 405 |
-| ranked/divine | 228 | 0 | 0 | 6 | 0 | 0 | 222 |
-| ranked/occult | 353 | 0 | 0 | 13 | 0 | 0 | 340 |
-| ranked/primal | 350 | 0 | 0 | 13 | 0 | 0 | 337 |
+| ranked/arcane | 424 | 0 | 0 | 21 | 0 | 0 | 403 |
+| ranked/divine | 228 | 0 | 0 | 7 | 0 | 0 | 221 |
+| ranked/occult | 353 | 0 | 0 | 15 | 0 | 0 | 338 |
+| ranked/primal | 350 | 0 | 0 | 15 | 0 | 0 | 335 |
 
 ## Archive roots (separate denominator, not playable coverage)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -147,19 +147,21 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - action:agile_shield_grip: 1
 - action:assisting_shot: 1
 - action:battle_medicine: 1
+- action:bon_mot: 1
 - action:brutish_shove: 1
 - action:catfolk_dance: 1
 - action:class_stance: 6
 - action:combat_assessment: 1
 - action:combat_grab: 1
 - action:conceal_spell: 1
-- action:custom_active: 640
+- action:custom_active: 639
 - action:devoted_guardian: 1
 - action:double_slice: 1
 - action:dragging_strike: 1
 - action:dueling_parry: 1
 - action:everstand_stance: 1
 - action:exacting_strike: 1
+- action:fascinating_performance: 1
 - action:furious_finish: 1
 - action:goblin_song: 1
 - action:grasping_reach: 1
@@ -186,36 +188,36 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - dedication-reminder: 23
 - import:automated: 46
 - import:resolved: 2462
-- manual-fallback: 1441
-- rank-1:automated: 42
-- rank-1:manual-fallback: 388
-- rank-1:resolved: 474
+- manual-fallback: 1434
+- rank-1:automated: 40
+- rank-1:manual-fallback: 385
+- rank-1:resolved: 476
 - rank-1:reviewed-atomic-direct-save: 5
-- rank-1:save-outcomes: 23
-- rank-2:automated: 46
-- rank-2:manual-fallback: 597
-- rank-2:resolved: 716
-- rank-2:reviewed-atomic-direct-save: 10
-- rank-2:save-outcomes: 29
-- rank-3:automated: 48
-- rank-3:manual-fallback: 801
-- rank-3:resolved: 970
-- rank-3:reviewed-atomic-direct-save: 15
-- rank-3:save-outcomes: 36
+- rank-1:save-outcomes: 27
+- rank-2:automated: 44
+- rank-2:manual-fallback: 593
+- rank-2:resolved: 718
+- rank-2:reviewed-atomic-direct-save: 11
+- rank-2:save-outcomes: 34
+- rank-3:automated: 45
+- rank-3:manual-fallback: 795
+- rank-3:resolved: 973
+- rank-3:reviewed-atomic-direct-save: 17
+- rank-3:save-outcomes: 43
 - registered-stance: 6
-- scoped-spell-evidence: 36
+- scoped-spell-evidence: 43
 - structured-dedication: 60
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 59; shape-blocked 4592. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 61; shape-blocked 4590. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
 | ActiveEffectLike | yes | 782 | 6 | 211 |
-| FlatModifier | yes | 1580 | 31 | 188 |
+| FlatModifier | yes | 1580 | 33 | 186 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |

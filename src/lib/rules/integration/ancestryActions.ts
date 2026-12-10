@@ -1,12 +1,12 @@
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
-import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleSource, StateChange } from '../core/contracts';
+import type { Combatant, CombatEncounterData, ConditionInstance, GridTile } from '../../../types/pf2e';
+import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
-import { addOrUpdateCondition, cannotAct, hasCondition, removeCondition } from '../combat/conditionState';
-import { creatureDistanceFt, getTileElevationFt, tileKey } from '../combat/gridGeometry';
+import { addOrUpdateCondition, hasCondition, removeCondition } from '../combat/conditionState';
+import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -16,6 +16,7 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
+import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding} from './socialSkillActions';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 
@@ -94,7 +95,6 @@ export function scamperRequest(id: string, actorId: string, x: number, y: number
 export const ancestryActionIds = [GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER] as const;
 
 const find = (state: readonly Combatant[], id: string) => state.find((c) => c.id === id);
-const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Json;
 const isEnemyOf = (actor: Combatant, other: Combatant) => !other.defeated && (actor.side === 'enemy') !== (other.side === 'enemy');
 
 /** Player Core Goblin Song: 1 target (U/T), 2 (Expert), 4 (Master), 8 (Legendary). */
@@ -146,6 +146,8 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
 }
 
 const defenseBindings=new Map<string,DefenseBinding>([
+  [BON_MOT,bonMotBinding],
+  [FASCINATING_PERFORMANCE,fascinatingPerformanceBinding],
   [GOBLIN_SONG,{definition:goblinSongDefinition,
     admit:(state,c,g)=>goblinSongIssues(state,c.actorId,c.targetIds,g),
     onCriticalFailure:(id,actorId,targetId,g)=>sourceImmunityChange(id,goblinSongSource,actorId,targetId,combatImmunityClock(g))}],
@@ -236,6 +238,10 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   const d = change.data;
   if (change.type === 'ancestry.consume-guidance') {
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
+  }
+  if(change.type==='ancestry.remove-self-condition'){
+    if(typeof d.name!=='string')throw Error('Missing self condition identity');
+    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id))}:c);
   }
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;

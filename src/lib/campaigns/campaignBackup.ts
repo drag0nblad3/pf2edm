@@ -1,19 +1,6 @@
 import { validateBackupCampaign } from '../deviceBackup';
 import {
-  AttributeKey,
   CampaignState,
-  CampaignVaultItem,
-  CharacterSheet,
-  CompletedSessionRecord,
-  ConsumableItem,
-  DebriefScene,
-  DowntimeActivityRecord,
-  ProficiencyRank,
-  SessionCompletionExtras,
-  SessionModule,
-  SessionValidationReport,
-  SkillKey,
-  SpellEntry,
 } from '../../types/pf2e';
 import { migrateCampaignState } from './stateMigration';
 

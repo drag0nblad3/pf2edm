@@ -1,4 +1,4 @@
-import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted} from './rules/integration/reviewedDirectSaveRanks';
+import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted,reviewedDirectSaveTargetCount,reviewedSaveTargetCount} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import {linkSpellAcquisition} from './compendium/spellIdentity';
 import { sizeSpellPatch } from './rules/combat/sizeEffects';
@@ -20,6 +20,7 @@ import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
+import {isDniCompendiumFeat,isDniCompendiumSpell,isDniFamiliarAbility} from './compendium/contentDni';
 
 export interface CompendiumFeat {
   sourceId?:string; // explicit or unique exact pinned display projection
@@ -129,13 +130,11 @@ export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
   return null;
 }
 
-export function getCompendiumStats() {
-  return { feats: Object.keys(FEATS).length, spells: Object.keys(SPELLS).length };
-}
-
 /** All compendium feats, for builder pickers. */
-export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
-  const all = Object.values(FEATS);
+/** Selection pools exclude Do Not Implement content unless a reference view
+ * opts in. Name lookups still resolve DNI rows so legacy sheets stay readable. */
+export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean, opts: { includeDni?: boolean } = {}): CompendiumFeat[] {
+  const all = Object.values(FEATS).filter((f) => opts.includeDni || !isDniCompendiumFeat(f));
   return filter ? all.filter(filter) : all;
 }
 
@@ -148,9 +147,9 @@ export interface CompendiumFamiliarAbility {
   rm: number;
 }
 
-/** General familiar and master abilities (familiar-specific ones are left out). */
+/** General familiar and master abilities (familiar-specific and DNI ones are left out). */
 export function listFamiliarAbilities(): CompendiumFamiliarAbility[] {
-  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).sort((a, b) =>
+  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).filter((a) => !isDniFamiliarAbility(a.n)).sort((a, b) =>
     a.n.localeCompare(b.n)
   );
 }
@@ -192,17 +191,13 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
 }
 
 /** All compendium spells, for spell browsers. */
-export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): CompendiumSpell[] {
-  const all = Object.values(SPELLS);
+export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: { includeDni?: boolean } = {}): CompendiumSpell[] {
+  const all = Object.values(SPELLS).filter((s) => opts.includeDni || !isDniCompendiumSpell(s));
   return filter ? all.filter(filter) : all;
 }
 
 import { CORE_FEAT_SOURCES } from './compendium/coreSources';
 export { CORE_FEAT_SOURCES };
-
-export function isCoreCommonFeat(f: CompendiumFeat): boolean {
-  return CORE_FEAT_SOURCES.has(f.src) && !f.ra;
-}
 
 /** First sentence or two of rules text, for compact list rows. */
 export function shortRulesSummary(text: string, maxLen = 220): string {
@@ -383,14 +378,7 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
     (r.area===null?!hit.ar:r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v));
   const patch=record?.ranks[String(rank)];
   if(!record||!patch)return {};
-  // Clone the declarative payload; casts must not mutate the catalog or other casts.
-  // Only a plain contiguous alternative count from an exact linked reviewed
-  // save source. Keep complex prose, pairwise constraints and attack spells
-  // outside this projection; rank/cost variants have their own profiles.
-  const alternative=record.id===hit.sourceId&&!hit.ar&&!hit.atk&&
-    /^([1-9]\d*) or ([1-9]\d*) creatures$/.exec(hit.tg?.trim().toLowerCase()??'');
-  const min=alternative?Number(alternative[1]):0,max=alternative?Number(alternative[2]):0;
-  const targetCount=alternative&&Number.isSafeInteger(min)&&Number.isSafeInteger(max)&&max===min+1?{min,max}:undefined;
+  const targetCount=reviewedSaveTargetCount(record.id,hit,rank);
   return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false,...(targetCount?{targetType:'multiEnemy',targetCount}:{})};
 }
 
@@ -401,7 +389,7 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * rather than trusting a saved status or explicit table alone. */
 
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
-  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||spell.actions!==2||
+  if(!['resolved','automated'].includes(spell.ruleStatus??'')||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||spell.actions!==2||
      spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
      !Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return;
   const cantrip=spell.isCantrip===true;
@@ -410,6 +398,9 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   const hit=lookupCompendiumSpell(spell.name);
   if(!hit||!hit.sourceId||hit.n!==spell.name||hit.src!==spell.sourceBook||
      !reviewedAtomicDirectSaveRanks[hit.sourceId]?.includes(rank))return;
+  // Only an explicitly reviewed rank-specific target profile may admit an
+  // existing automated display entry; all mechanics still compare exactly.
+  if(spell.ruleStatus==='automated'&&!reviewedDirectSaveTargetCount(hit.sourceId,rank))return;
   // Shared geometry and source gate for every reviewed record, rather
   // than a spell-name conditional per area. Canonical full comparison below
   // still rejects altered geometry, damage, conditions, traits and costs.
@@ -429,7 +420,7 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   // Old saves may predate the acquisition ID. Compare every mechanical
   // field against the same canonical materialization; an explicit foreign
   // ID still fails. Missing provenance here is not an acquisition grant.
-  const comparable=spell.publishedSpellSourceId===undefined?{...spell,publishedSpellSourceId:expected.publishedSpellSourceId}:spell;
+  const comparable:SpellEntry={...spell,ruleStatus:'resolved',...(spell.publishedSpellSourceId===undefined?{publishedSpellSourceId:expected.publishedSpellSourceId}:{})};
   if(!equalJson(canonical(comparable),canonical(expected)))return;
   return matches[0].id;
 }

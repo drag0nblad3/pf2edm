@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { CharacterSheet, ImportedFeat, SpellEntry } from '../types/pf2e';
 import { formatMod } from '../lib/pf2eRules';

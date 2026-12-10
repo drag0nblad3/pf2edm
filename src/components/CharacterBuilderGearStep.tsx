@@ -1,47 +1,29 @@
-import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
+import {WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
   Sparkles,
-  UserCheck,
-  Wand2,
-  X,
 } from 'lucide-react';
-import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { psychicMind } from '../data/characterBuilder/classes';
 import { cantripExpansionBonus } from '../lib/spellcasting';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
+import { WIZARD_INITIAL_CANTRIPS, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
-import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { formatMod } from '../lib/pf2eRules';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
   ARMOR_CATALOG,
-  BUILDER_ANCESTRIES,
-  BUILDER_BACKGROUNDS,
-  BUILDER_CLASSES,
-  CharacterBuilderDraft,
   SHIELD_CATALOG,
   SPELL_POOL_BY_TRADITION,
   WEAPON_CATALOG,
-  buildCharacterSheetFromDraft,
-  computeDraftAttributes,
-  createRecommendedDraft,
-  resolveClassTradition,
-  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
   INITIAL_WARDEN_SPELLS,
   rangerWardenChoiceCount,
   selectedRangerWardenSpells,
-  rangerAnimalCompanionGranted,
   rangerFavoredTerrainGranted,
-  auditDraftArchetypes,
 } from '../lib/pf2eBuilderData';
 import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
-import { ORACLE_MYSTERIES, oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
-import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
-import { FeatBrowser, SpellBrowser } from './RulesBrowser';
+import { sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
+import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { auditClassFeatSlots } from '../lib/classFeatSlots';
+import { SpellBrowser } from './RulesBrowser';
 import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 

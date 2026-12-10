@@ -1,8 +1,10 @@
+import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
+import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
@@ -44,9 +46,9 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
 }
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
-export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
-export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':'stride';
-export const movementActionIds=[STEP,STRIDE,FLY,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP] as readonly string[];
+export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', SWIM='basic:swim', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
+export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':'stride';
+export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP] as readonly string[];
 export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
@@ -90,7 +92,7 @@ registry.registerAction({
   target: {min:0,max:0,kind:'self'},
   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']})],
 });
-for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[CRAWL,'Crawl'],[TUMBLE,'Tumble Through'],[CLIMB,'Climb'],[SNEAK,'Sneak'],[LEAP,'Leap'],[QUICK_JUMP,'Quick Jump']] as const){
+for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[SWIM,'Swim'],[CRAWL,'Crawl'],[TUMBLE,'Tumble Through'],[CLIMB,'Climb'],[SNEAK,'Sneak'],[LEAP,'Leap'],[QUICK_JUMP,'Quick Jump']] as const){
   registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
     costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
     effects:[{id:id+':movement',type:'ground.move',data:{}}]});
@@ -148,6 +150,7 @@ registry.registerAction(astralBlinkDefinition);
 registry.registerAction(astralPounceDefinition);
 registry.registerAction(wolfKnockdownDefinition);
 registry.registerAction(monsterGrabDefinition);
+for(const d of radialFollowupDefinitions)registry.registerAction(d);
 registry.registerAction(improvedGrabDefinition);
 registry.registerAction(mistConstrictDefinition);
 registry.registerAction(wolfWorryDefinition);
@@ -158,6 +161,8 @@ registry.registerAction(enemyRetchDefinition);
 registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
+registry.registerAction(bonMotDefinition);
+registry.registerAction(fascinatingPerformanceDefinition);
 registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);

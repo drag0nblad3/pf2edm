@@ -1,14 +1,10 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { instantiateCreature } from '../../../lib/bestiary';
 import {
   FULLBODY_TOKEN_ASSETS,
-  FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { cairnlandsWatchfortBreachMap } from './sessionFourEncounterPart01';
 
@@ -184,6 +180,12 @@ export const RAW_WATCHFORT_BREACH_ENCOUNTER: CombatEncounterData = {
           damageFormula: '3d6',
           damageType: 'poison',
           conditionApplied: { name: 'Sickened', value: 1 },
+          saveOutcomes: {
+            criticalSuccess: { damageMultiplier: 0, conditions: [] },
+            success: { damageMultiplier: 0.5, conditions: [] },
+            failure: { damageMultiplier: 1, conditions: [{ name: 'Sickened', value: 1 }] },
+            criticalFailure: { damageMultiplier: 2, conditions: [{ name: 'Sickened', value: 1 }] },
+          },
         },
       ],
       recallKnowledgeDC: 20,

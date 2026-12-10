@@ -5,23 +5,9 @@ import { nodes as nodes3 } from './sessionTwoNodes03';
 import { nodes as nodes4 } from './sessionTwoNodes04';
 import { nodes as nodes5 } from './sessionTwoNodes05';
 import {
-  CombatEncounterData,
   ForeshadowingSeed,
-  GridTile,
   SessionModule,
 } from '../../../types/pf2e';
-import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import mapGrandLodgeCourtyard from '../../../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-
-import { PRECIPICE_FOUNTAIN_ENCOUNTER, LANTERN_ALLEY_AMBUSH_ENCOUNTER, TOWNHOUSE_UPPER_ENCOUNTER, SUNKEN_LANTERN_CLIMAX_ENCOUNTER } from './sessionTwoEncounters';
-
-const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
-const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
-const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
   {
