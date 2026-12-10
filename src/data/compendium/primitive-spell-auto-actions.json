@@ -1250,6 +1250,212 @@
       }
     },
     {
+      "sourceId": "spells:KcLVELhCUcKXxiKE",
+      "sourceFingerprint": "899e4c51611a3694a98333d23ce1f85f87fd24f11d68ffa5b51806752ef8fe01",
+      "name": "Tailwind",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "air",
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 10,
+              "type": "status",
+              "duration": {
+                "value": 8,
+                "unit": "hour"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "linkedBuff": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:PQHP7Oph3BQX1GhF",
+          "fingerprint": "b2a4e2ebd81f07d5b8a69d11459018ba1c7f7fbc54b10266ba7600672369d593"
+        },
+        {
+          "id": "spell-effects:7vIUF5zbvHzVcJA0",
+          "fingerprint": "b10d4d5440346cd6d9ed935ea42bf8fde21709239424bcbf280d63a51729ed56"
+        }
+      ]
+    },
+    {
       "sourceId": "spells:KqvqNAfGIE5a9wSv",
       "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
       "name": "Heroism",

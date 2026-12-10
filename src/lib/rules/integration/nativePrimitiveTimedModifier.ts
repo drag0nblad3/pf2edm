@@ -14,7 +14,7 @@ export interface NativeTimedModifierReview {ordinaryTimedModifier:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
 function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
  const d=effect.data;
- if(!exact(d,['recipient','selectors','value','type','rounds','effectTrait'])||d.recipient!=='recipient'||!Array.isArray(d.selectors)||!d.selectors.length||!d.selectors.every(x=>typeof x==='string')||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||!d.value||d.type!=='status'&&d.type!=='circumstance'||d.effectTrait!==null&&typeof d.effectTrait!=='string')return;
+ if(!exact(d,['recipient','selectors','value','type','rounds','effectTrait'])||d.recipient!=='recipient'||!Array.isArray(d.selectors)||!d.selectors.length||!d.selectors.every(x=>typeof x==='string')||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>4800||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||!d.value||d.type!=='status'&&d.type!=='circumstance'||d.effectTrait!==null&&typeof d.effectTrait!=='string')return;
  const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:d.rounds,seconds:d.rounds*6},members:[{id:source.id+'/rule:'+effect.id,kind:'modifier',selectors:d.selectors as string[],value:d.value,type:d.type,predicate:d.effectTrait===null?{all:[]}:{option:'effect:trait:'+d.effectTrait},requiresEffectTraits:d.effectTrait!==null}]};
  return liveCompiledEffectIssue(def)?undefined:def;
 }

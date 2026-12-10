@@ -19,9 +19,14 @@ for(const row of autoPrograms.records){
  const unexpected=structuredClone(source);
  unexpected.system.description.value=unexpected.system.description.value.replace('</p>',' The target also becomes slowed.</p>');
  assert.equal(deriveLinkedModifier(unexpected,index).ok,false,'A new source clause blocks the whole program');
- const effect=structuredClone(effects.get(row.dependencies[0].id));effect.system.rules[0].value=999;
- const changed=new Map(effects);changed.set(effect.id,effect);
- assert.equal(deriveLinkedModifier(source,linkedModifierIndex(changed)).ok,false,'Linked mechanical mismatch blocks activation');
+ for(const dependency of row.dependencies){
+  const effect=structuredClone(effects.get(dependency.id));effect.system.rules[0].value=999;
+  const changed=new Map(effects);changed.set(effect.id,effect);
+  assert.equal(deriveLinkedModifier(source,linkedModifierIndex(changed)).ok,false,'Linked mechanical mismatch blocks activation');
+  const altered=structuredClone(effects.get(dependency.id));altered.system.duration.value++;
+  changed.set(altered.id,altered);
+  assert.equal(deriveLinkedModifier(source,linkedModifierIndex(changed)).ok,false,'Linked duration mismatch blocks activation');
+ }
  for(const rank of Object.keys(row.profiles).map(Number)){
   const steps=(row.profiles as Record<string,unknown>)[String(rank)];
   const compiled=compilePrimitiveSteps(steps);
@@ -36,7 +41,10 @@ for(const row of autoPrograms.records){
   if(grant.kind!=='modifier')throw Error('Expected generated modifier');
   assert.deepEqual(grant.selectors,operation.data.selectors);
   assert.equal(grant.value,operation.data.value);
-  assert.equal(spell.compiledEffect?.duration.kind,'origin-start-or-elapsed');
+  const duration=spell.compiledEffect?.duration;
+  assert.ok(duration?.kind==='origin-start-or-elapsed');
+  assert.equal(duration.rounds,operation.data.rounds);
+  assert.equal(duration.seconds,Number(operation.data.rounds)*6);
  }
  const rank=row.baseRank,tradition=row.traditions[0] as typeof directCaster.tradition;
  const spell=resolveSpellEntry(row.name,rank,tradition,rank*2-1);
