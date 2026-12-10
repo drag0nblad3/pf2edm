@@ -1,8 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
-import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
@@ -10,37 +9,9 @@ import {applyCombatHealing} from './combatHealing';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 
-export const SHIFT_IMMANENCE='actions:9cGJBXSJW6EpgibP';
-export const NO_SCAR='actions:JdpUaQeNwoVr2VHL';
-export const MOMENT_UNENDING='actions:kAwE9YqU6GH1cD7W';
-export const NEXT_SUCCESSFUL_STRIKE='next-successful-strike';
-const parentId='class-features:GtxSH6TudkQoKToW';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE,scarId,gazeId,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
+export {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
 const transcendence='class:exemplar:transcendence';
-const scarId='class-features:9mYcuun58wYNL1Ci';
-const gazeId='class-features:hfn5w8ZuI22vfimn';
-const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-const bodyIds=new Set([scarId,'class-features:hfn5w8ZuI22vfimn','class-features:Em5gwwyVHql9cSW2','class-features:GyvVXuL0fDaNsa93']);
-function prefix(actor:Combatant){
- if(actor.side!=='pc'||actor.className!=='Exemplar'||actor.level<1||characterSourceRevision!==revision)return;
- const req=classLevelFeatureRequirements('Exemplar',1)?.find(r=>r.sourceId===parentId);
- if(!req)return;
- const p='class-edge:'+req.classId+':'+req.edge;
- if(!actor.feats?.some(f=>f.id===p&&f.publishedFeatSourceId===parentId&&f.level===1))return;
- return p+':grant:';
-}
-export function ownedBodyIkons(actor:Combatant){
- const p=prefix(actor);
- if(!p||!actor.feats?.some(f=>f.id===p+SHIFT_IMMANENCE&&f.publishedFeatSourceId===SHIFT_IMMANENCE&&f.level===1&&f.actions===1))return [];
- const list=actor.feats.filter(f=>f.level===1&&f.actions==='passive'&&f.publishedFeatSourceId&&bodyIds.has(f.publishedFeatSourceId)&&f.id===p+f.publishedFeatSourceId);
- return list.length===3&&new Set(list.map(f=>f.publishedFeatSourceId)).size===3?list:[];
-}
-export function empoweredBodyIkon(actor:Combatant):string|undefined{
- const effect=exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SHIFT_IMMANENCE);
- return effect?.targetId===actor.id&&effect.duration.kind==='until-removed'&&ownedBodyIkons(actor).some(f=>f.publishedFeatSourceId===effect.option)?effect.option:undefined;
-}
-export function ownsBodyTranscendence(actor:Combatant,actionId:string,ikonId:string){
- return ownedBodyIkons(actor).some(f=>f.publishedFeatSourceId===ikonId)&&actor.feats?.some(f=>f.id===prefix(actor)+actionId&&f.publishedFeatSourceId===actionId&&f.level===1&&f.actions===1)===true;
-}
 function setSpark(actor:Combatant,option:string):Combatant{
  return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SHIFT_IMMANENCE,option==='soul'?undefined:{targetId:actor.id,option,duration:{kind:'until-removed'}})};
 }
