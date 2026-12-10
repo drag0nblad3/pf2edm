@@ -6,6 +6,7 @@ A short coordination index, not a journal. Replace superseded status instead of 
 [AGENTS.md](AGENTS.md) is authoritative: Stage 1 (basic content functionality first), supported rules on by default, campaign census as the coverage metric, and the [most direct path](AGENTS.md#most-direct-path-to-automated-play-user-directed-2026-12-08-reordered-2026-12-09) work order (execution probes → spell primitives → effect-item applier → standard creature abilities → rule handlers → board through the engine).
 
 ## Baseline
+- [Automated playability dashboard and dated snapshot history](docs/playability/README.md): measured campaign/catalog dispositions, separate planning estimates, and daily revision-linked captures.
 - Last recorded census: main `ab03be6` (2026-12-09), 212 of 1,083 occurrences automated (145 enemy Strikes, 22 PC spells, 29 feats/features, 11 enemy abilities, 5 whole enemies); party items 0 of 132; hazards 0 of 18. Details and ranked capabilities: [CAMPAIGN_CENSUS.md](docs/CAMPAIGN_CENSUS.md#reassessment-2026-12-09-main-ab03be6). Recompute with `bun run census` rather than trusting this line.
 - Pinned Foundry archive: see `data/pf2e-source/manifest.json`.
 
