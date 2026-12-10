@@ -63,7 +63,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
   const spell=option.spell as SpellEntry;
   const rank=option.defaultRank??spell.rank;
   const base={key:option.key,name:spell.name,sourceId:spell.publishedSpellSourceId,rank,casterIndex:option.casterIndex,kind:option.kind};
-  if(spell.manualOnly){results.push({...base,issues:['bind:manual-only-spell']});continue;}
+  if(spell.manualOnly&&!([1,2,3] as const).some(cost=>primitiveSpellRow(spell,caster,cost))){results.push({...base,issues:['bind:manual-only-spell']});continue;}
   const ranks=option.kind==='prepared'||option.kind==='spontaneous'?option.ranks.filter(r=>r.free>0).map(r=>r.rank):[rank];
   const issues=new Set<string>(),testedModes:NonNullable<SpellProbe['testedModes']>=[],routes=new Set<NonNullable<SpellProbe['route']>>();
   for(const actualRank of [...new Set(ranks)]){

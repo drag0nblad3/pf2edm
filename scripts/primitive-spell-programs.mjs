@@ -9,6 +9,30 @@ const archive=p=>read(p).trim().split('\n').map(JSON.parse);
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const requireThat=(ok,reason)=>{if(!ok)throw Error(reason);};
 function formulaParts(s){const m=/^(\d+)d(\d+)(?:\+(\d+))?$/.exec(s);requireThat(m,'Unsupported structured formula '+s);return m.slice(1).map(x=>Number(x??0));}
+const degrees=['criticalFailure','failure','success','criticalSuccess'];
+function checkProgram(steps,id,rank){
+ const compiled=compilePrimitiveSteps(steps);
+ requireThat(compiled.status==='compiled-unbound'&&!compiled.issues.length,'Uncompilable source '+id+' rank '+rank+': '+JSON.stringify(compiled.issues));
+}
+function saveProgram(save,branches,packet){
+ requireThat(branches&&Object.keys(branches).length===4&&degrees.every(d=>Array.isArray(branches[d]))&&(!packet||save.basic),'Invalid explicit save table');
+ const steps=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:save.basic}}];
+ for(const d of degrees)if(branches[d].length)steps.push({primitive:'composition.branch',input:{on:'save-degree',when:{degree:d},then:branches[d]}});
+ if(packet)steps.push(packet);
+ requireThat(steps.length>1,'Empty save program');
+ return steps;
+}
+function compileLinkedModifiers(review,effects,sys){
+ requireThat(review.dependencies?.length===1,'Expected one exact linked effect');
+ const effect=effects.get(review.dependencies[0].id),rules=effect?.system.rules,d=effect?.system.duration;
+ requireThat(rules?.length===1&&d&&!d.sustained&&d.expiry==='turn-start'&&['rounds','minutes'].includes(d.unit)&&Number.isSafeInteger(d.value)&&d.value>0,'Unsupported linked effect lifecycle');
+ const rule=rules[0],selectors={'ac':'AC','perception':'Perception checks','saving-throw':'saving throws','fortitude':'Fortitude saves','reflex':'Reflex saves','will':'Will saves','attack':'attack rolls'};
+ const pred=rule.predicate??[],trait=pred.length===1&&typeof pred[0]==='string'&&pred[0].startsWith('item:trait:')?pred[0].slice(11):undefined;
+ requireThat(rule.key==='FlatModifier'&&Object.keys(rule).every(k=>['key','selector','type','value','predicate'].includes(k))&&Object.hasOwn(selectors,rule.selector)&&Number.isSafeInteger(rule.value)&&['status','circumstance'].includes(rule.type)&&(pred.length===0||trait),'Unsupported linked FlatModifier');
+ const unit=d.unit==='minutes'?'minute':'round';
+ requireThat(sys.duration?.value===d.value+' '+unit+(d.value===1?'':'s'),'Linked duration mismatch');
+ return [{primitive:'effect.check-modifier',input:{recipient:'recipient',value:rule.value,type:rule.type,selector:selectors[rule.selector],duration:{value:d.value,unit},...(trait?{effectTrait:trait}:{})}}];
+}
 export function generatePrimitiveSpellPrograms(sources,effects,reviews){
  const rows=[];
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
@@ -18,7 +42,24 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
   requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&['1 creature','1 willing creature'].includes(sys.target.value)&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
+  const save=sys.defense?.save;
+  requireThat(!!save===!!review.saveBranches&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;
+  const end=review.lastRank??10;
+  requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid rank bound');
+  const fixed=Object.keys(sys.heightening?.levels??{}).map(Number);
+  requireThat(!fixed.some(r=>r<=end)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
+  const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys):review.after??[];
+  if(!packets.length){
+   requireThat(save&&!save.basic&&review.saveBranches&&!review.linkedModifiers&&!increments.length,'No reviewed immediate program');
+   const profiles={};
+   for(let rank=baseRank;rank<=end;rank++){
+    const steps=saveProgram(save,review.saveBranches);
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});
+   continue;
+  }
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');
   const p=packets[0],healing=p.kinds.length===1&&p.kinds[0]==='healing';
   requireThat((healing||p.kinds.length===1&&p.kinds[0]==='damage')&&!p.category&&!p.applyMod&&!p.materials?.length&&!(healing&&attack),'Unsupported native packet');
@@ -26,10 +67,10 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   requireThat(sides===deltaSides,'Mixed die heightening requires another primitive');
   const profiles={};
   const packet=(formula,critical=false)=>healing?{primitive:'vitality.healing',input:{recipient:'recipient',formula}}:{primitive:'damage.combat-application',input:{recipient:'recipient',formula,type:p.type,...(critical?{multiplier:2}:{})}};
-  for(let rank=baseRank;rank<=10;rank++){
+  for(let rank=baseRank;rank<=end;rank++){
    const stepsUp=Math.floor((rank-baseRank)/interval),totalFlat=flat+stepsUp*deltaFlat;
    const formula=(dice+stepsUp*delta)+'d'+sides+(totalFlat?'+'+totalFlat:'');
-   const steps=attack?[review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:{criticalFailure:[],failure:[],success:[...review.onSuccess,packet(formula)],criticalSuccess:[...review.onCriticalSuccess,packet(formula,true)]}}}]:[packet(formula),...review.after];
+   const steps=save?saveProgram(save,review.saveBranches,{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:p.type,multiplierBinding:'basic-save-degree'}}):attack?[review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:{criticalFailure:[],failure:[],success:[...review.onSuccess,packet(formula)],criticalSuccess:[...review.onCriticalSuccess,packet(formula,true)]}}}]:[packet(formula),...tail];
    const compiled=compilePrimitiveSteps(steps);
    requireThat(compiled.status==='compiled-unbound'&&!compiled.issues.length,'Uncompilable source '+review.sourceId+' rank '+rank+': '+JSON.stringify(compiled.issues));
    profiles[String(rank)]=steps;
