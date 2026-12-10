@@ -87,3 +87,24 @@ try{
  assert.equal(clever.skills.crafting.profRank,0);
  assert.equal(runEarnIncomeCheck({...clever,feats:[]},'crafting',1,2,1).record.daysSpent,0);
 }finally{Math.random=realRandom;}
+
+// The owned Lore skill feat modifies the normal campaign income settlement.
+const professional={...bard,level:5,lores:[{name:'Theater Lore',modifier:8,profRank:4}],feats:[classifyImportedFeat('Experienced Professional','Skill',1)]} as CharacterSheet;
+assert.equal(professional.feats[0].publishedFeatSourceId,'feats:sMm0UfYxEPpq2Yzd');
+Math.random=()=>0;
+try{
+ const protectedJob=runEarnIncomeCheck(professional,'lore:0',5,3,1);
+ assert.equal(protectedJob.degree,'failure');
+ assert.equal(protectedJob.dailyGp,.2);
+ assert.equal(protectedJob.record.daysSpent,3);
+ assert.equal(protectedJob.totalGp,.6);
+ assert.equal(runEarnIncomeCheck({...professional,feats:[]},'lore:0',5,3,1).degree,'criticalFailure');
+ Math.random=()=>.5;
+ const failedJob=runEarnIncomeCheck(professional,'lore:0',5,3,1);
+ assert.equal(failedJob.degree,'failure');
+ assert.equal(failedJob.dailyGp,.4);
+ assert.equal(failedJob.totalGp,1.2);
+ assert.equal(runEarnIncomeCheck({...professional,lores:[{...professional.lores[0],profRank:2}]},'lore:0',5,3,1).dailyGp,.2);
+ assert.equal(runEarnIncomeCheck({...professional,feats:[]},'lore:0',5,3,1).dailyGp,.2);
+ assert.equal(runEarnIncomeCheck({...professional,skills:{...professional.skills,performance:{modifier:8,profRank:4}}},'performance',5,3,1).dailyGp,.2);
+}finally{Math.random=realRandom;}

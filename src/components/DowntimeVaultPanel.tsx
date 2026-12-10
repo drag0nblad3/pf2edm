@@ -6,7 +6,8 @@ import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignM
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
 import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {craftingChoices} from '../lib/campaigns/crafting';
 import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
 import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
@@ -75,6 +76,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const [projectDescription, setProjectDescription] = useState('');
   const [projectNotice, setProjectNotice] = useState('');
   const [dtDays, setDtDays] = useState<number>(8);
+  const craftOptions=useMemo(()=>selectedDtPc?craftingChoices(selectedDtPc):[],[selectedDtPc]);
+  const craftItem=craftOptions.find(e=>e.id===projectDescription);
+  const craftBlocked=projectKind==='Crafting'&&(!craftItem||Math.min(dtDays,remainingDays)<2||treasuryGp<(craftItem?.priceGp??Infinity));
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
 
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
@@ -373,16 +377,16 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
         <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
           <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
-          <p className="text-xs text-[#9CA3AF]">Reserve time for research, crafting, retraining, learning spells, faction service or personal goals. Recovery applies nightly healing and daily preparations. Other projects are recorded for GM adjudication.</p>
-          <select value={projectKind} onChange={(e) => setProjectKind(e.target.value as DowntimeProject)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]">
+          <p className="text-xs text-[#9CA3AF]">Craft common mundane gear using the Lodge workshop and party treasury; recovery applies nightly healing and daily preparations. Other projects reserve days for GM adjudication.</p>
+          <select value={projectKind} onChange={(e) => {setProjectKind(e.target.value as DowntimeProject);setProjectDescription('');setProjectNotice('');}} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]">
             {DOWNTIME_PROJECTS.map(kind => <option key={kind}>{kind}</option>)}
           </select>
-          <input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]" />
-          <button type="button" disabled={!selectedDtPc || !remainingDays || (projectKind!=='Recovery'&&!projectDescription.trim())} onClick={() => {
+          {projectKind==='Crafting'?<><select value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs"><option value="">Choose mundane gear (trained Crafting)</option>{craftOptions.map(e=><option key={e.id} value={e.id}>{e.n}{e.pricePer>1?' (lot of '+e.pricePer+')':''} · {formatGpAmount(e.priceGp!)}</option>)}</select><p className="text-xs text-[#9CA3AF]">Two setup days, Crafting check, then remaining selected days can reduce the material cost to half price. Full price must be available before rolling; finished gear goes to the assigned vault.</p></>:projectKind!=='Recovery'&&<input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]" />}
+          <button type="button" disabled={!selectedDtPc || !remainingDays || craftBlocked || (projectKind!=='Recovery'&&!projectDescription.trim())} onClick={() => {
             if (selectedDtPc && onRecordDowntimeProject(selectedDtPc.id, projectKind, Math.min(dtDays, remainingDays), projectDescription)) {
-              setProjectDescription(''); setProjectNotice('Project recorded; remaining days updated.');
+              setProjectDescription(''); setProjectNotice(projectKind==='Crafting'?'Crafting attempt recorded; check the ledger for its result.':'Project recorded; remaining days updated.');
             } else setProjectNotice('Project could not be recorded.');
-          }} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">Reserve {Math.min(dtDays, remainingDays)} day(s)</button>
+          }} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">{projectKind==='Crafting'?'Craft (up to '+Math.min(dtDays,remainingDays)+' days)':'Reserve '+Math.min(dtDays,remainingDays)+' day(s)'}</button>
           {projectNotice && <p className="text-xs text-[#9CA3AF]">{projectNotice}</p>}
         </div>
         {downtimeLog.length > 0 && (
