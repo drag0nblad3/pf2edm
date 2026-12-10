@@ -31,7 +31,7 @@ const actions=profiles.map(p=>{
 });
 const mutate=(s:Readonly<Combatant[]>)=>[...s];
 const resolver=new ActionResolver(rules,{...native.effects.ports(mutate),mutate,context:(_state,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),resolve:()=>{throw Error('Expected native save');}});
-const snapshot={...initial,state:initial.state.map(a=>({...a,level:a.id==='target'?5:3,classDC:18,saves:{fortitude:5,reflex:5,will:5},feats:a.id==='caster'?profiles.map((p):ImportedFeat=>({id:p.id,publishedFeatSourceId:p.id,name:p.name,category:'Feature',level:1,summary:'Save-leaf fixture'})):[],weapons:[],traits:[]}))};
+const snapshot={...initial,state:initial.state.map(a=>({...a,level:a.id==='target'?5:3,classDC:18,saves:{fortitude:5,reflex:5,will:5},feats:a.id==='caster'?profiles.map((p):ImportedFeat=>({id:p.id,publishedFeatSourceId:p.id,name:p.name,category:'Feature',level:1,summary:'Save-leaf fixture',ruleStatus:'resolved'})):[],weapons:[],traits:[]}))};
 for(const action of actions){
  const req={id:action.id+':tx',actorId:'caster',actionId:action.id,targetIds:['target']};
  const result=resolver.execute(snapshot,req,0,{next:()=>0.475});
