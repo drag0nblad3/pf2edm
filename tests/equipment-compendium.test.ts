@@ -1,3 +1,5 @@
+import type {CharacterSheet} from '../src/types/pf2e';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
 import {searchEquipment,lookupEquipmentByName,lookupEquipment} from '../src/lib/equipmentCompendium';
 const sword=lookupEquipmentByName('Longsword')!;
@@ -151,6 +153,36 @@ const opaque={...starter,inventory:undefined,ac:99};
 assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership against an inconsistent authored AC');
 assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
 console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
+
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates,armorSaveCandidates} from '../src/lib/armorCheckRules';
+import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
+{
+ const fighter=createStarterRoster(1).find(p=>p.id==='iconic-valeros')!;
+ const weak={...fighter,attributes:{...fighter.attributes,str:1}};
+ const profile=nativeArmorCheckProfile(weak)!;
+ assert.equal(profile.checkPenalty,-2);
+ assert.equal(nativeArmorSpeed(weak),weak.speedFt-5);
+ const iron=lookupCompendiumFeat('Unburdened Iron')!;
+ assert.ok(iron.sourceId);
+ assert.equal(nativeArmorSpeed({...weak,feats:[...weak.feats,{id:'armor-iron-test',name:iron.n,category:'Ancestry',level:1,publishedFeatSourceId:iron.sourceId} as CharacterSheet['feats'][number]]}),weak.speedFt);
+ assert.equal(nativeArmorSpeed(fighter),fighter.speedFt);
+ assert.equal(challengeModifier(weak,'athletics'),weak.skills.athletics.modifier-2);
+ assert.deepEqual(armorSkillCandidates(profile,1,'medicine'),[]);
+ const chain={...profile,flexible:true,noisy:true,checkPenalty:-1,strength:1};
+ assert.deepEqual(armorSkillCandidates(chain,0,'athletics'),[]);
+ assert.equal(armorSkillCandidates(chain,3,'stealth')[0].value,-1);
+ const inventory=ensureCharacterInventory(weak).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i);
+ assert.equal(nativeArmorSpeed({...weak,inventory}),weak.speedFt);
+ assert.equal(nativeArmorCheckProfile({...weak,source:'pathbuilder'}),undefined);
+}
+
+{
+ const profile={sourceId:'equipment:Gq1cZWSKOtJhKd2p',strength:4,checkPenalty:-3,speedPenalty:-10,flexible:false,noisy:false,bulwark:true as const};
+ assert.equal(armorSaveCandidates(profile,1,'reflex',true)[0].value,2);
+ assert.equal(armorSaveCandidates(profile,4,'reflex',true)[0].value,-1);
+ assert.deepEqual(armorSaveCandidates(profile,1,'reflex',false),[]);
+ assert.deepEqual(armorSaveCandidates(profile,1,'fortitude',true),[]);
+}
 
 // Reviewed consumable effects share the ordinary typed modifier and elapsed clock primitives.
 import {timedConsumableGrant,timedConsumableCheckModifiers} from '../src/lib/rules/integration/timedConsumableEffects';

@@ -147,11 +147,15 @@ assert.equal(decideEnemyAction(keenSeeker,[keenSeeker,keenPrey],keenFight,packTi
 assert.equal(packSeekCandidates(keenSeeker,[keenSeeker,keenPrey],keenG.strike)[0]?.precise,true);
 const keenDark={...keenG.strike,encounter:{...keenFight,ambientLight:'dark' as const}};
 assert.equal(packSeekCandidates(keenSeeker,[keenSeeker,keenPrey],keenDark).length,0);
-assert.equal(packSeekCandidates({...keenSeeker,monsterSaveRoot:undefined},[keenSeeker,keenPrey],keenG.strike).length,0);
+const ordinarySeeker={...keenSeeker,monsterSaveRoot:undefined};
+assert.equal(packSeekCandidates(ordinarySeeker,[ordinarySeeker,keenPrey],keenG.strike)[0]?.precise,true);
 const keenReq=packSeekRequest('keen-seek',keenSeeker.id),keenInit=initialCombatantSnapshot([keenSeeker,keenPrey]);
 const keenResult=dispatchCombatAction(keenInit,keenReq,0,keenG,{next:()=>0.45});
 assert.ok(keenResult.route.route==='resolver'&&keenResult.route.result.status==='completed',JSON.stringify(keenResult.route));
 assert.equal(keenResult.snapshot.state.find(c=>c.id===keenSeeker.id)?.actionsRemaining,2);
+const ordinaryResult=dispatchCombatAction(initialCombatantSnapshot([ordinarySeeker,keenPrey]),keenReq,0,keenG,{next:()=>0.45});
+assert.ok(ordinaryResult.route.route==='resolver'&&ordinaryResult.route.result.status==='completed');
+assert.equal(ordinaryResult.snapshot.state.find(c=>c.id===keenPrey.id)?.conditions.find(c=>c.vsId===keenSeeker.id)?.name,'Undetected','Without the acquired +2, the ordinary search fails at the same roll.');
 const keenDetected=keenResult.snapshot.state.find(c=>c.id===keenPrey.id)!;
 assert.equal(keenDetected.conditions.find(c=>c.vsId===keenSeeker.id)?.name,'Hidden');
 assert.equal(keenDetected.conditions.find(c=>c.vsId==='other-observer')?.name,'Undetected');
