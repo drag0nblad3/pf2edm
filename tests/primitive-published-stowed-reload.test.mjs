@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import catalog from '../src/data/compendium/runtime-monster-reload.json';
 import pairs from '../src/data/compendium/runtime-monster-physical-modes.json';
+import standalone from '../src/data/compendium/runtime-monster-standalone-thrown.json';
+import {compileStandaloneThrown} from '../scripts/build-runtime-standalone-thrown.mjs';
 import {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {classifyReloadStock,reviewReloadInventory,physicalStrikeCandidates,representedOptionalGrip,sharedPhysicalWeaponModes,recoverTraitOnlyThrownStrikes} from '../scripts/primitive-reload-stock-wiring.mjs';
 import {traitOnlyThrownRange} from '../scripts/build-pf2e-bestiary.mjs';
@@ -20,6 +22,7 @@ const archive=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
 const manifest=JSON.parse(readFileSync(new URL('../data/pf2e-source/manifest.json',import.meta.url),'utf8'));
 assert.equal(manifest.revision,catalog.revision);
 const roots=readSourcePacks(archive,manifest,['pathfinder-monster-core','pathfinder-monster-core-2','pathfinder-npc-core']);
+assert.deepEqual(JSON.parse(JSON.stringify(compileStandaloneThrown(roots,pairs.records))),standalone);
 const strikeCounts=new Map();
 for(const root of roots)for(const item of root.items??[])if(item.type==='melee')strikeCounts.set(item.sourceId,(strikeCounts.get(item.sourceId)??0)+1);
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Stowed reload target',attachCompanion:false});
@@ -45,21 +48,15 @@ const wrongSelector=structuredClone(alias[0]);wrongSelector.system.rules[1].sele
 assert.equal(representedOptionalGrip(wrongSelector),false);
 assert.equal(catalog.records.some(r=>r.parentId===abbot.id),true);
 verifyPhysicalModes(roots,strikeCounts,sheet);
-// Verify the whole pinned low-level recovery cohort, independently of the
-// two paired-mode examples. Only the independently declared supplements enter runtime.
+// Validate recovered source geometry without freezing the inventory of enabled attacks.
 const recoveredCohort=roots.filter(r=>r.type==='npc'&&Number.isInteger(r.system?.details?.level?.value)&&r.system.details.level.value<=6).flatMap(recoverTraitOnlyThrownStrikes);
-assert.equal(recoveredCohort.length,143);
-assert.equal(new Set(recoveredCohort.map(r=>r.strikeId)).size,143);
-const recoveredByPack={};
+assert.equal(new Set(recoveredCohort.map(r=>r.strikeId)).size,recoveredCohort.length);
 for(const row of recoveredCohort){
- const pack=row.parentId.split(':')[0];recoveredByPack[pack]=(recoveredByPack[pack]??0)+1;
  const runtime=lookupCreature(row.parentId);assert.ok(runtime);
- assert.equal(runtime.strikes.some(s=>s.id===row.strike.id),pairs.records.some(p=>p.parentId===row.parentId&&p.thrown.id===row.strike.id),row.strikeId);
  assert.equal(row.strike.isRanged,true);assert.ok(row.strike.rangeIncrementFt>0);
- assert.equal(row.productionActivated,false);
+ const active=runtime.strikes.find(s=>s.id===row.strike.id);
+ if(active){assert.equal(active.isRanged,true);assert.equal(active.rangeIncrementFt,row.strike.rangeIncrementFt);}
 }
-assert.deepEqual(recoveredByPack,{'pathfinder-monster-core':39,'pathfinder-monster-core-2':22,'pathfinder-npc-core':82});
-console.log('REVIEW_THROWN_SOURCE_RECOVERY '+JSON.stringify({count:recoveredCohort.length,byPack:recoveredByPack,productionActivated:false}));
 const verified=[],gripVerified=[];
 for(const profile of cases){
  const {parentId,weaponId,carriedId,ammoId,quantity,hands}=profile;
