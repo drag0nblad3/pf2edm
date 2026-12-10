@@ -11,6 +11,7 @@ import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDice
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {requiresPrimitiveCastChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets} from '../lib/rules/integration/primitiveSpellBinding';
 import type {MovementChoices} from '../lib/rules/integration/primitiveMovementChoices';
 import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
@@ -205,7 +206,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
     // Declarative primitive spells enter the existing compiled cast owner.
-    const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost);
+    const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost,castChoice?.programChoice);
     if(castChoice&&castPlan?.ok&&(chosenTarget||primitiveProfile?.emanation||primitiveProfile?.area&&preparedArea)&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&(!selection?.targetIds||selectedTargets||projectileAllocations?.ok)&&!selection?.weaponId&&primitiveProfile){
       const geometry=boardStrikeGeometry().strike;
       const emanationIds=primitiveProfile.emanation&&geometry?primitiveEmanationTargets(combatantSnapshot.state,activeCombatant,primitiveProfile,geometry):undefined;
@@ -217,7 +218,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
     }
     // A grouped source cannot fall back to legacy single-packet attack behavior.
-    if(primitiveSpellRow(spell,activeCombatant,cost)?.nativeOnly){
+    if(requiresPrimitiveCastChoice(spell)||primitiveProfile?.nativeOnly){
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This cast requires the native grouped-damage route; current targeting or reaction state is unsupported.'});return;
     }
     // Preflight before costs; unsupported circumstances keep the existing route.

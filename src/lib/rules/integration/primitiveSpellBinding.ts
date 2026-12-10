@@ -2,6 +2,7 @@ import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {ActionDefinition,EffectDefinition,StateChange} from '../core/contracts';
 import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
+import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isJson,isRecord,equalJson} from '../core/predicates';
 import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
@@ -40,7 +41,7 @@ const rows=data.records;
 const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Doomed","conditions:4D2KBtexWXa6oUMR":"Drained","conditions:9PR9y0bi4JPKnHPR":"Deafened","conditions:AJh5ex99aV6VTggg":"Off-Guard","conditions:HL2l2VRSaQHu9lUw":"Fatigued","conditions:MIRkyAjyBeXivMa7":"Enfeebled","conditions:TBSHQspnbcqxsmjL":"Frightened","conditions:TkIyaNPgTZFBCCuh":"Dazzled","conditions:XgEqL1kFApUbl5Z2":"Blinded","conditions:dfCMdR4wnpbYNTix":"Stunned","conditions:e1XGnhKNSQIm5IXg":"Stupefied","conditions:eIcWbB5o3pP6OIMe":"Immobilized","conditions:fesd1n5eVhpCSS18":"Sickened","conditions:i3OJZU2nk64Df3xm":"Clumsy","conditions:j91X7x0XSomq8d60":"Prone","conditions:sDPxOjQ9kx2RZE8D":"Fleeing","conditions:xYTAsEpcJE1Ccni3":"Slowed","conditions:yblD8fOR1J8rDwEQ":"Confused"};
 /** Exact pinned source, rank and action mode select a declarative program.
  * This file has no spell-name switch and no execution loop. */
-export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number){
+export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string){
  const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
  const allocated=row&&'allocation' in row?row.allocation:undefined;
  const vital=row&&'vitality' in row?row.vitality:undefined;
@@ -51,7 +52,13 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
   spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
- const rank=effectiveSpellRank(spell,caster.level),steps=((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)];
+ const rank=effectiveSpellRank(spell,caster.level),selected='castChoice' in row&&row.castChoice!==undefined;
+ const steps=selected?selectPrimitiveSpellProgram(row,rank,programChoice):programChoice===undefined?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ if(selected){
+  const max=primitiveRankTargetMaximum(row,rank);
+  if(!max||spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||
+    (max>1?spell.targetCount?.min!==1||spell.targetCount?.max!==max:spell.targetCount!==undefined))return;
+ }
  if(!isJson(steps)||!Array.isArray(steps))return;
  const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
  const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');

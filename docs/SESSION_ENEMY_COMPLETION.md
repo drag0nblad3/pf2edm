@@ -2,6 +2,37 @@
 
 Independent workstream on integration/session-enemy-completion. No campaign balance edits, new ability activation or parallel rules engine.
 
+
+## Active enemy priority — sessions 1–9 (user-directed 2026-12-10)
+
+This supersedes the six-session *enemy implementation* priority below, not the established six-session player/campaign census or its regression comparison. Keep earlier ordinary-play blockers in scope; defer sessions 10+ and tutorial-only work. No encounter balance changes.
+
+```sh
+node scripts/run-session-enemy-audit.mjs session-enemy-1-9.json --through-session-9
+node scripts/run-session-enemy-audit.mjs --enemy-level 3 session-enemy-level-3.json --through-session-9
+```
+
+Source inspection (not a completed runtime census): 13 additional encounter definitions, 49 placements, 30 distinct published roots across sessions 7–9, all matched to pinned archive actors. Counts by session: S7 3 fights/9 placements/7 roots; S8 5/19/12; S9 5/21/11. Counts are within this added cohort, not marginal unique roots compared with sessions 1–6. Existing Clockwork Soldier and Stalker Automaton routes should inherit automatically when eligible; inspect the actual weak placement and owned source before claiming verification.
+
+| Priority | Shared contract / production gap to check | Actual source examples | Reuse first |
+| --- | --- | --- | --- |
+| 1 | Multi-Strike with per-child targets and a shared initial MAP, plus distinct sequential-MAP mode | S7 Snapping Flytrap Hungry Flurry; S8 Aqudel Barbed Cirri, Coral Dragon Draconic Frenzy, Coarti Wing Snap; S9 Chimera Three-Headed Strike, Adamantine Dragon Draconic Frenzy | Existing activity driver, Strike requests, action debit, target uniqueness, explicit MAP policy; no individual executors |
+| 2 | Movement/Strike chains with typed movement choices and hit-gated follow-up | S7 Arboreal Warden Shield Push, Stalker Astral Pounce (existing migration fixture); S8 Shriezyx Clicking Scurry; S9 Dweomercat Pounce/Dweomer Leap, Striding Fire Burning Rush, Vordine Burning Hoofprints (S8) | Movement plan, Strike, forced movement, existing teleport and effect lifecycle; distinguish path-square effects from destination-only effects |
+| 3 | Affliction exposure from Strike/save/area, staged conditions/damage, onset and elapsed recovery | S8 Bogwid Fever, Shriezyx Numbing Toxin and Flash Web, Nucol Nervous Consumption/Spray Pus, Sarglagon Venom | Finish existing rat disease PR #524 first; use its exposure/lifecycle, source-owned stage groups and shared save; don't duplicate poison/disease stores |
+| 4 | Reactive/automatic event effects with exact timing, typed cause and eligible target | S7 Flytrap Quick Capture; S8 Sarglagon Stygian Guardian, Coarti Blood Contract, Coral Dragon Biomineralize; S9 Brimorak Boiling Blood, Sulfur Zombie Death Throes, Greater Herexen Final Blasphemy, Dweomercat Alter Dweomer, Adamantine Dragon Resilient Form | Damage/check events, reaction windows, damage origin, vitality transitions, save/area programs; distinguish reactions from no-cost automatic triggers and pre-hit degree adjustment from post-hit damage |
+| 5 | Aura entry/start-turn, source-specific target immunity, and geometry-aware recurring effects | S8 Bogwid Revolting Aura, Sarglagon Heavy Aura, Sargassum Heap Mirage Spores; S9 Adamantine Dragon Frightful Presence; Brimorak Fume | Existing live aura/area/condition ownership, movement events, target outcome history, duration clocks; review complete source clauses before compiling |
+| 6 | Container/held target ownership and damage/release | S7 Flytrap Swallow Whole; S8 Sargassum Heap Constrict; S9 Living Tar Engulf/Constrict/Adhesive Mass, Adamantine Dragon Swallow Whole | Existing Grab/Escape/held-target restrictions; add containment, rupture and release only where missing; weapon adhesion also needs held item transfer authority |
+| 7 | Recharge/event reset and explicit variant selection | S8 Coral Dragon Hydraulic Breath + Draconic Momentum; S9 Adamantine Avalanche Breath + Draconic Momentum, Chimera Dragon Breath/Draconic Bite | Existing frequency/recharge ledger, critical Strike receipt, source variant/roll options, geometry and save program; do not reset by ability name |
+| 8 | Shared HP-triggered spawning/segment occupancy | S7 String Slime Split; S8 Phalanx Formation Troop Defenses/Movement | Exact vitality events, native spawn/footprint/occupancy/initiative authority; split is not summon and troop is not four independent actors. S8 explicitly records troop thresholds 66/33 and unresolved segment movement; keep shields/volley actions separable where complete |
+| 9 | Typed detection and environmental modifiers | S7 String Slime Motion Sense, Snapping Flytrap tremorsense; S8 Sargassum Heap wavesense, Shriezyx Pyrophobia; S9 Living Tar Motion Sense, Brimorak/Striding Fire Smoke Vision, Adamantine Dragon tremorsense | Prior tremorsense slice, shared Seek, visibility, source-owned terrain/light facts; defer unmodeled elevation/planar movement; no name inference |
+
+Additional near-term compositions: S8 Guildmaster Call to Action (ally predicates and timed modifiers), Ugothol Blood Nourishment (restrained/unconscious eligibility + drained), S9 Denizen of Leng Debilitating Bite (repeat condition save), Axiomite saves vs magic, Brimorak Frothing Spew and Sulfur Zombie Blinding Sulfur (save branches/riders). Check native handler/reader coverage before adding leaves. Shield Push, Pounce, Clockwork Soldier Activate Defenses and Stalker teleport should not become fresh content-specific runtime families. The mechanical concept inventory alone is not proof of absence or activation.
+
+Suitability: exact DNI catalog match among the 30 roots: Azarketi Tide Tamer's Speaker of the Oceans, `pathfinder-monster-core:jTszZSs0K6vOqidM#axdkeSbnyjnpjO2h`; S7 Tide-Archivist Selene Varr uses that root. Flag existing occurrence for an explicit bounded replacement/removal decision; no implementation. Nucol Easy to Call/Skip Between, Coral Dragon Reef Meld/Bond, Denizen of Leng Leng Ruby and similar off-map/narrative clauses require individual suitability review; not declared DNI by this audit. Preserve eligible combat clauses and encounter identity.
+
+Open overlapping work at inspection: #524 affliction, #595 incremental compiled penalties, #599 nonbasic area condition saves. Reconcile those before touching their runtime paths. This audit adds an opt-in scope and source-grounded worklist only; no runtime changes or automation claims. Next: run expanded inventory and level-specific probes, resolve the oldest overlapping draft, then select grouped Strike/MAP or affliction binding by actual unresolved placements. Exact-head CI/runtime evidence pending.
+
+
 ## Creature-level work order (2026-12-09)
 
 User clarification: current implementation scope remains Sessions 1–6. The active Starstone initializer contains Sessions 0–26, but those outside 1–6 are not the current implementation target. The standalone inventory defaults to the same six sessions as the player census, sourced from the production initializer. It reports effective creature-level placement counts and sorts the root worklist by minimum actual placement level, then session/exposure. Conditional enemies and weak/elite variants retain exact identities.
