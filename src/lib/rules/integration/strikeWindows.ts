@@ -1,3 +1,4 @@
+import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
@@ -20,7 +21,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase=(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase=(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'cringe';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'redirect';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -52,7 +53,11 @@ function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):{status:'finished',changes,events,trace:[]};
 }
-function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false):PhaseResult{
+function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipRedirect=false):PhaseResult{
+ if(!skipRedirect&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalRedirectPackets(plan.packets)){
+  const trigger=event(input,'damage.before',{window:'redirect',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'redirect',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
  const defender=target(state,plan.targetId)!;
  const attacker=target(state,plan.attackerId);
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
@@ -132,6 +137,14 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   // A declined response skips this recipient's window but supplies no resistance.
   return settleSplashQueue(state,phase.input,phase.followup,geometry,random,[],[],paid?Number(paid.data.resistance):-1);
  }
+ if(phase.kind==='redirect'&&trigger.data.window==='redirect'){
+  const paid=reactionChanges.filter(c=>c.type==='strike.redirect-recipient');
+  if(paid.length>1)throw Error('Multiple redirection recipients');
+  const receipt=paid[0];
+  const plan=receipt?redirectDamageRecipient(state,phase.plan,receipt.entityId):phase.plan;
+  if(!plan||receipt&&(receipt.data.eventId!==trigger.id||receipt.data.originalTargetId!==phase.plan.targetId))throw Error('Invalid redirection response');
+  return settleDamageWindows(state,{...phase.input,targetId:plan.targetId},plan,geometry,random,[],[],false,true);
+ }
  const t=target(state,phase.input.targetId);
  if(!t)throw Error('Missing Strike target');
  const accepted=!t.reactionAvailable;
@@ -162,7 +175,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind==='phase-familiar'&&trigger.data.window==='phase-familiar'){
   const paid=reactionChanges.find(c=>c.type==='strike.phase-familiar'&&c.entityId===phase.reactorId&&c.data.targetId===t.id);
-  if(!paid)return settleDamageWindows(state,phase.input,phase.plan,geometry,random,[],[],true);
+  if(!paid)return settleDamageWindows(state,phase.input,phase.plan,geometry,random,[],[],true,true);
   return finishDamageAndSplash(state,phase.input,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},geometry,random);
  }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
