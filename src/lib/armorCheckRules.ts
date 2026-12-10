@@ -12,6 +12,7 @@ export interface ArmorCheckProfile {
  * Speed baselines. Imported totals can already contain armor penalties. */
 export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|undefined{
  if(pc.source!=='builder'&&!(pc.source==='iconic'&&(pc.level===1||pc.armorPotency!==undefined)))return;
+ if(!Array.isArray(pc.weapons)||!Array.isArray(pc.consumables)||!Array.isArray(pc.equipment))return;
  const worn=ensureCharacterInventory(pc).filter(i=>i.category==='armor'&&i.carryState==='worn'&&i.quantity>0);
  if(worn.length!==1||worn[0].quantity!==1)return;
  const item=worn[0],source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;

@@ -140,8 +140,7 @@ export function initializeEncounterWithExploration(
     let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
-    // The sheet carries final Perception/skill modifiers, not initiative's
-    // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
+    // Stack initiative-only bonuses with final sheet skills.
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
