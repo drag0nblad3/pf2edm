@@ -28,14 +28,21 @@ export function monsterStrikeRiderApplies(rider:MonsterStrikeRider,weapon:Pick<W
  return rider.weaponScope!=='ranged'||weapon.isRanged===true;
 }
 type RangedPrecisionOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'abilities'>;
-function ownedRangedPrecisionRider(actor:RangedPrecisionOwner):MonsterStrikeRider|undefined{
+type RangedPrecisionSource={name:string;action:string;actions:number|null;text:string;traits:string[];slug?:string};
+const rangedPrecisionRoots=new Map<string,RangedPrecisionSource>();
+for(const source of rawCreatures as unknown as readonly {id:string;abilities:readonly RangedPrecisionSource[]}[]){
+ const rows=source.abilities.filter(a=>a.action==='passive'&&a.actions===null&&!a.traits.length&&rangedPrecisionClause(a.text));
+ if(rows.length===1)rangedPrecisionRoots.set(source.id,rows[0]);
+}
+export const isPublishedRangedPrecisionRoot=(id:string)=>rangedPrecisionRoots.has(id);
+function ownedRangedPrecisionRider(actor:Partial<RangedPrecisionOwner>):MonsterStrikeRider|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==saveCatalog.revision||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId)return;
- const source=(rawCreatures as unknown as readonly {id:string;abilities:readonly {name:string;action:string;actions:number|null;text:string}[]}[]).find(c=>c.id===root.parentId);
- const rows=source?.abilities.filter(a=>a.action==='passive'&&a.actions===null&&rangedPrecisionClause(a.text))??[];
- if(rows.length!==1)return;
- const row=rows[0],owned=(actor.abilities??[]).filter(a=>a.name===row.name);
- if(owned.length!==1||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].description!==PUBLISHED_PREFIX+row.text)return;
+ const row=rangedPrecisionRoots.get(root.parentId);
+ if(!row)return;
+ const key=monsterAbilityRuleKey({name:row.name,ruleSlug:row.slug});
+ const owned=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===key);
+ if(owned.length!==1||owned[0].name!==row.name||owned[0].type!=='passive'||owned[0].actions!=='free'||!!owned[0].traits?.length||owned[0].description!==PUBLISHED_PREFIX+row.text)return;
  return rangedPrecisionClause(row.text);
 }
 
@@ -75,7 +82,7 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
    if (parsed) result.push(parsed);
   } else if (!sources.length && fallback) result.push({formula:fallback,category,predicate});
  }
- const ranged=ownedRangedPrecisionRider(actor as RangedPrecisionOwner);
+ const ranged=ownedRangedPrecisionRider(actor);
  if(ranged)result.push(ranged);
  return result;
 }
