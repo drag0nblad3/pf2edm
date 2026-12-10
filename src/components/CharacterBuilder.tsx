@@ -1,3 +1,4 @@
+import {selectedCommanderFolio} from '../lib/commanderTactics';
 import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
@@ -389,6 +390,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
 
   const handleFinish = () => {
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
+    if(draft.className==='Commander'&&!selectedCommanderFolio(draft.level,draft.commanderTacticIds)){setFeatError('Choose distinct eligible tactics for the folio.');setStep(2);return;}
     const identityIssue = validateBuilderIdentityAndBoosts(draft);
     if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);

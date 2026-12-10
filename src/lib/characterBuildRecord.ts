@@ -62,6 +62,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
     if (Array.isArray(v) ? v.length > 0 : Boolean(v)) c[k] = Array.isArray(v) ? [...v] : v!;
   };
   set('Subclass', d.subclassName);
+  if(d.className==='Commander')set('Tactic folio', d.commanderTacticIds?.join(', '));
   set('Wizard Thesis', d.wizardThesis);
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
   set('Psychic Subconscious Mind', d.psychicSubconscious);

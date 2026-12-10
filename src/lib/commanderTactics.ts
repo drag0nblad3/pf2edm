@@ -32,10 +32,21 @@ function tacticRecord(entry:readonly [string,string],level:number):ImportedFeat|
   publishedFeatSourceId:'actions:'+id,sourceBook:t.src,traits:t.t,rulesText:t.d,
   summary:'Folio tactic acquired; squad drill and execution require manual adjudication.',ruleStatus:'resolved'};
 }
-export function defaultCommanderFolio(level:number){
- const entries=[...basic.slice(0,5),...(level>=7?expert.slice(0,2):[])];
- return entries.flatMap((entry,i)=>{const record=tacticRecord(entry,i<5?1:7);return record?[record]:[];});
+export function commanderTacticChoices(level:number){
+ return (level>=7?all:basic).flatMap(e=>tacticRecord(e,level>=7?7:1)?[{id:'actions:'+e[1],name:e[0],expert:!basic.some(b=>b[1]===e[1])}]:[]);
 }
+export function defaultCommanderTacticIds(level:number){
+ return [...basic.slice(0,5),...(level>=7?expert.slice(0,2):[])].map(e=>'actions:'+e[1]);
+}
+export function selectedCommanderFolio(level:number,ids=defaultCommanderTacticIds(level)):ImportedFeat[]|undefined{
+ const count=level>=7?7:5;
+ if(!Array.isArray(ids)||ids.length!==count||new Set(ids).size!==count)return;
+ const entries=ids.map((id,i)=>(i<5?basic:all).find(e=>'actions:'+e[1]===id));
+ if(entries.some(e=>!e))return;
+ const records=entries.map((e,i)=>tacticRecord(e!,i<5?1:7));
+ return records.every((r):r is ImportedFeat=>!!r)?records:undefined;
+}
+export function defaultCommanderFolio(level:number){return selectedCommanderFolio(level)??[];}
 /** Native folios are acquired action sources. The daily ledger contains
  * names for the existing UI, but a name alone cannot add a native tactic. */
 export function ownedCommanderTacticNames(pc:Pick<CharacterSheet,'source'|'className'|'level'|'feats'>):string[]{
