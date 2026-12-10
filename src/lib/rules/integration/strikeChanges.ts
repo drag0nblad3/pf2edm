@@ -107,6 +107,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),
      conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
+     ...(d.clearLastHit===true&&c.side==='enemy'?{lastStrikeHit:undefined}:{}),
      lastWeaponStrikeRound:typeof d.weaponStrikeRound==='number'?d.weaponStrikeRound:c.lastWeaponStrikeRound,
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
