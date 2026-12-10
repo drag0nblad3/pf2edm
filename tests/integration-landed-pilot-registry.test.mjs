@@ -9,6 +9,7 @@ import {createRecommendedDraft,BUILDER_CLASSES} from '../src/lib/pf2eBuilderData
 import {buildReviewedPilotCharacter} from '../src/lib/rules/integration/reviewedPilotCharacter';
 import {GENERAL_PILOT_SOURCES,INITIATIVE_PILOT_ROOT} from '../src/lib/rules/integration/reviewedGeneralPilotRegistry';
 import {initializeEncounterWithExploration} from '../src/lib/combatEngine';
+import {nativeArmorCheckProfile,armorSkillCandidates} from '../src/lib/armorCheckRules';
 import {collectStampedFeatSources} from '../src/lib/rules/integration/persistedFeatSources';
 const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
 const canonical=x=>Array.isArray(x)?x.map(canonical):x!==null&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -49,7 +50,8 @@ try{
    assert.equal(result.provider,'reviewed-compiled');
    const actor=selected.combatants.find(a=>a.sourceCharacterId===sheet.id);
    const stat=activity==='Scout'?sheet.perception:sheet.skills.stealth.modifier;
-   assert.equal(actor.initiative,10+stat+2);
+   const armor=activity==='Scout'?0:armorSkillCandidates(nativeArmorCheckProfile(sheet),sheet.attributes.str,'stealth').reduce((n,m)=>n+m.value,0);
+   assert.equal(actor.initiative,10+stat+2+armor);
    assert.equal(actor.initiative,legacy.combatants.find(a=>a.id===actor.id).initiative);
    assert.equal(result.trace.filter(t=>t.modifier.source===result.compiledOccurrence).length,1);
    assert.equal(result.trace.filter(t=>t.modifier.source===result.replacedOccurrence).length,0);exclusive++;

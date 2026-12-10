@@ -5,6 +5,7 @@ import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
+import {prepareCraftingProject,settleCraftingProject} from './lib/campaigns/crafting';
 import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
@@ -623,6 +624,12 @@ export default function App() {
   };
 
   const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
+    if(kind==='Crafting'){
+      const craft=prepareCraftingProject(campaign,pcId,description,days,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
+      if(!craft)return false;
+      updateActiveCampaign(prev=>settleCraftingProject(prev,craft));
+      return true;
+    }
     const plan=prepareDowntimeProject(campaign,pcId,kind,days,description);
     if(!plan)return false;
     updateActiveCampaign(prev=>settleDowntimeActivity(prev,plan.entry,plan.expectedUsed));
