@@ -12,7 +12,7 @@ import {addPartyEquipment} from './campaign-census-equipment.mjs';
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability, contentDni}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -40,12 +40,24 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if (r.root) integrabilityByAbility.set(key(r.root,String(r.ability).toLowerCase()),r);
     else integrabilityById.set(r.id,r);
   }
+  const dniById=new Map(), dniByAbility=new Map();
+  for(const r of contentDni?.entries??[]) {
+    if(r.status!=='DNI') continue;
+    if(r.root) dniByAbility.set(key(r.root,String(r.ability).toLowerCase()),r);
+    else dniById.set(r.id,r);
+  }
   const add = (where,kind,occurrence,name,sourceId,status,blockers,details={}) => {
+    const dni=(sourceId?dniById.get(sourceId):undefined)??(details.integrabilityRoot?dniByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):undefined);
     const mark=details.integrabilityRoot?integrabilityByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):sourceId?integrabilityById.get(sourceId):undefined;
     delete details.integrabilityRoot;
     if (mark) {
       details={...details,integrability:{status:mark.status,codes:mark.codes??mark.flags.map(f=>f.code)}};
       if (STRONG_INTEGRABILITY.has(mark.status)) { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
+    }
+    if(dni) {
+      details={...details,suitability:{status:'DNI',id:dni.id,reason:dni.reason}};
+      blockers=['integrability:DNI'];
+      status='manual'; // retained occurrence requires replacement, not implementation
     }
     const id = key(where.session,where.nodeId??null,where.ownerId??null,where.level??null,kind,occurrence);
     if (seen.has(id)) throw Error('Duplicate campaign occurrence '+id);
@@ -266,8 +278,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   const sourceReviewWorklist=[...unresolvedSourceWorklist.values()].map(r=>({...r,sessions:[...r.sessions].sort((a,b)=>a-b)})).sort((a,b)=>b.occurrences-a.occurrences||sort(a.name,b.name)||sort(a.kind,b.kind));
   const implicitClassFeatures=counts(entries.filter(e=>e.implicitClassFeature));
+  const dniOccurrences=entries.filter(e=>e.suitability?.status==='DNI');
   const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
-  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,integrabilityCounts,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
+  return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,integrabilityCounts,dniOccurrences,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
     limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
