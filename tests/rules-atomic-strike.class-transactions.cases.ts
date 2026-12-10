@@ -70,3 +70,31 @@ import {GATHER_TO_ME,gatherStrideOptions,commanderTacticRequest} from '../src/li
  const invalid={...selection,recipients:[{recipientId:ally.id,x:99,y:99}]};
  assert.equal(dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-invalid',invalid),0,g,rng).snapshot.revision,0);
 }
+
+import {PINCER_ATTACK,pincerStepOptions} from '../src/lib/rules/integration/commanderTactics';
+import {pincerAttackOffGuard} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const commander:Combatant={...hero,id:'pincer-commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{preparedTactics:['Pincer Attack'],commanderSquadmateIds:['pincer-ally-sheet','pincer-other-sheet']},x:0,y:0};
+ const ally:Combatant={...hero,id:'pincer-ally',sourceCharacterId:'pincer-ally-sheet',x:2,y:0,actionsRemaining:0,reactionAvailable:true};
+ const other:Combatant={...hero,id:'pincer-other',sourceCharacterId:'pincer-other-sheet',x:0,y:2,actionsRemaining:0,reactionAvailable:true};
+ const foe:Combatant={...hero,id:'pincer-foe',side:'enemy',x:4,y:0};
+ const encounter={...defensiveGeometry.encounter,id:'pincer-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id}};
+ const state=[commander,ally,other,foe];
+ assert.ok(pincerStepOptions(state,ally.id,g.strike).some(p=>p.x===3&&p.y===0));
+ const selection={commanderId:commander.id,actionId:PINCER_ATTACK,bannerConfirmed:true,recipients:[{recipientId:ally.id,x:3,y:0},{recipientId:other.id,x:1,y:2}]};
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('pincer-native',selection),0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,2);assert.equal(after[1].reactionAvailable,false);assert.equal(after[2].reactionAvailable,false);
+ assert.equal(pincerAttackOffGuard(foe,after[0],after),true);
+ assert.equal(pincerAttackOffGuard(foe,after[1],after),false);
+ assert.equal(pincerAttackOffGuard(foe,after[2],after),true);
+ assert.equal(isOffGuardAgainst(foe,after[2],after,true).offGuard,true);
+ assert.equal(isOffGuardAgainst(foe,after[2],after,false).offGuard,false);
+ const expired=after.map(c=>advanceCombatOwnedEffects(c,{kind:'turn',actorId:commander.id,boundary:'start'}));
+ assert.equal(pincerAttackOffGuard(foe,expired[2],expired),false);
+}
