@@ -1,3 +1,4 @@
+import {TORCH_SOURCE} from './illumination';
 import {settleCombatConditionGrants,clearCombatConditions} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, FloatingText, GridTile, PendingHeroReroll, WeaponAttack } from '../../../types/pf2e';
@@ -86,7 +87,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
-    if (!item) return;
+    if (!item||item.equipmentSourceId===TORCH_SOURCE) return;
 
     const distBetween = (a: Combatant, b: Combatant) =>
       getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);

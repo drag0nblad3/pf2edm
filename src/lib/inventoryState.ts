@@ -1,3 +1,5 @@
+import {torchStock} from './torchStock';
+import {TORCH_SOURCE} from './rules/integration/illumination';
 import {mundaneArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
@@ -341,6 +343,8 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     notes: input.notes?.trim() || undefined,
   };
 
+  const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
+  if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
   const weapon=category==='weapon'&&quantity===1?acquiredMundaneWeapon(sheet,exact,cleanName,'wpn-inv-'+newEntry.id):undefined;
   const shield=category==='shield'&&quantity===1&&!sheet.shield?acquiredMundaneShield(exact,cleanName):undefined;
   if(weapon){newEntry.linkedWeaponId=weapon.id;newEntry.hands=weaponHands(weapon);}
@@ -353,6 +357,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   return reconcileWornArmor(sheet,{
     ...sheet,
     weapons: weapon?[...sheet.weapons,weapon]:sheet.weapons,
+    consumables:fuel?[...sheet.consumables,fuel]:sheet.consumables,
     shield: shield??sheet.shield,
     equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
     inventory: [...items, newEntry],

@@ -1,3 +1,4 @@
+import {authoredTorchStock} from '../torchStock';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
 import {resolveEquipmentReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
 import {baseWeaponName,weaponPotency,weaponStriking} from '../rules/imports/equipmentProvenance';
@@ -77,6 +78,6 @@ export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipm
 }
 export function linkAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
  if(pc.source!=='iconic')return pc;
- return {...pc,equipmentSourceIds:linkAuthoredGearLabels(pc),weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
-  ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})};
+ return authoredTorchStock({...pc,equipmentSourceIds:linkAuthoredGearLabels(pc),weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
+  ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})});
 }

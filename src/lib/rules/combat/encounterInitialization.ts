@@ -223,7 +223,7 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    // Repeat a Spell: automatically sustain a cantrip/ward entering combat!
+    // Exploration casting.
     if (activity === 'Repeat a Spell') {
       const allKnownSpells = [
         ...pc.spellcasters.flatMap((sc) => sc.spells),
@@ -232,7 +232,6 @@ export function initializeEncounterWithExploration(
       const hasSpell = (key: string) =>
         allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
 
-      // RAW: you repeatedly cast one cantrip. Only cantrips whose effect is still running when combat starts matter.
       if (hasSpell('shield')) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
@@ -288,7 +287,6 @@ export function initializeEncounterWithExploration(
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
     const occupied=Object.values(held.heldItemHands??{}).reduce((n,h)=>n+h,0);
-    // Reserve implement hands without overwriting explicit nonweapon occupancy.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
       held.shieldHeld=false;
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
@@ -492,7 +490,6 @@ export function initializeEncounterWithExploration(
     }
   });
 
-  // Apply party-wide Repeat a Spell buffs (Courageous Anthem / Bless) to all PCs
   if (repeatSpellPartyBuffs.length > 0) {
     combatants = combatants.map((c) => {
       if (c.side !== 'pc') return c;
