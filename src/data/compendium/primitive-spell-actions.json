@@ -34579,6 +34579,289 @@
       },
       "rangeText": "",
       "linkedRecipient": "eidolon"
+    },
+    {
+      "sourceId": "spells:2B0C22OuX9YrIJ5y",
+      "sourceFingerprint": "a63711f891ea547aabeeec81f896501b5c4e6fa0d76aaebf48cb5e3905acbd8e",
+      "name": "Ash Form",
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "baseRank": 6,
+      "cost": 2,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "concentrate",
+        "focus",
+        "manipulate",
+        "oracle",
+        "polymorph"
+      ],
+      "traditions": [],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 3,
+              "eligibility": "any",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 10
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "bleed",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "precision",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "fall-damage",
+                  "value": 1
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 3,
+              "eligibility": "any",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 10
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "bleed",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "precision",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "fall-damage",
+                  "value": 1
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 3,
+              "eligibility": "any",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 10
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "bleed",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "precision",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "fall-damage",
+                  "value": 1
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 3,
+              "eligibility": "any",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 15
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 15
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "bleed",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "precision",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "fall-damage",
+                  "value": 1
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 3,
+              "eligibility": "any",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 15
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 15
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "bleed",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "precision",
+                  "value": 1
+                },
+                {
+                  "defense": "immunity",
+                  "damageType": "fall-damage",
+                  "value": 1
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "manualFollowups": [
+        "Tiny-gap movement and wind-area damage remain manual.",
+        "Polymorph and form restrictions require GM adjudication."
+      ]
     }
   ]
 }
