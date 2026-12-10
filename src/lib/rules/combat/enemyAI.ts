@@ -50,7 +50,7 @@ import {
 import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
-import { computeReachableCells,reviewedFlySpeed,reviewedHorizontalFlightCells } from './reachability';
+import { computeReachableCells,enemyMovementCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, flankSeekingBonus } from './enemyCognition';
@@ -319,11 +319,7 @@ export function decideEnemyAction(
   }
 
   // Close distance or flank.
-  const flight=reviewedFlySpeed(enemy)!==undefined;
-  const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
-  const swimCells=flight?new Map():computeReachableCells(enemy,encounter,tileMap,allCombatants,'swim');
-  const swimDestinations=new Set<string>();
-  for(const [key,cell] of swimCells){const land=reachable.get(key);if(!land||cell.cost<land.cost){reachable.set(key,cell);swimDestinations.add(key);}}
+  const {flight,reachable,swimDestinations}=enemyMovementCells(enemy,encounter,tileMap,allCombatants);
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   if (reachable.size > 0) {
