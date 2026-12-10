@@ -26,7 +26,7 @@ for(const spell of necromancer.focusSpells){
 
 import {planCreateThralls,advanceThrallLifetime,planThrallSacrifice,thrallProfile} from '../src/lib/rules/integration/thrallLifecycle';
 import type {Combatant,GridTile} from '../src/types/pf2e';
-const thrallOwner={id:'necromancer-owner',side:'pc',className:'Necromancer',level:1,feats:necromancer.feats,focusSpells:necromancer.focusSpells,focusPointsCurrent:2,actionsRemaining:3,attacksThisTurn:0,conditions:[],x:0,y:0,zFt:0,size:'Medium',defeated:false,skills:{},weapons:[],maxHp:20,currentHp:20,tempHp:0,reactionAvailable:false,vision:'normal',tokenColor:'#888',initiative:10,saves:{fortitude:5,reflex:5,will:5}} as unknown as Combatant;
+const thrallOwner={id:'necromancer-owner',side:'pc',className:'Necromancer',level:1,feats:necromancer.feats,focusSpells:necromancer.focusSpells,focusPointsCurrent:2,actionsRemaining:3,attacksThisTurn:0,conditions:[],x:0,y:0,zFt:0,size:'Medium',defeated:false,skills:{},weapons:[],maxHp:20,currentHp:20,tempHp:0,speedFt:25,ac:15,perception:5,reactionAvailable:false,vision:'normal',tokenColor:'#888',initiative:10,saves:{fortitude:5,reflex:5,will:5}} as unknown as Combatant;
 const thrallTiles=new Map<string,GridTile>();
 for(let y=0;y<4;y++)for(let x=0;x<8;x++)thrallTiles.set(x+','+y,{x,y,terrain:'open'} as GridTile);
 const geometry={gridWidth:8,gridHeight:4,tiles:thrallTiles};
