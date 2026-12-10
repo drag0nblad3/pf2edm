@@ -28,6 +28,17 @@ const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modi
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
 
+// Hobnobber's master Diplomacy protection uses the same degree primitive as
+// Recall Knowledge. It applies to the chosen statistic, not merely owning a feat.
+const hobnobber={...lockActor,level:7,skills:{...lockActor.skills,diplomacy:{profRank:6 as const,modifier:12}},feats:[classifyImportedFeat('Hobnobber','Skill',1)]};
+const rumor:ExplorationHotspot={id:'rumor',label:'Gather information',description:'Ask around',skill:'diplomacy',checkAction:'gather-information',dc:24,outcomes:{success:'Useful rumor',failure:'Nothing',criticalFailure:'Misleading rumor'}};
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[hobnobber],'auto'),()=>1)?.narrative,'Nothing');
+const expertHobnobber={...hobnobber,skills:{...hobnobber.skills,diplomacy:{profRank:4 as const,modifier:12}}};
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[expertHobnobber],'auto'),()=>1)?.narrative,'Misleading rumor');
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[{...hobnobber,feats:[]}],'auto'),()=>1)?.narrative,'Misleading rumor');
+const unrelated={...rumor,checkAction:'request' as const};
+assert.equal(resolveExplorationAttempt(unrelated,resolveExplorationCheck(unrelated,[hobnobber],'auto'),()=>1)?.narrative,'Misleading rumor');
+
 // Actual dialogue and authored identification use the same action choices.
 const performer={...lockActor,skills:{...lockActor.skills,diplomacy:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Impressive Performance','Skill',1)]};
 const impression:DialogueOption={id:'impression',label:'Introduce yourself',skill:'diplomacy',checkAction:'make-impression',dc:15,outcomes:{success:'Impressed',failure:'Not impressed'}};
