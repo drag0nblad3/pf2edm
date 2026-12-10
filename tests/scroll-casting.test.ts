@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {scrollAcquisition,bindAuthoredScroll,scrollCastOptions} from '../src/lib/rules/spellcasting/scrollCasting';
-import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {planCastResources,planCastExecution,castResourceLabel} from '../src/lib/rules/integration/spellCastResources';
 import type {CasterLike} from '../src/lib/rules/spellcasting/castOptions';
 
 describe('owned scroll casting',()=>{
@@ -20,6 +20,8 @@ describe('owned scroll casting',()=>{
   const plan=planCastResources(caster,selection);
   assert.equal(plan.ok,true);
   if(!plan.ok)return;
+  assert.equal(castResourceLabel(planCastExecution(caster,{...selection,actionCost:2})),'1 scroll');
+  assert.equal(castResourceLabel(undefined),undefined);
   assert.equal(plan.resources.consumables?.[0].usedThisSession,1);
   assert.equal(plan.resources.spellcasters,undefined);
   assert.deepEqual(plan.resources.heldItemHands,{});

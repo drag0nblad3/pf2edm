@@ -95,7 +95,7 @@ import { equipWeapon, equipShield, weaponReady } from '../lib/playerRules';
 
 import { CastOption } from '../lib/spellcasting';
 
-import { planCastExecution } from '../lib/rules/integration/spellCastResources';
+import { planCastExecution, castResourceLabel } from '../lib/rules/integration/spellCastResources';
 
 
 import { useDmMode } from '../lib/dmMode';
@@ -542,7 +542,7 @@ function useTacticalBoardController({
   )&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell));
   const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?planCastExecution(activeCombatant,{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
   const castResourcesReady=!!activeCombatant&&!!pendingSpellCast&&!interactionBlocked()&&canPay(activeCombatant,pendingSpellCast.actionCost)&&(!castPreview||castPreview.ok);
-  const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castPreview?.ok?(castPreview.option.psiAmp||castPreview.option.kind==='focus'?'1 Focus Point':castPreview.option.kind==='prepared'||castPreview.option.kind==='spontaneous'?'Rank '+castPreview.spell.rank+' slot':castPreview.option.kind==='staff'?(castPreview.option.staffCost??0)+' staff charges':castPreview.option.kind==='innate'?'Innate casting':castPreview.option.kind==='scroll'?'1 scroll':undefined):undefined,issue:aimIssue??(castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
+  const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castResourceLabel(castPreview),issue:aimIssue??(castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
   const confirmSpellAim=()=>{
     if(!spellDraft?.ready||!pendingSpellCast)return;
     executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,spellAimTarget??null,spellAimTarget?{x:spellAimTarget.x,y:spellAimTarget.y}:boardAim);
