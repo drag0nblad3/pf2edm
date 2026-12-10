@@ -20,6 +20,8 @@ export interface SaveOutcomeSettlementContext {
  turnOwnerId:string|undefined;
  fallbackDamageType:string;
  criticalDamage:boolean;
+ /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
+ nonlethal?:boolean;
  magical:boolean;
  /** The outcome comes from a spell (Arcane Cascade resistance). */
  spell?:boolean;
@@ -56,7 +58,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const boneArmor=context.tileMap&&outcome.packets.some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,state,context.tileMap):undefined;
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:origin,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{nonlethal:context.nonlethal,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:origin,attackerId:context.originId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,split.after,origin,protectedByRegeneration));
  return {...result,state:final};
