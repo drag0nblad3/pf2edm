@@ -46,8 +46,7 @@ for(const profile of profiles){
  const review:HazardSaveEffect=profile;
  const {steps}=compileEnvironmentalSaveProfile(review);
  assert.deepEqual(bindEnvironmentalSaveProfile(review,steps)?.rows,review.rows);
- const altered=structuredClone(steps);
- altered[0].input={...altered[0].input,sourceId:'hazards:other'};
+ const altered=steps.map((step,i)=>i===0?{...step,input:{...step.input,sourceId:'hazards:other'}}:step);
  assert.equal(bindEnvironmentalSaveProfile(review,altered),undefined);
 }
 const invalid={...bladeProfile,rows:{...bladeProfile.rows,criticalFailure:{...bladeProfile.rows.criticalFailure,increase:{name:'Wounded' as const,amount:0}}}};
