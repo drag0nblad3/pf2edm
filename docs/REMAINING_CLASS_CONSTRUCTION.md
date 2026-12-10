@@ -84,3 +84,7 @@ Exact source action actions:3D9kGfwg4LUZBR9A and effect feat-effects:1XlJ9xLzL19
 ## CI repair pass
 
 The first full CI run on efbbdd99 identified a failed Necromancer starting focus pool, Overdrive board dice callback type mismatch, and an oversized character construction regression module. Corrected the exact-grant exception for grave cantrip source identity (the source omits ordinary focus traits), numeric dice return, and split the combat cases into a separate imported module with valid fixture terrain/statistics. Earlier enemy-greenlight duplicate import was reported from the merge-context build and is not modified here; branch is behind main and merge conflicts need separate reconciliation. New CI pending.
+
+## Guardian action foundation
+
+Added exact source-owned Taunt activation, sensory mode, range/line checks, exclusive duration-backed mark, whole-hostile-activity typed circumstance penalty and Off-Guard settlement. Intercept Attack preflight uses existing reaction eligibility and Step/Stride route planning, with 10-foot ordinary and 15-foot taunted-source reach. These are engine helpers with focused cases; not exposed in the UI or promoted to executable until the hostile activity and damage-reaction owners call them with complete target/packet authority. No automatic damage redirection is claimed. CI pending.
