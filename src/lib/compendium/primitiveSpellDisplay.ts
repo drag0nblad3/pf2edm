@@ -7,6 +7,14 @@ import programs from '../../data/compendium/primitive-spell-actions.json';
 export function isPrimitiveGroupedAttack(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.branches)&&Object.values(step.input.branches).some(branch=>Array.isArray(branch)&&branch.some(leaf=>isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&isRecord(leaf.input)&&Array.isArray(leaf.input.packets))));
 }
+/** Native-only when displacement cannot be guaranteed by a fallback route. */
+export function hasPrimitiveForcedMovement(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&(step.primitive==='movement.forced'||step.primitive==='composition.branch'&&isRecord(step.input)&&(hasPrimitiveForcedMovement(step.input.then)||isRecord(step.input.branches)&&Object.values(step.input.branches).some(hasPrimitiveForcedMovement))));
+}
+function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}|undefined{
+ if(!isRecord(leaf)||leaf.primitive!=='movement.forced'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||(leaf.input.direction!=='away'&&leaf.input.direction!=='toward')||typeof leaf.input.feet!=='number'||!Number.isSafeInteger(leaf.input.feet)||leaf.input.feet<5||leaf.input.feet>60||leaf.input.feet%5)return;
+ return {direction:leaf.input.direction,feet:leaf.input.feet};
+}
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
  const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
@@ -27,13 +35,50 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
- const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&r.target==='enemy');
- if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
+ const area=row&&'area' in row?row.area:undefined;
+ if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':'')||(hit.tg??'')!==row.targetText:hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText))return spell;
  const steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!Array.isArray(steps)||steps.length<2)return spell;
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
- if(spell.saveOutcomes)return spell;
+ // A complete grouped save with one immediate packet can project every
+ // degree, including persistent riders, into the existing casting UI.
+ const groupedCheck=steps[0],groupedBranch=steps[1];
+ if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===false&&!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&isPrimitiveGroupedAttack(steps)){
+  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
+  const branches=groupedBranch.input.branches;
+  for(const degree of degrees){
+   const branch=branches[degree];
+   if(!Array.isArray(branch)||branch.length>1)return spell;
+   if(!branch.length)continue;
+   const leaf=branch[0];
+   if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
+   const {packets,multiplier,persistent}=leaf.input;
+   if(!Array.isArray(packets)||packets.length!==1||!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string')))return spell;
+   table[degree]={damageMultiplier:multiplier,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type)}))}:{})};
+  }
+  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
+ }
+ if(area&&hit.sv){
+  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
+  const branch=steps[2];
+  if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
+  for(const degree of degrees){
+   const leaves=branch.input.branches[degree];
+   if(!Array.isArray(leaves))return spell;
+   for(const leaf of leaves){
+    if(isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&leaf.using==='shared-amount'&&isRecord(leaf.input)&&leaf.input.multiplier===table[degree].damageMultiplier)continue;
+    const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
+    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
+    const c=leaf.input,d=c.duration;
+    if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
+    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(isRecord(d)?{durationRounds:Number(d.value),expiresOn:'caster' as const,expiresAt:'start' as const}:{})});
+   }
+  }
+  return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
+ }
+ if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps))return spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
  }
@@ -49,6 +94,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   if(step.primitive!=='composition.branch'||input.on!=='save-degree'||!isRecord(input.when)||!degrees.includes(input.when.degree as typeof degrees[number])||!Array.isArray(input.then))return spell;
   const outcome=table[input.when.degree as typeof degrees[number]];
   for(const leaf of input.then){
+   const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
