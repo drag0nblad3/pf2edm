@@ -9,7 +9,7 @@ const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 export function deriveLinkedModifier(source,effectsByName){
  const s=source?.system??{};
  if(source?.type!=='spell'||source.parentId!==null||!source.publication?.remaster)return fail('source:non-remaster-root');
- if(s.area||s.defense||Object.keys(s.damage??{}).length||!['1','2','3'].includes(s.time?.value)||s.duration?.sustained||s.requirements||s.cost?.value||s.rules?.length||Object.keys(s.overlays??{}).length||s.counteraction||s.heightening)return fail('family:not-fixed-linked-modifier');
+ if(s.area||s.defense||Object.keys(s.damage??{}).length||s.time?.value!=='2'||s.duration?.sustained||s.requirements||s.cost?.value||s.rules?.length||Object.keys(s.overlays??{}).length||s.counteraction||s.heightening)return fail('family:not-fixed-linked-modifier');
  const self=s.target?.value===''&&s.range?.value==='',ally=['1 creature','1 willing creature'].includes(s.target?.value)&&s.range?.value==='touch';
  if(!self&&!ally)return fail('family:not-fixed-linked-modifier');
  if(!Number.isSafeInteger(s.level?.value)||s.level.value<1||s.level.value>10||!s.traits?.traditions?.length||!s.traits.value.every(t=>['concentrate','manipulate','mental'].includes(t)))return fail('family:not-fixed-linked-modifier');
