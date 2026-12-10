@@ -14,7 +14,7 @@ const expert=tactic([
  ['3sNSr6NEVkUZ0dIr','Buckle-Cut Blitz',2,['brandish']],['5stdIykWux9WHqce','Wait For It...',1],['7HRhXh46dJVb241Y','Stupefying Raid',2],['HUJBYqs2vTTBeZgO','Take the High Ground',1],['OULAoPQYFoiRhjXP','Slip and Sizzle',2,['brandish']],['Z0HyZyvCe3Y1Chaa','Alley-Oop',1],['h3NqgU6MEEF7mgzH','Seek and Destroy',2],['q1dvlKJI2Kfegc4Y','Demoralizing Charge',2,['brandish']]
 ]);
 const passive=(cls:string,book:string,rows:[string,string][]):Option[]=>rows.map(([id,name])=>({id:'class-features:'+id,name,actions:'passive',traits:[cls],book}));
-type Group={className:string;level:number;parentId:string;name:string;flags:string[];options:Option[]};
+type Group={className:string;level:number;parentId:string;name:string;flags:string[];options:Option[];fixed?:{index:number;uuid:string;option:Option}};
 // Each way's two child grants are conditioned only on class:gunslinger in
 // the pinned source. Spellshot is a class archetype; Pistolero's nested
 // skill choice is encoded as two distinct selections of the same published feature.
@@ -33,7 +33,18 @@ const gunWays=[
  * is not proof of runtime execution or of prepared-tactic availability. */
 const animistFeat=(id:string,name:string,actions:ImportedFeat['actions'],traits:string[]):Option=>({id:'feats:'+id,name,actions,traits,book:'Pathfinder War of Immortals'});
 const animistPractice=(id:string,name:string,child:Option):Option=>({...passive('animist','Pathfinder War of Immortals',[[id,name]])[0],children:[child]});
+const exemplarAction=(id:string,name:string,actions:1|2,traits:string[]):Option=>({id:'actions:'+id,name,actions,traits,book:'Pathfinder War of Immortals'});
+const bodyIkon=(id:string,name:string,action:Option):Option=>({id:'class-features:'+id,name,actions:'passive',traits:['ikon'],book:'Pathfinder War of Immortals',children:[action]});
+// These four source documents are body ikons without an equipment ChoiceSet.
+// Weapon/worn ikons are withheld until their item binding is represented.
+const bodyIkons=[
+ bodyIkon('9mYcuun58wYNL1Ci','Scar of the Survivor',exemplarAction('JdpUaQeNwoVr2VHL','No Scar but This',1,['concentrate','healing','transcendence','vitality'])),
+ bodyIkon('hfn5w8ZuI22vfimn','Gaze Sharp as Steel',exemplarAction('kAwE9YqU6GH1cD7W','A Moment Unending',1,['concentrate','prediction','transcendence'])),
+ bodyIkon('Em5gwwyVHql9cSW2','Eye-Catching Spot',exemplarAction('jTfJzj1yfmPLsxmj','Captivating Charm',2,['concentrate','emotion','mental','transcendence','visual'])),
+ bodyIkon('GyvVXuL0fDaNsa93','Skin Hard as Horn',exemplarAction('Cu7P7NB3XH67mi1N','Crash Against Me',1,['transcendence'])),
+];
 const groups:Group[]=[
+ {className:'Exemplar',level:1,parentId:'class-features:GtxSH6TudkQoKToW',name:'Divine Spark and Ikons',flags:['firstIkon','secondIkon','thirdIkon'],options:bodyIkons,fixed:{index:0,uuid:'Compendium.pf2e.actionspf2e.Item.Shift Immanence',option:exemplarAction('9cGJBXSJW6EpgibP','Shift Immanence',1,['divine','exemplar'])}},
  {className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',name:'Animistic Practice',flags:['animisticPractice'],options:[
    animistPractice('NRQOorKeZ310FXuk','Seer',animistFeat('0CjMvMLW6kL1TO6e','Apparition Sense','passive',['animist','divine'])),
    animistPractice('Zz7FPvmAaOpebHbu','Liturgist',animistFeat('M8jbV0il124Ve5oV','Circle of Spirits',1,['animist','apparition','concentrate'])),
@@ -52,7 +63,7 @@ const groups:Group[]=[
 const groupAt=(className:string,level:number)=>characterSourceRevision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'
  ?groups.filter(g=>g.className===className&&g.level===level).filter(g=>{
    const req=classLevelFeatureRequirements(className,level)?.find(r=>r.sourceId===g.parentId);
-   return req&&req.choices.length===g.flags.length&&req.grants.length===g.flags.length&&g.flags.every(flag=>
+   return req&&req.choices.length===g.flags.length&&req.grants.length===g.flags.length+Number(!!g.fixed)&&(!g.fixed||req.grants.some(grant=>grant.index===g.fixed!.index&&grant.uuid===g.fixed!.uuid))&&g.flags.every(flag=>
     req.choices.some(c=>c.flag===flag)&&req.grants.some(c=>c.uuid==='{item|flags.system.rulesSelections.'+flag+'}'));
  }):[];
 const ownedIds=(records:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[])=>new Set(records.map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId));
@@ -67,6 +78,8 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
  for(const group of available){
   const req=classLevelFeatureRequirements(className,level)!.find(r=>r.sourceId===group.parentId)!;
   const records:ImportedFeat[]=[];
+  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+item.id,name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+  if(group.fixed){const item=group.fixed.option;if(ids.has(item.id))return;ids.add(item.id);records.push(record(item));}
   for(const flag of group.flags){
    const picked=choices.filter(c=>c.sourceId===group.parentId&&c.flag===flag);
    const option=picked.length===1?group.options.find(o=>(o.selectionLabel??o.name)===picked[0].value):undefined;
@@ -74,7 +87,7 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
    ids.add(option.id);
    for(const item of [option,...(option.children??[])]){
     if(item!==option){if(ids.has(item.id))return;ids.add(item.id);}
-    records.push({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+item.id,name:item.name,category:'Feature',level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved',publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+    records.push(record(item));
    }
   }
   result.set(group.parentId,records);
