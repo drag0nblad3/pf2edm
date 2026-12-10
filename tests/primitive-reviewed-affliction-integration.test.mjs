@@ -1,3 +1,4 @@
+import './primitive-affliction-treatment.cases.mjs';
 import assert from 'node:assert/strict';
 import {readReviewedAfflictionProfiles} from '../scripts/primitive-reviewed-affliction-stages.mjs';
 import {planReviewedAfflictionBoundary} from '../src/lib/rules/integration/reviewedAfflictionStages.ts';

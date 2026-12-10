@@ -4,7 +4,7 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
 import {assuranceSkill} from './rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from './rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,automaticKnowledgeChoice} from './rules/exploration/skillTrainingFeats';
 
 export interface GeneralFeatSlot { level:number; label:string }
 export interface GeneralFeatSelection {
@@ -69,7 +69,8 @@ export function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCom
  ranks?:Readonly<Partial<Record<string,ProficiencyRank>>>){
   if(!slot.allowedSkills)return true;
   const allowed=slot.allowedSkills;
-  const parameter=assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name);
+  const knowledge=automaticKnowledgeChoice(name);
+ const parameter=(knowledge?('skill' in knowledge?knowledge.skill:'lore'):undefined)??assuranceSkill(name)??(loreAssuranceChoice(name)||additionalLoreChoice(name)?'lore':undefined)??skillTrainingChoice(name);
   if(parameter)return allowed.includes(parameter);
   const pre=feat.pre?.trim().toLowerCase()??'';
   const clauses=pre.split(/;\s*/).filter(Boolean);

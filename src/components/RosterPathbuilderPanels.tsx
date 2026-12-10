@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertCircle, Check, Download, FileJson, Upload } from 'lucide-react';
 import type { CharacterSheet, PfsFaction } from '../types/pf2e';
 import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup } from '../lib/pf2eClassProgression';
