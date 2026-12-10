@@ -88,3 +88,7 @@ The first full CI run on efbbdd99 identified a failed Necromancer starting focus
 ## Guardian action foundation
 
 Added exact source-owned Taunt activation, sensory mode, range/line checks, exclusive duration-backed mark, whole-hostile-activity typed circumstance penalty and Off-Guard settlement. Intercept Attack preflight uses existing reaction eligibility and Step/Stride route planning, with 10-foot ordinary and 15-foot taunted-source reach. These are engine helpers with focused cases; not exposed in the UI or promoted to executable until the hostile activity and damage-reaction owners call them with complete target/packet authority. No automatic damage redirection is claimed. CI pending.
+
+## Guardian Taunt live Strike integration
+
+Board feat activation now applies the exact owned mark with a combined audible/visible delivery. Both resolver and legacy Strike entry consume the shared circumstance candidates and settle Off-Guard even on a missed targeting flat check, through the existing transaction/condition boundaries. Ordinary single-target Strikes are the admitted path; full-target DC effects, multi-target activities and splash/area target authority still need an activity-level adapter. Intercept Attack remains preflight only. The board chooses both sensory modes rather than adding a dedicated choice UI. CI pending.

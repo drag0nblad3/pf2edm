@@ -1,3 +1,4 @@
+import {TAUNT,planGuardianTaunt} from './guardianActions';
 import {OVERDRIVE,planOverdrive,overdriveIssue} from './inventorOverdrive';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {createBoardBlast} from './boardElementalBlast';
@@ -132,6 +133,17 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(feat.publishedFeatSourceId===TAUNT){
+      const owner=boardStrikeGeometry().strike?.turnOwnerId;
+      const target=selectedTarget;
+      if(!owner||!target||boardStrikeGeometry().strike?.regeneration?.grants.length)return;
+      const geometry={encounter,tileMap,lightSources,darknessZones};
+      const plan=planGuardianTaunt(storedCombatants,activeCombatant.id,target.id,owner,geometry,'both');
+      if(!plan){pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:'Choose an enemy within 30 feet who can see or hear the Guardian.'});return;}
+      setCombatants(prev=>planGuardianTaunt(prev,activeCombatant.id,target.id,owner,geometry,'both')??prev);
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:target.name+' is taunted until your next turn.'});
+      return;
+    }
     if(feat.publishedFeatSourceId===OVERDRIVE){
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
       const clock={encounterId:encounter.id,round};
