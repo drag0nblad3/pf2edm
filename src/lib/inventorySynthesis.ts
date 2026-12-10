@@ -188,7 +188,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
     const remaining = Math.max(0, c.quantity - c.usedThisSession);
     if (remaining <= 0 && !byConsumableId.has(c.id)) continue;
     const prev = byConsumableId.get(c.id);
-    const rec = resolveEquipmentReference(c.equipmentSourceId, [c.name], 'consumable') ?? lookupEquipmentByName(c.name);
+    const rec = resolveConsumableReference(c.equipmentSourceId,c.name) ?? (!c.equipmentSourceId?lookupEquipmentByName(c.name):undefined);
     result.push({
       id: prev?.id ?? `inv-cons-${c.id}`,
       name: c.name,
