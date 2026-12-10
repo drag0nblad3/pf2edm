@@ -240,3 +240,25 @@ assert.equal(crafted.treasuryGp,1000-mundane.priceGp!);
 assert.equal(getDowntimeBudget(crafted,crafted.roster[0]).remaining,10);
 assert.equal(settleCraftingProject(crafted,craftPlan),crafted);
 assert.equal(prepareCraftingProject({...craftCampaign,treasuryGp:0},crafter.id,mundane.id,2,()=>{throw Error('unfunded roll');},'2026-12-09'),undefined);
+
+// Actual expedition gear uses the existing native Craft transaction, not a separate grant.
+import {ownedToolkit,toolkitCheckModifier} from '../src/lib/equipmentToolkits';
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+const gearChoices=craftingChoices(crafter);
+for(const id of ['equipment:3lgwjrFEsQVKzhh7','equipment:fagzYdmfYyMQ6J77','equipment:fyYnQf1NAx9fWFaS','equipment:UlIxxLm71UdRgCFE']){
+ const gear=gearChoices.find(g=>g.id===id)!;assert.ok(gear,id);
+ const plan=prepareCraftingProject(craftCampaign,crafter.id,id,2,()=>20,'2026-12-10')!;
+ assert.ok(plan);
+ const next=settleCraftingProject(craftCampaign,plan);
+ assert.equal(next.vaultItems?.[0].equipmentSourceId,id);
+ assert.equal(next.vaultItems?.[0].quantity,gear.pricePer);
+ assert.equal(next.treasuryGp,1000-gear.priceGp!);
+}
+assert.equal(gearChoices.some(g=>g.id==='equipment:2req0jGaxz8hScdB'),false);
+const tools='Artisan\'s Toolkit (Sterling)',toolSource='equipment:0QgniSjpzksm5riV';
+const toolOwner={...crafter,source:'builder',attributes:{int:3,str:0},skills:{crafting:{profRank:4,modifier:12}},equipment:[tools],equipmentSourceIds:{[tools]:toolSource},weapons:[],consumables:[]} as unknown as CharacterSheet;
+const kit=ownedToolkit([toolOwner],'craft');assert.equal(kit?.sourceId,toolSource);assert.equal(kit?.bonus,1);
+assert.equal(toolkitCheckModifier(toolOwner,'crafting',kit),13);
+const lost={...toolOwner,inventory:ensureCharacterInventory(toolOwner).map(i=>({...i,carryState:'dropped' as const}))};
+assert.equal(ownedToolkit([lost],'craft'),undefined);
+assert.equal(toolkitCheckModifier(lost,'crafting',ownedToolkit([lost],'craft')),12);

@@ -1,17 +1,20 @@
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
 import {getDowntimeBudget,settleDowntimeActivity} from '../campaignDowntime';
-import {canParticipate,challengeModifier} from './challengeChecks';
+import {canParticipate} from './challengeChecks';
+import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import type {DieRoller} from '../rules/resolution/checks';
 
-const mundaneTypes=new Set(['weapon','armor','shield','ammo']);
+// Individual physical gear only: kits/bundles, consumables, services and
+// treasure still need their own acquisition/quantity contracts.
+const mundaneTypes=new Set(['weapon','armor','shield','ammo','equipment','backpack']);
 const excluded=new Set(['magical','alchemical','arcane','divine','occult','primal','invested','precious','artifact']);
 function craftable(item:EquipmentRecord|undefined,pc:CharacterSheet):item is EquipmentRecord{
  const rank=pc.skills?.crafting?.profRank??0;
- return !!item&&item.rm&&item.ra==='common'&&mundaneTypes.has(item.type)&&item.l===0&&item.l<=pc.level&&
+ return !!item&&item.rm&&['ORC','OGL'].includes(item.license)&&item.ra==='common'&&mundaneTypes.has(item.type)&&item.l===0&&item.l<=pc.level&&
   item.t.every(t=>!excluded.has(t))&&[2,4,6,8].includes(rank)&&
   Number.isSafeInteger(item.pricePer)&&item.pricePer>=1&&item.priceGp!==undefined&&(merchantCopper(item.priceGp)??0)>0;
 }
@@ -29,7 +32,7 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number){
  // Require a full-price reserve so an already rolled success can always finish.
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
  const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:pc.skills.crafting.profRank,
-  modifier:challengeModifier(pc,'crafting'),dc:getLevelDC(item.l),requestedDays:days};
+  modifier:toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft')),dc:getLevelDC(item.l),requestedDays:days};
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance};
 }
