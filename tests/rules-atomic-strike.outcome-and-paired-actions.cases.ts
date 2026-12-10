@@ -4,10 +4,10 @@ import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatA
 import { planCriticalSpecialization } from '../src/lib/rules/integration/criticalSpecialization';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
-import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import type { Combatant } from '../src/types/pf2e';
+import { initialCombatantSnapshot, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
-import { sword, hero, enemy, geometry, request, attack, pending, defensiveGeometry, lowAttack, blocker, prompt, identity } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { sword, hero, enemy, geometry, request, defensiveGeometry, lowAttack, blocker } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 
 export const outcomeGeometry={...geometry,strike:{...geometry.strike,defensiveWindows:true,outcomeWindows:true}};

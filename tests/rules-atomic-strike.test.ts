@@ -3,6 +3,7 @@ import './rules-atomic-strike.core-reactions-checkpoints.cases';
 import './rules-atomic-strike.outcome-and-paired-actions.cases';
 import './rules-atomic-strike.sequential-and-equipment-actions.cases';
 import './rules-atomic-strike.spell-transactions.cases';
+import './rules-atomic-strike.primitive-spell-transactions.cases';
 import './rules-atomic-strike.save-batches-and-resources.cases';
 import './rules-atomic-strike.published-spells-and-effect-lifecycle.cases';
 import './rules-atomic-strike.monster-and-press-actions.cases';
@@ -35,3 +36,5 @@ import './rules-native-healing-consumables.cases';
 import './rules-atomic-strike.ranged-reaction.cases';
 
 import './rules-atomic-strike.manipulate-sequence.cases';
+
+import './rules-atomic-strike.campaign-bomb.cases';

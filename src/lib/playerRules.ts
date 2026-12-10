@@ -6,7 +6,7 @@ export * from './playerBarbarianRules';
 import {combatReactionEligible} from './rules/integration/combatReactionDebit';
 import { ownedAttackTargetOffGuard } from './rules/imports/runtimeModifiers';
 import { inheritedResistance } from './rules/imports/inheritedResistance';
-import { exploitChoices, personalAntithesisAmount } from './rules/integration/thaumaturge';
+import { exploitChoices } from './rules/integration/thaumaturge';
 
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { refreshScopedEffect, hasScopedEffect } from './rules/effects/sourceScopedEffects';
@@ -341,7 +341,6 @@ export function rangerPrecisionDice(level:number,hits:number):number{
  if(level>=19)return hits===1?2:hits===2?1:0;
  return level>=17&&hits===1?1:0;
 }
-export function personalAntithesis(level:number){return personalAntithesisAmount(level);}
 export function vulnerabilityChoices(...args:Parameters<typeof exploitChoices>){return exploitChoices(...args);}
 
 export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;

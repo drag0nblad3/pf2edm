@@ -1,8 +1,7 @@
-import { createRecommendedDraft, buildCharacterSheetFromDraft, builderLockedSkills, builderFreeSkillBudget, computeDraftAttributes, BUILDER_CLASSES } from './pf2eBuilderData';
+import { createRecommendedDraft, builderLockedSkills, builderFreeSkillBudget, computeDraftAttributes } from './pf2eBuilderData';
 import { ancestryLanguagePlan } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import type { CharacterSheet } from '../types/pf2e';
 
 /** Shared starting template for quick creation. No level-two sheets are downscaled. */
 export function createClassDefaultDraft(className: string, level = 1): CharacterBuilderDraft {
@@ -24,15 +23,4 @@ export function createClassDefaultDraft(className: string, level = 1): Character
       ...(draft.heritageName === 'Versatile Human' ? ['Toughness'] : [])])];
   }
   return draft;
-}
-
-/** Class templates are not the authored iconic pregens, whose builds start at level 2. */
-export function createLevelOneClassRoster(): CharacterSheet[] {
-  const preferred = ['Fighter', 'Cleric', 'Wizard', 'Rogue'];
-  const classes = [...preferred, ...BUILDER_CLASSES.map(c => c.name).filter(name => !preferred.includes(name))];
-  return classes.map(className => {
-    const draft = createClassDefaultDraft(className, 1);
-    const sheet = buildCharacterSheetFromDraft({ ...draft, name: className + ' Recruit' });
-    return { ...sheet, id: 'class-default-' + className.toLowerCase().replace(/[^a-z0-9]+/g, '-'), level: 1 };
-  });
 }

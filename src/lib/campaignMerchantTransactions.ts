@@ -1,4 +1,4 @@
-import type { CampaignState, CharacterSheet, ConsumableItem, DowntimeActivityRecord, CampaignVaultItem } from '../types/pf2e';
+import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot } from './merchantStock';
 import { addInventoryItem } from './inventoryState';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper, copperToWallet } from './characterWallet';

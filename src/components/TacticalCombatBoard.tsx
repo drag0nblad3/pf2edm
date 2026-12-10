@@ -73,7 +73,6 @@ import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../l
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
-import { Shield } from 'lucide-react';
 import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, SpellEntry, WeaponAttack } from '../types/pf2e';
 import { computeReachableCells, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
 

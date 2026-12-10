@@ -3,102 +3,31 @@ import {previewBasicAction,weaponParryRequest} from '../lib/rules/integration/ba
 import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeRangeIncrement} from '../lib/playerRules';
 import {weaponRangeLabel} from '../lib/rules/combat/weaponRange';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
-import { chooseExploit, implementHeld, isThaumaturge, wandBoostAvailable } from '../lib/rules/integration/thaumaturge';
-import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
-import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
-import { RUNNING_RELOAD, planRunningReload } from '../lib/rules/integration/runningReload';
+import { implementHeld, isThaumaturge } from '../lib/rules/integration/thaumaturge';
+import {nativeNonlethal} from '../lib/rules/combat/statistics';
+import { weaponGripTraits } from '../lib/playerRules';
+import { weaponTurnId } from '../lib/rules/integration/weaponHistory';
+import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
 import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
 import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
-import { planEquipmentAction, CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,hasCrossbowAce, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
+import { planEquipmentAction, CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,hasCrossbowAce } from '../lib/rules/integration/equipmentActions';
 import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
   Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
 } from 'lucide-react';
 import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
   cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
   getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
 } from '../lib/combatEngine';
 import {
-  computeMAP,
-  degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
   formatMod,
-  getLevelDC,
   rollD20,
-  rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
 import {activeClassStance,stanceStrikeProblem} from '../lib/earlyClassFeatures';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import {weaponHands,weaponHeld,weaponReady,availableHands,canReloadWeapon} from '../lib/playerRules';
 import {
-  buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
-  buildSpellInspect,
   buildWeaponInspect,
-  useInspect,
 } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 

@@ -1,0 +1,59 @@
+import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
+import type {CompendiumSpell} from '../pf2eRulesCompendium';
+import {isRecord} from '../rules/core/predicates';
+import programs from '../../data/compendium/primitive-spell-actions.json';
+/** A grouped attack is native-only until its full degree/packet behavior is
+ * available in every fallback. Do not convert it to a single legacy packet. */
+export function isPrimitiveGroupedAttack(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.branches)&&Object.values(step.input.branches).some(branch=>Array.isArray(branch)&&branch.some(leaf=>isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&isRecord(leaf.input)&&Array.isArray(leaf.input.packets))));
+}
+export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
+ const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt};
+}
+export function primitiveTargetMaximum(row:unknown,rank:number):number{
+ if(!isRecord(row))return 1;
+ if(typeof row.sharedTargets==='number'&&Number.isSafeInteger(row.sharedTargets)&&row.sharedTargets>=2)return row.sharedTargets;
+ if(!isRecord(row.targetHeightening))return 1;
+ const h=row.targetHeightening;
+ return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
+}
+const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
+/** Project the same compiled immediate save program into the UI's existing
+ * save-table shape. Leave already-reviewed legacy tables intact and refuse
+ * unknown leaves rather than quietly advertise a partial legacy cast. */
+export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
+ spell=primitiveGroupedAttackDisplay(spell,hit,rank);
+ if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&r.target==='enemy');
+ if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ const steps=(row.profiles as Record<string,unknown>)[String(rank)];
+ if(!Array.isArray(steps)||steps.length<2)return spell;
+ const max=primitiveTargetMaximum(row,rank);
+ if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
+ if(spell.saveOutcomes)return spell;
+ if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
+  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
+ }
+ const check=steps[0];
+ if(!isRecord(check)||check.primitive!=='check.roll'||!isRecord(check.input)||check.input.kind!=='save'||check.input.statistic!==hit.sv||check.input.basic!==!!hit.b)return spell;
+ const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
+ for(const step of steps.slice(1)){
+  if(!isRecord(step)||!isRecord(step.input))return spell;
+  const input=step.input;
+  if(step.primitive==='damage.combat-application'&&step.using==='save-degree'&&input.multiplierBinding==='basic-save-degree'&&input.formula===spell.damageFormula&&input.type===spell.damageType){
+   table.criticalFailure.damageMultiplier=2;table.failure.damageMultiplier=1;table.success.damageMultiplier=.5;continue;
+  }
+  if(step.primitive!=='composition.branch'||input.on!=='save-degree'||!isRecord(input.when)||!degrees.includes(input.when.degree as typeof degrees[number])||!Array.isArray(input.then))return spell;
+  const outcome=table[input.when.degree as typeof degrees[number]];
+  for(const leaf of input.then){
+   if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
+   const c=leaf.input,d=c.duration;
+   if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
+   outcome.conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(isRecord(d)?{durationRounds:Number(d.value),expiresOn:'caster' as const,expiresAt:'start' as const}:{})});
+  }
+ }
+ return {...spell,manualOnly:false,saveOutcomes:table};
+}
