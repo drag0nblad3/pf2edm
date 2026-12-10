@@ -1,7 +1,7 @@
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
-import { selectArcaneBond,arcaneBondChoices } from '../lib/rules/spellcasting/wizardArcaneBond';
+import { selectArcaneBond,arcaneBondChoices,hasArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
 
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
@@ -259,7 +259,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         <p className="text-xs text-[#9CA3AF]">{pc.name} has no prepared spells or daily choices to change.</p>
       )}
 
-      {pc.className==='Wizard'&&pc.subclass&&draft.spellcasters.some(sc=>sc.name==='Wizard (Arcane)')&&(
+      {hasArcaneBond({...pc,spellcasters:draft.spellcasters})&&(
         <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
           {pc.wizardThesis==='Improved Familiar Attunement'?<p className="text-xs text-[#E5B85C]">Drain Familiar · {daily.arcaneBond?.itemName??'Familiar unavailable'}</p>:<label className="block text-xs font-semibold text-[#E5B85C]">Arcane Bond
             <select value={daily.arcaneBond?.itemName??''}
