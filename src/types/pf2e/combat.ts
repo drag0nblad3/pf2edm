@@ -275,6 +275,8 @@ export interface EnemyAbility {
   damageType?: string;
   persistentDamage?: { formula: string; type: string };
   conditionApplied?: { name: ConditionName; value?: number };
+  /** Authored ordinary healing target predicate; amount uses damageFormula. */
+  healingTarget?: { kind: 'other-ally'; trait?: string; magical: boolean };
 }
 
 export interface EnemyStatblock {
