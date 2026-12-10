@@ -64,3 +64,7 @@ Runic Optimization (7) uses explicit owned striking rune tiers 1–3 for +2/+3/+
 ## Reaper fatal method
 
 The exact Reaper choice now acquires its published feature; its martial weapon and medium armor floors feed the native weapon rank and armor calculation paths, including mundane inventory weapon acquisition and advancement. Later expert floors are recorded from the source. The Puppeteer remains the default. Thrall Teamwork requires the Create Thrall action lifecycle and is not marked executable. Focused choice and rank tests added; CI pending.
+
+## Grave spell acquisitions
+
+Necromancer now receives Necrotic Bomb, the exact selected Grim Fascination grave spell, Create Thrall and Thrall Charge. The two grave cantrips do not consume focus capacity, and the two starting ranked grave spells yield two Focus Points. Source identity and manual-only status are retained by level advancement and cast option projection; ordinary spell targeting must not execute these thrall-dependent spells. This adds actual resource/acquisition state, not the still-missing thrall creation/command/destruction and spell settlement. Tests added, CI pending.

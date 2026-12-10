@@ -1,3 +1,4 @@
+import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
 import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
 import {classLoreFloors} from '../animistApparitions';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
@@ -344,7 +345,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   }
 
   const updatedFocusSpells = pc.focusSpells.map((fs) =>
-    resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
+    isGraveSpell(fs)?refreshGraveSpell(fs,toLevel)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
   );
   if (toLevel % 2 === 1 && (pc.spellcasters.length > 0 || pc.focusSpells.length > 0)) {
     highlights.push(`Cantrips & Focus Spells → Rank ${highestUnlockedRank}`);

@@ -229,3 +229,25 @@ assert.equal(reaper.sheetDetails?.proficiencies?.armor?.medium,2);
 assert.equal(nativeAncestryWeaponRank('Necromancer',1,{name:'Longsword',category:'martial',group:'sword',traits:[]},reaper.feats),2);
 assert.equal(acquiredClassChoiceRanks('Necromancer',11,reaper.feats).martial,4);
 assert.equal(acquiredClassChoiceRanks('Necromancer',13,reaper.feats).medium,4);
+
+import {necromancerGraveSpells,necromancerFocusCapacity,refreshGraveSpell} from '../src/lib/necromancerGraveSpells';
+assert.equal(necromancer.focusPointsMax,2);
+assert.equal(necromancer.focusPointsCurrent,2);
+assert.deepEqual(necromancer.focusSpells.map(s=>s.name).sort(),['Bone Spear','Create Thrall','Necrotic Bomb','Thrall Charge']);
+assert.equal(necromancer.focusSpells.filter(s=>s.isCantrip).length,2);
+assert.ok(necromancer.focusSpells.every(s=>s.manualOnly&&s.isFocus));
+assert.equal(necromancerFocusCapacity(necromancer.focusSpells),2);
+assert.deepEqual(necromancerGraveSpells(1,[]),[]);
+for(const [pick,spell] of [['Blood','Blood Infusion'],['Flesh','Dead Weight'],['Spirit','Life Tap']]){
+ const d=createRecommendedDraft('Necromancer',1);
+ d.taggedClassChoices=d.taggedClassChoices!.map(c=>c.flag==='grimFascination'?{...c,value:pick}:c);
+ const pc=buildCharacterSheetFromDraft(d);
+ assert.ok(pc.focusSpells.some(s=>s.name===spell));
+ assert.equal(pc.focusPointsMax,2);
+}
+for(const spell of necromancer.focusSpells){
+ const advanced=refreshGraveSpell(spell,7);
+ assert.equal(advanced?.publishedSpellSourceId,spell.publishedSpellSourceId);
+ assert.equal(advanced?.rank,spell.isCantrip?0:4);
+ assert.equal(advanced?.manualOnly,true);
+}
