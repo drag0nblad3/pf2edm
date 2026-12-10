@@ -43,7 +43,7 @@ const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/
 export function buildWorklist(census,{audit,claims=[]}={}){
   const groups=new Map();
   for(const e of census.entries){
-    if(e.status==='automated')continue;
+    if(e.status==='automated'||e.suitability?.status==='DNI'||e.blockers.includes('integrability:DNI'))continue;
     for(const b of e.blockers){
       const c=classifyBlocker(b);
       const g=groups.get(c.slug)??{...c,blockers:new Set(),occurrences:0,sole:0,sources:new Set(),samples:new Map(),sessions:new Set()};
