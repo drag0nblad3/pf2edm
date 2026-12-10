@@ -227,3 +227,30 @@ import {planPersistentDamageBatch,planPersistentDamageTicks,settlePersistentReco
  assert.equal(planPersistentDamageTicks(foe.conditions,s=>s===20?20:5,foe)[0].rawDamage,2);
  assert.equal(settlePersistentRecovery(foe,[grant],()=>20).actor.conditions.length,0);
 }
+
+import {nativePrimitiveCondition,type NativeConditionReview} from '../src/lib/rules/integration/nativePrimitiveCondition';
+// A condition can consume an exact prior HP-loss receipt and publish both
+// its own vitality loss and the cumulative total, without a damage event.
+{
+ const condition=nativePrimitiveCondition(id=>mixedRules.action(id),(_s,o,t)=>o==='caster'&&t==='target');
+ const chain=new PrimitiveNativeRegistry<Combatant[],NativeDamageReview&NativeHealingReview&NativeConditionReview>();
+ chain.register('damage.apply',mixedDamage.contract);chain.register('condition.apply',condition.contract);chain.register('vitality.healing',mixedHeal.contract);
+ const steps=[{...packet('1d6'),result:'damage-loss'},
+  {primitive:'condition.apply',using:'damage-loss',result:'condition-loss',input:{recipient:'recipient',conditionId:'conditions:4D2KBtexWXa6oUMR',name:'Drained',value:1,valueBinding:'prior-hp-lost'}},
+  {primitive:'vitality.healing',using:'condition-loss',input:{recipient:'origin',valueBinding:'prior-hp-lost'}}];
+ assert.ok(isJson(steps));
+ const reviewed:PrimitiveActionReview={...review,steps,action:{...action,id:'condition-hp-loss'}};
+ const bound=chain.bind({...candidate,steps},reviewed,{...mixedAuthority,identities:{'conditions:4D2KBtexWXa6oUMR':'Drained'},lifetime:'native-recovery'});
+ assert.ok(bound.ok,JSON.stringify(bound));mixedRules.registerAction(bound.definition);
+ const mutate:import('../src/lib/rules/core/transactions').MutationPort<Combatant[]>=(state,change)=>change.type==='primitive.native-condition'?condition.mutate(state,change):mixedMutate(state,change);
+ const execute=new ActionResolver(mixedRules,{...chain.effects.ports(mutate),mutate,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native HP-loss registry');}});
+ const tx={...req,id:'condition-loss-tx',actionId:reviewed.action.id};
+ let draws=0;const result=execute.execute(mixedInitial,tx,0,{next:()=>{draws++;return .5;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing HP-loss receipt');
+ assert.equal(draws,1);assert.deepEqual(result.snapshot.state.map(a=>a.currentHp),[21,27,30]);
+ assert.equal(result.receipt.events.filter(e=>e.type==='damage.after').length,1);
+ const receipt=result.receipt.changes.find(c=>c.type==='primitive.native-condition')!;
+ assert.equal(receipt.data.priorHpLost,2);assert.equal(receipt.data.hpLost,1);assert.equal(receipt.data.totalHpLost,3);
+ assert.deepEqual(result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.effectId===bound.definition.effects[1].id)?.data.values,{'hp-lost':1,'total-hp-lost':3});
+ assert.equal(execute.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
+}
