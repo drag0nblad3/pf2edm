@@ -159,3 +159,12 @@ assert.equal(hasReloadingStrike(sniperActor),false);
 assert.deepEqual(reloadingStrikeWeapons(drifterActor,'missing'),[]);
 
 import './exemplar-spark.cases';
+
+import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from '../src/lib/rules/integration/ownedEncounterEntities';
+const constructPlacement={ownerId:thrallOwner.id,encounterId:'test-enc',occurrenceId:'construct-1',sourceId:'fixture:construct',placements:[{x:1,y:1,size:'Medium' as const}],allowedSizes:['Medium' as const],rangeFt:30,duration:{kind:'encounter' as const,encounterId:'test-enc'}};
+const construct=planOwnedEncounterEntities([thrallOwner],[],geometry,constructPlacement);
+assert.ok(construct);
+assert.equal(construct[0].sourceId,'fixture:construct');
+assert.equal(planOwnedEncounterEntities([thrallOwner],construct,geometry,{...constructPlacement,occurrenceId:'construct-2'}),undefined);
+assert.equal(advanceOwnedEncounterEntities(construct,{kind:'turn',actorId:thrallOwner.id,boundary:'start'},'test-enc').active.length,1);
+assert.deepEqual(advanceOwnedEncounterEntities(construct,{kind:'encounter-end',encounterId:'test-enc'},'test-enc'),{active:[],expired:[]});
