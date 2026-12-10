@@ -187,7 +187,7 @@ for(const [measure,expected] of [['prior-damage',23],['prior-hp-lost',22]] as co
  if(result.status!=='completed')throw Error('Missing value receipt');
  assert.equal(dice,1);assert.equal(result.snapshot.state[0].currentHp,expected);
  assert.equal(result.snapshot.state[1].currentHp,28);
- assert.deepEqual(result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.effectId===drain.definition.effects[0].id)?.data.values,{damage:3,'hp-lost':2});
+ assert.deepEqual(result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.effectId===drain.definition.effects[0].id)?.data.values,{damage:3,'hp-lost':2,'capped-damage':3});
  assert.equal(mixedResolver.execute(result.snapshot,tx,0,{next:()=>{throw Error('Replay die');}}).status,'replayed');
  assert.equal(mixedRegistry.bind({...candidate,steps:drainSteps},{...drainReview,targetFanout:'independent',targetOrder:'effect-major',action:{...drainReview.action,target:{kind:'multi',min:1,max:2}}},mixedAuthority).ok,false);
 }
@@ -221,7 +221,7 @@ assert.equal(resolver.execute(groupResult.snapshot,groupTx,0,{next:()=>{throw Er
  const tempMutate:import('../src/lib/rules/core/transactions').MutationPort<Combatant[]>=(state,change)=>change.type==='primitive.native-temporary-hp'?tempGrant.mutate(state,change):tempDamage.mutate(state,change);
  const tempResolver=new ActionResolver(tempRules,{...tempRegistry.effects.ports(tempMutate),mutate:tempMutate,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native temporary HP registry');}});
  for(const gated of [false,true]){
-  const payload=[{...packet('10'),result:'settled'},{primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',valueBinding:'prior-hp-lost',duration:{value:1,unit:'minute'}}}];
+  const payload=[{...packet('10'),result:'settled'},{primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',valueBinding:gated?'prior-capped-damage':'prior-hp-lost',duration:{value:1,unit:'minute'}}}];
   const grantSteps=gated?[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:false}},{primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:payload,failure:payload,success:[],criticalSuccess:[]}}}]:payload;
   assert.ok(isJson(grantSteps));
   const tempReview:PrimitiveActionReview={...review,steps:grantSteps,action:{...action,id:'temp-grant-'+gated}};
@@ -236,7 +236,9 @@ assert.equal(resolver.execute(groupResult.snapshot,groupTx,0,{next:()=>{throw Er
   const caster=result.snapshot.state[0];
   assert.equal(caster.currentHp,30);assert.equal(caster.tempHp,3);
   assert.deepEqual(caster.temporaryHpTurnDuration,{kind:'turns',actorId:'caster',boundary:'start',remaining:10});
-  assert.equal(result.receipt.events.find(e=>e.type==='effect.outcome'&&e.data.values)?.data.values&&result.receipt.changes.find(c=>c.type==='primitive.native-damage')?.data.hpLost,3);
+  const damageChange=result.receipt.changes.find(c=>c.type==='primitive.native-damage');
+  assert.equal(damageChange?.data.hpLost,3);
+  assert.equal(damageChange?.data.cappedDamage,3);
   let expired=caster;
   for(let i=0;i<10;i++)expired=advanceCombatTemporaryHp(expired,new Set(['caster']),'start');
   assert.equal(expired.tempHp,0);
