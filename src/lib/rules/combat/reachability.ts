@@ -200,3 +200,16 @@ export function computeReachableCells(
   }
   return result;
 }
+
+/** Choose ordinary locomotion candidates using the same movement geometry.
+ * Prefer Stride on equal cost; mark only destinations reached by Swim. */
+export function enemyMovementCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:Combatant[]){
+  const flight=reviewedFlySpeed(actor)!==undefined;
+  const reachable=flight?reviewedHorizontalFlightCells(actor,encounter,tileMap,state):computeReachableCells(actor,encounter,tileMap,state,'stride');
+  const swimDestinations=new Set<string>();
+  if(!flight)for(const [key,cell] of computeReachableCells(actor,encounter,tileMap,state,'swim')){
+    const land=reachable.get(key);
+    if(!land||cell.cost<land.cost){reachable.set(key,cell);swimDestinations.add(key);}
+  }
+  return {flight,reachable,swimDestinations};
+}
