@@ -32,7 +32,7 @@ import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
 import {ownsPsiCantrip} from '../spellcasting/psychicCantrips';
 import {saveResponsePossible} from './nativeSaveResponses';
-import data from '../../../data/compendium/primitive-spell-actions.json';
+import {primitiveSpellPrograms as data} from '../../compendium/primitiveSpellPrograms';
 
 type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview;
 const rows=data.records;
