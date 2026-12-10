@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import {computeReachableCells,getTileElevationFt} from '../../combatEngine';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {checkCreatureLine} from '../combat/visibility';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {planGroundMovement,projectGroundMove,type GroundPlan} from './groundMovement';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import type {StrikeGeometry} from './atomicStrike';
@@ -9,6 +9,7 @@ import type {StrikeGeometry} from './atomicStrike';
 export const GATHER_TO_ME='actions:URxnrN8ji84AoVup';
 export const GATHER_STRIDE='basic:stride';
 export const PINCER_STEP='basic:step';
+export const DEFENSIVE_RETREAT='actions:UJi0VYnhVSdnl9II';
 type Route=Extract<GroundPlan,{route:'resolver'}>;
 /** Ordinary safe delegated ground movement, not a new movement engine.
  * Threatened, mounted, hidden and consequential paths need the native
@@ -53,4 +54,36 @@ export function pincerStepOptions(state:readonly Combatant[],recipientId:string,
 export function projectPincerStep(state:readonly Combatant[],recipientId:string,x:number,y:number,g:StrikeGeometry){
  const route=safeDelegatedMove(state,recipientId,'step',x,y,g);
  return route?projectGroundMove(state,recipientId,route,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):undefined;
+}
+
+// Conservative ordinary retreat: every Step increases separation from at
+// least one observed hostile and never decreases separation from another.
+// Surrounded/safety exceptions require explicit adjudication.
+type RetreatRoute={x:number;y:number;steps:readonly Route[]};
+export function defensiveRetreatOptions(state:readonly Combatant[],recipientId:string,g:StrikeGeometry):RetreatRoute[]{
+ const actor=state.find(c=>c.id===recipientId);
+ if(!actor)return [];
+ const enemies=state.filter(c=>c.side==='enemy'&&!c.defeated&&
+  !checkCreatureLine(actor,c,g.tileMap).blocked&&getTargetVisibilityState(actor,c,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='observed');
+ if(!enemies.length)return [];
+ const result=new Map<string,RetreatRoute>();
+ const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ function walk(working:Combatant[],steps:readonly Route[]){
+  if(steps.length===3)return;
+  const a=working.find(c=>c.id===recipientId)!;
+  for(const p of pincerStepOptions(working,recipientId,g)){
+   const destination={...a,x:p.x,y:p.y,zFt:p.zFt};
+   if(!enemies.some(e=>creatureDistanceFt(a,e)<creatureDistanceFt(destination,e))||
+    enemies.some(e=>creatureDistanceFt(a,e)>creatureDistanceFt(destination,e)))continue;
+   const next=[...steps,p],key=p.x+','+p.y,prior=result.get(key);
+   if(!prior||prior.steps.length>next.length)result.set(key,{x:p.x,y:p.y,steps:next});
+   if(next.length<3)walk(projectGroundMove(working,recipientId,p,geometry),next);
+  }
+ }
+ walk([...state],[]);
+ return [...result.values()];
+}
+export function projectDefensiveRetreat(state:readonly Combatant[],recipientId:string,x:number,y:number,g:StrikeGeometry){
+ const route=defensiveRetreatOptions(state,recipientId,g).find(p=>p.x===x&&p.y===y);
+ return route?.steps.reduce((working,p)=>projectGroundMove(working,recipientId,p,{encounter:g.encounter,tileMap:g.tileMap,strike:g}),[...state]);
 }
