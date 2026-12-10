@@ -5,8 +5,6 @@ import {
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { FOUNDRY_RAID_ENCOUNTER } from './sessionThreeEncounters';
-
-const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
 const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
 const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
