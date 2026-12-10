@@ -1,3 +1,4 @@
+import {ignoresMonsterTerrain} from './monsterTerrain';
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
 import {hasReviewedRuggedTravel} from './ruggedTravel';
 import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from './basicCombatActions';
@@ -41,5 +42,26 @@ export function ruggedTravelGreenlightIssues(actor:Combatant,ability:EnemyAbilit
   const greaterPlan=planGroundMovement([a],a.id,'step',2,1,{...geometry,tileMap:greater},['1,1','2,1']);
   if(greaterPlan.route!=='rejected')issues.push('Rugged Travel incorrectly permits Step into greater difficult terrain');
  }catch(e){issues.push('Rugged Travel probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
+ return issues;
+}
+
+/** The shared path planner and transaction both see the source-owned
+ * terrain exemption, without treating unrelated difficult squares as plants. */
+export function forestPassageGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const a={...actor,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[],diagonalStepsThisTurn:0};
+ const foliage:GridTile={x:2,y:1,terrain:'difficult',ancestryTerrainCause:'foliage'};
+ if(ability.type!=='passive'||ability.actions!=='free'||!ignoresMonsterTerrain(a,foliage))return ['Exact plant terrain exemption unavailable'];
+ const tileMap=new Map<string,GridTile>([['2,1',foliage],['3,1',{x:3,y:1,terrain:'difficult',ancestryTerrainCause:'stone'}]]);
+ const arena={...encounter,gridWidth:8,gridHeight:5,ambientLight:'bright' as const,terrainTiles:[...tileMap.values()],terrainModifications:[]};
+ const geometry:GroundGeometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}};
+ const issues:string[]=[];
+ const p=['1,1','2,1','3,1'];
+ const plan=planGroundMovement([a],a.id,'stride',3,1,geometry,p);
+ if(plan.route!=='resolver'||plan.cost!==15)return ['Forest Passage did not remove only foliage cost'];
+ const control={...a,abilities:a.abilities?.filter(v=>v!==ability)};
+ const normal=planGroundMovement([control],a.id,'stride',3,1,geometry,p);
+ if(normal.route!=='resolver'||normal.cost!==20)issues.push('Foliage exemption leaked without source');
+ const result=dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('forest-passage',a.id,'stride',3,1,p),0,geometry,noDice);
+ if(result.route.route!=='resolver'||result.route.result.status!=='completed'||result.snapshot.state[0]?.x!==3||result.snapshot.state[0]?.actionsRemaining!==2)issues.push('Forest Passage native movement did not settle');
  return issues;
 }
