@@ -8,12 +8,6 @@ import {
   ForeshadowingSeed,
   SessionModule,
 } from '../../../types/pf2e';
-import { FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
-
-
-const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
-const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
-const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
   {
