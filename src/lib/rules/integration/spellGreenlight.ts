@@ -142,7 +142,26 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
-        if(vital&&!primitiveProfile?.emanation)modeIssues.add('bind:vitality-opposite-physiology-and-response-probe-pending');
+        else if(vital&&!primitiveProfile?.emanation){
+         // Single-target vitality/void spells choose heal or damage from the
+         // recipient's physiology. Prove both: the ally cast above must heal,
+         // and the same mode against the opposite physiology must settle as
+         // a Fortitude-save damage effect through the same native route.
+         // Recipients with unmigrated save responses are refused by preflight
+         // (primitiveSpellIssue), the same contract as other save spells.
+         const healed=result.snapshot.state.find(c=>c.id===vitalAlly.id);
+         if(!healed||healed.currentHp<=vitalAlly.currentHp)modeIssues.add('probe:vitality-heal-not-settled');
+         // Adjacent, so the 1-action touch mode is in range too.
+         const opposite={...vitalFoe,x:0,y:1},oppositeSnapshot=initialCombatantSnapshot([caster,vitalAlly,opposite]);
+         const harmRequest=compiledEffectSpellRequest('greenlight:primitive-opposite:'+seed,selection,opposite.id);
+         const harmPreview=previewCompiledEffectSpell(oppositeSnapshot,harmRequest,geometry,resolved);
+         if(!harmPreview.allowed){modeIssues.add('probe:vitality-opposite-physiology-preflight-rejected'+(harmPreview.issues?.[0]?': '+harmPreview.issues[0].message:''));continue;}
+         const harm=executeCompiledEffectSpell(oppositeSnapshot,harmRequest,oppositeSnapshot.revision,geometry,random,resolved);
+         const harmed=harm.status==='completed'?harm.snapshot.state.find(c=>c.id===opposite.id):undefined;
+         if(harm.status!=='completed')modeIssues.add('probe:vitality-opposite-physiology-'+harm.status);
+         else if(!harmed||harmed.currentHp>opposite.currentHp||harm.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:vitality-opposite-physiology-settlement');
+         else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
+        }
         if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
         continue;
        }
