@@ -1,3 +1,4 @@
+import {isPersistentTimedConsumable} from './timedConsumableEffects';
 import type {ConditionInstance} from '../../../types/pf2e';
 import {advanceDuration} from '../effects/durations';
 /** Only explicitly elapsed conditions use this clock. Malformed or unknown
@@ -14,5 +15,5 @@ export function advanceElapsedConditions(conditions:ConditionInstance[],nowSecon
 /** Only the reviewed cooldown is currently authorized to survive an encounter
  * with an absolute clock. Do not persist arbitrary combat effects. */
 export function persistentElapsedCondition(c:ConditionInstance):boolean{
- return c.name==='Shield Spell Immunity'&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
+ return isPersistentTimedConsumable(c)||c.name==='Shield Spell Immunity'&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
 }
