@@ -225,6 +225,10 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       else if(receipt.request.actionId==='creature:wisp-go-dark'){
         pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
       }
+      else if(receipt.request.actionId.startsWith('monster-heal:authored:')){
+        const heal=receipt.changes.find(c=>c.type==='primitive.native-healing');
+        if(heal){playSfx('heal');pushLog({actorName:actor.name,side:actor.side,action:heal.source.name,detail:'Restored '+String(heal.data.restored??0)+' HP.'});}
+      }
       else if(receipt.request.actionId==='creature:wisp-feed-on-fear'){
         const amount=receipt.changes.find(c=>c.type==='primitive.native-healing')?.data.amount;
         playSfx('heal');pushLog({actorName:actor.name,side:actor.side,action:'Feed on Fear (1◆)',detail:'Rolled '+String(amount??0)+' healing (limited by maximum HP).'});

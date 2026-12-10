@@ -71,7 +71,7 @@ export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipm
   const source=resolveEquipmentReference(undefined,[label]);
   if(!source||norm(source.n)!==norm(label)||!['ORC','OGL'].includes(source.license)||
      source.l!==0||source.t.some(t=>['magical','invested','artifact','rune'].includes(t))||
-     !['equipment','armor','backpack','treasure'].includes(source.type))continue;
+     !(['equipment','armor','backpack','treasure'].includes(source.type)||source.type==='consumable'&&source.category==='other'))continue;
   ids[label]=source.id;
  }
  return Object.keys(ids).length?ids:undefined;

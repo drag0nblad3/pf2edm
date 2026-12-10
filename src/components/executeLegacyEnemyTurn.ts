@@ -374,6 +374,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         if(castingIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:castingIssue});handleEndTurn();return;}
         const index=decision.abilityIndex;
         if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
+        if(ab.type==='heal'&&ab.healingTarget){handleEndTurn();return;}
         const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;
         if(ab.type==='heal'&&!mendTarget){handleEndTurn();return;}
         const abilityOrigin={sourceId:activeCombatant.id,applicationId:'legacy:ability:'+(++pilotSequence.current)};
@@ -550,7 +551,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const saveKey=ab.saveType??'reflex';
             const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
-            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)]),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
+            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],undefined,{damaging:!!ab.damageFormula}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
             aoeTasks.push({pc,luckContext:{kind:'save',save:saveKey},label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),fortuneApplied:()=>counterAoeResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
             const deg=saveOf(n).degree;
             setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));

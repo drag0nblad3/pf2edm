@@ -1,4 +1,5 @@
 import {publishedManeuverWeapon} from './publishedManeuverSources';
+import {publishedSenseSource,ownedSenseSource,impreciseRange} from './publishedSenseSource';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {strikeFollowupEffect,pronePolicy} from './strikeFollowupDefinitions';
@@ -17,7 +18,8 @@ export const guardDogRootId='pathfinder-monster-core:KHTYbQgR5hnFZdGL';
 export const direWolfRootId='pathfinder-monster-core:AFWmiIBJ7ypgydQD';
 export const giantRatRootId='pathfinder-monster-core:iIJPJcDT8wlJ8z5M';
 export const giantMorayRootId='pathfinder-monster-core:WamGnH8v0QHz8NFr';
-export const isReviewedScentRoot=(id:string)=>isPackAnimalRoot(id)||id===giantRatRootId||id===giantMorayRootId;
+/** A published structured imprecise sense is independently acquired. */
+export const isReviewedScentRoot=(id:string)=>impreciseRange(publishedSenseSource(id),'scent')!==undefined;
 export const DIRE_WOLF_JAWS_ID='16mvgME2H3Zp8aMW';
 export const isPackAnimalRoot=(id:string)=>id===wolfRootId||id===guardDogRootId||id===direWolfRootId;
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -26,8 +28,9 @@ function owned(actor:Combatant,parentId:string){
  const root=actor.monsterSaveRoot;
  return actor.side==='enemy'&&root?.parentId===parentId&&root.revision===revision&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&!!root.placementId;
 }
-/** Exact pinned records explicitly carry imprecise scent 30 ft. */
-export function hasReviewedPackScent(actor:Combatant):boolean{return owned(actor,wolfRootId)||owned(actor,guardDogRootId)||owned(actor,direWolfRootId)||owned(actor,giantRatRootId)||owned(actor,giantMorayRootId);}
+/** Source-bound ordinary scent, not an animal-name or root allowlist. */
+export function publishedScentRange(actor:Combatant):number|undefined{return impreciseRange(ownedSenseSource(actor),'scent');}
+export function hasReviewedPackScent(actor:Combatant):boolean{return publishedScentRange(actor)!==undefined;}
 export function reviewedPackAttack(actor:Combatant):boolean{
  const dog=owned(actor,guardDogRootId),wolf=owned(actor,wolfRootId),dire=owned(actor,direWolfRootId);
  if(!dog&&!wolf&&!dire)return false;
