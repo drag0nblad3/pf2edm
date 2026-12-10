@@ -9,12 +9,16 @@ import {buildCampaignCensus} from './campaign-census.mjs';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const censusMode=process.argv[2]==='--campaign-census';
-const levelMode=process.argv[2]==='--enemy-level';
+const throughNine=process.argv.includes('--through-session-9');
+const args=process.argv.slice(2).filter(arg=>arg!=='--through-session-9');
+const censusMode=args[0]==='--campaign-census';
+const levelMode=args[0]==='--enemy-level';
 const fullMode=process.argv.includes('--all-sessions');
-if(censusMode&&fullMode)throw Error('Player census remains scoped to sessions 1–6');
-const enemyLevel=levelMode?Number(process.argv[3]):undefined;
-if(levelMode&&(!/^-?\d+$/.test(process.argv[3]??'')||!Number.isSafeInteger(enemyLevel)))throw Error('Usage: --enemy-level <integer> [report.json]');
+if(censusMode&&(fullMode||throughNine))throw Error('Player census remains scoped to sessions 1–6');
+if(fullMode&&throughNine)throw Error('Choose one enemy scope: --all-sessions or --through-session-9');
+const lastSession=throughNine?9:6;
+const enemyLevel=levelMode?Number(args[1]):undefined;
+if(levelMode&&(!/^-?\d+$/.test(args[1]??'')||!Number.isSafeInteger(enemyLevel)))throw Error('Usage: --enemy-level <integer> [report.json]');
 const probeMode=censusMode||levelMode;
 const temp=mkdtempSync(join(tmpdir(),'session-enemy-audit-'));
 try{
@@ -26,9 +30,9 @@ try{
     import saves from './src/data/compendium/runtime-monster-save-rules.json';
     const campaign=createInitialCampaignState();
     export const allSessionNumbers=campaign.sessions.map(s=>s.sessionNumber);
-    // The current implementation milestone is sessions 1–6. Full inventory
-    // is opt-in; the tutorial and future sessions remain discoverable.
-    export const sessions=${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=1&&s.sessionNumber<=6);
+    // Keep the established six-session census baseline; opt in to the
+    // expanded enemy priority scope without including tutorial/later sessions.
+    export const sessions=${fullMode}?campaign.sessions:campaign.sessions.filter(s=>s.sessionNumber>=1&&s.sessionNumber<=${lastSession});
     const enemyLevel=${JSON.stringify(enemyLevel)??'undefined'};
     export {creatures,saves};
     ${probeMode?`
@@ -137,7 +141,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
  }
  const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
  report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
- const expectedSessions=fullMode?allSessionNumbers:[1,2,3,4,5,6];
+ const expectedSessions=fullMode?allSessionNumbers:Array.from({length:lastSession},(_,i)=>i+1);
  if(report.sessionNumbers.length!==expectedSessions.length||!expectedSessions.every(n=>report.sessionNumbers.includes(n)))throw Error('Incomplete requested campaign enemy scope');
  if(levelMode){
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
@@ -161,12 +165,12 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
   const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
   const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni});
-  const dest=process.argv[3]??'campaign-census.json';
+  const dest=args[1]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
- const dest=levelMode?((process.argv[4]==='--all-sessions'?undefined:process.argv[4])??'session-enemy-level-'+enemyLevel+'.json'):(process.argv[2]==='--all-sessions'?undefined:process.argv[2]);
+ const dest=levelMode?((args[2]==='--all-sessions'?undefined:args[2])??'session-enemy-level-'+enemyLevel+'.json'):(args[0]==='--all-sessions'?undefined:args[0]);
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify({revision:report.revision,counts:report.counts,sessionNumbers:report.sessionNumbers,byLevel:report.byLevel,archiveCoverage:report.archiveCoverage,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings,...(levelMode?{execution:report.execution}:{})},null,2));
  if(report.findings.length||!report.counts.encounters)process.exitCode=1;

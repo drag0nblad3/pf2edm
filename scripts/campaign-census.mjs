@@ -141,7 +141,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes,defenseProbes} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
-        const where={session:sn,ownerId:pc.id,ownerName:pc.name,level};
+        const where={session:sn,ownerId:pc.id,ownerName:pc.name,level,className:pc.className??null};
         const defense=defenseProbes?.[pc.id];
         for (const [i,f] of arr(pc.feats).entries()){
           const sourceId=f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&f.id.startsWith('feats:')?f.id:undefined);
@@ -167,9 +167,9 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           if (!names.has(name)) player(where,'feature','special:'+i,{name:linked?.name??name},linked?.id??null,undefined,linked?{authoredLabel:name}:{},undefined,ownedActionProbe(defense,linked?.id));
         }
         for (const [i,caster] of arr(pc.spellcasters).entries()) {
-          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,i));
+          for (const [j,s] of arr(caster.spells).entries()) player(where,'spell','caster:'+i+':'+j,s,s.publishedSpellSourceId,undefined,{spellTradition:caster.tradition??s.tradition??null},spellProbe(spellProbes,pc.id,s,i));
         }
-        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{},spellProbe(spellProbes,pc.id,s,-1));
+        for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{spellTradition:'focus'},spellProbe(spellProbes,pc.id,s,-1));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
         addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add});
       }
@@ -178,7 +178,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       if (node.type!=='combat') continue;
       const enc=node.encounter;
       for (const enemy of enc.enemies) {
-        const where={session:sn,nodeId,encounterId:enc.id,ownerId:enemy.id,ownerName:enemy.name};
+        const where={session:sn,nodeId,encounterId:enc.id,ownerId:enemy.id,ownerName:enemy.name,creatureLevel:enemy.level};
         const placement=placements.get(key(sn,nodeId,enemy.id));
         const root=placement&&roots.get(placement.rootId);
         if (!root) throw Error('Enemy audit missing placement '+key(sn,nodeId,enemy.id));

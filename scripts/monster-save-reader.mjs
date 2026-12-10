@@ -124,6 +124,43 @@ function failClause(s,table){
  return /critically/.test(m[1])?{failure:[],criticalFailure}:{failure,criticalFailure};
 }
 
+// A nonbasic save-or-condition clause is a complete four-degree table.
+// Recognize only literal condition names/UUIDs and explicit duration syntax;
+// unknown modifiers, immunity clauses and affliction riders remain unread.
+function simpleConditionList(text,table){
+ const pieces=text.split(/,? and |, /);
+ const list=pieces.map(piece=>{
+  const token=/^⟦U(\d+)⟧$/.exec(piece);
+  if(token)return parseCondition(table[Number(token[1])]);
+  const m=/^([A-Za-z-]+)(?: (\d+))?$/.exec(piece);
+  const name=m&&CONDITIONS.get(m[1].toLowerCase());
+  if(!name||VALUED.has(name)!==(m[2]!==undefined))return;
+  return m[2]===undefined?{name}:{name,value:Number(m[2])};
+ });
+ return list.length&&list.every(Boolean)&&new Set(list.map(c=>c.name)).size===list.length?list:undefined;
+}
+function simpleConditionDuration(text,table,defaultDuration){
+ const match=/^(.+?)( for (?:1 round|\d+ rounds|1 minute))?$/.exec(text);
+ if(!match)return;
+ const list=simpleConditionList(match[1],table);
+ return list&&withDuration(list,match[2]?duration(match[2]):defaultDuration);
+}
+function saveOrCondition(sentence,table){
+ const m=/^(Each creature (?:in the (?:area|line|cone|burst)|within the mist)|The (?:target|creature)) must succeed(?: at)? (?:a )?⟦C(\d+)⟧ (?:save|saving throw) or (?:become |be |fall )(.+)\.$/.exec(sentence);
+ if(!m)return;
+ const check=parseCheck(table[Number(m[2])].body);
+ if(!check||check.basic)return;
+ const split=/^(.+?)(?: \((?:or )?(.+) on a critical failure\))?$/.exec(m[3]);
+ if(!split)return;
+ const failure=simpleConditionDuration(split[1],table);
+ if(!failure)return;
+ const baseDuration=/ for (1 round|\d+ rounds|1 minute)$/.exec(split[1]);
+ const d=baseDuration?duration('for '+baseDuration[1]):undefined;
+ const criticalFailure=split[2]?( /^((?:1 round|\d+ rounds|1 minute))$/.test(split[2])?withDuration(failure.map(({name,value})=>value===undefined?{name}:{name,value}),duration('for '+split[2])):simpleConditionDuration(split[2],table,d)):failure;
+ if(!criticalFailure)return;
+ return {check,failure,criticalFailure,area:m[1].startsWith('Each creature')};
+}
+
 /** Read one Foundry creature action item. Returns {mechanics} or {reason}. */
 export function readMonsterSaveAbility(item){
  const sys=item.system??{};
@@ -152,8 +189,10 @@ export function readMonsterSaveAbility(item){
   if(d){if(outcomes[d[1]])return {reason:'duplicate-degree'};outcomes[d[1]]=line.slice(d[0].length+1).trim();continue;}
   body.push(...sentences(line));
  }
- let check,damage,template,range,single=false,recharge,fail;
+ let check,damage,template,range,single=false,recharge,fail,conditional;
  for(let s of body){
+  const clause=saveOrCondition(s,table);
+  if(clause){if(check||conditional||Object.keys(outcomes).length)return {reason:'multiple-save-clauses'};check=clause.check;conditional=clause;continue;}
   if(/⟦R\d+⟧/.test(s)){
    const r=tokens(s,'R');
    if(r.length!==1||recharge||!(/^[\w'’ ,()-]+? can['’]t (?:use )?[\w'’ -]+? again for ⟦R\d+⟧\.$/.test(s)||/^[\w'’ ,()-]+ can use (?:this ability|[\w'’ -]+) once every ⟦R\d+⟧\.$/.test(s)))return {reason:'unread-recharge'};
@@ -179,6 +218,7 @@ export function readMonsterSaveAbility(item){
   if(BLOCKED.test(rest))return {reason:'unread-sentence'};
  }
  if(!check)return {reason:'no-save'};
+ if(conditional&&(!conditional.area||!template||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
  if(recharge){if(frequency!=='unlimited'||![4,6,8,10,12].includes(recharge))return {reason:'unsupported-frequency'};frequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:recharge}};}
  // Target geometry
  let target;
@@ -193,7 +233,9 @@ export function readMonsterSaveAbility(item){
  // Degrees of success
  const none={damageMultiplier:0,conditions:[]};
  let table4;
- if(check.basic){
+ if(conditional){
+  table4={criticalSuccess:none,success:none,failure:{damageMultiplier:0,conditions:conditional.failure},criticalFailure:{damageMultiplier:0,conditions:conditional.criticalFailure}};
+ }else if(check.basic){
   if(Object.keys(outcomes).length)return {reason:'basic-with-degrees'};
   if(!damage)return {reason:'basic-without-damage'};
   table4={criticalSuccess:none,success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:fail?.failure??[]},criticalFailure:{damageMultiplier:2,conditions:fail?.criticalFailure??[]}};
