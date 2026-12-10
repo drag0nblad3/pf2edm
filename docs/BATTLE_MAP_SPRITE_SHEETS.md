@@ -9,6 +9,12 @@
 
 This document inventories every battlefield element driven by PF2EDM's actual combat engine, spellcasting, hazards, inventory, and four campaigns (*Starstone Echoes*, *Beyond the Frontier*, *Fightin' 'Round the World*, *The World Beneath*), and bundles them into **5 cohesive 4×4 sprite sheets** optimized for AI image generation and clean runtime slicing.
 
+## Runtime coverage checkpoint (2026-12-09)
+
+PR #484 merged the live sprite renderer and lifecycle connections. PR #493 adds objective deadline synchronization, effect-cell clipping and a repeatable campaign audit. At revision `46f090febfc7580ab7328ed8f86ab502881d47dd`, campaign CI recorded 107 authored combat encounters, three terrain variants, 10,915 placements, 9,380 hazard tile projections, 48 crate projections, 36 anchored objective projections and 191 qualifying light projections. The 28 distinct sprite IDs in this static test are not a measure of total runtime sprite coverage: spell effects and thrown weapon receipts use separate tests. Zero authored tiles had the explicit hidden-trap classification in this run; synthetic tests exercise the player/DM discovery boundary. Do not infer trap mechanics from labels or convert unclassified hazards merely to increase coverage.
+
+The atlas metadata is now independent of React/image imports; CI verifies 80 unique cells and renderer layer consistency, and unknown legacy sprite IDs fall back rather than crashing. The static audit is part of `bun run campaign:test`. Actual browser pixel appearance and dynamic spell-created terrain, ordinary ground inventory, persistent movable spell objects, and unregistered campaign-specific mechanics remain separate work. No census automation promotion is claimed.
+
 ---
 
 ## 1. Existing Rendering Layers & Visual Gaps
