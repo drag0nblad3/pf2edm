@@ -96,7 +96,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(aim!==undefined&&!profile?.area)return 'Unexpected area aim';
   if(request.targetIds.length<1||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
-  if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||target.masterCombatantId||caster.companionKind||target.companionKind)return 'Unsupported recipient or caster';
+  if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
    if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
@@ -110,9 +110,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    for(const id of request.targetIds){
     const recipient=state.find(c=>c.id===id);
-    if(!recipient||recipient.defeated||recipient.masterCombatantId||recipient.companionKind)return 'Unsupported recipient';
+    if(!recipient||recipient.defeated||!profile.linkedRecipient&&(recipient.masterCombatantId||recipient.companionKind))return 'Unsupported recipient';
     const issue=primitiveSpellIssue(state,caster,recipient,spell,plan,profile,g);if(issue)return issue;
-    if(!profile.emanation&&!profile.area&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+    if(!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
    }
   }else if(spell.targetType==='self'){
    if(caster.id!==target.id||spell.rangeFt!==0)return 'Self target required';
@@ -122,7 +122,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(castingSpell&&spellCastingIssue(caster,castingSpell))return 'Casting traits restricted';
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
-  if(!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+  if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
   if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':undefined;
@@ -150,7 +150,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
    if(!caster||!target||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
    if(spellEffectImmunity(target,spell).length)return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
-   if(!profile?.emanation&&!profile?.area&&caster.id!==target.id){
+   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
      const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
