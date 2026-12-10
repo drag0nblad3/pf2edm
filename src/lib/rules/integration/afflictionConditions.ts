@@ -1,4 +1,6 @@
-import type {ConditionInstance} from '../../../types/pf2e';
+import {resolveAfflictionTreatment,afflictionTreatmentModifiers,type AfflictionTreatment,type TreatmentWork} from '../effects/afflictionTreatment';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {afflictionBoundaryRequiresSave,planAfflictionStageOperations,type AfflictionOccurrence,type AfflictionBoundary} from './afflictionComposition';
 import type {EffectGroup} from '../effects/effectGroups';
@@ -11,6 +13,8 @@ import type {DieRoller} from '../resolution/checks';
 export interface PersistentAffliction {
  sourceItemId:string;
  occurrence:AfflictionOccurrence;
+ /** Exact next-save treatment receipt, consumed with that boundary. */
+ treatment?:AfflictionTreatment;
 }
 export interface AfflictionConditionGrant {
  instanceId:string;
@@ -32,8 +36,10 @@ function bind(carrier:Carrier,recipientId:string):Binding{
   throw Error('Unbound persistent affliction carrier');
  if(carrier.value!==undefined||carrier.durationRounds!==undefined||carrier.expiresAtSeconds!==undefined||carrier.afflictionGrant)
   throw Error('Unexpected affliction carrier fields');
+ if(a.treatment)afflictionTreatmentModifiers(treatmentTarget(b,o),a.treatment);
  return b;
 }
+const treatmentTarget=(b:Binding,o:AfflictionOccurrence)=>({definition:b.review.definition,state:o.lifecycle,recipientId:o.recipientId,originId:o.ownerId,dc:b.dc});
 function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Binding):EffectGroup[]{
  const o=carrier.affliction.occurrence,instanceId=o.lifecycle.instanceId,d=b.review;
  const grants=conditions.filter(c=>c.afflictionGrant?.instanceId===instanceId);
@@ -123,7 +129,23 @@ export function settlePersistentAfflictionExposure(conditions:readonly Condition
  const plan=planAfflictionStageOperations(b.review,command,[],degree,[],roll);
  return settle(conditions,sourceItemId,b,command,plan);
 }
-type SaveAtBoundary=(input:{conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number})=>SaveDegree;
+/** The activity owner independently proves legal targeting, toolkit and full
+ * time debit. Store the resolved attempt on the one persistent carrier. */
+export function settlePersistentAfflictionTreatment(conditions:readonly ConditionInstance[],recipientId:string,instanceId:string,practitioner:Combatant,work:TreatmentWork){
+ requireState(conditions,recipientId);
+ const carrier=conditions.find((c):c is Carrier=>isCarrier(c)&&c.affliction.occurrence.lifecycle.instanceId===instanceId);
+ if(!carrier||conditions.some(c=>c.name==='Dead'))return;
+ const b=bind(carrier,recipientId),o=carrier.affliction.occurrence;
+ const stage=b.review.definition.stages[o.lifecycle.stage-1];
+ // A rolled short interval cannot authorize eight hours of treatment.
+ if(!stage||stage.intervalDie!==undefined||work.startedAt<o.lifecycle.nextSaveAt-stage.intervalSeconds)return;
+ const treatment=resolveAfflictionTreatment(treatmentTarget(b,o),practitioner,work,carrier.affliction.treatment?[carrier.affliction.treatment]:[]);
+ if(!treatment)return;
+ const next=conditions.map(c=>c===carrier?{...carrier,affliction:{...carrier.affliction,treatment}}:c);
+ requireState(next,recipientId);
+ return {conditions:next,treatment};
+}
+type SaveAtBoundary=(input:{conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[]})=>SaveDegree;
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
  * atomically, including the returned terminal vitality intent. */
@@ -139,7 +161,8 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const b=bind(carrier,recipientId),occurrence=carrier.affliction.occurrence;
   const command:AfflictionBoundary={kind:'advance',occurrence,nowSeconds:occurrence.lifecycle.nextSaveAt};
   const groups=groupsFor(next,carrier,b),needsSave=afflictionBoundaryRequiresSave(b.review,command,groups);
-  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:['disease'],nowSeconds:command.nowSeconds}):undefined;
+  const modifiers=afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment);
+  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:['disease'],nowSeconds:command.nowSeconds,modifiers}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,degree,[],roll);
   const result=settle(next,carrier.affliction.sourceItemId,b,command,plan);
   next=result.conditions;dead=result.dead;settled++;
