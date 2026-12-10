@@ -4,11 +4,12 @@ import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
+import {spendScrollDose} from '../spellcasting/scrollCasting';
 import {resolveCastVariant} from './spellCastVariants';
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number}
 type Actor=CasterLike&{id:string};
-type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'>&{spellstrikeSpent?:boolean};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
  | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
  | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
@@ -52,6 +53,10 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
    if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
+ }else if(option.kind==='scroll'){
+   const paid=option.scrollItemId&&spendScrollDose(actor,option.scrollItemId);
+   if(!paid)return {ok:false,reason:'resource-mismatch'};
+   Object.assign(resources,paid);
  }else if(option.kind==='staff'){
    const charges=actor.daily?.staff?.charges,cost=option.staffCost;
    if(typeof charges!=='number'||!Number.isSafeInteger(charges)||typeof cost!=='number'||!Number.isSafeInteger(cost)||cost<0||charges<cost)return {ok:false,reason:'resource-mismatch'};
