@@ -26,3 +26,7 @@ Commander initial five and level-seven two tactics, Exemplar root epithet and th
 ## Gunslinger choice and proficiency checkpoint
 
 Four ordinary ways (Sniper, Drifter, Triggerbrand, Vanguard) select the exact published feature, its two literal class-conditioned actions and the fixed trained skill. Pistolero's nested skill choice and Spellshot archetype remain outside this slice. The pinned weapon-category projection now covers both firearms and crossbows, including advanced categories; no ordinary combat execution of reload/deeds or precision rider is claimed.
+
+## Follow-up
+
+Previous head passed focused character regression and web build. Fixed the two independent census assumptions to account for all 29 class roots and source-reviewed level-five weapon grants; extracted choice fields to respect the existing module budget. Added Pistolero's two legal skill choices, Seer/Liturgist starting practice grants, and Puppeteer/Consume Thrall ownership. Other practice/fatal-method choices require companion, apparition or proficiency mechanics; no claim of execution.
