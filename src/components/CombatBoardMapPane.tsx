@@ -1,3 +1,4 @@
+import {projectBoardDisplayLights} from '../lib/rules/integration/boardVisualState';
 import {buildBoardEffectAreas} from '../lib/rules/integration/boardEffectPreview';
 import {readMapPreference,writeMapPreference,isBooleanPreference} from '../lib/battleMapPreferences';
 import {CombatBoardEffectLayer} from './CombatBoardEffectLayer';
@@ -15,12 +16,14 @@ import { BattleMapSpriteBand, useBattleMapSpritePlacements } from './BattleMapSp
 
 export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}) {
   const { encounter, viewportRef, tilePx, pan, onPointerDown, onPointerMove, onPointerUp, mapLayerMode } = context;
-  const areas=useMemo(()=>buildBoardEffectAreas(context.storedCombatants,encounter,context.tileMap,context.darknessZones,context.dmMode),[context.storedCombatants,encounter,context.tileMap,context.darknessZones,context.dmMode]);
+  const visualActors=context.combatantSnapshot.pending?.workingState??context.storedCombatants;
+  const visualLights=useMemo(()=>projectBoardDisplayLights(context.lightSources,visualActors),[context.lightSources,visualActors]);
+  const areas=useMemo(()=>buildBoardEffectAreas(visualActors,encounter,context.tileMap,context.darknessZones,context.dmMode),[visualActors,encounter,context.tileMap,context.darknessZones,context.dmMode]);
   const [showEffectAreas,setShowEffectAreas]=useState(()=>readMapPreference('effects',true,isBooleanPreference));
   const [showSight,setShowSight]=useState(()=>readMapPreference('sight',false,isBooleanPreference));
   useEffect(()=>writeMapPreference('effects',showEffectAreas),[showEffectAreas]);
   useEffect(()=>writeMapPreference('sight',showSight),[showSight]);
-  const spriteBands=useBattleMapSpritePlacements(context,areas,showEffectAreas);
+  const spriteBands=useBattleMapSpritePlacements(context,areas,showEffectAreas,visualActors,visualLights);
   const stageRef=useRef<HTMLDivElement|null>(null);
   const gesture=useRef<{pointerId:number;kind:'spell'|'movement';path:string[];moved:boolean;start:{x:number;y:number};targetId?:string}|null>(null);
   const pointers=useRef(new Set<number>());
@@ -130,7 +133,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
               <BattleMapSpriteBand placements={spriteBands.underlay} tilePx={tilePx}/>
               {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas}/>}
               <CombatBoardPlanningLayer context={context} showSight={showSight}/>
-              <CombatBoardTokensLayer context={context}/>
+              <CombatBoardTokensLayer context={context} visualLights={visualLights}/>
               <BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/>
             </div>
           </div>
