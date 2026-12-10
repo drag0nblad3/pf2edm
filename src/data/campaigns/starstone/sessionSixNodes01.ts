@@ -1,14 +1,11 @@
 import { nodes as continuation } from './sessionSixNodes01Continuation';
 import type { SessionNode } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import { S6_FOGFEN_AMBUSH_ENCOUNTER, S6_SEA_DEVIL_CLAIM_ENCOUNTER, S6_APEX_PREDATOR_ENCOUNTER } from './sessionSixEncounters';
+import { S6_FOGFEN_AMBUSH_ENCOUNTER } from './sessionSixEncounters';
 
 const fogfenMarshMap = FUTURE_SESSION_BATTLEMAPS.fogfenMarshMap;
-const otariReefMap = FUTURE_SESSION_BATTLEMAPS.otariReefMap;
 
 export const nodes: Record<string, SessionNode> = {
     // 1. BRIEFING: THE OTARI DISTRESS BUOY

@@ -1,12 +1,12 @@
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
-import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleSource, StateChange } from '../core/contracts';
+import type { Combatant, CombatEncounterData, ConditionInstance, GridTile } from '../../../types/pf2e';
+import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
-import { addOrUpdateCondition, cannotAct, hasCondition, removeCondition } from '../combat/conditionState';
-import { creatureDistanceFt, getTileElevationFt, tileKey } from '../combat/gridGeometry';
+import { addOrUpdateCondition, hasCondition, removeCondition } from '../combat/conditionState';
+import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -95,7 +95,6 @@ export function scamperRequest(id: string, actorId: string, x: number, y: number
 export const ancestryActionIds = [GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER] as const;
 
 const find = (state: readonly Combatant[], id: string) => state.find((c) => c.id === id);
-const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Json;
 const isEnemyOf = (actor: Combatant, other: Combatant) => !other.defeated && (actor.side === 'enemy') !== (other.side === 'enemy');
 
 /** Player Core Goblin Song: 1 target (U/T), 2 (Expert), 4 (Master), 8 (Legendary). */

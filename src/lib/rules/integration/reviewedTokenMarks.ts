@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import {sourceOccurrenceId,type SourceOccurrence} from '../core/runtimeOwnership';
 import type {StampedRuntimeSource} from '../core/reviewedRollProjection';
-import {replaceExclusiveScopedEffect,projectScopedOptions,isValidScopedEffect,type ScopedOptionBinding,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect,projectScopedOptions,isValidScopedEffect,type ScopedOptionBinding} from '../effects/sourceScopedEffects';
 import type {EffectDuration,DurationClockContext} from '../effects/durations';
 
 /** Narrow reviewed TokenMark semantics: one selected encounter token per
