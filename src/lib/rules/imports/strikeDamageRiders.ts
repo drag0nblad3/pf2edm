@@ -139,3 +139,24 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
  }
  return {precision,packets,persistent,notes,...(altered?{alterationTrace:altered.trace}:{})};
 }
+
+// Bounded native group-precision contribution. Use source identity and the
+// actual weapon group/traits; do not infer ownership from a class or name.
+// Slinger's Precision (vXbk7Nm1TOTTUNvF), rules 0–3, pinned Guns & Gears.
+// Combination-weapon proficiency (rules 4–6) is independently unresolved.
+const groupPrecisionRules=[
+ {sourceId:'class-features:vXbk7Nm1TOTTUNvF',className:'Gunslinger',group:'crossbow',excludedTrait:'repeating',flat:2,die:0,upgradeFlat:3,upgradeDie:0},
+ {sourceId:'class-features:vXbk7Nm1TOTTUNvF',className:'Gunslinger',group:'firearm',excludedTrait:'repeating',flat:0,die:4,upgradeFlat:0,upgradeDie:6},
+] as const;
+export function ownedWeaponGroupPrecision(owner:Combatant,weapon:WeaponAttack,roll:(sides:number)=>number){
+ const owns=(id:string)=>owner.feats?.some(f=>f.publishedFeatSourceId===id&&f.category==='Feature'&&f.level<=owner.level&&(f.actions===undefined||f.actions==='passive'));
+ let amount=0,dice=0;
+ if(owner.side!=='pc'||!weapon.isRanged)return {amount,dice};
+ for(const rule of groupPrecisionRules){
+  if(owner.className!==rule.className||weapon.group!==rule.group||weapon.traits.some(t=>norm(t)===rule.excludedTrait)||!owns(rule.sourceId))continue;
+  const upgraded=owns('class-features:ULOAZWZEokbJC6Rq');
+  const flat=upgraded?rule.upgradeFlat:rule.flat,sides=upgraded?rule.upgradeDie:rule.die;
+  amount+=flat;if(sides){amount+=checkedDie(roll,sides);dice++;}
+ }
+ return {amount,dice};
+}
