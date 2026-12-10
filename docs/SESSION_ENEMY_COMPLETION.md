@@ -1,6 +1,19 @@
-# Sessions 1–6 enemy completion milestone
+# Campaign enemy completion milestone
 
 Independent workstream on integration/session-enemy-completion. No campaign balance edits, new ability activation or parallel rules engine.
+
+## Creature-level work order (2026-12-09)
+
+User clarification: current implementation scope remains Sessions 1–6. The active Starstone initializer contains Sessions 0–26, but those outside 1–6 are not the current implementation target. The standalone inventory defaults to the same six sessions as the player census, sourced from the production initializer. It reports effective creature-level placement counts and sorts the root worklist by minimum actual placement level, then session/exposure. Conditional enemies and weak/elite variants retain exact identities.
+
+```sh
+node scripts/run-session-enemy-audit.mjs session-enemy-audit.json
+node scripts/run-session-enemy-audit.mjs --enemy-level -1 session-enemy-level-minus-one.json
+# Optional full-roster inventory, not the current implementation target:
+node scripts/run-session-enemy-audit.mjs full-enemy-audit.json --all-sessions
+```
+
+The level-specific command attaches native Strike, ability and AI/restore execution evidence for the selected level. Missing ability probes are not passes. CI emits the level -1 evidence, and ordinary-play blockers take precedence over niche cases. The level 9 Old Saltjaw in Session 6 is an elite level 8 Krooth and a severe solo encounter for the level 6 party; do not alter its difficulty as part of the mechanical audit.
 
 ## Inventory and evidence
 
@@ -233,3 +246,23 @@ Verification checkpoint: Batch 44 and subsequent intermediate heads were not con
 
 ## Batch 48 — Giant Moray Eel Pharyngeal Jaws and enemy receipt presentation
 Pinned Monster Core Giant Moray Eel WamGnH8v0QHz8NFr, Pharyngeal Jaws sIfVG6GaZyAaZ3xW, Jaws QUcIjJglRfQBcSRB. Confirmed exact source and compact ability text. Implement two-action no-attack/no-save damage (1d6+4 piercing, normal weak/elite damage adjustment), requiring the eel's exact owned current Grabbed prey. Shared damage settlement, recorded recovery dice, native action debit, AI choice and live board dispatch. A source-bound marker lives on the hold rather than an independent condition; contributes the printed +2 Escape DC, survives a legal hold renewal, and disappears with Escape, hold expiry, movement release, or defeated holder. Checkpoint validation verifies marker shape and reviewed holder identity, not historical receipt proof. Exposes the same +2 bonus for a future Swallow Whole check; Swallow Whole itself remains manual pending containment, suffocation, damage, rupture and expulsion support. Restrained-only interpretation, multiple holders, linked recipients and unsupported Champion reaction windows remain outside this slice. Add tests across normal/weak/elite, no MAP, AI, release, renewal, source rejection and deterministic replay. Add committed-receipt logs and feedback for Grab, Constrict, Worry, Pharyngeal Jaws and Activate Defenses; existing save results and damage are reused, not rolled again. Latest head checks still queued/unconfirmed; no merge or full-root certification.
+
+## Enemy primitive adoption (2026-12-09)
+
+All enemy content should use the same primitives and native transaction authority as player spells, feats, items and hazards. Content declares source identity, costs, predicates, targets, operations, degree branches, event triggers and lifetime; tactical AI selects legal requests, not effects. Existing named handlers are migration references, not the pattern for future content. Do not introduce an enemy-only executor or name-based dispatch. Published data comes from the pinned creature/action occurrences, linked items and rule elements; campaign-authored data is the authority for custom actions. Do not infer missing mechanics from a name or silently execute only part of an unsupported action.
+
+| Composition family | Existing reusable mechanics | Representative enemy content / next missing work |
+| --- | --- | --- |
+| Save and degree effects | target geometry, shared save/damage batch, typed condition/persistent settlement, action/resource ledger | Taunts, Incendiary Splash, Arc Pulse, Tuning Pulse, breath/cry; use a complete defender-degree table |
+| Strike and subordinate activities | native Strike, check outcomes, movement, action payment, MAP | Pike and Strike, Aquatic Ambush, Mauling Charge; compose ordering and subordinate MAP |
+| On-hit riders and follow-up checks | predicate, additional damage, last Strike, Athletics check, source-bound condition | Pack Attack, Grab, Knockdown, Wriggling Rush; move content-specific acquisition into declarations |
+| Reactions | typed event/eligibility, reaction debit, damage/check/condition operations | Reactive Strike, Ferocity, Bone Armor; reuse native event windows |
+| Timed modifiers and healing | native modifier/effect ownership, condition clocks, healing, scoped cost | Swig, Bosun Command, Activate Defenses, Mending Pulse; bind target eligibility and source durations |
+| Affliction/containment | exposure event, stage checks, periodic damage, Escape, source lifecycle | Putrid Plague, Swallow Whole; shared affliction and containment semantics, no creature-specific fields |
+| Spell and passive rules | spell casting and RuleRegistry, selector/predicate, linked effect inventory | innate spells, senses, spell immunity, conditional resistance; reuse the player paths |
+
+First bounded slice: the existing published/authored save adapter lowers explicit authored degree tables to the shared ReviewedSaveAbility profile (the existing resolver, not a new executor), with source-owned geometry, costs and scoped resource policies. Repeatable direct debuffs use their structured conditions without inventing a target immunity. Starstone Arc Pulse and Resonance Tuning Pulse declare their complete tables in encounter data; the latter's Dazzled expires at the next origin turn start. The existing authored limited bursts remain unchanged. The AI avoids redundant direct debuffs; the census probe does not expect a resource ledger entry for an unlimited action. Tests use actual placed campaign enemies. No new published content or whole-root claim. Die recharge, richer action graphs, non-save primitives, compiler admission of pinned Foundry action prose and legacy retirement remain follow-ups. Existing native guard restrictions remain. The explicit save profile is a transitional lowered composition, not yet generic PrimitiveNativeRegistry binding for every enemy action.
+
+### Follow-up: rechargeable and multi-effect enemy actions
+
+The same authored save composition now accepts recharge policies with the delay recorded in the native start receipt. Replay validates the delay and debits the existing authored occurrence ledger (shared with legacy execution), without drawing fresh randomness. This admits Harmonic Archival Wail (cone) and Starstone Resonance Howl (emanation), plus explicit damage/condition tables for Pyrite Ward Pulse and Split-Astrolabe Flashbang (bursts). All four use the same shared action, targeting, check, damage and condition settlement path. The two previously unlimited bursts now explicitly apply their stated fear condition on failure or critical failure; the older legacy code only did this for limited-frequency actions. Basic damage scaling is retained from the existing authored area execution. No new named ability handler or content-specific resource state. Exact-head CI and census delta pending. Next: generic healing action binding and compiled published primitive admission, without a separate enemy executor.

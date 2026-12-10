@@ -114,3 +114,53 @@ for(const [parentId,slug,type] of [
  assert.equal(routeNativeDamageRequest(initial,badRequest,g,{next:()=>{throw Error('Forged input must not roll');}})?.route.kind,'unsupported');
 }
 console.log('Published Earth and Water Scamp save abilities: exact placement/source, recharge, ordinary debit, independent replay and suppression passed.');
+
+import {rollFormula} from '../src/lib/pf2eRules';
+{
+ const parentId='pathfinder-monster-core:4n0nhynklrs2iHUJ',id='monster-save:'+parentId+'/scree-breath';
+ for(const template of ['weak','elite'] as const){
+  const placed=instantiateCreature({compendiumId:parentId,id:'template-scamp',spawnX:1,spawnY:1,template});
+  const encounter={...geometry.encounter,id:'template-save-'+template,enemies:[placed],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+  const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+  const d=bindPublishedMonsterSave(actor,id,g);assert.ok(d,template+' source binding');
+  const sign=template==='elite'?1:-1;
+  assert.equal(d.dc,17+2*sign);
+  assert.equal(rollFormula(d.damage[0].formula,()=>4).total,8+4*sign);
+  const start=initialCombatantSnapshot([actor,recipient]),request=choosePublishedMonsterSave(start,actor.id,'template-cast-'+template,g);
+  assert.ok(request);assert.equal(request.actionId,id);
+  const result=routeNativeDamageRequest(start,request,g,{next:()=>0.5});
+  assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+  assert.equal(result.route.result.snapshot.state[0].actionsRemaining,1);
+  const degree=result.route.result.receipt.events.find(e=>e.type==='check.degree')?.data.degree as keyof typeof d.outcomes;
+  assert.ok(d.outcomes[degree]);assert.equal(100-result.route.result.snapshot.state[1].currentHp,Math.floor((8+4*sign)*d.outcomes[degree].damageMultiplier));
+  assert.equal(bindPublishedMonsterSave({...actor,level:actor.level+1},id,g),undefined);
+  // Explicit encounter template uses the same acquisition projection.
+  const unscaled=instantiateCreature({compendiumId:parentId,id:placed.id,spawnX:1,spawnY:1});
+  assert.equal(bindPublishedMonsterSave(actor,id,{...g,encounter:{...encounter,enemies:[unscaled],creatureTemplates:{[placed.id]:template}}})?.dc,d.dc);
+ }
+}
+console.log('Weak/Elite published saves share source DC, limited-use damage adjustment, cost, targeting and outcome settlement.');
+
+import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
+{
+ const scout='pathfinder-monster-core:qRUezfNovWdrZtdt',speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';
+ const encounter={...geometry.encounter,id:'allied-strike',enemies:[instantiateCreature({compendiumId:scout,id:'scout',spawnX:1,spawnY:1}),instantiateCreature({compendiumId:speaker,id:'speaker',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='scout'?-1:b.sourceEnemyId==='scout'?1:0).map(c=>({...c,actionsRemaining:3,reactionAvailable:true,attacksThisTurn:0,conditions:[]}));
+ const prey={...hero,x:2,y:1,currentHp:999,maxHp:999,ac:10,conditions:[],heroPoints:0,reactionAvailable:false};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+ const snapshot=initialCombatantSnapshot([actor,ally,prey]),request=chooseAllyReactionStrike(snapshot,actor.id,'ally-reaction',g);
+ assert.ok(request,'Shared Feast native candidate');
+ const hit=routeNativeDamageRequest(snapshot,request,g,{next:()=>0.99999});
+ assert.ok(hit?.route.kind==='native'&&hit.route.result.status==='completed',JSON.stringify(hit));
+ const after=hit.route.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,1);assert.equal(after[0].attacksThisTurn,1);
+ assert.equal(after[1].actionsRemaining,3);assert.equal(after[1].attacksThisTurn,0);assert.equal(after[1].reactionAvailable,false);
+ assert.equal(hit.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').length,2);
+ const miss=routeNativeDamageRequest(snapshot,request,g,{next:()=>0});
+ assert.ok(miss?.route.kind==='native'&&miss.route.result.status==='completed');
+ assert.equal(miss.route.result.snapshot.state[1].reactionAvailable,true);
+ assert.equal(miss.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').length,1);
+}
+console.log('Shared Feast: ordinary two-action activity, first hit gates allied reaction Strike, no allied actions or MAP spent.');

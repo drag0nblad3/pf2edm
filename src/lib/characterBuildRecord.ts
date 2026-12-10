@@ -1,4 +1,4 @@
-import { bindImportedArmorRunes } from './inventoryArmor';
+import { restoreImportedArmorInventory } from './inventoryArmor';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
 import { ARMOR_CATALOG, SHIELD_CATALOG, WEAPON_CATALOG } from '../data/characterBuilder/equipment';
@@ -263,7 +263,7 @@ export function buildRecordsFromPathbuilder(rawBuild: Record<string, unknown>, s
 
 export function withPathbuilderRecords(rawBuild: Record<string, unknown>, sheet: CharacterSheet): CharacterSheet {
   const { creationRecord, levelHistory } = buildRecordsFromPathbuilder(rawBuild, sheet);
-  return bindImportedArmorRunes({ ...sheet, creationRecord, levelHistory, inventory: ensureCharacterInventory(sheet) },rawBuild);
+  return restoreImportedArmorInventory({ ...sheet, creationRecord, levelHistory },rawBuild);
 }
 
 export interface AppendLevelUpOptions {

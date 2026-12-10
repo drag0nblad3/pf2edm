@@ -5,7 +5,7 @@ import { mainClassPreparationAccess } from './rules/spellcasting/preparationAcce
 import { ImportedFeat, ProficiencyRank, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { witchPatron, witchBasicLesson } from './rules/integration/witchPatrons';
 import { resolveSpellEntry } from './pf2eCompendium';
-import { getStandardSlotsForRankAtLevel, getClassProgressionProfile } from './pf2eClassProgression';
+import { getStandardSlotsForRankAtLevel, getClassProgressionProfile, pinnedBoundedSlotCapacity } from './pf2eClassProgression';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { cantripExpansionBonus } from './spellcasting';
 import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
@@ -17,6 +17,7 @@ import { heritageInnateCaster } from './ancestryHeritageRules';
 import { type DedicationResult } from './archetypeDedications';
 import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
+import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition} from './rules/spellcasting/psychicAcquisition';
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP } from './earlyClassFeatures';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
@@ -39,51 +40,51 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellMod = mods[spellAbility];
 
   if (tradition && cls.castingType) {
-    const maxRank = Math.min(10, Math.ceil(lvl / 2));
+    const maxRank = Math.min(cls.isBoundedCaster?9:10, Math.ceil(lvl / 2));
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
     if (cls.isBoundedCaster) {
-      slotsMax[maxRank] = lvl >= 2 ? 2 : 1;
-      slotsUsed[maxRank] = 0;
-      if (maxRank > 1) {
-        slotsMax[maxRank - 1] = 2;
-        slotsUsed[maxRank - 1] = 0;
-      }
+      Object.assign(slotsMax,pinnedBoundedSlotCapacity(lvl));
+      for(const r of Object.keys(slotsMax))slotsUsed[Number(r)]=0;
     } else {
       // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
       // Oracle Spells per Day matches the sorcerer's table (3 at a new rank, then 4).
       const isSorcerer = cls.name === 'Sorcerer' || cls.name === 'Oracle';
       for (let r = 1; r <= maxRank; r++) {
         const fresh = r === maxRank && lvl % 2 === 1;
-        slotsMax[r] = cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
+        slotsMax[r] = r===10 ? 1 : cls.name === 'Psychic' ? getStandardSlotsForRankAtLevel(lvl,r,prog) : isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
         slotsUsed[r] = 0;
       }
     }
 
     const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
+    const mindSchedule=mind?psychicAcquisitionSchedule(draft.subclassName):undefined;
+    const psiNames=mind?psychicPsiNames(draft.subclassName,lvl):[];
     const cantripMax=(cls.name === 'Psychic' ? 3 : 5)+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
     const wizard = cls.name==='Wizard';
+    const magus=cls.name==='Magus';
     const lowWizard = wizard && lvl<=3;
     const museSpell=cls.name==='Bard'?bardMuseSpell(draft.subclassName):undefined;
     // Witches know up to 10 cantrips in the familiar but prepare cantripMax.
-    const knownCantripNames=patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
+    const knownCantripNames=magus?wizardBookChoices(draft.selectedCantrips,0,8):patron?[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,10):undefined;
     const mysteryGrant=(rank:number)=>mystery?ORACLE_MYSTERIES[mystery].granted[rank]:undefined;
     const oracleRank=(rank:number,selected:readonly string[],extra=0)=>[...(mysteryGrant(rank)?[mysteryGrant(rank)!]:[]),...oracleRepertoireChoices(mystery,rank,lvl,selected,extra)];
     const cantripNames=bloodline ? sorcererGiftRepertoire(bloodline, 0, lvl, draft.selectedCantrips, cantripMax - 5)
       : mystery ? oracleRank(0,draft.selectedCantrips,cantripMax-5)
       : wizard ? wizardBookChoices(draft.selectedCantrips,0,WIZARD_INITIAL_CANTRIPS)
       : knownCantripNames ? knownCantripNames.slice(0,cantripMax)
-      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!mind?.psi.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
+      : [...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].filter(n=>!psiNames.some(p=>p.toLowerCase()===n.trim().toLowerCase())).slice(0,cantripMax);
     // Psychic: the mind's granted spell is separate from the ordinary repertoire choices.
     const pickedRank=(names:string[],rank:number)=>{
       if(cls.name!=='Psychic')return names;
-      const granted=mind?.ranked[rank-1];
+      const granted=mindSchedule?.gifts[rank];
       return [...new Map(names.map(n=>[n.trim().toLowerCase(),n])).values()]
         .filter(n=>n.trim().toLowerCase()!==granted?.toLowerCase()).slice(0,slotsMax[rank]??0);
     };
     const wizardRank2=lowWizard&&maxRank>=2?wizardBookChoices(draft.selectedRank2Spells,2,2):[];
     const firstRankNames = bloodline ? sorcererGiftRepertoire(bloodline, 1, lvl, draft.selectedRank1Spells)
       : mystery ? oracleRank(1,draft.selectedRank1Spells)
+      : magus&&lvl===1?wizardBookChoices(draft.selectedRank1Spells,1,5)
       : lowWizard ? wizardBookChoices(draft.selectedRank1Spells,1,wizardInitialRankedBudget(lvl,draft.subclassName)-wizardRank2.length)
       : cls.name==='Bard' ? bardRepertoireChoices(draft.selectedRank1Spells,lvl,1,museSpell)
       : patron ? [...new Map([...draft.selectedRank1Spells,...(patronSpell?[patronSpell]:[]),...(basicLesson?[basicLesson.spell]:[])].map(n=>[n.trim().toLowerCase(),n])).values()]
@@ -95,16 +96,16 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       ...firstRankNames.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(museSpell?[resolveSpellEntry(museSpell,1,tradition,lvl)]:[]),
       ...(maxRank >= 2 ? secondRankNames.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
-      ...(maxRank >= 3 ? pickedRank(draft.selectedRank3Spells,3).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
-      ...(maxRank >= 4 ? pickedRank(draft.selectedRank4Spells ?? [],4).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
-      ...(maxRank >= 5 ? pickedRank(draft.selectedRank5Spells ?? [],5).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
+      ...(maxRank >= 3 ? (bloodline?sorcererGiftRepertoire(bloodline,3,lvl,draft.selectedRank3Spells):mystery?oracleRank(3,draft.selectedRank3Spells):pickedRank(draft.selectedRank3Spells,3)).map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
+      ...(maxRank >= 4 ? (bloodline?sorcererGiftRepertoire(bloodline,4,lvl,draft.selectedRank4Spells ?? []):mystery?oracleRank(4,draft.selectedRank4Spells ?? []):pickedRank(draft.selectedRank4Spells ?? [],4)).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
+      ...(maxRank >= 5 ? (bloodline?sorcererGiftRepertoire(bloodline,5,lvl,draft.selectedRank5Spells ?? []):mystery?oracleRank(5,draft.selectedRank5Spells ?? []):pickedRank(draft.selectedRank5Spells ?? [],5)).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
     ];
 
     // Fail closed for psi cantrips rather than cast their ordinary versions.
     if(mind){
-      for(const n of mind.psi) spells.push({...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
-      for(const [i,n] of mind.ranked.entries()){
-        const rank=i+1;if(rank>maxRank)continue;
+      for(const n of psiNames) spells.push(resolvePsiAcquisition(n,lvl)??{...resolveSpellEntry(n,0,tradition,lvl),manualOnly:true});
+      for(const [key,n] of Object.entries(mindSchedule?.gifts??{})){
+        const rank=Number(key);if(rank>maxRank)continue;
         const granted=resolveSpellEntry(n,rank,tradition,lvl);
         spells.push(draft.subclassName==='The Oscillating Wave'?{...granted,manualOnly:true}:granted);
       }
@@ -136,6 +137,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       spells,
       ...(bloodline && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.sorcererSignatureChoices) } : {}),
       ...(mystery && lvl >= 3 ? { signatureSpells: sorcererSignatureSpells(spells, lvl, draft.oracleSignatureChoices ?? defaultOracleSignatures(spells, lvl)) } : {}),
+      ...(cls.name==='Summoner'&&lvl>=3?{signatureSpells:spells.filter(s=>s.rank>0&&!s.isCantrip).map(s=>s.name)}:{}),
       ...(cls.name==='Bard'&&lvl>=3?{signatureSpells:bardSignatureSpells(spells,lvl,draft.bardSignatureChoices)}:{}),
       ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames.slice(0,cantripMax)}:{}),
     });
