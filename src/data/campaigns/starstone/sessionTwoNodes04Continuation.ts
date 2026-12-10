@@ -1,8 +1,6 @@
 import type { SessionNode } from '../../../types/pf2e';
 import { FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
 import { TOWNHOUSE_UPPER_ENCOUNTER, SUNKEN_LANTERN_CLIMAX_ENCOUNTER } from './sessionTwoEncounters';
-
-const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
 const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 export const nodes: Record<string, SessionNode> = {
