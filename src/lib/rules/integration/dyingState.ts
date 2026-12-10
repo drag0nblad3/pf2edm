@@ -1,10 +1,11 @@
+import {spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
 import {ownsHeritageDiehard} from './ancestryAuthority';
-import type {CharacterSheet,Combatant,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,DailyResources,DegreeOfSuccess,DiehardAcquisition} from '../../../types/pf2e';
 import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../../combatEngine';
 
 import {generalFeatSlots} from '../../generalFeatSlots';
@@ -71,10 +72,20 @@ export function dyingMaximum(actor:DeathOwner):number {
 export function deathThreshold(actor:Combatant):number {
  return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
 }
-export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean} {
+/** A source-owned daily cap is settled before lethal threshold evaluation.
+ * The original vitality transition owns the resulting debit and condition. */
+function preventDyingIncrease(actor:Combatant,before:Vitality,after:Vitality):{vitality:Vitality;daily?:DailyResources}{
+ if(before.dead||after.dying<3||after.dying<=before.dying||!classDiehardGrant(actor))return {vitality:after};
+ const daily=spendCombatDailyOwnedResource(actor,toughToKill,'tough-to-kill',1);
+ if(!daily)return {vitality:after};
+ return {daily,vitality:{...after,dying:2,dead:2>=vitalityDeathThreshold(after,dyingMaximum(actor))}};
+}
+export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean;daily?:DailyResources} {
  const wasDying=hasCondition(actor,'Dying');
- const settled=settleZeroHpDamage({...combatVitality(actor),hp:0},critical,true,dyingMaximum(actor),regenerating);
- return {value:Math.min(deathThreshold(actor),settled.dying),dead:settled.dead,wasDying};
+ const before=combatVitality(actor);
+ const settled=settleZeroHpDamage({...before,hp:0},critical,true,dyingMaximum(actor),regenerating);
+ const {vitality,daily}=preventDyingIncrease(actor,before,settled);
+ return {value:Math.min(deathThreshold(actor),vitality.dying),dead:vitality.dead,wasDying,...(daily?{daily}:{})};
 }
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
@@ -82,14 +93,15 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
+ const before=combatVitality(actor);
+ const {vitality:recovered,daily}=preventDyingIncrease(actor,before,resolveRecovery(before,degree,dyingMaximum(actor),regenerating));
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  let conditions=value===0
   ?addOrUpdateCondition(without,{name:'Wounded',value:recovered.wounded})
   :addOrUpdateCondition(without,{name:'Dying',value});
  if(actor.currentHp===0&&!recovered.dead&&!conditions.some(c=>c.name==='Unconscious'))conditions=addOrUpdateCondition(conditions,{name:'Unconscious'});
- return {actor:{...actor,conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
+ return {actor:{...actor,...(daily?{daily}:{}),conditions,defeated:recovered.dead,...(recovered.dead?{actionsRemaining:0,quickenedAction:false,reactionAvailable:false}:{})},value};
 }
 
 /** Ordinary removal of Dying without restoring HP (e.g. Stabilize).
@@ -149,11 +161,11 @@ export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnO
 /** A first knockout from non-damage HP loss uses the ordinary zero-HP
  * policy, but never damage mitigation, reactions or repeated Dying increases. */
 function settleVitalityKnockout(actor:Combatant,v:Vitality,regenerating=false):Combatant{
- const dying=settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating);
+ const {vitality:dying,daily}=preventDyingIncrease(actor,v,settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating));
  let conditions=addOrUpdateCondition(addOrUpdateCondition(actor.conditions,{name:'Unconscious'}),{name:'Prone'});
  const defeated=actor.side==='enemy'&&!regenerating||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
  if(!defeated&&dying.dying>0)conditions=addOrUpdateCondition(conditions,{name:'Dying',value:dying.dying});
- return {...actor,conditions,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+ return {...actor,...(daily?{daily}:{}),conditions,currentHp:0,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
 }
 
 /** Apply consequences of a condition-list mutation exactly once, after immunity
@@ -193,7 +205,7 @@ export function settleLinkedVitality(state:readonly Combatant[],targetId:string,
   // partner's own death threshold and never copy the recipient's defeated flag.
   const defeated=a.companionKind==='eidolon'||a.defeated||dying.dead;
   const conditions=defeated?a.conditions:addOrUpdateCondition(addOrUpdateCondition(addOrUpdateCondition(a.conditions,{name:'Unconscious'}),{name:'Prone'}),{name:'Dying',value:dying.value});
-  return {...a,currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
+  return {...a,...(dying.daily?{daily:dying.daily}:{}),currentHp:0,conditions,defeated,actionsRemaining:0,quickenedAction:false,reactionAvailable:false};
  });
 }
 

@@ -162,6 +162,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     let nextConditions = [...c.conditions];
+    let daily=c.daily;
     if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
     if(c.id===targetId&&source&&source.id!==targetId&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0&&brutalBeatingAvailable(source)){
       const fear={name:'Frightened' as const,value:1};
@@ -202,6 +203,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         defeated = true;
       } else {
         const dying=dyingAfterDamage(c,isCrit,c.id===targetId&&protectedByRegeneration);
+        daily=dying.daily??daily;
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
@@ -227,7 +229,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       reactionAvailable: newHp===0||anyFerocity&&c.id===targetId?false:c.reactionAvailable,
       quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
-      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
+      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(daily,'Orc Ferocity')}:daily!==c.daily?{daily}:{}),
       actionsRemaining: nextActions,
       conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
       defeated,
