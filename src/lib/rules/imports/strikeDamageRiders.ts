@@ -1,3 +1,4 @@
+import {ONE_SHOT,oneShotDice} from '../integration/gunslingerInitiativeDeeds';
 import type {Combatant,WeaponAttack,GridTile,DamageComponent} from '../../../types/pf2e';
 import type {RuleContext,RuleIssue,RuleSource,RuleElement,RuleDamageDice} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
@@ -31,17 +32,19 @@ export type StrikeDamageRider = RuleDamageDice;
 /** Timed, one-success riders share a source-scoped lifetime and the regular
  * DamageDice registry. The owned source and actual hostile target are checked
  * again at both collection and consumption; switching the spark is not removal. */
-function scopedSuccessfulStrikeRiders(owner:Combatant,target:Combatant){
+function scopedSuccessfulStrikeRiders(owner:Combatant,target:Combatant,weapon?:WeaponAttack){
  if(owner.side!=='pc'||target.side!=='enemy'||target.id===owner.id)return [];
  const profiles=[{id:MOMENT_UNENDING,name:'A Moment Unending',ikon:'class-features:hfn5w8ZuI22vfimn',count:owner.level>=18?3:owner.level>=10?2:1,sides:6,origin:'foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:actions/class/exemplar/a-moment-unending.json'}];
- return profiles.filter(p=>{
+ const active=profiles.filter(p=>{
   if(!ownsBodyTranscendence(owner,p.id,p.ikon))return false;
   const effect=exclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,p.id);
   return effect?.targetId===owner.id&&effect.option===NEXT_SUCCESSFUL_STRIKE&&effect.duration.kind==='turns'&&effect.duration.actorId===owner.id&&effect.duration.boundary==='end'&&[1,2].includes(effect.duration.remaining);
  });
+ const count=oneShotDice(owner,weapon);
+ return count?[...active,{id:ONE_SHOT,name:'One Shot, One Kill',ikon:'',count,sides:6,origin:'foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:actions/class/gunslinger/one-shot-one-kill.json'}]:active;
 }
-export function consumeSuccessfulStrikeRiders(owner:Combatant,target:Combatant):Combatant{
- const active=scopedSuccessfulStrikeRiders(owner,target);
+export function consumeSuccessfulStrikeRiders(owner:Combatant,target:Combatant,weapon?:WeaponAttack):Combatant{
+ const active=scopedSuccessfulStrikeRiders(owner,target,weapon);
  if(!active.length)return owner;
  return {...owner,sourceScopedEffects:active.reduce((effects,p)=>removeScopedSource(effects,owner.id,p.id),owner.sourceScopedEffects??[])};
 }
@@ -65,7 +68,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&
      (publishedLevel===undefined||Number(publishedLevel)<=owner.level);
  });
- for(const profile of scopedSuccessfulStrikeRiders(owner,target)){
+ for(const profile of scopedSuccessfulStrikeRiders(owner,target,weapon)){
   if(!damageTypes.has(weapon.damageType))continue;
   elements.push({id:JSON.stringify([owner.id,profile.id+'/rule:1']),source:{id:profile.id,kind:'class',name:profile.name,edition:'remaster',origin:profile.origin},type:'DamageDice',data:{selector:'strike-damage',count:profile.count,sides:profile.sides,type:weapon.damageType,category:'precision',criticalOnly:false}});
  }

@@ -1,3 +1,4 @@
+import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
@@ -516,6 +517,12 @@ export function initializeEncounterWithExploration(
   }
 
   combatants=finalizeEncounterInitiative(combatants);
+  combatants=combatants.map(actor=>{
+    const deed=settleInitiativeDeed(combatants,actor,{encounter,tileMap});
+    if(!deed)return actor;
+    explorationLogs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
+    return deed.actor;
+  });
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
