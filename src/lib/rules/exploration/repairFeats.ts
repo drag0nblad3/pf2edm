@@ -12,8 +12,12 @@ export function canImproviseRepair(crafter:CharacterSheet):boolean{
 }
 // Player Core Quick Repair: 1 minute at trained/expert, 3 actions at master,
 // 1 action at legendary. Between encounters both action costs fit one clock tick.
-// This does not admit a combat Repair action or spend encounter actions.
+// Combat action costs use the same source ownership and actual proficiency rank.
 const repairTime={source:'feats:ASy9AKEIRxPYUi5o',skills:['crafting'],minutesByRank:{2:1,4:1,6:.1,8:.1}} as const;
+export function quickRepairActionCost(actor:Pick<import('../../../types/pf2e').Combatant,'level'|'feats'|'skillRanks'>):1|3|undefined{
+ const rank=actor.skillRanks?.crafting;
+ return ownsActionSource(actor,repairTime.source)&&rank===8?1:ownsActionSource(actor,repairTime.source)&&rank===6?3:undefined;
+}
 export function repairMinutes(crafter:Crafter):0.1|1|10{
  return rankedActivityTime(crafter,'crafting',repairTime)??10;
 }
