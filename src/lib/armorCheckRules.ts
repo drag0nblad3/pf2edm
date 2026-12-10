@@ -1,6 +1,7 @@
 import type {CharacterSheet,SkillKey} from '../types/pf2e';
 import {ensureCharacterInventory,normItemName,stripItemRunes} from './inventorySynthesis';
 import {lookupEquipment} from './equipmentCompendium';
+import {lookupCompendiumFeat} from './pf2eRulesCompendium';
 import type {NumericModifier} from './rules/resolution/modifiers';
 
 export interface ArmorCheckProfile {
@@ -32,8 +33,9 @@ export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strengt
 export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfile(pc)):number{
  if(!profile||!Number.isFinite(pc.attributes?.str))return pc.speedFt;
  const penalty=pc.attributes.str>=profile.strength?Math.min(0,profile.speedPenalty+5):profile.speedPenalty;
- // Unburdened Iron reduces the armor penalty by 5 feet. Its ownership
- // must be established by the acquired feat, not ancestry alone.
- const relief=pc.feats?.some(f=>f.name==='Unburdened Iron'&&f.category==='Ancestry'&&f.level<=pc.level)?5:0;
- return Math.max(0,pc.speedFt+Math.min(0,penalty+relief));
+ // Unburdened Iron ignores the entire armor Speed reduction. Its separate
+ // relief for one other speed penalty belongs to the movement modifier stack.
+ const iron=lookupCompendiumFeat('Unburdened Iron');
+ const owns=!!iron?.sourceId&&pc.feats?.some(f=>f.publishedFeatSourceId===iron.sourceId&&f.name===iron.n&&f.category==='Ancestry'&&f.level<=pc.level);
+ return Math.max(0,pc.speedFt+(owns?0:penalty));
 }

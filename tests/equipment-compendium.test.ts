@@ -1,3 +1,5 @@
+import type {CharacterSheet} from '../src/types/pf2e';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
 import {searchEquipment,lookupEquipmentByName,lookupEquipment} from '../src/lib/equipmentCompendium';
 const sword=lookupEquipmentByName('Longsword')!;
@@ -152,6 +154,9 @@ import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
  const profile=nativeArmorCheckProfile(weak)!;
  assert.equal(profile.checkPenalty,-2);
  assert.equal(nativeArmorSpeed(weak),weak.speedFt-5);
+ const iron=lookupCompendiumFeat('Unburdened Iron')!;
+ assert.ok(iron.sourceId);
+ assert.equal(nativeArmorSpeed({...weak,feats:[...weak.feats,{id:'armor-iron-test',name:iron.n,category:'Ancestry',level:1,publishedFeatSourceId:iron.sourceId} as CharacterSheet['feats'][number]]}),weak.speedFt);
  assert.equal(nativeArmorSpeed(fighter),fighter.speedFt);
  assert.equal(challengeModifier(weak,'athletics'),weak.skills.athletics.modifier-2);
  assert.deepEqual(armorSkillCandidates(profile,1,'medicine'),[]);
