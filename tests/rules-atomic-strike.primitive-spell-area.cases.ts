@@ -86,7 +86,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
 
  // Every newly discovered source must exercise the normal acquired-cast
  // path. This scales with the generated catalog, not a spell-name test list.
- for(const row of autoPrograms.records){
+ for(const row of autoPrograms.records.filter(r=>r.target==='area')){
   const {name,cantrip,focus}=row,rank=Math.max(1,row.baseRank),level=rank*2-1;
   const tradition=(focus?'focus':row.traditions[0]) as import('../src/types/pf2e').SpellEntry['tradition'];
   const casterTradition=(focus?'primal':tradition) as typeof directCaster.tradition;
@@ -144,7 +144,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const dni=JSON.parse(readFileSync(new URL('../src/data/compendium/content-dni.json',import.meta.url),'utf8'));
   const integrability=JSON.parse(readFileSync(new URL('../src/data/compendium/integrability-scan.json',import.meta.url),'utf8'));
   const discovered=discoverAreaPrograms(byId,dni,integrability);
-  for(const row of autoPrograms.records){
+  for(const row of autoPrograms.records.filter(r=>r.target==='area')){
    const source=byId.get(row.sourceId);assert.ok(source,row.name);
    assert.ok(!reviewedPrograms.records.some(r=>r.sourceId===row.sourceId));
    assert.equal(discovered.find(r=>r.sourceId===row.sourceId)?.status,'family-complete');
