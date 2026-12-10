@@ -32,11 +32,13 @@ export interface NativeConditionReview {
 // lifetime; absent that authority, do not assume they last indefinitely.
 const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued']);
 const linkedLifetime=(v:unknown):v is {effectId:string;damageType:string}=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType);
+const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
 function policy(v:unknown){
- if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[])])||
+ if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[])])||
+  Object.hasOwn(v,'carryHpLoss')&&(v.carryHpLoss!==true||v.recipient!=='recipient'||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'lifetime')&&(!linkedLifetime(v.lifetime)||v.recipient!=='recipient'||Object.hasOwn(v,'duration'))||
   Object.hasOwn(v,'duration')&&!turnTemplate(v.duration)||!['origin','recipient'].includes(String(v.recipient))||
   !isNonemptyString(v.conditionId)||!isNonemptyString(v.name)||
@@ -46,7 +48,7 @@ function policy(v:unknown){
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
  if(!validSpellOutcomeCondition(condition))return;
- return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{})}};
+ return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,carryHpLoss:v.carryHpLoss===true,duration:v.duration as DurationTemplate|undefined,lifetime:linkedLifetime(v.lifetime)?v.lifetime:undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{})}};
 }
 export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean,lifetimeProducer?:PrimitiveOperation):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
    const d=op.data;
@@ -59,6 +61,8 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
      return {ok:false,reason:'Ambiguous or mismatched named condition reference'};
    }else if(d.referenceStatus!==undefined&&d.referenceStatus!=='exact-source')
     return {ok:false,reason:'Unknown condition reference'};
+   const carry=d.valueBinding!==undefined;
+   if(carry&&(d.valueBinding!=='prior-hp-lost'||d.valueOutput!=='hp-lost'||!isNonemptyString(d.producerId)||d.recipient!=='recipient'||d.lifetimeBinding!==undefined))return {ok:false,reason:'Invalid prior HP-loss binding'};
    const link=d.lifetimeBinding;
    let lifetime:{effectId:string;damageType:string}|undefined;
    if(link!==undefined){
@@ -84,7 +88,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
     return {ok:false,reason:'Condition requires owning effect lifetime'};
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
     return {ok:false,reason:'Sickened requires original save DC'};
-   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
+   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
@@ -108,15 +112,15 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
  function invoke(state:readonly Combatant[],v:EffectInvocation,settling=false){
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
   const registered=lookup(v.action.definition.id);
-  if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
+  if(!data||data.carryHpLoss!==!!v.effect.read||data.carryHpLoss&&v.effect.read?.output!=='hp-lost'||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    data.recipient==='recipient'&&(v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))||data.recipient==='origin'&&(v.effect.scope==='target'||v.targetId!==undefined))throw Error('Invalid condition invocation');
   const recipientId=data.recipient==='origin'?context.actorId:v.targetId!;
-  const recipient=target(state,context.actorId,recipientId,context.source,settling,!!data.lifetime);
+  const recipient=target(state,context.actorId,recipientId,context.source,settling,!!data.lifetime||data.carryHpLoss);
   if(!recipient.defeated)materialize(state,context.actorId,recipientId,context.source,data);
   return {data,recipientId,instance};
  }
  function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,applicationId:string,transactionId:string){
-  const recipient=target(state,originId,recipientId,action.source,true,!!data.lifetime);
+  const recipient=target(state,originId,recipientId,action.source,true,!!data.lifetime||data.carryHpLoss);
   // A paid simultaneous area has already validated its living recipients.
   // If its preceding damage defeats one, skip that rider, not the cast.
   if(recipient.defeated)return {state:[...state],applied:false};
@@ -133,15 +137,31 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId});
   return {state:next,applied:next.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
  }
+ // This is actual vitality loss, not a second damage packet. Only a reviewed
+ // numeric chain records the additional evidence; ordinary condition receipts stay unchanged.
+ function loss(before:readonly Combatant[],after:readonly Combatant[],id:string,prior:unknown){
+  if(!nonnegative(prior))throw Error('Missing prior HP loss');
+  const a=before.find(c=>c.id===id),b=after.find(c=>c.id===id);
+  if(!a||!b)throw Error('Missing condition vitality recipient');
+  const hpLost=Math.max(0,a.currentHp-b.currentHp),totalHpLost=prior+hpLost;
+  if(!nonnegative(totalHpLost))throw Error('Invalid cumulative HP loss');
+  return {priorHpLost:prior,hpLost,totalHpLost};
+ }
  const handler:PrimitiveNativeContract<Combatant[],NativeConditionReview>['handler']={
-  type,targetScoped:true,
+  type,targetScoped:true,numericInput:true,numericOutputs:['hp-lost','total-hp-lost'],
+  readNumericOutputs(v,changes){
+   const matches=changes.filter(c=>c.id===v.occurrenceId+':condition'&&c.type===type&&c.entityId===v.targetId&&c.source.id===v.action.definition.source.id);
+   const d=matches[0]?.data;
+   if(matches.length!==1||!d||d.effectId!==v.effect.id||!nonnegative(d.hpLost)||!nonnegative(d.totalHpLost))throw Error('Missing exact condition HP-loss receipt');
+   return {'hp-lost':d.hpLost,'total-hp-lost':d.totalHpLost};
+  },
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-condition-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v){
    const {data,recipientId,instance}=invoke(state,v,true);
    const applicationId=v.occurrenceId;
    const result=transition(state,v.action.definition,v.action.context.actorId,recipientId,data,applicationId,instance.rootId);
    return {status:'continue',events:[],trace:[],changes:[{id:applicationId+':condition',type,entityId:recipientId,source:v.action.definition.source,
-    data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,applied:result.applied}}]};
+    data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,applied:result.applied,...(data.carryHpLoss?loss(state,result.state,recipientId,v.inputValue):{})}}]};
   }
  };
  return {contract:{
@@ -150,14 +170,15 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
 
  },mutate(state,change:StateChange){
   const d=change.data;
-  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','applied'])||
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','applied',...(isRecord(d)&&Object.hasOwn(d,'priorHpLost')?['priorHpLost','hpLost','totalHpLost']:[])])||
    ![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||typeof d.applied!=='boolean')throw Error('Invalid native condition change');
   const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
   const applicationId=JSON.stringify(effect?.scope==='target'?[d.transactionId,d.effectId,change.entityId]:[d.transactionId,d.effectId]);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==applicationId+':condition'||
    data.recipient==='origin'&&d.originId!==change.entityId)throw Error('Unbound condition change identity');
   const result=transition(state,action,d.originId as string,change.entityId,data,applicationId,d.transactionId as string);
-  if(result.applied!==d.applied)throw Error('Condition settlement evidence mismatch');
+  if(result.applied!==d.applied||data.carryHpLoss!==Object.hasOwn(d,'priorHpLost'))throw Error('Condition settlement evidence mismatch');
+  if(data.carryHpLoss){const expected=loss(state,result.state,change.entityId,d.priorHpLost);if(expected.hpLost!==d.hpLost||expected.totalHpLost!==d.totalHpLost)throw Error('Condition HP-loss evidence mismatch');}
   return result.state;
  }};
 }
