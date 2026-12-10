@@ -103,6 +103,9 @@ export function vitalityEffectMode(polarity:VitalityPolarity,target:Pick<Combata
  return 'none';
 }
 
+/** Compatibility alias for compiled spell consumers. */
+export const vitalityRecipientMode=vitalityEffectMode;
+
 /** Compatibility adapter for the existing spell entry points. */
 export function vitalSpellMode(name:string,target:Pick<Combatant,'traits'|'voidHealing'>,friendly:boolean,area=false):'heal'|'damage'|'none' {
  return vitalityEffectMode(name.toLowerCase()==='harm'?'void':'vitality',target,friendly,area);

@@ -5,6 +5,7 @@ import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
+import {projectPrimitiveSaveSpell} from '../../compendium/primitiveSpellDisplay';
 import {legacyPreparationAccess} from './preparationAccess';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
@@ -292,7 +293,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
-  const h = spellFromCompendium(
+  const h = projectPrimitiveSaveSpell(spellFromCompendium(
     hit,
     {
       id: spell.id,
@@ -304,7 +305,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
       isInnate: spell.isInnate,
     },
     rank
-  );
+  ),hit,rank);
   return {
     ...spell,
     rank,
@@ -315,6 +316,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
     // Reviewed outcome tables can have rank-specific persistent riders.
     saveOutcomes: spell.ruleStatus==='custom' ? spell.saveOutcomes : h.saveOutcomes??spell.saveOutcomes,
     saveModifiers: spell.ruleStatus==='custom' ? spell.saveModifiers : h.saveOutcomes ? h.saveModifiers : spell.saveModifiers,
+    ...(spell.ruleStatus!=='custom'&&h.saveOutcomes&&h.targetCount?{targetType:h.targetType,targetCount:h.targetCount}:{}),
     areaRadiusFt: spell.areaRadiusFt,
   };
 }
