@@ -5,9 +5,10 @@ import type { StrikeGeometry } from './atomicStrike';
 import { equalJson, isJson } from '../core/predicates';
 import { resolveCombatSkillCheck, resolveEffectiveSave } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
-import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck } from '../resolution/checks';
+import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck,applyDegreeAdjustments } from '../resolution/checks';
 import { projectCombatConditions } from './combatConditionProjection';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
+import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -15,12 +16,15 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 export const SKILL_DEFENSE_EFFECT='check.skill-vs-defense';
 type DefenseGrant={
   condition:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
+  criticalCondition?:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
   successRounds?:number; criticalSuccessRounds:number;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
 export type SkillDefensePolicy={
   skill:SkillKey; defense:SaveKey; shared:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
+  incapacitation?:boolean;singleTargetSuccessSource?:string;
+  actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number;clearOnSuccess:boolean};
 };
 export const defenseEffect=(id:string,policy:SkillDefensePolicy)=>({id:id+':effect',type:SKILL_DEFENSE_EFFECT,
   data:JSON.parse(JSON.stringify(policy)) as Record<string,Json>});
@@ -69,7 +73,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
         return {status:'disrupted',changes:[],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Disrupted by Deafened flat check',source}]};
       const gBonus=guidanceBonus(actor.conditions);
-      const check=resolveCombatSkillCheck(actor,policy.skill,gBonus?[{source:'guidance',type:'status',value:gBonus}]:[]);
+      const check=resolveCombatSkillCheck(actor,policy.skill,gBonus?[{source:'guidance',type:'status',value:gBonus}]:[],'rolled-skill');
       const natural=roll(20),total=natural+check.total;
       const changes:StateChange[]=[],events:RuleEvent[]=[],immunities:StateChange[]=[];
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
@@ -80,23 +84,36 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
-        const dc=10+resolveEffectiveSave(target,policy.defense).total,degree=evaluateCheckDegree(natural,total,dc);
+        const dc=10+resolveEffectiveSave(target,policy.defense).total;
+        const initialDegree=evaluateCheckDegree(natural,total,dc);
+        const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
+        const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
         const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
           id:i.occurrenceId+':'+suffix,type,transactionId:c.instance!.rootId,
           actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data});
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
-        if(auditoryBlocked)continue;
+        if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
         for(const grant of policy.grants){
-          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?grant.successRounds:undefined;
+          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds??(singleSuccess?grant.criticalSuccessRounds:undefined)):undefined;
           if(durationRounds===undefined)continue;
-          const condition:ConditionInstance={...structuredClone(grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
+          const condition:ConditionInstance={...structuredClone(degree==='criticalSuccess'&&grant.criticalCondition?grant.criticalCondition:grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
           if(explicitConditionImmunity(target,condition))continue;
           const suffix=(s:string)=>policy.shared?s+':'+tid:s;
           changes.push({id:i.occurrenceId+':'+suffix(grant.changeSuffix),type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event(suffix(grant.eventSuffix),'condition.apply',{condition:condition.name,...(grant.reportDuration?{durationRounds}:{})}));
         }
+        const self=policy.actorCriticalFailure;
+        if(self&&degree==='criticalFailure'){
+          const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start'};
+          if(!explicitConditionImmunity(actor,condition)){
+            changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
+            events.push({...event('self-failure','condition.apply',{condition:condition.name,durationRounds:self.rounds}),targetIds:[actor.id]});
+          }
+        }
+        if(self?.clearOnSuccess&&(degree==='success'||degree==='criticalSuccess')&&actor.conditions.some(k=>k.name===self.condition.name&&k.sourceId===actor.id))
+          changes.push({id:i.occurrenceId+':self-recovery',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:self.condition.name}});
         if(degree==='criticalFailure'&&policy.criticalFailureImmunity){
           if(!binding.onCriticalFailure)throw Error('Missing critical failure immunity binding');
           immunities.push(binding.onCriticalFailure(i.occurrenceId+':immune:'+tid,actor.id,tid,geometry));

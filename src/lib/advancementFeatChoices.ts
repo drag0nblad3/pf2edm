@@ -67,7 +67,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     level:pc.level,className:pc.className,subclassName:pc.subclass,ancestryName:pc.ancestry,
     heritageName:pc.heritage,selectedFeats:[],
   }).find(s=>s.level===pc.level&&s.allowedSkills);
-  return !!restricted&&fitsRestrictedSkill(feat,restricted,extra?feat.n+' ('+extra+')':feat.n);
+  return !!restricted&&fitsRestrictedSkill(feat,restricted,extra?feat.n+' ('+extra+')':feat.n,Object.fromEntries(Object.entries(pc.skills).map(([skill,entry])=>[skill,entry.profRank])));
 }
 
 /** Candidate projection takes the staged target-level sheet, after mandatory
