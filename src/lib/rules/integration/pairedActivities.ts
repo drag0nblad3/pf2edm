@@ -1,4 +1,4 @@
-import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues} from './publishedStrikeSeries';
+import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
 import { hasActionGrant } from '../imports/actionGrants';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
@@ -82,7 +82,8 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(issue||saved.regenerationKey!==regenerationKey)throw Error(issue??'Paired activity regeneration authority changed');
    if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity)throw Error('Activity continuation identity mismatch');
    const series=saved.id==='published-strike-series'?bindPublishedStrikeSeries(find(state,saved.actorId)!,geometry):undefined;
-   if(saved.id==='published-strike-series'&&(!series||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||saved.weapons.some((w,i)=>w!==series.weaponIds[i])))throw Error('Invalid published Strike series continuation');
+   const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons);
+   if(saved.id==='published-strike-series'&&(!series||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)))throw Error('Invalid published Strike series continuation');
    let working=[...state];
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
@@ -130,7 +131,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      delta(parent.id+':flourish','strike.flourish',{});
    }
    while(saved.activity.status==='running'){
-     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,series?saved.targetIds![index]:saved.targetId);
+     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,series?stepTargets![index]:saved.targetId);
      if(saved.id==='pike-and-strike'&&index===1&&!saved.pikeHit){
        const skipped=startActivityStep(saved.activity,saved.activity.revision);saved.activity=skipped.activity;
        const done=finishActivityStep(saved.activity,saved.activity.revision,skipped.child.instanceId,'skipped',0);
@@ -166,7 +167,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const s=selections(invocation),parent=invocation.action.context.instance!;
      // Parent has paid. No second validation of the ordinary resource cost.
      if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
-     const plan=s.id==='published-strike-series'?{id:s.id,mapTiming:'deferred',steps:s.weapons.map(()=>({actionId:STRIKE}))}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
+     const plan=s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:s.weapons.map(()=>({actionId:STRIKE}))}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
      const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[],...(regenerationKey?{regenerationKey}:{})};
      return run(state,invocation,saved,random);
    },

@@ -55,6 +55,7 @@ import { auditDraftArchetypes } from './characterBuilderDefaults';
 import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
 import { mundaneWeaponProfile } from './inventoryWeapon';
 import { ensureCharacterInventory } from './inventoryState';
+import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { CharacterBuilderDraft } from './characterBuilderDraft';
@@ -151,7 +152,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if(thesisGrant)addFeat(thesisGrant,'Feature',1,'Thesis grant');
   if(order){
-    addFeat(draft.druidVoiceOfNature==='Plant Empathy'?'Plant Empathy':'Animal Empathy','Feature',1,'Voice of Nature grant');
+    const voice=resolveDruidVoiceOfNature(draft.druidVoiceOfNature,draft.selectedFeats);
+    if(voice)addFeat(voice,'Feature',1,'Voice of Nature grant');
     addFeat('Voice of Nature','Feature',1);
     addFeat('Wildsong','Feature',1);
   }
