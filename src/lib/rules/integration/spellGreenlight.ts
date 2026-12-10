@@ -6,7 +6,7 @@ import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow} from './primitiveSpellBinding';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from './atomicSpellEffect';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nativeDamageWindows';
@@ -127,9 +127,10 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         continue;
        }
        const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
-       if(primitiveProfile){
+       const primitiveRequest=primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
+       if(primitiveRequest&&previewCompiledEffectSpell(snapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
-        const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.row.target==='ally'?ally.id:foe.id),snapshot.revision,geometry,random,resolved);
+        const result=executeCompiledEffectSpell(snapshot,primitiveRequest,snapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
