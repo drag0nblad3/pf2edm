@@ -1,12 +1,10 @@
 import type { SessionNode } from '../../../types/pf2e';
 import {
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import {
   S8_CLIFF_SEACAVE_ENCOUNTER,
   S8_SEA_CISTERN_ENCOUNTER,
-  S8_SEAWALL_LOCK_ENCOUNTER,
 } from './sessionEightEncounters';
 
 const escadarSeawallLockMap = FUTURE_SESSION_BATTLEMAPS.escadarSeawallLockMap;
