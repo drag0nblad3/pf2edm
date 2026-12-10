@@ -348,6 +348,7 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
           type: 'heal',
           rangeFt: 30,
           damageFormula: '3d8+10',
+          healingTarget: { kind: 'other-ally', trait: 'construct', magical: true },
         },
       ],
       recallKnowledgeDC: 22,

@@ -1,4 +1,5 @@
 import {choosePublishedMonsterSave} from '../lib/rules/integration/publishedMonsterSaveAbilities';
+import {chooseAuthoredEnemyHealing} from '../lib/rules/integration/authoredEnemyHealing';
 import {routeNativeAuthoredDamageFeat} from '../lib/rules/integration/nativeAuthoredDamageFeat';
 import {routeNativeDamageRequest} from '../lib/rules/integration/nativeDamageRequest';
 import {isOrdinaryHealingConsumable,routeNativeHealingConsumable} from '../lib/rules/integration/nativeHealingConsumable';
@@ -88,7 +89,8 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
  const tryNativeMonsterAbility=()=>{
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||activeCombatant.side!=='enemy'||blocked())return false;
-    const request=choosePublishedMonsterSave(combatantSnapshot,activeCombatant.id,'board:monster-save:'+(pilotSequence.current+1),g);
+    const id='board:monster-ability:'+(pilotSequence.current+1);
+    const request=chooseAuthoredEnemyHealing(combatantSnapshot,activeCombatant.id,id,g)??choosePublishedMonsterSave(combatantSnapshot,activeCombatant.id,id,g);
     if(!request)return false;
     ++pilotSequence.current;
     const native=routeNativeDamageRequest(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
