@@ -60,7 +60,8 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const ids=new Set(actors.map(a=>a.id));
  if(ids.size!==actors.length||!ids.has(application.originId)||!ids.has(application.recipientId))throw Error('Invalid actor identity');
  const origin=actors.find(a=>a.id===application.originId)!,recipient=actors.find(a=>a.id===application.recipientId)!;
- if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId)throw Error('Unsupported activation recipient or origin');
+ const ownedEidolon=recipient.masterCombatantId===origin.id&&recipient.companionKind==='eidolon'&&definition.members.every(m=>m.kind==='recurring-healing');
+ if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId&&!ownedEidolon)throw Error('Unsupported activation recipient or origin');
  let state=recipient.compiledEffects??emptyCompiledEffects();
  const invalid=validateLiveCompiledEffects(state,recipient.id,ids);
  if(invalid)throw Error(invalid);
