@@ -4,13 +4,13 @@ import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
-import {durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
+import {advanceDuration,durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
 import {bindDurationTemplate,durationTemplateIssue,type DurationTemplate,type DurationBindingContext} from './durationBinding';
 import {appendEffectMembers,registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
 
 import type {EffectActionRequest,EffectActionBinding} from './effectActions';
 // Keep the existing reviewed compiler subset; new templates require live adapter review.
-export type CompiledDuration=Extract<DurationTemplate,{kind:'until-removed'|'encounter'|'origin-start-or-elapsed'|'sustained'|'next-turn-boundary'}>;
+export type CompiledDuration=Extract<DurationTemplate,{kind:'until-removed'|'encounter'|'origin-start-or-elapsed'|'sustained'|'next-turn-boundary'|'actor-boundary'}>;
 export type CompiledMember=
  | CompiledDefenseMember
  | CompiledRecurringHealingMember
@@ -40,7 +40,7 @@ export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
-   !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary'].includes(d.duration.kind)||
+   !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
  // origin-next-end lifetime and no condition or item-rule inference.
@@ -50,6 +50,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
  }
  if(d.members.filter(m=>m.kind==='recurring-healing'&&m.temporaryHpOnSustain!==undefined).length>1)return 'Ambiguous Sustain temporary HP benefit';
+ if(d.duration.kind==='actor-boundary'&&!(d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Unsupported fixed actor-boundary effect';
  const timingIssue=durationTemplateIssue(d.duration);
  if(timingIssue)return timingIssue;
  for(const m of d.members){
@@ -71,7 +72,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
 export function bindCompiledDuration(template:CompiledDuration,activation:EffectActivation):EffectDuration{
  if(!validId(activation.id))throw Error('Invalid effect application identity');
  if(activation.clock.kind==='combat'&&activation.clock.turnOwnerId!==activation.originId)throw Error('Origin-turn activation not supported');
- if(!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary'].includes(template.kind))throw Error('Unsupported compiled duration');
+ if(!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(template.kind))throw Error('Unsupported compiled duration');
  return bindDurationTemplate(template,activation);
 }
 /** Caller must authorize application and supply the exact reviewed definition.
@@ -110,7 +111,7 @@ function installCompiledMembers(state:CompiledEffectState,definition:CompiledEff
   members.push({kind:m.kind,entityId:a.recipientId,occurrenceId:id});
   if(m.kind==='modifier')modifiers.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m,selectors:[...m.selectors]}});
   else if(m.kind==='damage-defense')damageDefenses.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m}});
-  else if(m.kind==='recurring-healing')recurringHealing.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m}});
+  else if(m.kind==='recurring-healing')recurringHealing.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m,...(m.deactivationTypes?{deactivationTypes:[...m.deactivationTypes]}:{})}});
   else{
    const condition:ConditionEffect={id,sourceId:m.conditionSourceId,name:m.name,duration};
    addCondition(conditions.filter(c=>c.recipientId===a.recipientId).map(c=>c.condition),condition);
@@ -133,7 +134,15 @@ function cleanupState(state:CompiledEffectState,groups:readonly EffectGroup[],cl
 }
 export function advanceCompiledEffects(state:CompiledEffectState,event:DurationEvent){
  const {active,cleanup}=advanceEffectGroups(state.groups,event);
- return {state:cleanupState(state,active,cleanup),cleanup};
+ const next=cleanupState(state,active,cleanup);
+ if(next.recurringHealing)next.recurringHealing=next.recurringHealing.map(row=>{
+  if(!row.suppressedUntil)return row;
+  const d=advanceDuration(row.suppressedUntil,event);
+  if(d===row.suppressedUntil)return row;
+  const {suppressedUntil,...base}=row;
+  return d?.kind==='turns'?{...base,suppressedUntil:d}:base;
+ });
+ return {state:next,cleanup};
 }
 export function removeCompiledEffect(state:CompiledEffectState,groupId:string,originId:string){
  const {active,cleanup}=removeEffectGroup(state.groups,groupId,originId);
