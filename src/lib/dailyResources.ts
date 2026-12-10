@@ -222,6 +222,15 @@ export function folioSize(level: number): number {
   return 5 + [7, 15, 19].filter((l) => level >= l).length * 2;
 }
 
+/** Native folio acquisition is owned by the validated class-choice transaction.
+ * Older imported characters still use the legacy sheet-name projection. */
+export function nativeCommanderFolio(pc: CharacterSheet): string[] | undefined {
+  if (!isCommander(pc) || pc.source !== 'builder') return;
+  return [...new Set(pc.feats.filter(f => f.id.startsWith('class-edge:') &&
+    f.publishedFeatSourceId?.startsWith('actions:') && f.traits?.includes('tactic'))
+    .map(f => f.name))].slice(0, folioSize(pc.level));
+}
+
 /** Tactics the sheet already names (Pathbuilder lists them among specials or feats). */
 function tacticsOnSheet(pc: CharacterSheet): string[] {
   const names = [...(pc.specials ?? []), ...(pc.feats ?? []).map((f) => f.name)];
@@ -247,8 +256,16 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   else delete d.vials;
   if (isAlchemist(pc) && !d.advancedAlchemy) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   if (isCommander(pc)) {
-    if (!d.folio) d.folio = tacticsOnSheet(pc).slice(0, folioSize(pc.level));
-    if (!d.preparedTactics) d.preparedTactics = d.folio.slice(0, preparedTacticLimit(pc.level));
+    const native = nativeCommanderFolio(pc);
+    if (native) {
+      d.folio = native;
+      d.preparedTactics = d.preparedTactics === undefined
+        ? native.slice(0, preparedTacticLimit(pc.level))
+        : [...new Set(d.preparedTactics.filter(n => native.includes(n)))].slice(0, preparedTacticLimit(pc.level));
+    } else {
+      if (!d.folio) d.folio = tacticsOnSheet(pc).slice(0, folioSize(pc.level));
+      if (!d.preparedTactics) d.preparedTactics = d.folio.slice(0, preparedTacticLimit(pc.level));
+    }
   }
   if (d.staff) {
     const max = staffChargesFor(pc);

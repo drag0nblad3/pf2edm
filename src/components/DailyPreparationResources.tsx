@@ -222,6 +222,7 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
       {commander && (() => {
         const folio = daily.folio ?? [];
         const prepared = daily.preparedTactics ?? [];
+        const nativeFolio = pc.source === 'builder';
         const maxFolio = folioSize(pc.level);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
@@ -236,7 +237,7 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
               tactics show on the commander’s Feats tab in combat.
             </p>
             {folio.length === 0 ? (
-              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty. Add the tactics you know below.</p>
+              <p className="text-[11px] text-[#9CA3AF] italic">{nativeFolio ? 'No source-owned tactics. Select tactics during character construction or advancement.' : 'Your folio is empty. Add the tactics you know below.'}</p>
             ) : (
               <div className="flex flex-wrap gap-1">
                 {folio.map((n) => {
@@ -254,20 +255,20 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
                       >
                         {n}
                       </button>
-                      <button
+                      {!nativeFolio && <button
                         type="button"
                         title="Remove from folio"
                         onClick={() => toggleFolio(n, maxFolio)}
                         className="px-1.5 py-1 min-h-[30px] rounded-r-full border border-l-0 border-white/15 text-[11px] text-[#6B7280] hover:text-white"
                       >
                         ×
-                      </button>
+                      </button>}
                     </span>
                   );
                 })}
               </div>
             )}
-            {folio.length < maxFolio && (
+            {!nativeFolio && folio.length < maxFolio && (
               <details className="text-[11px]">
                 <summary className="cursor-pointer text-[#B4BAC6]">Add tactics to the folio</summary>
                 <input
