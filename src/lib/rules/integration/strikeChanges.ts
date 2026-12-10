@@ -1,3 +1,4 @@
+import {settleTauntedHostileAction} from './guardianActions';
 import {settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
@@ -38,6 +39,12 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
+ if(change.type==='strike.taunt'){
+   if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
+   const next=settleTauntedHostileAction(state,change.entityId,[d.targetId],true,change.id);
+   if(!next)throw Error('Invalid Taunt settlement');
+   return next;
+ }
  if(change.type==='strike.debit'){
    const debit=planCombatActionDebit(state,change.entityId,Number(d.cost),Number(d.map),d.kind==='strike'?'strike':'ordinary');
    if(!debit)throw Error('Strike debit unavailable');
