@@ -1,36 +1,11 @@
 import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
 import {campaignLevelReady} from '../lib/campaigns/milestoneAdvancement';
-import { AUTHORED_CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
+import { STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import { groupCampaignSaves } from '../data/campaigns/library';
 import type { DowntimeProject } from '../lib/campaignDowntime';
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  ArrowRight,
-  ArrowUpCircle,
-  BookOpen,
-  Briefcase,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Copy,
-  Download,
-  FileJson,
-  HardDriveUpload,
-  Map,
-  Pencil,
-  Play,
-  Plus,
-  ScrollText,
-  Sparkles,
-  Trash2,
-  Upload,
-  Users,
-  Wand2,
-} from 'lucide-react';
-import { AttributeKey, CampaignState, CharacterSheet, SessionModule, SkillKey } from '../types/pf2e';
-import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
+import { AttributeKey, CampaignState, CharacterSheet, SessionModule } from '../types/pf2e';
+import { validatePartyForSession } from '../lib/pf2eRules';
 import {
   buildChatHandoffPacket,
   buildOpeningPartyExportPacket,
@@ -39,24 +14,15 @@ import {
   parseImportedSessionJson,
 } from '../lib/handoffPacket';
 import { countSessionTokenReadiness } from '../lib/sessionPrep';
-import { ASSET_IMAGES, NPC_PORTRAITS } from '../data/initialCampaign';
 import type { MerchantOffer } from '../lib/merchantStock';
 import {
   EarnIncomeResult,
   type IncomeSkill,
-  formatGpAmount,
   parseCampaignBackupJson,
   validateSessionModule,
 } from '../lib/campaignEngine';
-import { getCharacterInitials } from '../lib/portraitRenderer';
 import { createStarterRoster } from '../lib/pathbuilderParser';
-import { buildCharacterInspect, useInspect } from './InspectOverlay';
-import { DmOnly } from '../lib/dmMode';
-import {
-  ArcRoadmapPanel,
-  ChronicleSavesPanel,
-  DowntimeVaultPanel,
-} from './CampaignFrameworkPanels';
+import { useInspect } from './InspectOverlay';
 import { RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 

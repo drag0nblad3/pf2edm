@@ -9,11 +9,11 @@ import { equipmentRequest } from '../src/lib/rules/integration/basicCombatAction
 import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import type { Combatant } from '../src/types/pf2e';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
-import { sword, hero, enemy, geometry, quick, debit, foe, move, pending, interrupted, child, loaded, original } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { outcomeGeometry, armoredEnemy, fist, monk, flurry, drawBlade, drawingHero, manipulator, equipmentGeometry } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { sword, hero, enemy, geometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { outcomeGeometry, armoredEnemy, monk, drawBlade, drawingHero, manipulator, equipmentGeometry } from './rules-atomic-strike.outcome-and-paired-actions.cases';
 
 
 const quickDrawer={...drawingHero,feats:[{id:'quick-draw',name:'Quick Draw'}] as Combatant['feats'],attacksThisTurn:1,quickenedAction:true};

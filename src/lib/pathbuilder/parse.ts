@@ -16,29 +16,21 @@ import {
 import {
   classifyImportedFeat,
   inferAncestryVision,
-  inferWeaponGroup,
   resolveSpellEntry,
 } from '../pf2eCompendium';
 import {
   computeProfAtLevel,
   computeSneakAttack,
   estimatePathbuilderGearValueGp,
-  getArchetypeSlotsForRankAtLevel,
   getFreeArchetypeSlotCount,
   getClassProgressionProfile,
-  getClassWeaponRank,
   isFighterWeaponGroup,
-  type WeaponProficiencyCategory,
   getReviewedEarlyClericRanks,
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
   getMaxResilientBonusAtLevel,
   getMaxSkillRankAtLevel,
-  getMaxStrikingDiceAtLevel,
-  getMaxWeaponPotencyAtLevel,
   getSkillIncreaseBudgetAtLevel,
-  getStandardSlotsForRankAtLevel,
-  getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
 import { ALL_SKILLS } from '../pf2eRules';
 import type { PathbuilderParseOptions } from './types';

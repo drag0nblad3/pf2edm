@@ -21,7 +21,7 @@ import {validateSpellPoint} from '../src/lib/rules/integration/spellTargeting';
 import {resolveSpellTargetSelection} from '../src/lib/rules/integration/spellTargetSelection';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
-import type {CombatEncounterData,Combatant,DegreeOfSuccess,SpellEntry} from '../src/types/pf2e';
+import type {CombatEncounterData,Combatant,DegreeOfSuccess} from '../src/types/pf2e';
 import type {ScopedCheck,BlockedScope} from './integration-builder-evidence';
 
 const specs=[

@@ -1,0 +1,76 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {AfflictionDefinition,AfflictionState,SaveDegree} from './afflictions';
+import type {NumericModifier} from '../resolution/modifiers';
+import {evaluateCheckDegree} from '../resolution/checks';
+import {canAttemptSkillAction} from '../exploration/skillActionAccess';
+import {resolveCombatSkillCheck} from '../combat/statistics';
+import {cannotAct,hasCondition} from '../combat/conditionState';
+import {combatActionRestrictions} from '../integration/combatConditionProjection';
+
+export type TreatmentKind='poison'|'disease';
+export const treatmentPolicy={poison:{actionId:'basic:treat-poison',actions:1,seconds:0},disease:{actionId:'downtime:treat-disease',actions:0,seconds:28800}} as const;
+type Target={definition:AfflictionDefinition;state:AfflictionState;recipientId:string;originId:string;dc:number};
+/** Independently authorized completed work. The activity owner must prove
+ * held/worn-ready healer's toolkit, lawful targeting and action/time debit;
+ * a submitted action or stored receipt is not independent authority. */
+export interface TreatmentWork {
+ practitionerId:string;startedAt:number;completedAt:number;natural?:number;assuranceTotal?:number;
+ toolkit:{sourceId:string;itemId:string;ownerId:string;bonus:0|1};
+ activityAuthorized:true;
+}
+export interface AfflictionTreatment {
+ kind:TreatmentKind;definitionId:string;instanceId:string;recipientId:string;originId:string;nextSaveAt:number;
+ practitionerId:string;startedAt:number;completedAt:number;degree:SaveDegree;total:number;natural?:number;value:-2|0|2|4;
+}
+const validTime=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+const toolkitSources=new Map([['equipment:s1vB3HdXjMigYAnY',0],['equipment:SGkOHFyBbzWdBk8D',1]]);
+export const treatmentValue=(d:SaveDegree):AfflictionTreatment['value']=>d==='criticalSuccess'?4:d==='success'?2:d==='criticalFailure'?-2:0;
+export function matchesTreatmentBoundary(t:AfflictionTreatment,target:Target){
+ return t.kind===target.definition.kind&&t.definitionId===target.definition.id&&t.instanceId===target.state.instanceId&&
+ t.recipientId===target.recipientId&&t.originId===target.originId&&t.nextSaveAt===target.state.nextSaveAt;
+}
+/** One completed attempt per exact continuing instance/save. A failure is
+ * still an attempt. This conservative single attempt is shared by medics. */
+export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,work:TreatmentWork,
+ previous:readonly AfflictionTreatment[]=[]):AfflictionTreatment|undefined{
+ const kind=target.definition.kind;
+ if(kind!=='poison'&&kind!=='disease')return;
+ const policy=treatmentPolicy[kind],state=target.state;
+ if(state.definitionId!==target.definition.id||state.onsetPending||!state.instanceId||!target.recipientId||
+  !target.originId||!Number.isSafeInteger(target.dc)||target.dc<=0||
+  !validTime(state.startedAt)||!validTime(state.nextSaveAt)||!validTime(work.startedAt)||!validTime(work.completedAt)||
+  work.startedAt<state.startedAt||work.completedAt<work.startedAt||work.completedAt>=state.nextSaveAt||
+  work.completedAt-work.startedAt!==policy.seconds||
+  work.activityAuthorized!==true||work.practitionerId!==practitioner.id||practitioner.side!=='pc'||cannotAct(practitioner)||
+  hasCondition(practitioner,'Confused')||hasCondition(practitioner,'Fleeing')||
+  combatActionRestrictions(practitioner,{id:policy.actionId,traits:['manipulate']}).length||
+  !canAttemptSkillAction(practitioner,practitioner.skillRanks?.medicine,2)||
+  !work.toolkit.itemId||work.toolkit.ownerId!==practitioner.sourceCharacterId||
+  toolkitSources.get(work.toolkit.sourceId)!==work.toolkit.bonus||
+  previous.some(t=>matchesTreatmentBoundary(t,target)))return;
+ const assured=work.assuranceTotal!==undefined;
+ if(assured?work.natural!==undefined:!Number.isSafeInteger(work.natural)||work.natural!<1||work.natural!>20)return;
+ const mod=resolveCombatSkillCheck(practitioner,'medicine',work.toolkit.bonus?[{source:work.toolkit.sourceId,type:'item',value:work.toolkit.bonus}]:[],'rolled-skill');
+ // Fixed Assurance is independently validated by the activity owner and must
+ // equal the actual selected Medicine Assurance result, not a supplied bonus.
+ const fixed=assured?medicineAssurance(practitioner,'medicine',practitioner.level,practitioner.skillRanks?.medicine??0):undefined;
+ if(assured&&(fixed===undefined||fixed!==work.assuranceTotal))return;
+ const total=assured?fixed!:work.natural!+mod.total;
+ if(!Number.isSafeInteger(total)||mod.issues.length)return;
+ const degree=evaluateCheckDegree(assured?10:work.natural!,total,target.dc);
+ return {kind,definitionId:target.definition.id,instanceId:state.instanceId,recipientId:target.recipientId,originId:target.originId,
+ nextSaveAt:state.nextSaveAt,practitionerId:practitioner.id,startedAt:work.startedAt,completedAt:work.completedAt,
+ degree,total,...(assured?{}:{natural:work.natural}),value:treatmentValue(degree)};
+}
+import {assuranceResult as medicineAssurance} from '../exploration/medicineFeats';
+/** Only the identified scheduled save consumes this contribution. It is never
+ * a general Fortitude buff or an exposure modifier. The subsequent boundary
+ * has a new nextSaveAt, so the same treatment cannot carry forward. */
+export function afflictionTreatmentModifiers(target:Target,treatment:AfflictionTreatment|undefined):NumericModifier[]{
+ if(!treatment)return [];
+ if(!matchesTreatmentBoundary(treatment,target)||!validTime(treatment.startedAt)||!validTime(treatment.completedAt)||
+  treatment.completedAt>=target.state.nextSaveAt||treatment.completedAt<treatment.startedAt||
+  !['criticalSuccess','success','failure','criticalFailure'].includes(treatment.degree)||
+  treatment.value!==treatmentValue(treatment.degree))throw Error('Invalid affliction treatment contribution');
+ return treatment.value?[{source:treatmentPolicy[treatment.kind].actionId,type:'circumstance',value:treatment.value}]:[];
+}

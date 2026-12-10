@@ -3,25 +3,9 @@ import { nodes as nodes1 } from './sessionThreeNodes01';
 import { nodes as nodes2 } from './sessionThreeNodes02';
 import { nodes as nodes3 } from './sessionThreeNodes03';
 import {
-  CombatEncounterData,
   ForeshadowingSeed,
-  GridTile,
   SessionModule,
 } from '../../../types/pf2e';
-import {
-  FULLBODY_TOKEN_ASSETS,
-  FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
-} from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import mapGrandLodgeCourtyard from '../../../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-
-import { BONDED_YARD_ENCOUNTER, FOUNDRY_RAID_ENCOUNTER, PIER_AMBUSH_ENCOUNTER, WAREHOUSE_BREACH_ENCOUNTER, VAULT_CLIMAX_ENCOUNTER } from './sessionThreeEncounters';
-
-const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
-const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
-const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
 const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
   {
