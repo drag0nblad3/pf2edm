@@ -49,6 +49,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   const penalty=d.duration.kind==='origin-start-or-elapsed'&&d.members.length===1&&isCompiledSpeedPenaltyMember(d.members[0]);
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
  }
+ if(d.members.filter(m=>m.kind==='recurring-healing'&&m.temporaryHpOnSustain!==undefined).length>1)return 'Ambiguous Sustain temporary HP benefit';
  const timingIssue=durationTemplateIssue(d.duration);
  if(timingIssue)return timingIssue;
  for(const m of d.members){
@@ -61,7 +62,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   }else if(m.kind==='damage-defense'){
    if(!validCompiledDefense(m))return 'Invalid damage defense member';
   }else if(m.kind==='recurring-healing'){
-   if(!validCompiledRecurringHealing(m))return 'Invalid recurring healing member';
+   if(!validCompiledRecurringHealing(m)||m.temporaryHpOnSustain!==undefined&&d.duration.kind!=='sustained')return 'Invalid recurring healing member';
   }else if(m.kind==='condition'){
    if(!simpleConditions.has(m.name)||!validId(m.conditionSourceId)||!m.conditionSourceId.startsWith('conditions:')||!validId(m.reference)||!['exact-source','name-review'].includes(m.match))return 'Invalid condition member';
   }else return 'Unknown member kind';
