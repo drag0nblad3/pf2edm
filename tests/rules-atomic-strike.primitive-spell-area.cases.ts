@@ -91,7 +91,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const tradition=(focus?'focus':row.traditions[0]) as import('../src/types/pf2e').SpellEntry['tradition'];
   const casterTradition=(focus?'primal':tradition) as typeof directCaster.tradition;
   const spell=resolvePrimitiveSpell(name,cantrip?0:rank,tradition,level,focus);
-  const caster:Combatant={...spellHero,level,heroPoints:0,currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:casterTradition,spellDC:30,slotsMax:cantrip||focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+  const caster:Combatant={...spellHero,level,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:casterTradition,spellDC:30,slotsMax:cantrip||focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
   const foe={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:500,maxHp:500,tempHp:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],resistances:[],weaknesses:[]};
   const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
   assert.ok(option,name);
@@ -100,7 +100,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost};
   const request=compiledAreaSpellRequest('automatic-area:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
   assert.ok(request?.targetIds.includes(foe.id),name);
-  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+  const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
   assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
   if(result.status!=='completed')throw Error('Missing automatically compiled spell receipt');
