@@ -1,5 +1,6 @@
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
+import {GUNSLINGER_WAYS} from '../../lib/gunslingerWays';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
 import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
 import { RESEARCH_FIELD_NAMES } from '../../lib/alchemistClass';
@@ -498,5 +499,15 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultWeaponId:'longsword',defaultArmorId:'breastplate',defaultShieldId:'steel_shield',
     portraitColor:'#8B7460',
     roleSummary:'Intelligence-based battlefield leader. Recommended tactic folio and Warfare Lore acquired; banner aura, squad drill and tactic execution remain manual.',
+  },
+  {
+    name:'Gunslinger',hpPerLevel:8,keyAbilities:['dex'],subclasses:GUNSLINGER_WAYS,
+    subclassLabel:"Gunslinger's way",perceptionRank:4,saves:{fortitude:4,reflex:4,will:2},
+    weaponProfLvl1:2,armorProfLvl1:2,baseTrainedSkills:3,autoSkills:[],
+    autoFeats:["Gunslinger's Way","Slinger's Precision"],
+    recommendedFeats:['Crossbow Crack Shot','Toughness','Battle Medicine'],
+    defaultWeaponId:'crossbow',defaultArmorId:'studded_leather',defaultShieldId:'none',
+    portraitColor:'#A48761',
+    roleSummary:'Crossbow specialist. Sniper and Vanguard way acquisition and rank progression are available; deed, special reload and precision execution remain incomplete.',
   },
 ];
