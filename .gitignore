@@ -7,3 +7,4 @@ coverage/
 .env*
 !.env.example
 campaign-census.json
+dev-dist/

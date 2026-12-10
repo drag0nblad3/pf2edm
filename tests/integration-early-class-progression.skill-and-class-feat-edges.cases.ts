@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {parsePathbuilderJson, sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
+import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {Combatant} from '../src/types/pf2e';
-import {isFlankedBy,isOffGuardAgainst,getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {isOffGuardAgainst,getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {getRecallSkillOptions,keenRecollectionBonus} from '../src/lib/rules/combat/recallKnowledge';
 import {getEffectiveSkill} from '../src/lib/rules/combat/statistics';
 import {recordMastermindIdentification,mastermindOffGuard} from '../src/lib/playerRules';
@@ -19,7 +19,7 @@ import {applyEquipmentChange} from '../src/lib/rules/integration/equipmentAction
 import {sorcerousPotency,addSorcerousPotency,scaleBasicPackets,scaleSpellAttackPackets} from '../src/lib/spellEffects';
 import {cantripExpansionBonus,cantripLimit,buildCastOptions} from '../src/lib/spellcasting';
 import {SPELL_POOL_BY_TRADITION} from '../src/lib/pf2eBuilderData';
-import { rank, speedEncounter, speedTiles, speedActor, monk, fist, left } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
+import { speedEncounter, speedTiles, speedActor, left } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 
  

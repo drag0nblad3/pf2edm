@@ -1,39 +1,19 @@
-import { AUTHORED_CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
+import { AUTHORED_CAMPAIGN_DEFINITIONS } from '../data/campaigns/definitions';
 import {
-  AlertCircle,
   ArrowRight,
-  ArrowUpCircle,
-  BookOpen,
-  Briefcase,
   Check,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Copy,
-  Download,
-  FileJson,
-  HardDriveUpload,
-  Map,
   Pencil,
   Play,
   Plus,
-  ScrollText,
-  Sparkles,
   Trash2,
-  Upload,
   Users,
-  Wand2,
 } from 'lucide-react';
-import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
+import { validatePartyForSession } from '../lib/pf2eRules';
 import {
-  EarnIncomeResult,
-  type IncomeSkill,
   formatGpAmount,
-  parseCampaignBackupJson,
-  validateSessionModule,
 } from '../lib/campaignEngine';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { buildCharacterInspect } from './InspectOverlay';
 import type { CampaignHubViewContext, NewCampaignSlotOptions } from './CampaignHub';
 
 export function CampaignHubLibrary({context}: {context:CampaignHubViewContext}) {

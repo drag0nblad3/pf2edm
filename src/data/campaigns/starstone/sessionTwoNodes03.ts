@@ -1,7 +1,7 @@
 import type { SessionNode } from '../../../types/pf2e';
-import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
+import { FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
 import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import { PRECIPICE_FOUNTAIN_ENCOUNTER, LANTERN_ALLEY_AMBUSH_ENCOUNTER, TOWNHOUSE_UPPER_ENCOUNTER, SUNKEN_LANTERN_CLIMAX_ENCOUNTER } from './sessionTwoEncounters';
+import { PRECIPICE_FOUNTAIN_ENCOUNTER } from './sessionTwoEncounters';
 
 const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
 
