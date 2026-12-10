@@ -1,14 +1,17 @@
 import type { CharacterSheet, DailyResources, SpellcasterProfile } from '../../../types/pf2e';
 import {ensureCharacterInventory,normItemName} from '../../inventorySynthesis';
 import {classHasGrantedSource} from '../imports/classGrantInventory';
+import {mainPreparedBookCaster} from './preparationAccess';
 import type {InventoryItemEntry} from '../../../types/pf2e';
 export type ArcaneBondItem={itemId:string;consumableId?:string};
-type BondActor = { wizardThesis?:CharacterSheet['wizardThesis']; playerSpecials?:string[]; id?:string; sourceCharacterId?:string; className?:string; subclass?:string; playerSubclass?:string; level:number; daily?:DailyResources; spellcasters?:SpellcasterProfile[]; equipment?:CharacterSheet['equipment']; inventory?:CharacterSheet['inventory']; weapons?:CharacterSheet['weapons']; consumables?:CharacterSheet['consumables']; arcaneBondItem?:ArcaneBondItem|null };
+type BondActor = { source?:CharacterSheet['source']; wizardThesis?:CharacterSheet['wizardThesis']; playerSpecials?:string[]; id?:string; sourceCharacterId?:string; className?:string; subclass?:string; playerSubclass?:string; level:number; daily?:DailyResources; spellcasters?:SpellcasterProfile[]; equipment?:CharacterSheet['equipment']; inventory?:CharacterSheet['inventory']; weapons?:CharacterSheet['weapons']; consumables?:CharacterSheet['consumables']; arcaneBondItem?:ArcaneBondItem|null };
 const familiarThesis=(actor:BondActor)=>actor.wizardThesis==='Improved Familiar Attunement'||actor.playerSpecials?.includes('Improved Familiar Attunement')===true;
 const schoolOf=(actor:BondActor)=>actor.subclass??actor.playerSubclass??'';
 const primary=(actor:BondActor,sc:SpellcasterProfile)=>classHasGrantedSource(actor.className,actor.level,'actions:v82XtjAVN4ffgVVR')&&
-  sc.name==='Wizard (Arcane)'&&sc.tradition==='arcane'&&sc.castingType==='prepared'&&
-  !sc.fontSlots&&actor.spellcasters?.filter(s=>s.name===sc.name).length===1;
+  mainPreparedBookCaster(actor)===sc;
+export function hasArcaneBond(actor:BondActor):boolean{
+ const sc=mainPreparedBookCaster(actor);return !!sc&&primary(actor,sc)&&!!schoolOf(actor);
+}
 /** Use actual carried inventory, including possession of enclosing containers. */
 function carried(items:readonly InventoryItemEntry[],item:InventoryItemEntry):boolean{
  const seen=new Set<string>();let current:InventoryItemEntry|undefined=item;

@@ -233,3 +233,21 @@ assert.equal(classHasGrantedSource('Witch',1,'actions:v82XtjAVN4ffgVVR'),false);
  assert.ok(buildCastOptions(actor).some(o=>o.bondedRecall));
  assert.equal(buildCastOptions({...actor,arcaneBondItem:null}).some(o=>o.bondedRecall),false);
 }
+
+import {createStarterRoster as starterRosterForBond} from '../src/data/characterBuilder/iconics/roster/starter';
+{
+ const ezren=starterRosterForBond(1).find(p=>p.id==='iconic-ezren')!;
+ const sc=ensurePreparedSlots(ezren.spellcasters[0]);
+ const pc={...ezren,spellcasters:[sc]};
+ const daily=selectArcaneBond(pc,{},'Bonded Cane');
+ assert.ok(daily.arcaneBond,'legacy iconic wizard must have its actual bond');
+ const option=buildCastOptions({...pc,daily}).find(o=>o.kind==='prepared'&&o.usable)!;
+ assert.ok(option);
+ const cast=planCastResources({...pc,daily},{actorId:pc.id,optionKey:option.key,rank:option.defaultRank!});
+ assert.ok(cast.ok);
+ if(cast.ok){
+  const spent={...pc,daily,spellcasters:cast.resources.spellcasters!};
+  assert.ok(buildCastOptions(spent).some(o=>o.bondedRecall));
+  assert.equal(buildCastOptions({...spent,spellcasters:[...spent.spellcasters,...spent.spellcasters]}).some(o=>o.bondedRecall),false);
+ }
+}
