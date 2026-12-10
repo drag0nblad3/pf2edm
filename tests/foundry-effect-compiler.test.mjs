@@ -59,3 +59,23 @@ test('pinned Heroism source produces complete literal definitions, not a live ex
  approval.effects[0].rankBinding='effect-item-level';
  assert.equal(emitEffectDraft(report,approval).records[0].rankDrafts.length,10);
 });
+
+import {readFileSync} from 'node:fs';
+import {compileSelectedDefenseRules} from '../scripts/foundry-selected-defense.mjs';
+test('linked typed defense choice compiles fixed alternatives at each reviewed rank',()=>{
+ const effects=readFileSync(new URL('../data/pf2e-source/spell-effects-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse);
+ const source=effects.find(e=>e.id==='spell-effects:con2Hzt47JjpuUej');
+ const plan=compileSelectedDefenseRules(source.system.rules,2);
+ assert.equal(plan.rankSource,'effect-item-level');
+ assert.deepEqual(plan.alternatives.map(c=>c.key),['acid','cold','electricity','fire','sonic']);
+ assert.deepEqual(Object.keys(plan.profiles),['2','3','4','5','6','7','8','9','10']);
+ assert.deepEqual(plan.profiles[2].fire,{defense:'resistance',damageType:'fire',value:5});
+ assert.deepEqual(plan.profiles[4].cold,{defense:'resistance',damageType:'cold',value:10});
+ assert.deepEqual(plan.profiles[7].sonic,{defense:'resistance',damageType:'sonic',value:15});
+ assert.equal(plan.profiles[2].force,undefined);
+ const [choice,defense]=source.system.rules;
+ const weakness=compileSelectedDefenseRules([{...defense,key:'Weakness',value:3},choice],1);
+ assert.deepEqual(weakness.profiles[1].acid,{defense:'weakness',damageType:'acid',value:3});
+ assert.equal(weakness.rankSource,'fixed');
+ for(const rules of [[choice,{...defense,type:'fire'}],[choice,{...defense,value:0}],[choice,{...defense,value:'@actor.level'}],[choice,{...defense,predicate:['self:foo']}],[choice,{...defense,key:'Immunity'}],[{...choice,choices:[choice.choices[0],choice.choices[0]]},defense],[{...choice,choices:[...choice.choices,{label:'PF2E.TraitAir',value:'air'}]},defense],[choice,defense,{key:'RollOption'}]])assert.equal(compileSelectedDefenseRules(rules,2),undefined);
+});
