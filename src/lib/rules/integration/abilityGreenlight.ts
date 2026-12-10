@@ -1,3 +1,4 @@
+import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
@@ -174,6 +175,26 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(placed){
+  if(placed.compendiumId){
+   const g=arena(encounter).strike;g.turnOwnerId=actor.id;
+   const id=STRIKE_SAVE_PREFIX+JSON.stringify([placed.compendiumId,ability.ruleSlug??key]);
+   const bound=bindStrikeSave(actor,id,g);
+   if(bound){
+    const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+    const target={...probeTarget(origin,3,false),ac:10,saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
+    const initial=initialCombatantSnapshot([origin,target]);
+    const request=chooseStrikeSave(initial,origin.id,'strike-save-greenlight',g);
+    if(!request||request.actionId!==id)return ['No native Strike/save candidate'];
+    try{
+     let rolls=0;
+     const routed=routeNativeDamageRequest(initial,request,g,{next:()=>rolls++===0?.999999:0});
+     if(routed?.route.kind!=='native'||routed.route.result.status!=='completed')return ['Native Strike/save did not complete'];
+     const result=routed.route.result,after=result.snapshot.state.find(c=>c.id===target.id),owner=result.snapshot.state.find(c=>c.id===origin.id);
+     if(!after||after.currentHp>=target.currentHp||!after.conditions.some(c=>c.name==='Stunned')||owner?.actionsRemaining!==1||owner.attacksThisTurn!==1)return ['Strike/save ordinary outcome differs'];
+     return [];
+    }catch(e){return ['Native Strike/save failed: '+String(e).slice(0,120)];}
+   }
+  }
   const index=actor.abilities?.indexOf(ability)??-1;
   const id=placed.compendiumId?PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug:index>=0?authoredMonsterSaveId(placed.id,index):undefined;
   if(id&&bindPublishedMonsterSave(actor,id,arena(encounter).strike))return saveIssues(actor,ability,encounter,id);
