@@ -90,8 +90,9 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const authority=target(state,originId,recipientId,action.source,data.shared);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
-  if([...data.packets,...data.persistent].some(p=>p.type==='vitality')&&!receivesVoidHealing(recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
-  if([...data.packets,...data.persistent].some(p=>p.type==='void')&&!isLiving(recipient))throw Error('Native void damage requires a living recipient');
+  // Physiology is packet eligibility, not a universal action target rule.
+  // Source-specific target restrictions are independently checked before payment.
+  const applies=(p:{type:string})=>p.type==='vitality'?receivesVoidHealing(recipient):p.type==='void'?isLiving(recipient):true;
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice};
@@ -109,7 +110,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const lifetime=data.lifetime;
   const parentId=lifetime?JSON.stringify([transactionId,lifetime.effectId,recipientId]):undefined;
   const persistent=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?data.persistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:data.persistent;
-  const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
+  const result=settleSaveOutcome(state,{packets:packets.filter(applies),conditions:[],persistent:persistent.filter(applies)},{
    originId,applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
    damageSource:{magical:data.magical,ghostTouch:false}},recorded);

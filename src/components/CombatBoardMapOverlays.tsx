@@ -1,6 +1,7 @@
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
 import {CombatBoardObjectives} from './CombatBoardObjectives';
-import {BoardActionConfirm} from './BoardActionConfirm';
+import {BoardActionConfirm,PrimitiveMovementCastConfirm} from './BoardActionConfirm';
+import {primitiveSpellRow} from '../lib/rules/integration/primitiveSpellBinding';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
 import { RotateCcw, X } from 'lucide-react';
 import { SkillKey } from '../types/pf2e';
@@ -143,7 +144,7 @@ export function CombatBoardMapOverlays({context,effectAreas}: {context:TacticalB
                       {pendingSpellCast.spell.name.toLowerCase()==='enlarge'&&pendingSpellCast.spell.rank>=6?(['Large','Huge'] as const).map(sizeMode=><button key={sizeMode} type="button" disabled={!castResourcesReady||!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds,sizeMode});}}>Grow to {sizeMode}</button>):<button type="button" disabled={!castResourcesReady||!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>}
                     </div>;})()}
                   {spellDraft&&(runicTargetId||forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)||(!pendingSpellCast.spell.manualOnly&&spellTargetCount(pendingSpellCast.spell)))&&<span className="text-[11px] text-[#D1D5DB]">{spellDraft.resource??'No additional resource'}{spellDraft.issue&&' · '+spellDraft.issue}</span>}
-                  {spellDraft&&!runicTargetId&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell))&&<BoardActionConfirm draft={spellDraft} onConfirm={confirmSpellAim} verb="Confirm cast"/>}
+                  {spellDraft&&!runicTargetId&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell))&&(()=>{const max=primitiveSpellRow(pendingSpellCast.spell,activeCombatant,pendingSpellCast.actionCost)?.movementChoiceMax;return max?<PrimitiveMovementCastConfirm key={activeCombatant.id+':'+pendingSpellCast.spell.id+':'+pendingSpellCast.spell.rank} draft={spellDraft} max={max} onConfirm={confirmSpellAim}/>:<BoardActionConfirm draft={spellDraft} onConfirm={()=>confirmSpellAim()} verb="Confirm cast"/>;})()}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <details className="text-[10px] text-[#D1D5DB]"><summary>Targets ({spellTargetingInfo.validTargets.length})</summary><div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
                       {spellTargetingInfo.validTargets.map((t) => (

@@ -48,6 +48,7 @@ import { createBoardCompanionActions } from '../lib/rules/integration/boardCompa
 import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { projectChargeFirstStride, buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid } from '../lib/rules/integration/combatTargetingPreview';
 import { isBoardWallTile, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
+import type {MovementChoices} from '../lib/rules/integration/primitiveMovementChoices';
 import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 
 
@@ -542,9 +543,9 @@ function useTacticalBoardController({
   const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?planCastExecution(activeCombatant,{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
   const castResourcesReady=!!activeCombatant&&!!pendingSpellCast&&!interactionBlocked()&&canPay(activeCombatant,pendingSpellCast.actionCost)&&(!castPreview||castPreview.ok);
   const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castResourceLabel(castPreview),issue:aimIssue??(castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
-  const confirmSpellAim=()=>{
+  const confirmSpellAim=(movementChoices?:MovementChoices)=>{
     if(!spellDraft?.ready||!pendingSpellCast)return;
-    executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,spellAimTarget??null,spellAimTarget?{x:spellAimTarget.x,y:spellAimTarget.y}:boardAim);
+    executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,spellAimTarget??null,spellAimTarget?{x:spellAimTarget.x,y:spellAimTarget.y}:boardAim,movementChoices?{movementChoices}:undefined);
   };
   const previewMovementAim=(x:number,y:number)=>{
     if(interactionBlocked()||!reachableCells.has(tileKey(x,y)))return;
@@ -603,7 +604,7 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
+    selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;movementChoices?:MovementChoices}
   ): void => executeLegacyBoardSpell({ setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
 
   /**

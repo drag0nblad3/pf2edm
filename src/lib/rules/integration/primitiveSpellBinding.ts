@@ -18,6 +18,7 @@ import {nativePrimitivePredicate,type NativePredicateReview} from './nativePrimi
 import {nativePrimitiveSharedRoll,type NativeSharedRollReview} from './nativePrimitiveSharedRoll';
 import {nativePrimitiveSave,type NativeSaveReview} from './nativePrimitiveSave';
 import {nativePrimitiveForcedMovement,type NativeForcedMovementReview} from './nativePrimitiveForcedMovement';
+import {optionalMovementLimits,type MovementChoices} from './primitiveMovementChoices';
 import {nativePrimitiveTemporaryHp,type NativeTemporaryHpReview} from './nativePrimitiveTemporaryHp';
 import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
@@ -59,11 +60,14 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
+ const optional='optionalMovement' in row&&row.optionalMovement===true;
+ const movementChoiceMax=optional?optionalMovementLimits(steps):undefined;
+ if(optional&&!movementChoiceMax)return;
  const nativeOnly=!!spellAreaRecipientPolicy(spell)||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps);
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,movementChoiceMax,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
@@ -110,7 +114,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
 /** Registers only native primitive contracts in the existing composition
  * registry; the existing compiled spell ActionResolver owns payment,
  * interruption, eligibility, receipts and publication. */
-export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>){
+export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,movementChoices?:MovementChoices){
  const {row,rank,steps}=profile,spell=plan.spell;
  // The original cast statistic owns both saves and any later condition recovery.
  const statistic=ownedSpellStatistic(owner,plan);
@@ -145,7 +149,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!profile.vitality||!actor||!caster||!eligible(state,origin,recipient))return;
   return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),'composition:recipient-undead':receivesVoidHealing(actor),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
- const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
+ const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area||!!profile.movementChoiceMax,movementChoices);
  const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {deriveRadialAttack} from '../scripts/primitive-radial-attack-source-family.mjs';
+import autoPrograms from '../src/data/compendium/primitive-spell-auto-actions.json';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
+import type {SpellEntry} from '../src/types/pf2e';
+const roots=new Map<string,any>(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(l=>{const r=JSON.parse(l);return [r.id,r];}));
+for(const row of autoPrograms.records.filter(r=>'optionalMovement' in r&&r.optionalMovement===true)){
+ const source=roots.get(row.sourceId),derived=deriveRadialAttack(source);
+ assert.ok(derived.ok,row.name);
+ assert.deepEqual(deriveRadialAttack({...source,id:'fixture:renamed',name:'Different name'}),derived);
+ const extra=structuredClone(source);extra.system.description.value=extra.system.description.value.replace('</p>',' The target also drops its weapon.</p>');
+ assert.equal(deriveRadialAttack(extra).ok,false,row.name);
+ const rank=row.baseRank,level=rank*2-1,tradition=(row.focus?'focus':row.traditions[0]) as SpellEntry['tradition'],cost=row.cost as 1|2|3;
+ const spell=resolveSpellEntry(row.name,rank,tradition,level,row.focus);
+ const caster={...spellHero,x:0,y:0,level,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:row.focus?[spell]:[],spellcasters:[{...directCaster,tradition:row.focus?'divine' as const:directCaster.tradition,attackBonus:7,slotsMax:row.focus?{}:{[rank]:1},slotsUsed:{},spells:row.focus?[]:[spell]}]};
+ const direction=derived.review?.damageBranches?.success?.after?.[0]?.input.direction;
+ const foe={...saveEnemy,x:direction==='toward'?3:1,y:0,ac:17,currentHp:500,maxHp:500,conditions:[],immunities:[],resistances:[],weaknesses:[],traits:[],tempHp:0};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===row.name)!;
+ assert.ok(option,row.name);
+ const profile=primitiveSpellRow(option.spell,caster,cost);assert.ok(profile?.movementChoiceMax&&profile.nativeOnly,row.name);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost};
+ const request=compiledEffectSpellRequest('generated-radial:'+row.sourceId,selection,foe.id,{success:0,criticalSuccess:5});
+ assert.equal(previewCompiledEffectSpell(initial,compiledEffectSpellRequest('missing:'+row.sourceId,selection,foe.id),spellGeometry).allowed,false,row.name);
+ const bad=compiledEffectSpellRequest('invalid:'+row.sourceId,selection,foe.id,{success:profile.movementChoiceMax.success+5,criticalSuccess:5});
+ assert.equal(previewCompiledEffectSpell(initial,bad,spellGeometry).allowed,false,row.name);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,row.name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.95});
+ assert.equal(result.status,'completed',row.name+': '+JSON.stringify(result));
+ const after=result.snapshot.state.find(a=>a.id===foe.id)!;
+ assert.equal(after.x,foe.x+(direction==='toward'?-1:1),row.name);
+ assert.ok(after.currentHp<500,row.name);
+ assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,row.name);
+ const noMove=compiledEffectSpellRequest('generated-zero:'+row.sourceId,selection,foe.id,{success:0,criticalSuccess:0});
+ const zero=executeCompiledEffectSpell(initial,noMove,0,spellGeometry,{next:()=>.95});
+ assert.equal(zero.status,'completed',row.name);
+ assert.equal(zero.snapshot.state.find(a=>a.id===foe.id)?.x,foe.x,row.name);
+ if(direction==='toward'){
+  const undead=initialCombatantSnapshot([caster,{...foe,traits:['undead'],voidHealing:true}]);
+  const immune=executeCompiledEffectSpell(undead,request,0,spellGeometry,{next:()=>.95});
+  assert.equal(immune.status,'completed',row.name);
+  assert.equal(immune.snapshot.state.find(a=>a.id===foe.id)?.currentHp,500,row.name);
+  assert.equal(immune.snapshot.state.find(a=>a.id===foe.id)?.x,foe.x-1,row.name);
+ }
+}

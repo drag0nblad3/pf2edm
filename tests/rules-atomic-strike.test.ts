@@ -7,6 +7,7 @@ import './rules-atomic-strike.primitive-spell-transactions.cases';
 import './rules-basic-modifier-spells.cases';
 import './rules-atomic-strike.primitive-spell-area.cases';
 import './rules-atomic-strike.primitive-spell-generated-modifiers.cases';
+import './rules-atomic-strike.primitive-spell-generated-movement.cases';
 import './rules-atomic-strike.save-batches-and-resources.cases';
 import './rules-atomic-strike.published-spells-and-effect-lifecycle.cases';
 import './rules-atomic-strike.monster-and-press-actions.cases';
