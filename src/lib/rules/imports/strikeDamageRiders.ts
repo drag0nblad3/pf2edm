@@ -5,6 +5,7 @@ import {isPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import {sourceRecords,type FeatRuleCatalog} from './runtimeModifiers';
 import {checkedDie} from '../resolution/checks';
+import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {alterDamageDice,type DamageDiceAlteration} from '../resolution/damageAlterations';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
@@ -159,4 +160,20 @@ export function ownedWeaponGroupPrecision(owner:Combatant,weapon:WeaponAttack,ro
   amount+=flat;if(sides){amount+=checkedDie(roll,sides);dice++;}
  }
  return {amount,dice};
+}
+
+// Source-bound fixed weapon damage contributions with separate damage types.
+const fixedWeaponDamageRules=[
+ {sourceId:'class-features:cAuV9xgPTwZ26Nj0',className:'Exemplar',level:7,selector:'proficiency',damageType:'spirit'},
+ {sourceId:'class-features:fEhjpcmxclOQVRYv',className:'Runesmith',level:7,selector:'striking',damageType:'weapon'},
+] as const;
+export function ownedFixedWeaponDamage(owner:Combatant,weapon:WeaponAttack){
+ if(owner.side!=='pc'||owner.masterCombatantId)return [];
+ return fixedWeaponDamageRules.flatMap(rule=>{
+  if(owner.className!==rule.className||owner.level<rule.level||!owner.feats?.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===rule.sourceId&&f.level===rule.level&&(f.actions===undefined||f.actions==='passive')))return [];
+  const category=weapon.weaponCategory;
+  const rank=category?getClassWeaponRank(owner.className,owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):0;
+  const amount=rule.selector==='proficiency'?rank>=4?rank/2:0:category!=='unarmed'&&weapon.striking&&[1,2,3].includes(weapon.striking)?weapon.striking+1:0;
+  return amount?[{sourceId:rule.sourceId,amount,type:rule.damageType==='weapon'?weapon.damageType:rule.damageType}]:[];
+ });
 }
