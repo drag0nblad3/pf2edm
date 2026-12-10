@@ -1,3 +1,4 @@
+import {illuminationGrant} from './illumination';
 import {nativeDiehardAcquisition} from './dyingState';
 import {projectHeritageDiehard} from './ancestryAuthority';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
@@ -25,7 +26,7 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  const rested=finishRest(before,pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
-  if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
+  if(illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
@@ -46,7 +47,7 @@ export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly
 export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
  const hp=actor.defeated?0:Math.max(0,actor.currentHp);
  const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
- const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)).map(c=>({name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})}));
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)&&(!illuminationGrant(c)?.heldHands||hp>0)).map(c=>illuminationGrant(c)?{...c}:({name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})}));
  if(actor.defeated)conditions.push({name:'Dead'});
  else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
  return {hp,conditions};

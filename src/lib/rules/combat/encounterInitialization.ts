@@ -1,3 +1,4 @@
+import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
@@ -297,6 +298,9 @@ export function initializeEncounterWithExploration(
     if(thaumaturgeImplementWeaponId){
       held.heldWeaponHands=occupied<2?{[thaumaturgeImplementWeaponId]:1}:{};held.shieldHeld=false;held.freeHands=Math.max(0,1-occupied);
     }
+    const lightHands=lightHandCount(conditions);
+    if(downed||held.freeHands<lightHands)conditions=conditions.filter(c=>!illuminationGrant(c)?.heldHands);
+    else held.freeHands-=lightHands;
     const carriedItems=ordinaryCombatItems(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
