@@ -20,14 +20,14 @@ const rogue = { ...base, id: 'rogue', name: 'Rogue', side: 'pc', x: 0, y: 0, ski
 const covered = { ...base, id: 'covered', name: 'Covered', side: 'enemy', x: 3, y: 0, perception: 0 } as Combatant;
 const open = { ...base, id: 'open', name: 'Open', side: 'enemy', x: 0, y: 3, perception: 0, skills: { stealth: 0 } } as Combatant;
 
-function run(kind: 'hide' | 'seek', state: Combatant[], active: Combatant, shelter: (a: Combatant, o: Combatant) => boolean) {
+function run(kind: 'hide' | 'seek', state: Combatant[], active: Combatant, shelter: (a: Combatant, o: Combatant) => boolean,useAssurance=false) {
   const stealthShelterFrom = (a: Combatant, o: Combatant) => ({ cover: shelter(a, o) ? 2 : 0, concealed: false });
   let combatants = state, spent = 0;
   const logs: string[] = [];
   createBoardSecretChecks({ activeCombatant: active, activeActionsRemaining: 3, recallModalTargetId: null, combatants, tileMap: new Map(),
     setRecallModalTargetId: () => {}, spendActions: (_id, n) => { spent += n; }, setCombatants: (u) => { combatants = u(combatants); },
     showResultBanner: () => {}, pushLog: (e) => { logs.push(e.action); }, pendingHeroReroll: null, selectedTarget: null,
-    stealthShelterFrom }).handleSecretCombatCheck(kind);
+    stealthShelterFrom }).handleSecretCombatCheck(kind,useAssurance);
   return { combatants, spent, logs };
 }
 
@@ -39,6 +39,17 @@ assert.equal(detectionFor(after.conditions, 'covered'), 'hidden');
 assert.equal(detectionFor(after.conditions, 'open'), 'observed', 'no cover from this observer: still seen');
 const blocked = run('hide', [rogue, covered], rogue, () => false);
 assert.equal(blocked.spent, 0, 'Hide without cover or concealment is not attempted');
+
+// Fixed Stealth uses the shared proficiency result rather than a natural die
+// or the circumstance bonus for cover. It still requires actual shelter.
+const assuredRogue={...rogue,level:3,skillRanks:{stealth:2 as const},feats:[{name:'Assurance (Stealth)'}]} as Combatant;
+const highPerc={...covered,perception:6},lowPerc={...open,perception:4};
+const fixedHide=run('hide',[assuredRogue,highPerc,lowPerc],assuredRogue,()=>true,true);
+assert.equal(fixedHide.spent,1);
+assert.equal(detectionFor(fixedHide.combatants[0].conditions,highPerc.id),'observed');
+assert.equal(detectionFor(fixedHide.combatants[0].conditions,lowPerc.id),'hidden');
+assert.equal(run('hide',[rogue,covered],rogue,()=>true,true).spent,0);
+assert.equal(run('hide',[assuredRogue,covered],assuredRogue,()=>false,true).spent,0);
 
 // Seek changes only the seeker's view.
 const seeker = { ...rogue, id: 'seeker', name: 'Seeker', perception: 100, skills: {} } as Combatant;

@@ -2,6 +2,7 @@ import './campaign-crafting.cases';
 import './campaign-skill-retraining.cases';
 import './campaign-learn-spell.cases';
 import './campaign-authored-skill-actions.cases';
+import './campaign-skill-substitutions.cases';
 import { strict as assert } from 'node:assert';
 import { resolveExplorationCheck, explorationLock, commitHotspotResult, APPROACH_UNAVAILABLE } from '../src/lib/campaignExploration';
 import { getDowntimeBudget } from '../src/lib/campaignDowntime';
