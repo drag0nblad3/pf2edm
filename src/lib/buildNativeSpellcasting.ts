@@ -1,3 +1,6 @@
+import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
+import {buildAnimistPrepared,apparitionSpellPool,primaryVessel,animistFocusCapacity} from './animistApparitions';
+import {buildNecromancerDirge} from './reducedPreparedCasting';
 import { reviewedArchetypeSlots } from './rules/spellcasting/archetypeSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { resolveVersatileChoices, elfAtavismHeritage } from './versatileHeritageChoices';
@@ -39,7 +42,15 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellAbility = cls.spellcastingAbility ?? draft.keyAbility;
   const spellMod = mods[spellAbility];
 
-  if (tradition && cls.castingType) {
+  if(cls.name==='Necromancer'){
+    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)})));
+    focusSpells.push(...necromancerGraveSpells(lvl,feats));
+  }else if(cls.name==='Animist'){
+    spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf));
+    const ids=draft.animistApparitions??[];
+    const pool=apparitionSpellPool(ids,lvl,spellMod,spellProf),vessel=primaryVessel(ids,lvl);
+    if(pool&&vessel){spellcasters.push(pool);focusSpells.push(vessel);}
+  }else if (tradition && cls.castingType) {
     const maxRank = Math.min(cls.isBoundedCaster?9:10, Math.ceil(lvl / 2));
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
@@ -231,7 +242,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
     if(feats.some(f=>f.category==='Class'&&f.slot&&canonicalFeatName(f.name)==='cackle'))focusSpells.push(resolveSpellEntry('Cackle',Math.ceil(lvl/2),patron.tradition,lvl,true));
   }
 
-  const focusPool = (order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
+  const focusPool = cls.name==='Necromancer'?necromancerFocusCapacity(focusSpells):cls.name==='Animist'&&focusSpells.length?animistFocusCapacity(feats,draft.animistApparitions??[]):(order||cls.name==='Ranger'||cls.name==='Oracle') ? Math.min(3,focusSpells.length) : focusSpells.length > 0 ? 1 : 0;
 
   // Remaster: one proficiency for spell attacks/DCs, but each entry retains
   // its own attribute and spell slots. All of these ranks are native facts.
