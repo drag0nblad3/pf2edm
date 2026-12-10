@@ -48,3 +48,21 @@ const longWater=new Map<string,GridTile>(Array.from({length:9},(_,x)=>[x+',0',{x
 assert.equal(waterSenseReaches(a,{...t,x:7},longWater,35),true);
 assert.equal(waterSenseReaches(a,{...t,x:7},longWater,30),false);
 console.log('Published wavesense primitive reads acquired source range, with ordinary connected-water detection and no creature allowlist. Bound roots:',boundCount);
+
+import {publishedScentRange,isReviewedScentRoot,wolfRootId,guardDogRootId,direWolfRootId,giantRatRootId,giantMorayRootId} from '../src/lib/rules/integration/packAnimals';
+const oldScentRoots=[wolfRootId,guardDogRootId,direWolfRootId,giantRatRootId,giantMorayRootId];
+for(const id of oldScentRoots)assert.ok(isReviewedScentRoot(id),'Previously supported scent must remain source-bound: '+id);
+const additional=searchCreatures().find(c=>!oldScentRoots.includes(c.id)&&isReviewedScentRoot(c.id)&&c.strikes.length&&c.senses.some(s=>s.type==='scent'&&(s.range??0)>=10));
+assert.ok(additional,'Published scent must admit more than the historical five roots');
+const scentPlaced=instantiateCreature({compendiumId:additional.id,id:'scent-source',spawnX:0,spawnY:0});
+const scentId='comb-en-scent-source-0',scentRoot=expectedMonsterSaveRoots([scentPlaced]).get(scentId);
+assert.ok(scentRoot);
+const scentOwner={...a,id:scentId,sourceEnemyId:scentPlaced.id,monsterSaveRoot:scentRoot,abilities:scentPlaced.abilities};
+assert.equal(publishedScentRange(scentOwner),additional.senses.find(s=>s.type==='scent')?.range);
+const scentPrey={...t,conditions:[{name:'Undetected' as const,vsId:scentId}]};
+const scented=run(new Map(),scentOwner,scentPrey);
+assert.equal(scented.route.route,'resolver');
+assert.equal(scented.snapshot.state[0].actionsRemaining,2);
+assert.equal(unseenStateFor(scented.snapshot.state[1],scentOwner),'hidden');
+assert.equal(publishedScentRange({...scentOwner,monsterSaveRoot:undefined}),undefined);
+console.log('Ordinary source-bound scent enables native Seek for an additional published creature: '+additional.name);
