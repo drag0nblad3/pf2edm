@@ -5,9 +5,10 @@ import type { StrikeGeometry } from './atomicStrike';
 import { equalJson, isJson } from '../core/predicates';
 import { resolveCombatSkillCheck, resolveEffectiveSave } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
-import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck } from '../resolution/checks';
+import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck,applyDegreeAdjustments } from '../resolution/checks';
 import { projectCombatConditions } from './combatConditionProjection';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
+import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -22,6 +23,7 @@ type DefenseGrant={
 export type SkillDefensePolicy={
   skill:SkillKey; defense:SaveKey; shared:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
+  incapacitation?:boolean;singleTargetSuccessSource?:string;
   actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number;clearOnSuccess:boolean};
 };
 export const defenseEffect=(id:string,policy:SkillDefensePolicy)=>({id:id+':effect',type:SKILL_DEFENSE_EFFECT,
@@ -82,7 +84,10 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
-        const dc=10+resolveEffectiveSave(target,policy.defense).total,degree=evaluateCheckDegree(natural,total,dc);
+        const dc=10+resolveEffectiveSave(target,policy.defense).total;
+        const initialDegree=evaluateCheckDegree(natural,total,dc);
+        const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
+        const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
         const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
           id:i.occurrenceId+':'+suffix,type,transactionId:c.instance!.rootId,
@@ -91,7 +96,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
         if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
         for(const grant of policy.grants){
-          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?grant.successRounds:undefined;
+          const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds??(singleSuccess?grant.criticalSuccessRounds:undefined)):undefined;
           if(durationRounds===undefined)continue;
           const condition:ConditionInstance={...structuredClone(degree==='criticalSuccess'&&grant.criticalCondition?grant.criticalCondition:grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
           if(explicitConditionImmunity(target,condition))continue;

@@ -8,7 +8,7 @@ import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {createEquipmentModeHandler} from './equipmentModeEffects';
 import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
-import {BON_MOT} from './socialSkillActions';
+import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
@@ -180,7 +180,7 @@ const ports: ResolverPorts<Combatant[]> = {
         facts['trait.raging']=hasCondition(speaker,'Raging');
       }
     }
-    if(d.id===GOBLIN_SONG||d.id===BON_MOT){
+    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE){
       const singer=actorFor(state,r.actorId);
       if(singer){
         facts['trait.canProduceRequiredSound']=!cannotAct(singer)&&(singer.languages===undefined||singer.languages.length>0);

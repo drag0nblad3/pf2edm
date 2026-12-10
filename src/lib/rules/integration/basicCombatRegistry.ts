@@ -3,7 +3,7 @@ import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
-import {bonMotDefinition} from './socialSkillActions';
+import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
@@ -160,6 +160,7 @@ registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
 registry.registerAction(bonMotDefinition);
+registry.registerAction(fascinatingPerformanceDefinition);
 registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
