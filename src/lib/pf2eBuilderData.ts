@@ -1,4 +1,4 @@
-import {necromancerChoiceFeatures} from './rules/spellcasting/necromancerAcquisition';
+import {necromancerChoiceFeatures,necromancerSelection} from './rules/spellcasting/necromancerAcquisition';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -197,7 +197,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   if(cls.name==='Necromancer'){
-    feats.push(...necromancerChoiceFeatures(draft.subclassName));
+    const selected=necromancerSelection(draft.subclassName);
+    if(selected){
+      feats.push(...necromancerChoiceFeatures(draft.subclassName));
+      for(const feat of feats){
+        if(feat.publishedFeatSourceId==='class-features:lM2qUPIKrxDGp5HQ')feat.extra=selected.method;
+        if(feat.publishedFeatSourceId==='class-features:PGUiN4995rreH3aU')feat.extra=selected.fascination;
+      }
+    }
     if(lvl>=3){addFeat('Inevitable Return','Feature',3);addFeat('Mental Wards','Feature',3);}
     if(lvl>=5)addFeat('Reflex Expertise','Feature',5);
     if(lvl>=7){addFeat('Perception Expertise','Feature',7);addFeat('Expert Necromancy','Feature',7);}
