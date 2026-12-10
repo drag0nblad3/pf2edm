@@ -62,6 +62,11 @@ export interface CasterLike {
   focusPointsCurrent?: number;
   hexCastThisTurn?: boolean;
   daily?: DailyResources;
+  equipment?:CharacterSheet['equipment'];
+  inventory?:CharacterSheet['inventory'];
+  weapons?:CharacterSheet['weapons'];
+  consumables?:CharacterSheet['consumables'];
+  arcaneBondItem?:import('./wizardArcaneBond').ArcaneBondItem|null;
 }
 
 /** Shared identity of the existing caster-local daily expenditure counter. */

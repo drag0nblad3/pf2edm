@@ -61,7 +61,7 @@ for(const [school] of schools)for(const level of [1,2,3]){
 }
 console.log('Wizard school focus grants, ordinary slots and spellbook progression.');
 
-import { selectArcaneBond,arcaneBondChoices } from '../src/lib/rules/spellcasting/wizardArcaneBond';
+import { selectArcaneBond,arcaneBondChoices,projectArcaneBondItem } from '../src/lib/rules/spellcasting/wizardArcaneBond';
 import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
 import { refreshDailyResources } from '../src/lib/dailyResources';
 
@@ -225,4 +225,11 @@ assert.equal(classHasGrantedSource('Witch',1,'actions:v82XtjAVN4ffgVVR'),false);
  assert.equal(buildCastOptions(dropped).some(o=>o.bondedRecall),false);
  assert.equal(arcaneBondChoices(dropped).includes(item.name),false);
  assert.equal(selectArcaneBond(dropped,{},item.name).arcaneBond,undefined);
+ const projected=projectArcaneBondItem(used);
+ assert.equal(projected?.itemId,item.id);
+ assert.equal(projectArcaneBondItem(dropped),null);
+ const {equipment,inventory,weapons,...combat}=used;
+ const actor={...combat,id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,arcaneBondItem:projected};
+ assert.ok(buildCastOptions(actor).some(o=>o.bondedRecall));
+ assert.equal(buildCastOptions({...actor,arcaneBondItem:null}).some(o=>o.bondedRecall),false);
 }
