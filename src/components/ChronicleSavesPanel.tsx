@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, Check, ChevronDown, ChevronRight, Copy, Download, FileJson, Flag, HardDriveDownload, HardDriveUpload, Play, ScrollText, Sparkles } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, ChevronRight, Copy, Download, FileJson, Flag, HardDriveDownload, HardDriveUpload, ScrollText, Sparkles } from 'lucide-react';
 import { isChoiceFlag } from '../lib/storyChoices';
 import { ChoiceChronicle } from './ChoiceChronicle';
 import { CampaignState, CharacterSheet } from '../types/pf2e';

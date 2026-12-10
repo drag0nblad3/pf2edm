@@ -1,12 +1,11 @@
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
-import {getEffectiveAC,getEffectiveAttackBonus,resolveEffectSave,resolveEffectiveSave,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,tickConditionDurations} from '../src/lib/combatEngine';
-import {snaggingStrikeRequest,updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
+import {updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
 import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/combat/conditionState';
-import { sword, hero, enemy, encounter, tileMap, geometry, preview, attack, unsupported, foe, scope } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { outcomeGeometry, grant, firstWeapon, secondWeapon, dual, armoredEnemy, twin, bow } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { sword, hero, tileMap, geometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { outcomeGeometry, grant, firstWeapon, secondWeapon, dual, armoredEnemy } from './rules-atomic-strike.outcome-and-paired-actions.cases';
 import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-actions.cases';
 
 

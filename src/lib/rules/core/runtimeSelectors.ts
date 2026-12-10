@@ -3,7 +3,6 @@ import { collectDeferredContributions, type RuntimeContext, type RuntimeContribu
 
 const saves=['fortitude','reflex','will'] as const;
 const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'] as const;
-export type NativeRollSelectorDomain = 'check'|'damage'|'flat-check';
 /** Native selector vocabulary for actually executing checks. Not the
  * Foundry all-domain: offline compiler must explicitly map/review each
  * upstream selector for a specific native consumer. Flat checks are not
