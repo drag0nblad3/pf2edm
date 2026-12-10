@@ -1,4 +1,4 @@
-import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
@@ -8,7 +8,7 @@ import {rootManipulateReactionIssue} from './manipulateReactionDriver';
 import type {GroundGeometry} from './groundMovement';
 import type {PreparedAction} from '../core/actionResolver';
 import {checkLineAndCover} from '../combat/visibility';
-import {getPf2eDistanceFt,getTileElevationFt,tileKey} from '../combat/gridGeometry';
+import {getPf2eDistanceFt,tileKey} from '../combat/gridGeometry';
 import {occupiedSquareKeys,sizeSquares} from '../combat/areaGeometry';
 import {getAreaCoverBonus,resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
