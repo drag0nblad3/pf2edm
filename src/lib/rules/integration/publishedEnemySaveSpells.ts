@@ -1,7 +1,7 @@
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import {lookupCreature} from '../../bestiary';
 import {publishedEnemyCantrip} from '../../monsterSpells';
-import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
+import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {templateForCreature} from '../../pf2eRules';
 import {spellTargetCount} from './spellTargetSelection';
 import {spellActionTraits} from './spellDisruption';
@@ -33,7 +33,13 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  if(!spell||spell.isCantrip!==true||spell.isInnate!==true||spell.innateUsesPerDay!==undefined||spell.isSpellAttack||!spell.saveType||!spell.saveOutcomes||
    spell.saveModifiers||spell.saveImmunity||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.castVariants||spell.lightEffect||
    spell.summonSubtype||spell.manualOnly||!Array.isArray(spell.traits)||ability.actions!==2||!Number.isSafeInteger(ability.dc))return;
- const source=reviewedAtomicDirectSaveSource({...spell,isInnate:false},root.level);
+ // The player-profile validator requires a non-innate casting tradition.
+ // The actual innate occurrence has already matched both canonical owners.
+ // Normalize only casting metadata for the independent mechanical comparison.
+ const hit=lookupCompendiumSpell(spell.name);
+ const tradition=(['arcane','divine','occult','primal'] as const).find(t=>hit?.tr.includes(t));
+ if(!tradition||!hit?.sourceId||spell.publishedSpellSourceId!==hit.sourceId)return;
+ const source=reviewedAtomicDirectSaveSource({...spell,isInnate:false,tradition},root.level);
  if(!source||validateExplicitSaveOutcomes(spell.saveOutcomes))return;
  const count=spellTargetCount(spell);
  const target:ReviewedSaveAbility['target']|undefined=spell.targetType==='singleEnemy'?{kind:'single-hostile',rangeFt:spell.rangeFt}:
