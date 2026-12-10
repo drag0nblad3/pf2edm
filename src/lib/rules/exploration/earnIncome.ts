@@ -1,5 +1,5 @@
 import type {DegreeOfSuccess,ProficiencyRank} from '../../../types/pf2e';
-import {resolveCheck,evaluateCheckDegree,type DieRoller} from '../resolution/checks';
+import {resolveCheck,evaluateCheckDegree,applyDegreeAdjustments,type DegreeAdjustment,type DieRoller} from '../resolution/checks';
 
 /**
  * Earn Income table (Player Core Table 4-2): daily earnings in gp for task
@@ -55,6 +55,10 @@ export interface EarnIncomeTask {
  requestedDays:number; availableDays:number; fixedTotal?:number;
  /** Caller has established source-owned permission to attempt trained actions. */
  untrainedActionPermission?:true;
+ /** Source-owned result modifiers chosen by the action adapter. Multipliers
+  * match the unadjusted degree so improved critical failures do not double. */
+ degreeAdjustments?:readonly DegreeAdjustment[];
+ incomeMultipliers?:readonly {source:string;initialDegree:DegreeOfSuccess;factor:number}[];
 }
 export function resolveEarnIncomeTask(task:EarnIncomeTask,roll:DieRoller){
  if(!Number.isSafeInteger(task.taskLevel)||task.taskLevel<0||task.taskLevel>20||
@@ -68,7 +72,11 @@ export function resolveEarnIncomeTask(task:EarnIncomeTask,roll:DieRoller){
  // earnings column, never a trained check modifier or proficiency rank.
  if(task.proficiency===0&&task.fixedTotal!==undefined)throw Error('Untrained income cannot use a fixed proficiency result');
  const check=task.fixedTotal===undefined?resolveCheck({baseModifier:task.modifier,dc:task.dc},roll):{natural:null,total:task.fixedTotal,degree:evaluateCheckDegree(10,task.fixedTotal,task.dc)};
- const daysSpent=check.degree==='criticalFailure'?1:Math.min(task.requestedDays,task.availableDays);
- const dailyGp=earnIncomeDailyGp(task.taskLevel,task.proficiency===0?2:task.proficiency,check.degree);
- return {natural:check.natural,total:check.total,degree:check.degree,dailyGp,totalGp:Math.round(dailyGp*100)*daysSpent/100,daysSpent,jobEnded:check.degree==='criticalFailure'||daysSpent===task.availableDays};
+ const degree=applyDegreeAdjustments(check.degree,task.degreeAdjustments).degree;
+ const daysSpent=degree==='criticalFailure'?1:Math.min(task.requestedDays,task.availableDays);
+ const multipliers=task.incomeMultipliers??[];
+ if(multipliers.some(m=>!m.source||!Number.isFinite(m.factor)||m.factor<0))throw Error('Invalid income multiplier');
+ const multiplier=Math.max(1,...multipliers.filter(m=>m.initialDegree===check.degree).map(m=>m.factor));
+ const dailyGp=earnIncomeDailyGp(task.taskLevel,task.proficiency===0?2:task.proficiency,degree)*multiplier;
+ return {natural:check.natural,total:check.total,degree,dailyGp,totalGp:Math.round(dailyGp*100)*daysSpent/100,daysSpent,jobEnded:degree==='criticalFailure'||daysSpent===task.availableDays};
 }

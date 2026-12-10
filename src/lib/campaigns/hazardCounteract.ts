@@ -42,7 +42,7 @@ export function prepareHazardCounteract(scene:ExplorationScene,progress:SavedSes
  // a spellbook or an unowned substitute with the same display name.
  if(sc.spells.some(s=>canonical(s.name)==='dispel magic'&&(s.ruleStatus==='custom'||s.publishedSpellSourceId&&s.publishedSpellSourceId!==dispelSource)))return;
  if(option.kind==='prepared'&&!sc.preparedSlots?.[rank]?.some(slot=>!slot.expended&&!slot.font&&!slot.curriculum&&canonical(slot.spellName??'')==='dispel magic'))return;
- const modifiers=conditionModifiers(projectCombatConditions({conditions}),{kind:'check',selector:'counteract',attribute:sc.ability});
+ const modifiers=conditionModifiers(projectCombatConditions({conditions}),{kind:'check',attribute:sc.ability});
  return {area,state,plan,modifier:sc.attackBonus,modifiers,conditions};
 }
 export function hazardCounteractOptions(scene:ExplorationScene,progress:SavedSessionProgress,pc:CharacterSheet){
