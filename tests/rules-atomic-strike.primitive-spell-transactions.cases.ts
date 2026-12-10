@@ -78,7 +78,7 @@ for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,
 }
 
 // Cantrip scaling and the source-owned physiology requirement use the same save/damage/condition graph.
-for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality Lash','divine','Enfeebled']] as const){
+for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality Lash','divine','Enfeebled'],['Void Warp','divine','Enfeebled']] as const){
  const spell=resolvePrimitiveSpell(name,0,tradition,5);
  const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]}]};
  const target={...saveEnemy,currentHp:500,maxHp:500,voidHealing:name==='Vitality Lash'};
@@ -90,6 +90,13 @@ for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality L
   assert.equal(previewCompiledEffectSpell(living,request,spellGeometry).allowed,false);
   const denied=executeCompiledEffectSpell(living,request,0,spellGeometry,{next:()=>{throw Error('Ineligible target rolled');}});
   assert.equal(denied.status,'rejected');assert.equal(denied.snapshot,living);
+ }
+ if(name==='Void Warp'){
+  for(const invalid of [{...target,voidHealing:true},{...target,traits:['construct']}]){
+   const denied=initialCombatantSnapshot([caster,invalid]);
+   assert.equal(previewCompiledEffectSpell(denied,request,spellGeometry).allowed,false);
+   assert.equal(executeCompiledEffectSpell(denied,request,0,spellGeometry,{next:()=>{throw Error('Ineligible target rolled');}}).snapshot,denied);
+  }
  }
  const available=previewCompiledEffectSpell(initial,request,spellGeometry);
  assert.ok(available.allowed,name+': '+JSON.stringify(available));
