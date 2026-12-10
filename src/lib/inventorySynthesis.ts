@@ -6,6 +6,7 @@ import {
   equipmentUnitPrice,
   lookupEquipmentByName,
   resolveEquipmentReference,
+  resolveConsumableReference,
   type EquipmentRecord,
 } from './equipmentCompendium';
 import { initialHeldEquipment, isShieldAttachment, weaponHands, weaponGripTraits } from './playerEquipmentRules';
