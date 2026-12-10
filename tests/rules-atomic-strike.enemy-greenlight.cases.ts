@@ -94,3 +94,110 @@ assert.equal(stable.heroPoints,dyingAlly.heroPoints);
 assert.equal(settleOrdinaryStabilization({...dyingAlly,defeated:true}),null);
 assert.equal(settleOrdinaryStabilization(hero),null);
 console.log('Stabilize source, prior manual save refresh and ordinary Dying removal without HP restoration');
+
+import {AZLANTI_SANCTUM_ENCOUNTER} from '../src/data/initialCampaign';
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounters';
+import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounters';
+import {WAREHOUSE_BREACH_ENCOUNTER,VAULT_CLIMAX_ENCOUNTER as SESSION_THREE_VAULT} from '../src/data/campaigns/starstone/sessionThreeEncounters';
+import {enemyAbilityIssue} from '../src/lib/rules/combat/enemyAbilityLimits';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {authoredMonsterSaveId,bindPublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+// Actual differently shaped enemy actions use the same save/damage/condition
+// settlement and authoritative placement binding, not named executors.
+for(const [enc,enemyId,abilityName] of [
+ [road,'causeway-captain','Cut-Off Bark'],
+ [AZLANTI_SANCTUM_ENCOUNTER,'resonance-construct','Starstone Arc Pulse'],
+ [STAKE_CLIMAX_ENCOUNTER,'s4-cabal-surveyor','Resonance Tuning Pulse'],
+ [SUNKEN_LANTERN_CLIMAX_ENCOUNTER,'s2-vaelen-specter','Harmonic Archival Wail'],
+ [WAREHOUSE_BREACH_ENCOUNTER,'s3-ledger-arcanist','Pyrite Ward Pulse'],
+ [SESSION_THREE_VAULT,'s3-overseer-vexen','Split-Astrolabe Flashbang'],
+ [STAKE_CLIMAX_ENCOUNTER,'s4-alpha-siege-hound','Starstone Resonance Howl'],
+] as const){
+ const actor=spawn(enc).find(c=>c.sourceEnemyId===enemyId)!;
+ assert.ok(actor,enemyId);
+ const index=actor.abilities!.findIndex(a=>a.name===abilityName);
+ assert.ok(index>=0,abilityName);
+ const g={...geometry.strike,encounter:enc,turnOwnerId:actor.id};
+ const id=authoredMonsterSaveId(enemyId,index);
+ const bound=bindPublishedMonsterSave(actor,id,g);
+ assert.ok(bound,abilityName);
+ assert.equal(bound.actions,actor.abilities![index].actions);
+ assert.deepEqual(abilityGreenlightIssues(actor,actor.abilities![index],enc),[],abilityName);
+ const forged={...actor,abilities:actor.abilities!.map((a,i)=>i===index?{...a,dc:99}:a)};
+ assert.equal(bindPublishedMonsterSave(forged,id,g),undefined);
+}
+console.log('Enemy save compositions: ordinary repeatable debuff, basic emanation and scoped burst with timed condition use the shared native route.');
+
+const rechargeEncounter={...SUNKEN_LANTERN_CLIMAX_ENCOUNTER,ambientLight:'bright' as const,terrainTiles:[]};
+const wailer=spawn(rechargeEncounter).find(c=>c.sourceEnemyId==='s2-vaelen-specter')!;
+const wi=wailer.abilities!.findIndex(a=>a.name==='Harmonic Archival Wail'),wa=wailer.abilities![wi],wid=authoredMonsterSaveId(wailer.sourceEnemyId!,wi);
+const worigin={...wailer,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+const prey={...hero,x:2,y:1,zFt:0,currentHp:100,maxHp:100,heroPoints:0,reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
+const wg={...geometry.strike,encounter:rechargeEncounter,tileMap:new Map(),turnOwnerId:worigin.id,round:1};
+const initial=initialCombatantSnapshot([worigin,prey]);
+const wr=[...publishedMonsterSaveCandidates(initial,worigin.id,'wail-recharge',wg)].find(r=>r.actionId===wid);
+assert.ok(wr);
+const wresult=routeNativeDamageRequest(initial,wr,wg,{next:()=>.5});
+assert.ok(wresult?.route.kind==='native'&&wresult.route.result.status==='completed');
+const after=wresult.route.result.snapshot.state.find(a=>a.id===worigin.id)!;
+assert.equal(after.actionsRemaining,1);
+assert.equal(after.abilityResources?.entries[0].timers[0].readyTurn,4);
+assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
+assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
+console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
+
+import {instantiateCreature} from '../src/lib/bestiary';
+import {monsterStrikeRiders,monsterStrikeRiderApplies,publishedMonsterStrikeRider} from '../src/lib/monsterRules';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+// Source-owned passive precision: exercise the real published NPC spawn,
+// without needing a firearm-specific action or altering printed weapon damage.
+const sniperPlacement=instantiateCreature({compendiumId:'pathfinder-npc-core:liMzj39g48s8ZtIf',id:'precision-rider-probe',spawnX:1,spawnY:1});
+const sniperEncounter={...vault,enemies:[sniperPlacement],terrainTiles:[]};
+const sniper=spawn(sniperEncounter).find(c=>c.sourceEnemyId===sniperPlacement.id)!;
+const edge=sniper.abilities!.find(a=>a.name==="Sniper's Edge")!;
+const edgeRider=publishedMonsterStrikeRider(edge)!;
+assert.deepEqual(edgeRider,{formula:'2d6',category:'precision',predicate:'off-guard',weaponScope:'ranged'});
+assert.deepEqual(monsterStrikeRiders(sniper),[edgeRider]);
+const firearm=sniper.weapons.find(w=>w.isRanged)!;
+const meleeWeapon=sniper.weapons.find(w=>!w.isRanged)!;
+assert.equal(monsterStrikeRiderApplies(edgeRider,firearm),true);
+assert.equal(monsterStrikeRiderApplies(edgeRider,meleeWeapon),false);
+const edgeTarget={...hero,x:2,y:1,zFt:0,conditions:[]};
+const precisionPlan=(owner:Combatant,w:typeof firearm,offGuard:boolean,crit:boolean)=>planStrikeDamage(owner,edgeTarget,w,[owner,edgeTarget],1,crit,offGuard,false,undefined,sides=>sides);
+const plainSniper={...sniper,abilities:sniper.abilities!.filter(a=>a!==edge)};
+for(const crit of [false,true]){
+ const bonus=crit?24:12;
+ assert.equal(precisionPlan(sniper,firearm,true,crit).precisionDmg-precisionPlan(plainSniper,firearm,true,crit).precisionDmg,bonus);
+ assert.equal(precisionPlan(sniper,firearm,false,crit).precisionDmg,precisionPlan(plainSniper,firearm,false,crit).precisionDmg);
+ assert.equal(precisionPlan(sniper,meleeWeapon,true,crit).precisionDmg,precisionPlan(plainSniper,meleeWeapon,true,crit).precisionDmg);
+}
+assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:undefined}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,abilities:[...sniper.abilities!,edge]}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,abilities:sniper.abilities!.map(a=>a===edge?{...a,description:a.description.replace('2d6','3d6')}:a)}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:{...sniper.monsterSaveRoot!,actorId:'other'}}),[]);
+console.log('Published ranged precision rider: exact ownership, off-guard, ranged-only, critical doubling and modified-source refusal.');
+
+// Exact standard published reaction acquisition uses the same existing
+// native window probe as a player-owned Reactive Strike, without granting
+// the reaction or a weapon inside the probe.
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {publishedStandardReactiveStrike,monsterAbilityRuleKey} from '../src/lib/monsterRules';
+import {enemyReactiveStrikeIssues} from '../src/lib/rules/integration/partyMovementReactionGreenlight';
+const reactiveRoot=searchCreatures({maxLevel:7}).find(c=>c.strikes.some(w=>!w.isRanged)&&c.abilities.some(a=>a.action==='reaction'&&monsterAbilityRuleKey({name:a.name,ruleSlug:a.slug})==='reactive-strike'&&/^\[Reference: (?:ReactiveStrike|AttackOfOpportunity)\]$/.test(a.text)));
+assert.ok(reactiveRoot,'No standard published reaction fixture');
+const reactionPlacement=instantiateCreature({compendiumId:reactiveRoot.id,id:'standard-reactive-probe',spawnX:1,spawnY:1});
+const reactionAbility=reactionPlacement.abilities!.find(a=>monsterAbilityRuleKey(a)==='reactive-strike')!;
+assert.ok(publishedStandardReactiveStrike(reactionPlacement.abilities!,reactiveRoot));
+const reactionArena={...vault,enemies:[{...reactionPlacement,hasReactiveStrike:undefined}]};
+const enemyReactor=spawn(reactionArena)[0];
+assert.equal(enemyReactor.hasReactiveStrike,true);
+assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:false}]})[0].hasReactiveStrike,false);
+assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:undefined,abilities:[]}]})[0].hasReactiveStrike,false);
+assert.deepEqual(enemyReactiveStrikeIssues({...enemyReactor,abilities:[]},reactionAbility,reactionArena),['Exact standard published Reactive Strike source unavailable']);
+const nativeReactionIssues=enemyReactiveStrikeIssues(enemyReactor,reactionAbility,reactionArena);
+assert.ok(nativeReactionIssues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'),JSON.stringify(nativeReactionIssues));
+console.log('Published standard enemy Reactive Strike acquisition and shared native probe passed');

@@ -6,7 +6,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { ExplorationActivity } from '../types/pf2e';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import { squeezeEligibility } from '../lib/rules/exploration/squeeze';
-import { explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
+import { hotspotAttempted, explorationLock, resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
 import { formatMod } from '../lib/pf2eRules';
 import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
@@ -24,7 +24,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
 
           {/* Interactive Single-Party-Token Explorable Map */}
           {currentNode.mapConfig && activePc && (() => {
-            const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
+            const resolvedHere = currentNode.hotspots.filter((h) => hotspotAttempted(hotspotResults,h.id)).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
             const lockReason = explorationLock(currentNode, hotspotResults, squeezeProgress);
             return (
@@ -270,7 +270,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               </div>
 
               {(() => {
-                const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
+                const resolvedHere = currentNode.hotspots.filter((h) => hotspotAttempted(hotspotResults,h.id)).length;
                 const reqHotspots = currentNode.minHotspotsRequired ?? 0;
                 const locked = Boolean(explorationLock(currentNode, hotspotResults, squeezeProgress));
                 return (
@@ -297,7 +297,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
               })()}
             </div>
           ) : (() => {
-            const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
+            const resolvedHere = currentNode.hotspots.filter((h) => hotspotAttempted(hotspotResults,h.id)).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
             const locked = Boolean(explorationLock(currentNode, hotspotResults, squeezeProgress));
             return (

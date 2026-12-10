@@ -87,3 +87,40 @@ try{
  assert.equal(clever.skills.crafting.profRank,0);
  assert.equal(runEarnIncomeCheck({...clever,feats:[]},'crafting',1,2,1).record.daysSpent,0);
 }finally{Math.random=realRandom;}
+
+// The owned Lore skill feat modifies the normal campaign income settlement.
+const professional={...bard,level:5,lores:[{name:'Theater Lore',modifier:8,profRank:4}],feats:[classifyImportedFeat('Experienced Professional','Skill',1)]} as CharacterSheet;
+assert.equal(professional.feats[0].publishedFeatSourceId,'feats:sMm0UfYxEPpq2Yzd');
+Math.random=()=>0;
+try{
+ const protectedJob=runEarnIncomeCheck(professional,'lore:0',5,3,1);
+ assert.equal(protectedJob.degree,'failure');
+ assert.equal(protectedJob.dailyGp,.2);
+ assert.equal(protectedJob.record.daysSpent,3);
+ assert.equal(protectedJob.totalGp,.6);
+ assert.equal(runEarnIncomeCheck({...professional,feats:[]},'lore:0',5,3,1).degree,'criticalFailure');
+ Math.random=()=>.5;
+ const failedJob=runEarnIncomeCheck(professional,'lore:0',5,3,1);
+ assert.equal(failedJob.degree,'failure');
+ assert.equal(failedJob.dailyGp,.4);
+ assert.equal(failedJob.totalGp,1.2);
+ assert.equal(runEarnIncomeCheck({...professional,lores:[{...professional.lores[0],profRank:2}]},'lore:0',5,3,1).dailyGp,.2);
+ assert.equal(runEarnIncomeCheck({...professional,feats:[]},'lore:0',5,3,1).dailyGp,.2);
+ assert.equal(runEarnIncomeCheck({...professional,skills:{...professional.skills,performance:{modifier:8,profRank:4}}},'performance',5,3,1).dailyGp,.2);
+}finally{Math.random=realRandom;}
+
+// Bargain Hunter adds a real Lodge income choice, with actual training and
+// exact owned source. The existing payout, time and Assurance paths apply.
+const merchant={...bard,level:3,skills:{...bard.skills,diplomacy:{modifier:9,profRank:4 as const}},feats:[classifyImportedFeat('Bargain Hunter','Skill',1),classifyImportedFeat('Assurance (Diplomacy)','Skill',1)]} as CharacterSheet;
+assert.equal(merchant.feats[0].publishedFeatSourceId,'feats:5nc5ridFBfYpn2Om');
+assert.ok(trainedIncomeSkills(merchant).some(s=>s.key==='diplomacy'));
+assert.equal(incomeSkillData({...merchant,feats:[]},'diplomacy'),undefined);
+assert.equal(incomeSkillData({...merchant,skills:{...merchant.skills,diplomacy:{modifier:1,profRank:0}}},'diplomacy'),undefined);
+Math.random=()=>.5;
+try{
+ const result=runEarnIncomeCheck(merchant,'diplomacy',2,2,1);
+ assert.equal(result.degree,'success');assert.equal(result.totalGp,.6);assert.equal(result.record.daysSpent,2);
+ assert.match(result.record.summary,/Diplomacy/);
+ assert.equal(runEarnIncomeCheck(merchant,'diplomacy',2,1,1,true).total,17);
+ assert.equal(runEarnIncomeCheck({...merchant,feats:[]},'diplomacy',2,2,1).record.daysSpent,0);
+}finally{Math.random=realRandom;}
