@@ -69,6 +69,26 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 const party=[buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Ownership regression'})];
 const fight=(enemies:CombatEncounterData['enemies'])=>({id:'monster-source-ownership',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies}) as unknown as CombatEncounterData;
 const spawn=(stat:CombatEncounterData['enemies'][number])=>initializeCombatants(party,fight([stat]),[]).find(c=>c.side==='enemy')!;
+// Player-facing description is available before any Recall Knowledge check.
+import {buildCombatantInspect} from '../src/components/InspectOverlay';
+import {enemyPublicDescription} from '../src/lib/enemyDescriptions';
+for(const creature of searchCreatures()){
+ assert.ok(creature.description?.trim(),creature.name+' missing public description');
+}
+assert.ok(enemy.description?.includes('canine'));
+const described=spawn(enemy);
+assert.equal(described.description,enemy.description);
+const descriptionSection=buildCombatantInspect(described).sections?.find(s=>s.heading==='Description');
+assert.equal(descriptionSection?.body,enemy.description);
+assert.notEqual(descriptionSection?.dmOnly,true);
+const authored=spawn({...enemy,id:'custom-description',name:'Custom Test Enemy',compendiumId:undefined,description:'A figure in a crimson cloak.'});
+assert.equal(buildCombatantInspect(authored).sections?.find(s=>s.heading==='Description')?.body,'A figure in a crimson cloak.');
+const oldSave={...described,description:undefined};
+assert.ok(buildCombatantInspect(oldSave).sections?.find(s=>s.heading==='Description')?.body);
+const disguise=instantiateCreature({...ref,name:'Mysterious Stranger'});
+assert.ok(disguise.description);
+assert.notEqual(disguise.description,enemy.description);
+assert.ok(!enemyPublicDescription({name:'Unknown Foe',size:'Large'}).includes('Wolf'));
 const foreign=spawn(enemy);
 let checked=0;
 // Every reviewed archived occurrence is reachable through actual compendium
