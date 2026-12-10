@@ -14,6 +14,7 @@ const profiles=[
  {root:'pathfinder-monster-core:nMC9d7ORMz3cdaHa',item:'GsSxwd5EPNBqxdWC',name:'Draconic Frenzy',text:'The river drake makes one Fangs Strike and two Tail Strikes in any order.',weapons:['Fangs','Tail','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
  {root:'pathfinder-monster-core:qlxVPpwVFw5qIVQM',item:'IuK4DrLEyP6BmKi2',name:'Draconic Frenzy',text:'The flame drake makes two Fangs Strikes and one Tail Strike in any order.',weapons:['Fangs','Fangs','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
  {root:'pathfinder-monster-core:aYDbWuOj66nve8r4',item:'rw75XVfj9XlY7JGq',name:'Draconic Frenzy',text:'The jungle drake makes one Fangs Strike and two Stinger Strikes in any order.',weapons:['Fangs','Stinger','Stinger'],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:2SixuEUfKpEyfOEY',item:'QmJkEvQgW1G9i7g9',name:'Draconic Frenzy',text:'The frost drake makes two Fangs Strikes and one Tail Strike in any order.',weapons:['Fangs','Fangs','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
 ] as const;
 export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[]};
 const prefix='Published rule (manual unless separately automated): ';
