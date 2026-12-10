@@ -368,7 +368,13 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   const indices = new Map<string, number>();
   const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
-  if (!target || target.linkedWeaponId || target.linkedShield || target.linkedConsumableId || items.some(i=>i.containerId===itemId)) return sheet;
+  if (!target || target.linkedWeaponId || target.linkedShield || items.some(i=>i.containerId===itemId)) return sheet;
+  if (target.linkedConsumableId) {
+    // Torch fuel uses the consumable ledger, but remains removable equipment.
+    const fuel = sheet.consumables.find(c => c.id === target.linkedConsumableId);
+    if (fuel?.equipmentSourceId !== TORCH_SOURCE) return sheet;
+    return reconcileConsumableInventory(sheet, sheet.consumables.filter(c => c.id !== fuel.id));
+  }
   const index = indices.get(itemId);
   const nextEquipment = sheet.equipment.filter((_, n) => n !== index);
   let nextSheet: CharacterSheet = { ...sheet, equipment: nextEquipment, inventory: items.filter((i) => i.id !== itemId) };
