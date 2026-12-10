@@ -54,7 +54,7 @@ for(const [target,remaining] of [[fascinated.id,['unrelated']],[ally.id,['recipi
 }
 
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
-import {guardianRestrictedReactionEligible} from '../src/lib/rules/integration/guardianReactionTime';
+import {guardianRestrictedReactionEligible,grantGuardianInitiativeReactions,spendGuardianRestrictedReaction} from '../src/lib/rules/integration/guardianReactionTime';
 const reactionTimeSheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',7));
 const reactionTimeGuardian={...guardian,level:7,feats:reactionTimeSheet.feats};
 const reactionEncounter={...defensiveGeometry.encounter,id:'reaction-time-test'};
@@ -187,4 +187,22 @@ import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules
  assert.equal(result.snapshot.state[1].weapons[0].loaded,true);
  assert.equal(result.snapshot.state[1].reactionAvailable,false);
  assert.equal(result.snapshot.state[1].actionsRemaining,ally.actionsRemaining);
+}
+
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',1));
+ const base:Combatant={...hero,className:'Guardian',feats:sheet.feats,firstTurnStarted:false};
+ const id='ever-ready-encounter',action={id:INTERCEPT_ATTACK,traits:[]};
+ const ready=grantGuardianInitiativeReactions(base,id);
+ assert.equal(ready.reactionAvailable,false);
+ assert.equal(guardianRestrictedReactionEligible(ready,action,id),true);
+ assert.equal(guardianRestrictedReactionEligible(spendGuardianRestrictedReaction(ready,action,id),action,id),false);
+ const seven=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',7));
+ const double=grantGuardianInitiativeReactions({...base,level:7,feats:seven.feats},id);
+ const once=spendGuardianRestrictedReaction(double,action,id);
+ assert.equal(guardianRestrictedReactionEligible(once,action,id),true);
+ assert.equal(guardianRestrictedReactionEligible(spendGuardianRestrictedReaction(once,action,id),action,id),false);
+ const first=grantGuardianInitiativeReactions({...base,level:7,feats:seven.feats,firstTurnStarted:true},id);
+ assert.equal(first.reactionAvailable,true);
+ assert.equal(guardianRestrictedReactionEligible(first,action,id),true);
 }
