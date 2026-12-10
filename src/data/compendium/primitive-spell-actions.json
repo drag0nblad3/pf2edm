@@ -33000,6 +33000,128 @@
         ]
       },
       "rangeText": "touch"
+    },
+    {
+      "sourceId": "spells:qzsQmpiQodHBBWYI",
+      "sourceFingerprint": "a36b17689847526894b46a3e3cef30d7c88254033a8ae67d1cc5eeb034d8b0aa",
+      "name": "Malignant Sustenance",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 4,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "cleric",
+        "concentrate",
+        "focus",
+        "manipulate",
+        "void"
+      ],
+      "traditions": [],
+      "target": "ally",
+      "targetText": "1 willing undead creature",
+      "profiles": {
+        "4": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 7,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 9,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 11,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 13,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 15,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 17,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 19,
+              "eligibility": "undead",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch"
     }
   ]
 }
