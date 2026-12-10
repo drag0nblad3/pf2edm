@@ -29,3 +29,17 @@ const bonFailure=dispatchCombatAction(bonInitial,bonMotRequest('bon-failure',bon
 assert.equal(bonFailure.snapshot.state[0].conditions.find(c=>c.name==='Bon Mot')?.value,2);
 const bonRecovery=dispatchCombatAction(bonFailure.snapshot,bonMotRequest('bon-recovery',bonActor.id,bonTarget.id),bonFailure.snapshot.revision,bonGeometry,{next:()=>.99});
 assert.equal(bonRecovery.snapshot.state[0].conditions.some(c=>c.name==='Bon Mot'),false);
+
+import {fascinatingPerformanceRequest} from '../src/lib/rules/integration/socialSkillActions';
+const performer={...bonActor,skills:{performance:10},skillRanks:{performance:4},feats:[socialFeat('Fascinating Performance','Skill',1)]} as Combatant;
+const observer={...bonTarget,id:'observer'};
+const performanceStart=initialCombatantSnapshot([performer,bonTarget,observer]);
+const perform=(snapshot:typeof performanceStart,die:number,ids=[bonTarget.id])=>dispatchCombatAction(snapshot,fascinatingPerformanceRequest('perform-'+die,performer.id,ids),snapshot.revision,bonGeometry,{next:()=>die});
+const applause=perform(performanceStart,.99,[bonTarget.id,observer.id]);
+assert.equal(applause.snapshot.state[0].actionsRemaining,2);
+assert.ok(applause.snapshot.state.slice(1).every(c=>c.conditions.some(k=>k.name==='Fascinated'&&k.sourceId===performer.id)));
+assert.equal(perform(performanceStart,.45).snapshot.state[1].conditions.some(k=>k.name==='Fascinated'),false);
+const stronger=initialCombatantSnapshot([performer,{...bonTarget,level:3}]);
+assert.equal(perform(stronger,.99).snapshot.state[1].conditions.some(k=>k.name==='Fascinated'),false);
+const focused=initialCombatantSnapshot([{...performer,feats:[...performer.feats!,socialFeat('Focused Fascination','Class',1)]},bonTarget]);
+assert.equal(perform(focused,.45).snapshot.state[1].conditions.some(k=>k.name==='Fascinated'),true);
