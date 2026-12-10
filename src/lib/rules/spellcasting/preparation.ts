@@ -316,6 +316,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
     // Reviewed outcome tables can have rank-specific persistent riders.
     saveOutcomes: spell.ruleStatus==='custom' ? spell.saveOutcomes : h.saveOutcomes??spell.saveOutcomes,
     saveModifiers: spell.ruleStatus==='custom' ? spell.saveModifiers : h.saveOutcomes ? h.saveModifiers : spell.saveModifiers,
+    ...(spell.ruleStatus!=='custom'&&h.saveOutcomes&&h.targetCount?{targetType:h.targetType,targetCount:h.targetCount}:{}),
     areaRadiusFt: spell.areaRadiusFt,
   };
 }
