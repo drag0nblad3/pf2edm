@@ -45,7 +45,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const base=explorationSkillModifier(actor,skill);
       if(!Number.isSafeInteger(base))continue;
       const modifiers=sessionSkillModifiers(actor,skill);
-      const modifier=hotspot.checkAction==='climb'?resolveContextualFeatCheck(actor,'climb',skill,base,modifiers).total:kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
+      const action=hotspot.checkAction;
+      const modifier=action==='climb'||action==='gather-information'||action==='decipher-writing'
+        ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
+        :kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
       checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
