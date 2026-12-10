@@ -174,6 +174,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
+     if(decision.type==='radial-followup'){if(!dispatchDecision('radial-followup'))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
