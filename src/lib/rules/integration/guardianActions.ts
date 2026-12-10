@@ -1,0 +1,82 @@
+import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,DamagePacket} from '../../../types/pf2e';
+import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {combatReactionEligible} from './combatReactionDebit';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {hasCondition} from '../combat/conditionState';
+import {planGroundMovement,type GroundGeometry} from './groundMovement';
+import type {NumericModifier} from '../resolution/modifiers';
+
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+export const TAUNT='actions:4DYFJ4TUsNkgFBDb';
+export const INTERCEPT_ATTACK='actions:vhO1f7oTD2s3Ncg9';
+function owns(actor:Combatant,sourceId:string,parentId:string,actions:1|'reaction'){
+ if(characterSourceRevision!==revision||actor.side!=='pc'||actor.className!=='Guardian'||actor.level<1)return false;
+ const parent=classLevelFeatureRequirements('Guardian',1)?.find(g=>g.sourceId===parentId);
+ return !!parent&&!!actor.feats?.some(f=>f.id==='class-edge:'+parent.classId+':'+parent.edge+':grant:'+sourceId&&f.publishedFeatSourceId===sourceId&&f.actions===actions&&f.level===1);
+}
+const ownsTaunt=(actor:Combatant)=>owns(actor,TAUNT,'class-features:e6PhXRpuyZkVoCQb',1);
+const ownsIntercept=(actor:Combatant)=>owns(actor,INTERCEPT_ATTACK,'class-features:uSRq2tneVCknhI0P','reaction');
+type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
+type Mode='auditory'|'visual'|'both';
+/** Explicitly choose the sensory delivery, not a mental/fear check. Mindless
+ * targets are eligible. Only a committed activity can create the mark. */
+export function planGuardianTaunt(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string,g:Geometry,mode:Mode){
+ const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
+ if(!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||
+  !['auditory','visual','both'].includes(mode)||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,g.tileMap,30).blocked)return;
+ const traits=['concentrate','guardian',...(mode==='both'?['auditory','visual']:[mode])];
+ if(combatActionRestrictions(actor,{id:TAUNT,traits}).length)return;
+ const hearing=mode!=='visual'&&!hasCondition(target,'Deafened')&&!target.immunities?.includes('auditory');
+ const seeing=mode!=='auditory'&&!target.immunities?.includes('visual')&&getTargetVisibilityState(target,actor,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden';
+ if(!hearing&&!seeing)return;
+ const debit=planCombatActionDebit(state,actor.id,1);
+ if(!debit)return;
+ return applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,TAUNT,{targetId:target.id,option:mode,duration:{kind:'turns',actorId:c.id,boundary:'start',remaining:1}})}:c);
+}
+export function tauntedEnemy(guardian:Combatant):string|undefined{
+ if(!ownsTaunt(guardian)||guardian.defeated)return;
+ const mark=exclusiveScopedEffect(guardian.sourceScopedEffects??[],guardian.id,TAUNT);
+ if(!mark||!['auditory','visual','both'].includes(mark.option)||mark.duration.kind!=='turns'||mark.duration.actorId!==guardian.id||mark.duration.boundary!=='start'||mark.duration.remaining!==1)return;
+ return mark.targetId;
+}
+/** Use the entire hostile activity's target list. Per-target calls would
+ * incorrectly penalize an area also affecting the Guardian. */
+export function guardianTauntContributions(state:readonly Combatant[],attackerId:string,targetIds:readonly string[],hostile:boolean){
+ const attacker=state.find(c=>c.id===attackerId);
+ if(!hostile||!attacker||attacker.defeated||!targetIds.length||new Set(targetIds).size!==targetIds.length||targetIds.some(id=>!state.some(c=>c.id===id)))return {guardians:[] as string[],modifiers:[] as NumericModifier[]};
+ const guardians=state.filter(g=>tauntedEnemy(g)===attackerId&&!targetIds.includes(g.id)&&state.some(t=>targetIds.includes(t.id)&&t.id!==g.id&&(t.side==='enemy')===(g.side==='enemy')));
+ return {guardians:guardians.map(g=>g.id),modifiers:guardians.map(g=>({source:'Taunt ('+g.id+')',type:'circumstance' as const,value:-1}))};
+}
+/** Call once at the hostile action owner, not per target or damage packet. */
+export function settleTauntedHostileAction(state:readonly Combatant[],attackerId:string,targetIds:readonly string[],hostile:boolean,occurrenceId:string){
+ const {guardians}=guardianTauntContributions(state,attackerId,targetIds,hostile);
+ if(!occurrenceId)return;
+ let next=[...state];
+ for(const guardianId of guardians)next=settleCombatConditionGrants(next,attackerId,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:attackerId}],{sourceId:guardianId,applicationId:occurrenceId});
+ return next;
+}
+const physical=(p:DamagePacket)=>p.amount>0&&['bludgeoning','piercing','slashing'].includes(p.type.toLowerCase());
+/** Only preflight the physical packet redirect; the damage window must
+ * perform accepted movement and reaction payment before recalculating IWR.
+ * No mutation or damage is performed by this function. */
+export function guardianInterceptOptions(state:readonly Combatant[],guardianId:string,allyId:string,attackerId:string|undefined,packets:readonly DamagePacket[],g:GroundGeometry){
+ const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
+ if(!actor||!ally||actor.id===ally.id||ally.defeated||ally.side==='enemy'||!ownsIntercept(actor)||!combatReactionEligible(actor,{id:INTERCEPT_ATTACK,traits:['guardian']})||!packets.some(physical))return [];
+ const taunted=!!attackerId&&tauntedEnemy(actor)===attackerId;
+ const distance=creatureDistanceFt(actor,ally);
+ if(distance>(taunted?15:10))return [];
+ const candidates:{x:number;y:number;mode:'stay'|'step'|'stride';path:readonly string[]}[]=[];
+ if(distance<=5)candidates.push({x:actor.x,y:actor.y,mode:'stay',path:[]});
+ for(let y=Math.max(0,ally.y-4);y<Math.min(g.encounter.gridHeight,ally.y+5);y++)for(let x=Math.max(0,ally.x-4);x<Math.min(g.encounter.gridWidth,ally.x+5);x++){
+  if(x===actor.x&&y===actor.y||creatureDistanceFt({...actor,x,y},ally)>5)continue;
+  const step=planGroundMovement(state,actor.id,'step',x,y,g);
+  if(step.route==='resolver')candidates.push({x,y,mode:'step',path:step.path});
+  else if(taunted){const stride=planGroundMovement(state,actor.id,'stride',x,y,g);if(stride.route==='resolver')candidates.push({x,y,mode:'stride',path:stride.path});}
+ }
+ return candidates;
+}
