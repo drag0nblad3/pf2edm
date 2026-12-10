@@ -33,23 +33,18 @@ import {publishedPhysicalThrowBinding,physicalModeReady,physicalGripKey} from '.
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
 import {wispDarkState} from '../integration/wispVisibility';
-import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
+import { followupAbility } from '../../monsterRules';
 import {
-  CharacterSheet,
   Combatant,
   CombatEncounterData,
-  ConditionInstance,
-  ConditionName,
   DarknessZone,
-  EnemyStatblock,
   GridTile,
-  LightLevel,
   MapLightSource,
   WeaponAttack,
 } from '../../../types/pf2e';
-import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
-import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
+import { getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { hasCondition, getConditionValue, cannotAct } from './conditionState';
+import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import { computeReachableCells,reviewedFlySpeed,reviewedHorizontalFlightCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
