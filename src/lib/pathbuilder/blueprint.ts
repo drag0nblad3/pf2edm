@@ -1,18 +1,7 @@
 import { preserveCampaignCharacterState } from '../characterSync';
 import {
-  AttributeKey,
   CharacterDiffItem,
   CharacterSheet,
-  ClericDoctrineChoice,
-  CompanionProfile,
-  ConsumableItem,
-  CharacterImportReport,
-  ImportedFeat,
-  ProficiencyRank,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
 } from '../../types/pf2e';
 import { parsePathbuilderJson } from './parse';
 

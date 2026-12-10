@@ -9,11 +9,8 @@ import {formatDuration} from '../lib/restTracking';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   ChevronRight,
-  Compass,
-  DoorOpen,
   Eye,
   Feather,
   MessageSquare,
@@ -22,7 +19,6 @@ import {
   Search,
   ShoppingBag,
   Sparkles,
-  Swords,
   X,
 } from 'lucide-react';
 import {

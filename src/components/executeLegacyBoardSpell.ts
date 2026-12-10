@@ -14,7 +14,6 @@ import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,exec
 import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
-import { Heart, Shield } from 'lucide-react';
 import { Combatant, ConditionInstance, SpellEntry } from '../types/pf2e';
 import { addOrUpdateCondition, getAreaCoverBonus, getBurstCells, getConeCells, getEffectiveAC, getEmanationCells, getLineCells, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { deduceSaveModFromHiddenSave, mergeBound, updateCombatantsWithEnemyIntel } from '../lib/enemyIntel';

@@ -129,10 +129,6 @@ export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
   return null;
 }
 
-export function getCompendiumStats() {
-  return { feats: Object.keys(FEATS).length, spells: Object.keys(SPELLS).length };
-}
-
 /** All compendium feats, for builder pickers. */
 export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
   const all = Object.values(FEATS);
@@ -199,10 +195,6 @@ export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): 
 
 import { CORE_FEAT_SOURCES } from './compendium/coreSources';
 export { CORE_FEAT_SOURCES };
-
-export function isCoreCommonFeat(f: CompendiumFeat): boolean {
-  return CORE_FEAT_SOURCES.has(f.src) && !f.ra;
-}
 
 /** First sentence or two of rules text, for compact list rows. */
 export function shortRulesSummary(text: string, maxLen = 220): string {

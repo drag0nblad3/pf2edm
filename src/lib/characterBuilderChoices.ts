@@ -1,37 +1,24 @@
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
   AttributeKey,
-  CharacterSheet,
-  ChampionBlessing,
-  CompanionKind,
-  CompanionProfile,
-  ConsumableItem,
-  ImportedFeat,
-  PfsFaction,
   ProficiencyRank,
-  RangerTerrain,
-  SaveKey,
-  ShieldProfile,
   SkillKey,
   SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
 } from '../types/pf2e';
-import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
+import { witchPatron } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle, swashbucklerStyleSkill } from './playerRules';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
-import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
-import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
-import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
-import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
-import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily, ALCHEMIST_RESEARCH_FIELDS } from './alchemistClass';
-import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
+import { swashbucklerStyleSkill } from './playerRules';
+import { auditClassFeatSlots, druidOrder } from './classFeatSlots';
+import { sorcererBloodline } from './rules/spellcasting/sorcererAcquisition';
+import { listCompendiumSpells } from './pf2eRulesCompendium';
+import { canonicalFeatName } from './rulesFilter';
+import { validAncestryBoosts } from './ancestryFeatSlots';
+import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
+import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
+import type { ClassOption } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
-import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
