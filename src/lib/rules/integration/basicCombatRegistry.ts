@@ -7,6 +7,7 @@ import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, 
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition } from './quickDraw';
+import {reloadingStrikeDefinition} from './reloadingStrike';
 import { equipmentActionDefinitions } from './equipmentActions';
 import { clockworkDefenseDefinition } from './clockworkSoldier';
 import { bosunCommandDefinition } from './bosunCommand';
@@ -135,6 +136,7 @@ registry.registerAction(exploitDefinition);
 registry.registerAction(flingMagicDefinition);
 registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
+registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(bosunCommandDefinition);

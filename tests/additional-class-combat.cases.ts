@@ -148,3 +148,12 @@ assert.ok(pistolCheck);
 const pistolResult=applyRaconteurDemoralizeChange([pistolActor,pistolTarget],pistolCheck.change);
 assert.equal(pistolResult[1].conditions.find(c=>c.name==='Frightened')?.value,2);
 assert.equal(raconteurDemoralizeChange(pistolResult,pistolActor.id,pistolTarget.id,thrallTiles,'repeat-test',()=>20),undefined);
+
+import {hasReloadingStrike,reloadingStrikeWeapons} from '../src/lib/rules/integration/reloadingStrike';
+const drifterDraft=createRecommendedDraft('Gunslinger',1);
+drifterDraft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Drifter'}];
+const drifterSheet=buildCharacterSheetFromDraft(drifterDraft);
+const drifterActor={...sniperActor,feats:drifterSheet.feats};
+assert.equal(hasReloadingStrike(drifterActor),true);
+assert.equal(hasReloadingStrike(sniperActor),false);
+assert.deepEqual(reloadingStrikeWeapons(drifterActor,'missing'),[]);
