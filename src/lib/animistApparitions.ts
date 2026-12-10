@@ -6,6 +6,7 @@ import {lookupCompendiumSpell,listCompendiumSpells,normalizeRulesName} from './p
 import {resolveSpellEntry} from './pf2eCompendium';
 import {ensurePreparedSlots} from './rules/spellcasting/preparation';
 import {reducedPreparedCapacity} from './reducedPreparedCasting';
+import {ownsClassChoice} from './rules/imports/classChoiceAuthority';
 
 export const animistApparitions=catalog.revision===characterSourceRevision?catalog.records:[];
 export const apparitionCount=(level:number)=>level>=15?4:level>=7?3:2;
@@ -45,9 +46,10 @@ export function primaryVessel(ids:readonly string[],level:number):SpellEntry|und
  const spell=resolveSpellEntry(v.name,Math.ceil(level/2),'focus',level,true);
  return spell.publishedSpellSourceId===v.sourceId?spell:undefined;
 }
-export function animistFocusCapacity(feats:readonly ImportedFeat[],ids:readonly string[]){
- // Third and Fourth Apparition each add one point; practice does not.
- return Math.max(1,Math.min(3,ids.length-1));
+export function animistFocusCapacity(feats:readonly ImportedFeat[],ids:readonly string[],level:number,focusSpellCount=1){
+ const liturgist=ownsClassChoice({id:'animist-focus-capacity',className:'Animist',level,feats},{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:Zz7FPvmAaOpebHbu',action:{id:'feats:M8jbV0il124Ve5oV',cost:1}});
+ // Circle of Spirits substitutes the larger of attuned apparitions and focus spells.
+ return Math.max(1,Math.min(3,Math.max(focusSpellCount,liturgist?ids.length:ids.length-1)));
 }
 const fields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
 function divineChoices(names:readonly string[],rank:number,level:number){
