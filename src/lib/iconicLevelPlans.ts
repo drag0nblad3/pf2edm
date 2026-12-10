@@ -1,6 +1,6 @@
 import {classAdvancementEntitlements, type AdvancementFeatSlot} from './characterSourceFacts';
 import {ownedMaximumHpDelta} from './rules/imports/ownedVitalityRuntime';
-import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey, SpellEntry } from '../types/pf2e';
+import type { CharacterSheet, ImportedFeat, SpellEntry } from '../types/pf2e';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from './pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from './rulesFilter';

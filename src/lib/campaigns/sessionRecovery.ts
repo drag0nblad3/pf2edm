@@ -12,7 +12,7 @@ import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, Sp
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
-import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
+import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
 import { familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';

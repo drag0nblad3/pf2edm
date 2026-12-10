@@ -1,15 +1,12 @@
 import { nodes as continuation } from './sessionFourNodes02Continuation';
 import type { SessionNode } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import { WOLF_GULLY_ENCOUNTER, RAIDER_CAMP_ENCOUNTER, CARAVAN_AMBUSH_ENCOUNTER, WATCHFORT_BREACH_ENCOUNTER, STAKE_CLIMAX_ENCOUNTER } from './sessionFourEncounters';
+import { CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounters';
 
 const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
-const cairnlandsWatchfortBreachMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchfortBreachMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s4-hound-chase': {

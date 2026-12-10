@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import {useState} from 'react';
 import type {CharacterSheet,SpellcasterProfile} from '../types/pf2e';
 import {wizardSubstitutionSlots,type WizardSubstitutionSelection} from '../lib/rules/spellcasting/wizardSubstitution';
 interface Props{

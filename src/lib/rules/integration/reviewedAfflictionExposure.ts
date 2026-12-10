@@ -1,5 +1,5 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
-import type {ActionInstance,ActionRequest,RandomSource,RuleEvent,StateChange,ResolutionOutput} from '../core/contracts';
+import type {ActionInstance,ActionRequest,RandomSource,RuleEvent,ResolutionOutput} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {bindPostResolutionEvent,selectReviewedFollowUp} from './postResolutionEvents';
 import {resolveEffectSave,resolveRolledEffectSave} from '../combat/statistics';
