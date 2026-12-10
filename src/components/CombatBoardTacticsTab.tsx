@@ -13,6 +13,7 @@ import {
   getEnemyKnowledge,
   getRecallEscalationInfo,
 } from '../lib/enemyIntel';
+import {automaticRecallOptions} from '../lib/enemyIntel';
 import { ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import {
@@ -20,11 +21,15 @@ import {
 } from './InspectOverlay';
 import {isOrdinaryHealingConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
+import {createDiversionRequest,spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
-  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment } = context;
+  const { encounter,round,turnOwner,inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence } = context;
   if(!activeCombatant)return null;
+  const diversionTargets=actionTab==='tactics'?storedCombatants.filter(c=>spokenDiversionEligible(activeCombatant,c,boardStrikeGeometry().tileMap)):[];
+  const diversionTarget=diversionTargets.find(c=>c.id===selectedTarget?.id);
+  const divert=(ids:string[])=>dispatchBoardTransaction(createDiversionRequest('board:diversion:'+(++pilotSequence.current),activeCombatant.id,ids),boardStrikeGeometry());
   return (<>
                         {/* TAB: Tactics, Secret Checks & Consumables */}
                         {actionTab === 'tactics' && (
@@ -98,7 +103,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                       sections: [{ heading: 'PF2e Tactical Action', body: info.body }],
                                     }))}
                                     disabled={
-                                      activeActionsRemaining < 1 ||
+                                      (activeActionsRemaining < 1 && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length)) ||
                                       recallBlocked ||
                                       demoralizeImmune ||
                                       (act.needsEnemy && (!selectedTarget || selectedTarget.side !== 'enemy'))
@@ -117,6 +122,13 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                               })}
                             </div>
 
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTarget} onClick={()=>diversionTarget&&divert([diversionTarget.id])} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · selected (1◆)</button>
+                              <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>divert(diversionTargets.map(c=>c.id))} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · all {diversionTargets.length} (1◆)</button>
+                              <span className="col-span-2 text-[10px] text-[#9CA3AF]">Distracting words · requires a shared language</span>
+                            </div>
+
+                            {assuranceResult(activeCombatant,'stealth',activeCombatant.level,activeCombatant.skillRanks?.stealth??0)!==undefined&&<button type="button" disabled={activeActionsRemaining<1} onClick={()=>handleSecretCombatCheck('hide',true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Hide with Assurance (1◆)</button>}
                             {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 
                             {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
