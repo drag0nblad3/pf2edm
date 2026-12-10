@@ -51,6 +51,17 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
+  if(review.recurringHealing){
+   const effect=effects.get(review.dependencies?.[0]?.id),rule=effect?.system?.rules?.[0],duration=effect?.system?.duration;
+   const multiplier=Number(/^@item\.level\s*\*\s*(\d+)$/.exec(rule?.value)?.[1]??/^(\d+)\s*\*\s*@item\.level$/.exec(rule?.value)?.[1]);
+   requireThat(review.target==='ally'&&review.dependencies?.length===1&&effect?.type==='effect'&&sys.description.value.includes('Item.'+effect.name+']')&&effect.system.rules.length===1&&rule.key==='FastHealing'&&Number.isSafeInteger(multiplier)&&multiplier>0&&multiplier<=10&&effect.system.level.value===baseRank&&duration.unit==='rounds'&&duration.expiry==='turn-start'&&!duration.sustained&&sys.duration.value===duration.value+' rounds'&&!sys.duration.sustained&&['you or 1 ally','1 living creature'].includes(sys.target.value)&&[1,2,3].includes(cost)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet')&&!attack&&!cantrip&&!focus&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&!Object.keys(sys.overlays??{}).length,'Unsupported recurring healing source');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){
+    const steps=[{primitive:'effect.recurring-healing',input:{recipient:'recipient',amount:rank*multiplier,eligibility:'living',duration:{value:duration.value,unit:'round'}}}];
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta});continue;
+  }
   if(review.linkedDefense){
    const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
    const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
