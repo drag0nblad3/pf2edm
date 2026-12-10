@@ -207,3 +207,42 @@ console.log('Typed authored terrain hazards: actual Session 20 profiles, Will sa
  }
 }
 console.log('Legacy ground movement cannot bypass native hazard or fall settlement.');
+
+import {instantiateCreature} from '../src/lib/bestiary';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {boneScavengerRootId} from '../src/lib/rules/integration/ruggedTravel';
+import {applyMovementEntryDamage} from '../src/lib/rules/integration/movementEntryConsequences';
+// Movement entry must invoke the same damage-triggered reaction even when
+// there is no attacker, Strike, or spell. Replay derives the actual landing
+// geometry and consumes exactly the recorded dice.
+{
+ const tile:GridTile={x:0,y:1,terrain:'hazard',hazardDamage:'1 bludgeoning',hazardDC:30};
+ const tileMap=new Map([['0,1',tile]]);
+ const enc={...geometry.encounter,id:'bone-armor-terrain',terrainTiles:[tile],pcSpawns:[],enemies:[instantiateCreature({compendiumId:boneScavengerRootId,id:'armor-terrain',spawnX:0,spawnY:0})]};
+ const owned=initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!;
+ const actor={...owned,x:0,y:0,zFt:0,currentHp:100,maxHp:100,actionsRemaining:3,reactionAvailable:true,saves:{fortitude:0,reflex:0,will:0}};
+ const target={...hero,x:1,y:1,zFt:0,currentHp:100,maxHp:100,reactionAvailable:false,saves:{fortitude:0,reflex:-20,will:0}};
+ const ground={encounter:enc,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id},strike:{...geometry.strike,encounter:enc,tileMap,turnOwnerId:actor.id}};
+ const req=moveRequest('bone-armor-entry',actor.id,'stride',0,1,['0,0','0,1']);
+ for(const immune of [false,true]){
+  const initial=initialCombatantSnapshot([{...actor,immunities:immune?['bludgeoning']:[]},target]);
+  const moved=dispatchCombatAction(initial,req,0,ground,{next:()=>0.1});
+  assert.equal(moved.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(moved.route));
+  const receipt=moved.snapshot.receipts.at(-1)!;
+  const damage=receipt.changes.find(c=>c.type==='movement.entry-damage')!;
+  assert.ok(damage?.data.boneArmor,'source-owned reaction plan must be bound to landed geometry');
+  const a=moved.snapshot.state.find(c=>c.id===actor.id)!,t=moved.snapshot.state.find(c=>c.id===target.id)!;
+  assert.equal(a.y,1);
+  assert.equal(a.reactionAvailable,immune);
+  assert.equal(a.currentHp,immune?100:98);
+  assert.equal(t.currentHp,immune?100:96);
+  assert.equal(receipt.events.some(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after'&&e.targetIds[0]===target.id),!immune);
+  const landed=initial.state.map(c=>c.id===actor.id?{...c,y:1}:c);
+  const replay=applyMovementEntryDamage(landed,JSON.parse(JSON.stringify(damage)),undefined,tileMap);
+  assert.equal(replay.find(c=>c.id===target.id)?.currentHp,t.currentHp);
+  const {boneArmor:omittedPlan,...withoutPlan}=damage.data;
+  assert.ok(omittedPlan);
+  assert.throws(()=>applyMovementEntryDamage(landed,{...damage,data:withoutPlan},undefined,tileMap),/retaliation plan differs/);
+ }
+}
+console.log('Bone Armor shared damage-triggered retaliation from movement entry and mitigation passed.');
