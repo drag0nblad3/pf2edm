@@ -15,9 +15,10 @@ export const sourceContracts={
  'effect.recurring-healing':i=>{
   const rounds=i.duration?.value;
   const sustained=exact(i.duration,['value','unit','sustained'])&&i.duration.sustained===true;
-  const temp=i.temporaryHpOnSustain;
-  if(!(exact(i,['recipient','amount','eligibility','duration'])||sustained&&exact(i,['recipient','amount','eligibility','duration','temporaryHpOnSustain'])&&pos(temp)&&temp<=100)||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing','undead'].includes(i.eligibility)||!(sustained||exact(i.duration,['value','unit']))||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite or sustained rounds');
-  return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds,...(sustained?{sustained:true}:{}),...(temp===undefined?{}:{temporaryHpOnSustain:temp})},requires:['healing-policy','duration-policy','owning-application']};
+  const temp=i.temporaryHpOnSustain,regen=i.regeneration;
+  const validRegen=exact(regen,['deactivationTypes'])&&Array.isArray(regen.deactivationTypes)&&regen.deactivationTypes.length>0&&new Set(regen.deactivationTypes).size===regen.deactivationTypes.length&&regen.deactivationTypes.every(t=>['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(t));
+  if(!(exact(i,['recipient','amount','eligibility','duration'])||!sustained&&validRegen&&exact(i,['recipient','amount','eligibility','duration','regeneration'])||sustained&&exact(i,['recipient','amount','eligibility','duration','temporaryHpOnSustain'])&&pos(temp)&&temp<=100)||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing','undead'].includes(i.eligibility)||!(sustained||exact(i.duration,['value','unit']))||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite or sustained rounds');
+  return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds,...(sustained?{sustained:true}:{}),...(temp===undefined?{}:{temporaryHpOnSustain:temp}),...(validRegen?{regeneration:regen}:{})},requires:['healing-policy','duration-policy','owning-application']};
  },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
