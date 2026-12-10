@@ -289,7 +289,7 @@ assert.equal(dyingMaximum({...guardianLive,className:'Fighter'}),4);
 import './commander-drill.cases';
 
 import {dailyOwnedResourceDefinitions,spendDailyOwnedResource} from '../src/lib/rules/integration/dailyOwnedResources';
-import {ensureDailyResources,refreshDailyResources} from '../src/lib/dailyResources';
+import {refreshDailyResources} from '../src/lib/dailyResources';
 import {bindPhysicalWeaponSource} from '../src/lib/rules/integration/actorSourceInventory';
 import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
 import type {InventoryItemEntry,WeaponAttack} from '../src/types/pf2e';
