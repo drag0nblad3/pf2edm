@@ -71,27 +71,30 @@ assert.equal(sneakOutcome('observed', 'success', true), 'observed');
 
 import { initialCombatantSnapshot, moveRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { buildTileMap } from '../src/lib/combatEngine';
+import { movementAllowanceFt,computeReachableCells } from '../src/lib/rules/combat/reachability';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import type { CombatEncounterData } from '../src/types/pf2e';
 
-function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[],assured=false) {
-  const complete=(actor:Combatant):Combatant=>({...actor,level:1,ac:15,initiative:20,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:false,heroPoints:0,vision:'normal',saves:{fortitude:0,reflex:0,will:0}});
+function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[],assured=false,destination=1) {
+  const complete=(actor:Combatant):Combatant=>({...actor,level:actor.level??1,ac:15,initiative:20,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:false,heroPoints:0,vision:'normal',saves:{fortitude:0,reflex:0,will:0}});
   let snapshot=initialCombatantSnapshot([mover,...others].map(complete));
   const actor=snapshot.state[0];
   const encounter={id:'stealth-regression',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
-  const tileMap=buildTileMap([{x:2,y:0,terrain:'cover'}]);
+  const tileMap=buildTileMap([{x:destination+1,y:0,terrain:'cover'}]);
+  const path=Array.from({length:destination+1},(_,i)=>i+',0');
   const geometry={encounter,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id},strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
   const forbid=()=>{throw Error('Native movement entered legacy fallback');};
   let draws=0;
   executeBoardMovement({ activeCombatant: actor, moveMode: mode, assuranceChoice:assured?{actorId:actor.id,mode:'sneak'}:undefined, canPay: () => true, pushLog: forbid, setMoveMode: () => {},
-    reachableCells: new Map([['1,0', { cost: 5, path: ['0,0', '1,0'] }]]), chargeDraft: null, boardStrikeGeometry: () => geometry,
+    reachableCells: new Map([[destination+',0', { cost: destination*5, path }]]), chargeDraft: null, boardStrikeGeometry: () => geometry,
     storedCombatants: snapshot.state, setChargeDraft: forbid, reloadMoveChoice: null, dispatchBoardTransaction: forbid, pilotSequence: { current: 0 },
     tileMap, dispatchGroundMove: (unit,requested,x,y,path,assured) => {
       const result=dispatchCombatAction(snapshot,moveRequest('stealth:'+mode,unit.id,requested,x,y,path,assured),snapshot.revision,geometry,{next:()=>{draws++;return 0.5;}});
       assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
       snapshot=result.snapshot;return true;
     }, combatants: snapshot.state, setCombatants: forbid, spendActions: forbid,
-    applyDamageToCombatant: forbid, triggerUnitSlide: forbid, encounterLevel: 1, triggerReactiveStrikes: forbid }, 1, 0);
-  assert.equal(snapshot.state[0].x,1);
+    applyDamageToCombatant: forbid, triggerUnitSlide: forbid, encounterLevel: 1, triggerReactiveStrikes: forbid }, destination, 0);
+  assert.equal(snapshot.state[0].x,destination);
   assert.equal(snapshot.state[0].actionsRemaining,2);
   return { actor: snapshot.state[0], events:snapshot.receipts[0].events, draws };
 }
@@ -112,3 +115,16 @@ assert.equal(detectionFor(assuredSneak.actor.conditions,strongWatcher.id),'hidde
 assert.equal(detectionFor(assuredSneak.actor.conditions,exposed.id),'observed');
 assert.equal(detectionFor(move('sneak',fixedSneaker,[watcher],true).actor.conditions,watcher.id),'undetected');
 console.log('Sneak and movement detection passed through native transactions');
+
+const swift={...sneaker,level:7,skillRanks:{stealth:6 as const},feats:[classifyImportedFeat('Swift Sneak','Skill',7)]};
+const normal={...swift,feats:[]};
+assert.equal(movementAllowanceFt(swift,[swift],'sneak'),25);
+assert.equal(movementAllowanceFt(normal,[normal],'sneak'),10);
+assert.equal(movementAllowanceFt({...swift,skillRanks:{stealth:4}},[swift],'sneak'),10);
+const swiftMap={id:'swift-map',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+assert.ok(computeReachableCells(swift,swiftMap,buildTileMap([]),[swift],'sneak').has('5,0'));
+assert.equal(computeReachableCells(normal,swiftMap,buildTileMap([]),[normal],'sneak').has('5,0'),false);
+const swiftWatcher={...watcher,x:7};
+const swiftMoved=move('sneak',swift,[swiftWatcher],false,5);
+assert.equal(detectionFor(swiftMoved.actor.conditions,swiftWatcher.id),'undetected');
+assert.equal(swiftMoved.draws,1);
