@@ -10,7 +10,45 @@
       "likely-not-integrable": 913,
       "suspect": 8294
     },
-    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review."
+    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded.",
+    "reviewedNotDni": [
+      {
+        "name": "Migration",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Return Beacon",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Translate",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Clairvoyance",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Clairaudience",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Prying Survey",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Pulse of Civilization",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Ignite Ambition",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Locate",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      }
+    ]
   },
   "entries": [
     {
@@ -250,6 +288,22 @@
       "note": "Requires off-map surveillance, long-range tracking or knowledge."
     },
     {
+      "id": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1",
+      "name": "Window Alarm",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Its only action transmits a live mental image to remote key holders; use an authored alert trigger instead."
+    },
+    {
+      "id": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1#UMkhRg9k4NOyFdlr",
+      "name": "Window Alarm: Signal the Keys",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires transmitting mental images of a remote scene to arbitrary key holders.",
+      "root": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1",
+      "ability": "Signal the Keys"
+    },
+    {
       "id": "howl-of-the-wild-bestiary:f0Xp9Z8UH2cRlvOT#GAUIJvPlnsI5pN4c",
       "root": "howl-of-the-wild-bestiary:f0Xp9Z8UH2cRlvOT",
       "ability": "Anemone Transport",
@@ -480,6 +534,20 @@
       "note": "Requires unscripted answers, predictions, interrogation or investigation."
     },
     {
+      "id": "spells:7ymYZ89WNBqGxWuh",
+      "name": "Peer Into the Past",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Recreates arbitrary historic scenes, actors and objects; not limited to events stored by this game."
+    },
+    {
+      "id": "spells:8MAHUK6jphbME4BR",
+      "name": "Mindscape Door",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires entering and exiting arbitrary immersive mental environments."
+    },
+    {
       "id": "spells:8NK5HtDxM3Qktu8H",
       "name": "The Parrot's Whisper",
       "status": "DNI",
@@ -501,11 +569,18 @@
       "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
     },
     {
-      "id": "spells:Dj44lViYKvOJ8a53",
-      "name": "Ignite Ambition",
+      "id": "spells:bqx1tJeOZq1Ufhcc",
+      "name": "Recall Past Life",
       "status": "DNI",
-      "reason": "free-form-instruction",
-      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+      "reason": "open-ended-information",
+      "note": "Requires generating a previous identity, memories and personality."
+    },
+    {
+      "id": "spells:dQGn0eAyvYMDdj0h",
+      "name": "Destroy Mindscape",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary mindscape anchors, memories and inhabitants not represented by game state."
     },
     {
       "id": "spells:F1qxaqsEItmBura2",
@@ -543,18 +618,11 @@
       "note": "Requires arbitrary world edits or open-ended miracle outcomes."
     },
     {
-      "id": "spells:HXhWYJviWalN5tQ2",
-      "name": "Clairaudience",
+      "id": "spells:i06YFOtfGfpUvcD7",
+      "name": "Wind Whispers",
       "status": "DNI",
-      "reason": "off-map-sensing",
-      "note": "Requires remote scenes, destinations or information not represented in game state."
-    },
-    {
-      "id": "spells:ivKnEtI1z4UqEKIA",
-      "name": "Pulse of Civilization",
-      "status": "DNI",
-      "reason": "off-map-sensing",
-      "note": "Requires remote scenes, destinations or information not represented in game state."
+      "reason": "narrative-social",
+      "note": "Spreads arbitrary rumors and changes their reception across a settlement."
     },
     {
       "id": "spells:k1apwY0ROoMKlvLt",
@@ -571,11 +639,11 @@
       "note": "Requires unscripted answers, predictions, interrogation or investigation."
     },
     {
-      "id": "spells:LQzlKbYjZSMFQawP",
-      "name": "Locate",
+      "id": "spells:lMf0bP8ziuzMAVb5",
+      "name": "Invent Code",
       "status": "DNI",
-      "reason": "off-map-sensing",
-      "note": "Requires remote scenes, destinations or information not represented in game state."
+      "reason": "narrative-communication",
+      "note": "Requires generating a new language and handling arbitrary coded speech and documents."
     },
     {
       "id": "spells:M7leucozfgQXW0eV",
@@ -606,11 +674,11 @@
       "note": "Requires unscripted answers, predictions, interrogation or investigation."
     },
     {
-      "id": "spells:pt3gEnzA159uHcJC",
-      "name": "Prying Survey",
+      "id": "spells:Pp88ueeq4AlkaL6g",
+      "name": "Construct Mindscape",
       "status": "DNI",
-      "reason": "off-map-sensing",
-      "note": "Requires remote scenes, destinations or information not represented in game state."
+      "reason": "free-form-creation",
+      "note": "Creates an arbitrary imagined village-scale environment with open-ended access rules."
     },
     {
       "id": "spells:Q690d3mw3TUrKX7E",
@@ -655,11 +723,11 @@
       "note": "Requires remote scenes, destinations or information not represented in game state."
     },
     {
-      "id": "spells:ru3YdXajUREbKQDV",
-      "name": "Return Beacon",
+      "id": "spells:rsZ5c0AUyywe5yoK",
+      "name": "Retrocognition",
       "status": "DNI",
-      "reason": "off-map-travel",
-      "note": "Unrestricted travel to destinations or planes outside authored maps."
+      "reason": "open-ended-information",
+      "note": "Requires psychic impressions and clues about unrecorded historic events."
     },
     {
       "id": "spells:rwCh2qTYPA44KEoK",
@@ -669,11 +737,11 @@
       "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
     },
     {
-      "id": "spells:U0hL0LLaprcnAyzC",
-      "name": "Migration",
+      "id": "spells:sYd3hqv2ZQqa0PSc",
+      "name": "Sky Signs",
       "status": "DNI",
-      "reason": "off-map-travel",
-      "note": "Unrestricted travel to destinations or planes outside authored maps."
+      "reason": "free-form-creation",
+      "note": "Requires creating arbitrary atmospheric symbols and interpreting their meaning for different audiences."
     },
     {
       "id": "spells:Ucf8eynbZMfUucjE",
@@ -690,11 +758,18 @@
       "note": "Unrestricted travel to destinations or planes outside authored maps."
     },
     {
-      "id": "spells:vTQvfYu2llKQedmY",
-      "name": "Translate",
+      "id": "spells:VVAZPCvd4d90qVA1",
+      "name": "Secret Page",
       "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+      "reason": "free-form-creation",
+      "note": "Requires arbitrary replacement text and password-controlled manipulation of unmodeled written documents."
+    },
+    {
+      "id": "spells:WRmh1aKEo0dI0NJs",
+      "name": "Corpse Communion",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires retrieving unscripted memories and lore from a corpse."
     },
     {
       "id": "spells:YfJTXyVGzLhM6V8U",
@@ -709,13 +784,6 @@
       "status": "DNI",
       "reason": "narrative-communication",
       "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
-    },
-    {
-      "id": "spells:zvKWclOZ7A53DObE",
-      "name": "Clairvoyance",
-      "status": "DNI",
-      "reason": "off-map-sensing",
-      "note": "Requires remote scenes, destinations or information not represented in game state."
     },
     {
       "id": "spells:ZwwIUavMbEwcZz35",
@@ -743,6 +811,22 @@
       "note": "Only supplies free-form conversation or language access."
     },
     {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "name": "Eyelet",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "The individual creature is primarily a surveillance recorder and remote signal relay; its Wing Strike is incidental. Use a different scout enemy or an explicitly authored alarm."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS#3RdH0BSKjEWxLdrC",
+      "name": "Eyelet: Witness",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires recording and transmitting arbitrary perceived events to a distant scrying station.",
+      "root": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "ability": "Witness"
+    },
+    {
       "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS#ArpN6UNgYzqboCqf",
       "root": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
       "ability": "Send Signal",
@@ -750,6 +834,15 @@
       "status": "DNI",
       "reason": "off-map-sensing",
       "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4#3RdH0BSKjEWxLdrC",
+      "name": "Eyelet Swarm: Witness",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires recording and transmitting arbitrary perceived events to a distant scrying station.",
+      "root": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4",
+      "ability": "Witness"
     },
     {
       "id": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4#ArpN6UNgYzqboCqf",

@@ -47,3 +47,11 @@ test('confirmed DNI is a replacement disposition, not an implementation task',as
  assert.equal(census.dniOccurrences.length,1);
  assert.ok(buildWorklist(census).items.every(i=>!i.samples.some(s=>s.includes('Odd Feat'))));
 });
+
+
+test('DNI registry is unique and preserves reasons and embedded identities',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/content-dni.json',import.meta.url),'utf8'));
+ assert.equal(new Set(catalog.entries.map(e=>e.id)).size,catalog.entries.length);
+ for(const e of catalog.entries){assert.equal(e.status,'DNI');assert.ok(e.id&&e.name&&e.reason&&e.note);if(e.root)assert.ok(e.id.startsWith(e.root+'#')&&e.ability);}
+});

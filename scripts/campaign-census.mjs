@@ -47,7 +47,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     else dniById.set(r.id,r);
   }
   const add = (where,kind,occurrence,name,sourceId,status,blockers,details={}) => {
-    const dni=(sourceId?dniById.get(sourceId):undefined)??(details.integrabilityRoot?dniByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):undefined);
+    const dni=(details.integrabilityRoot?dniById.get(details.integrabilityRoot):undefined)??(sourceId?dniById.get(sourceId):undefined)??(details.integrabilityRoot?dniByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):undefined);
     const mark=details.integrabilityRoot?integrabilityByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):sourceId?integrabilityById.get(sourceId):undefined;
     delete details.integrabilityRoot;
     if (mark) {
@@ -222,7 +222,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           const issues=strikeCapability?.get(key(sn,nodeId,enemy.id,i));
           if (strikeCapability && !issues) throw Error('Missing strike capability '+key(sn,nodeId,enemy.id,i));
           add(where,'ability','strike:'+i,w.name,w.equipmentSourceId,issues&&!issues.length?'automated':'manual',
-            issues?issues.map(x=>'strike:'+slug(x)):['strike-campaign-route-verification-required'],{abilityType:'strike'});
+            issues?issues.map(x=>'strike:'+slug(x)):['strike-campaign-route-verification-required'],{abilityType:'strike',integrabilityRoot:enemy.compendiumId??null});
         }
       }
       const hazards=(tiles,origin,flag=null)=>{
@@ -241,6 +241,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const bySession=Object.fromEntries(sessions.map(s=>[s.sessionNumber,counts(entries.filter(e=>e.session===s.sessionNumber))]));
   const blocked=new Map();
   for(const e of entries) for(const blocker of e.blockers) {
+    if(e.suitability?.status==='DNI') continue;
     const b=blocked.get(blocker)??{blocker,occurrences:0,firstSession:e.session,sourceIds:new Set()};
     b.occurrences++; if(e.sourceId)b.sourceIds.add(e.sourceId); blocked.set(blocker,b);
   }
@@ -250,7 +251,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   // blocked by multiple keys is not a one-handler unlock.
   const registryRoots=new Map();
   for(const e of entries){
-    if(!e.sourceId||!e.registryAdmission)continue;
+    if(!e.sourceId||!e.registryAdmission||e.suitability?.status==='DNI')continue;
     const r=registryRoots.get(e.sourceId)??{sourceId:e.sourceId,names:new Set(),sessions:new Set(),statuses:{},blockers:new Map(),occurrences:0};
     r.names.add(e.name);r.sessions.add(e.session);r.occurrences++;
     const status=e.registryAdmission.status;r.statuses[status]=(r.statuses[status]??0)+1;
