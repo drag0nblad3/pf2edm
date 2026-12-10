@@ -34,3 +34,26 @@ const refused=previewBasicAction(invalid,reloadingStrikeRequest('unowned-drifter
 assert.ok(refused.route==='resolver'&&!refused.result.allowed);
 assert.equal(invalid.state[0].actionsRemaining,3);
 console.log('Drifter Reloading Strike: source ownership, paid native transaction, subordinate MAP, occupied hands and reload after either attack outcome.');
+
+import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {RACONTEUR_DEMORALIZE} from '../src/lib/rules/integration/equipmentActions';
+const pistoleroDraft=createRecommendedDraft('Gunslinger',1);
+pistoleroDraft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Pistolero — intimidation'}];
+const pistoleroSheet=buildCharacterSheetFromDraft(pistoleroDraft);
+const pistolero:Combatant={...hero,className:'Gunslinger',feats:pistoleroSheet.feats,weapons:[pistol],heldWeaponHands:{[pistol.id]:1},shieldHeld:false,freeHands:1,skills:{deception:30} as Combatant['skills'],languages:['Common']};
+const observer:Combatant={...enemy,perception:0,languages:['Common'],traits:[],immunities:[]};
+const diversion=equipmentRequest('raconteur-diversion',pistolero.id,RACONTEUR_DEMORALIZE,{kind:'weapon',weaponId:pistol.id,diversionTargetId:observer.id,diversionMode:'diversion'});
+const ready=initialCombatantSnapshot([pistolero,observer]);
+const previewDiversion=previewBasicAction(ready,diversion,geometry);
+assert.ok(previewDiversion.route==='resolver'&&previewDiversion.result.allowed,JSON.stringify(previewDiversion));
+const result=dispatchCombatAction(ready,diversion,0,geometry,new SeededRandom(42)).snapshot;
+assert.equal(result.receipts[0]?.status,'completed');
+assert.equal(result.state[0].actionsRemaining,2);
+assert.equal(result.state[0].weapons[0].loaded,true);
+assert.ok(result.state[0].conditions.some(c=>c.name==='Hidden'&&c.vsId===observer.id&&c.expiresAt==='end'));
+assert.ok(result.state[1].conditions.some(c=>c.name==='Diversion Alert'&&c.vsId===pistolero.id));
+assert.ok(result.receipts[0].events.some(e=>e.type==='check.after'&&e.instance?.mode==='subordinate'&&e.actionId==='basic:create-a-diversion'));
+assert.equal(ready.state[0].weapons[0].loaded,false);
+const noWay=previewBasicAction(initialCombatantSnapshot([{...pistolero,feats:[]},observer]),diversion,geometry);
+assert.ok(noWay.route==='resolver'&&!noWay.result.allowed);
+console.log('Pistolero Raconteur reload composes the existing observer-relative skill defense effect after one paid reload.');
