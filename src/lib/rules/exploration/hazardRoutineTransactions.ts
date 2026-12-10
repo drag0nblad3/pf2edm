@@ -3,7 +3,7 @@ import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
-import {spendAction} from '../resolution/resources';
+import {planCombatActionDebit,applyCombatActionDebit} from '../integration/combatActionDebit';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import type {HazardCheckActor} from './hazardChecks';
@@ -122,8 +122,8 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   if(!actor||actor.defeated||actor.currentHp<=0||authority.turnOwnerId!==actor.id||request.targetIds.length!==1||request.targetIds[0]!==d.value.placementId||
     (stat!=='thievery'&&stat!=='religion')||!authority.disableAccess?.(actor,stat)||
     combatActionRestrictions(actor,{id:stat==='thievery'?'disable-a-device':'weaken-haunt',traits:stat==='thievery'?['manipulate']:['concentrate']}).length)return;
-  const debit=spendAction({regular:actor.actionsRemaining,quickened:0,quickenedActions:[],reactionAvailable:actor.reactionAvailable},'hazard:disable',2);
-  if(!debit.ok)return;
+  const debit=planCombatActionDebit(actors,actor.id,2,0,'ordinary');
+  if(!debit)return;
   const rank=actor.skillRanks?.[stat];
   if(rank!==0&&rank!==2&&rank!==4&&rank!==6&&rank!==8)return;
   const base=resolveCombatSkillCheck(actor,stat,[],'rolled-skill').total;
@@ -139,17 +139,17 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
    if(!result)return;
    disabled=result.degree==='success'||result.degree==='criticalSuccess';check={actorId:actor.id,degree:result.degree};
   }else return;
-  actors=actors.map(a=>a.id===actor.id?{...a,actionsRemaining:debit.pool.regular}:a);
+  actors=applyCombatActionDebit(actors,debit);
  }else if(action==='hazard:counteract'){
   if(d.kind==='moving'||request.targetIds.length!==1)return;
   const targetId=request.targetIds[0],actor=actors.find(a=>a.id===request.actorId),key=request.choices?.optionKey,rank=request.choices?.rank;
   if(!actor||actor.defeated||actor.currentHp<=0||authority.turnOwnerId!==actor.id||typeof key!=='string'||typeof rank!=='number'||!authority.counteractAccess?.(actor,targetId))return;
   if(routine?(d.kind!=='frozen'||routine.kind!=='frozen'||!routine.value.targets.some(t=>t.actorId===targetId)):targetId!==d.value.placementId)return;
-  const debit=spendAction({regular:actor.actionsRemaining,quickened:0,quickenedActions:[],reactionAvailable:actor.reactionAvailable},'cast-a-spell',2);
+  const debit=planCombatActionDebit(actors,actor.id,2,0,'ordinary');
   const prepared=preparePaidHazardDispel(actor,key,rank);
-  if(!debit.ok||!prepared)return;
+  if(!debit||!prepared)return;
   const result=resolvePaidHazardDispel(prepared,d.value.counteract,roll);
-  actors=actors.map(a=>a.id===actor.id?{...a,actionsRemaining:debit.pool.regular,spellcasters:result.spellcasters}:a);
+  actors=applyCombatActionDebit(actors,debit).map(a=>a.id===actor.id?{...a,spellcasters:result.spellcasters}:a);
   check={actorId:actor.id,degree:result.check?.degree??'disrupted'};
   if(result.counteracted){
    if(d.kind==='frozen'&&routine?.kind==='frozen'){
