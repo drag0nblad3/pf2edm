@@ -1,4 +1,4 @@
-import {apparitionAuthority,apparitionStateIssue,type ApparitionAuthority} from './rules/integration/animistCircle';
+import {apparitionAuthority,apparitionStateIssue,type ApparitionAuthority} from './rules/integration/animistAttunementAuthority';
 import {projectArcaneBondItem,type ArcaneBondItem} from './rules/spellcasting/wizardArcaneBond';
 import {projectCommanderBanner,type CommanderBanner} from './rules/integration/commanderBanner';
 import {nativeArmorCheckProfile,type ArmorCheckProfile} from './armorCheckRules';

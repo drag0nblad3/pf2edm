@@ -1,4 +1,4 @@
-import {apparitionAuthority,apparitionStateIssue} from './animistCircle';
+import {apparitionAuthority,apparitionStateIssue} from './animistAttunementAuthority';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {settledEncounterVitality} from './sessionVitality';
 import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';

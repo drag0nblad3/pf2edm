@@ -1,36 +1,18 @@
-import type {CharacterSheet,Combatant,ImportedFeat,SpellEntry} from '../../../types/pf2e';
+import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {GroundGeometry} from './groundMovement';
-import {ownsClassChoice} from '../imports/classChoiceAuthority';
-import {validApparitions,primaryVessel,replacePrimaryVessel} from '../../animistApparitions';
+import {validApparitions,replacePrimaryVessel} from '../../animistApparitions';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 
-export const CIRCLE_OF_SPIRITS='feats:M8jbV0il124Ve5oV';
+import {CIRCLE_OF_SPIRITS,ownsCircleOfSpirits} from './animistAttunementAuthority';
+export {CIRCLE_OF_SPIRITS,ownsCircleOfSpirits,apparitionAuthority,apparitionStateIssue} from './animistAttunementAuthority';
+export type {ApparitionAuthority} from './animistAttunementAuthority';
 const source={id:CIRCLE_OF_SPIRITS,kind:'feat',name:'Circle of Spirits'} as const;
 const traits=['animist','apparition','concentrate'];
 const effect='class.primary-apparition';
-type Owner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[];side?:string};
-export function ownsCircleOfSpirits(a:Owner){
- return a.className==='Animist'&&ownsClassChoice(a,{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:Zz7FPvmAaOpebHbu',action:{id:CIRCLE_OF_SPIRITS,cost:1}});
-}
-export type ApparitionAuthority={ids:readonly string[];focusSpells:readonly SpellEntry[];level:number};
-export function apparitionAuthority(pc:CharacterSheet):ApparitionAuthority|undefined{
- if(pc.source!=='builder'||!ownsCircleOfSpirits(pc)||!validApparitions(pc.level,pc.animistApparitions))return;
- const vessel=primaryVessel(pc.animistApparitions!,pc.level);
- if(!vessel||pc.focusSpells.filter(s=>s.publishedSpellSourceId===vessel.publishedSpellSourceId).length!==1)return;
- return {ids:[...pc.animistApparitions!],focusSpells:[...pc.focusSpells],level:pc.level};
-}
-export function apparitionStateIssue(a:Combatant,trusted:ApparitionAuthority|undefined):string|undefined{
- if(!trusted)return a.animistApparitions===undefined?undefined:'Unowned apparition state';
- if(a.side!=='pc'||a.masterCombatantId||!ownsCircleOfSpirits(a)||a.level!==trusted.level||!validApparitions(a.level,a.animistApparitions))return 'Invalid apparition ownership';
- const ids=a.animistApparitions!;
- if(ids.length!==trusted.ids.length||ids.some(id=>!trusted.ids.includes(id)))return 'Attuned apparitions differ from encounter start';
- const expected=replacePrimaryVessel(trusted.ids,trusted.focusSpells,a.level,ids[0]);
- if(!expected||JSON.stringify(expected.focusSpells)!==JSON.stringify(a.focusSpells))return 'Primary apparition vessel differs from authorized focus spells';
-}
 export const circleOfSpiritsDefinition:ActionDefinition={id:CIRCLE_OF_SPIRITS,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:CIRCLE_OF_SPIRITS+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:CIRCLE_OF_SPIRITS+':switch',type:effect,data:{}}]};
 export function circleIssue(a:Combatant,next:unknown,clock:AbilityClock,ownerId:string|undefined){
  if(a.side!=='pc'||a.masterCombatantId||!ownsCircleOfSpirits(a)||a.defeated||a.id!==ownerId||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Requires the acquired Circle of Spirits on the Animist turn';
