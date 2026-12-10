@@ -38,7 +38,7 @@ test('Recovery candidates and Repair use the same modifier and actual rank as th
  assert.equal(repairCheck({...clever,skills:{} as CharacterSheet['skills']},15,false,20),undefined);
 });
 
-import {partyRecoveryToolkit} from '../src/lib/campaigns/recoveryToolkits';
+import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../src/lib/campaigns/recoveryToolkits';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
 test('Expedition recovery tools come from actual carried equipment and can be shared',()=>{
@@ -68,4 +68,20 @@ test('Improved toolkit grants its scoped item bonus only on a known rolled basel
  assert.equal(toolkitCheckModifier(healer,'nature',best),healer.skills.nature.modifier);
  const opaque={...healer,source:'pathbuilder' as const,passiveItemBase:undefined};
  assert.equal(toolkitCheckModifier(opaque,'medicine',best),opaque.skills.medicine.modifier);
+});
+
+import {canImproviseRepair} from '../src/lib/rules/exploration/repairFeats';
+test('Improvise Tool grants ordinary Repair without generating a toolkit',()=>{
+ const feat=classifyImportedFeat('Improvise Tool','Skill',1);
+ assert.equal(feat.publishedFeatSourceId,'feats:3HChkcD1IRqv4DbA');
+ const crafter={id:'improvise',level:2,skills:{crafting:{profRank:2,modifier:7}},attributes:{int:3},feats:[feat]} as unknown as CharacterSheet;
+ const other={...crafter,id:'other',skills:{crafting:{profRank:2,modifier:9}},feats:[]};
+ assert.equal(canImproviseRepair(crafter),true);
+ assert.equal(repairPractitionerEligible(other),false);
+ assert.equal(recoveryCandidates([], [other,crafter],10).bestCrafter?.id,crafter.id);
+ assert.equal(recoveryCandidates([], [other],10).bestCrafter,undefined);
+ assert.equal(repairCheck(crafter,15,false,10)?.degree,'success');
+ assert.equal(repairHpDelta(2,'success',5),10);
+ assert.equal(repairMinutes(crafter),10);
+ assert.equal(canImproviseRepair({...crafter,feats:[{...feat,publishedFeatSourceId:'feats:foreign'}]}),false);
 });
