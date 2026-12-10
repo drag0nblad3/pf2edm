@@ -5,7 +5,7 @@ import {athleticsTargetSizeAllowed,settleOrdinaryGrapple,heldByGrappler,tripOutc
 import {reconcileReachBoundConditions} from '../src/lib/rules/combat/conditionState';
 import {holdPolicy,pronePolicy} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 const base={id:'grappler',name:'Grappler',side:'pc',level:5,size:'Medium',x:1,y:1,zFt:0,currentHp:30,maxHp:30,freeHands:2,conditions:[],weapons:[],skillRanks:{athletics:4},feats:[]} as unknown as Combatant;
-const target={...base,id:'target',side:'enemy',size:'Large',x:2};
+const target={...base,id:'target',side:'enemy' as const,size:'Large' as const,x:2};
 assert.equal(athleticsTargetSizeAllowed(base,target),true);
 assert.equal(athleticsTargetSizeAllowed(base,{size:'Huge'}),false);
 const titan={...base,feats:[classifyImportedFeat('Titan Wrestler','Skill',1)]};
