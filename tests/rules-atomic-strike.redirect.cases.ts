@@ -127,3 +127,25 @@ import {scopedIncomingAttackModifiers} from '../src/lib/rules/imports/scopedClas
  assert.equal(scopedIncomingAttackModifiers({...enemy,traits:['mindless']},active,false,true).length,0);
  assert.equal(scopedIncomingAttackModifiers(enemy,{...active,feats:[]},false,true).length,0);
 }
+
+import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integration/exemplarSpark';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',3));
+ const exemplar:Combatant={...hero,className:'Exemplar',level:3,feats:sheet.feats,classDC:20};
+ const eye='class-features:Em5gwwyVHql9cSW2',scar='class-features:9mYcuun58wYNL1Ci';
+ const active=applyExemplarSparkChange([exemplar],{id:'charm-shift',type:'exemplar.spark',entityId:exemplar.id,source:{id:SHIFT_IMMANENCE,kind:'class',name:'Shift Immanence'},data:{encounterId:'charm-encounter',round:1,nextIkon:eye,dice:[]}})[0];
+ const encounter={...defensiveGeometry.encounter,id:'charm-encounter'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:active.id}};
+ const target:Combatant={...enemy,saves:{fortitude:5,reflex:5,will:5}};
+ const req=exemplarSparkRequest('captivating-charm',active.id,CAPTIVATING_CHARM,scar,target.id);
+ const initial=initialCombatantSnapshot([active,target]);
+ const cast=dispatchCombatAction(initial,req,0,g,{next:()=>0.45});
+ assert.ok(cast.route.route==='resolver'&&cast.route.result.status==='completed',JSON.stringify(cast.route));
+ assert.equal(cast.snapshot.state[0].actionsRemaining,1);
+ const fascinated=cast.snapshot.state[1].conditions.find(c=>c.name==='Fascinated');
+ assert.equal(fascinated?.sourceHostilityExpiry,'recipient');
+ assert.equal(fascinated?.expiresOnId,active.id);
+ assert.equal(fascinated?.vsId,active.id);
+ assert.equal(cast.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.dc,20);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([exemplar,target]),req,0,g,rng).snapshot.revision,0);
+}

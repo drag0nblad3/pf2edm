@@ -23,6 +23,8 @@ export interface NativeConditionReview {
  readonly lifetime?:'native-recovery';
  /** Actual bound original save DC, when the action owner has it. */
  readonly recoveryDC?:number;
+ /** Optional explicit source-hostile expiration on a condition application. */
+ readonly hostilityExpiry?:Readonly<Record<string,'recipient'|'recipient-or-allies'>>;
  /** Reviewed source-specific timing, keyed by normalized operation ID. An
   * inherited duration must be explicitly supplied by the enclosing source. */
  readonly durations?:Readonly<Record<string,{kind:'explicit';policy:DurationReviewPolicy}|{kind:'inherited';template:DurationTemplate}>>;
@@ -35,7 +37,8 @@ const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
 function policy(v:unknown){
- if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'duration')?['duration']:[])])||
+ if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[])])||
+  Object.hasOwn(v,'hostileExpiry')&&(!['recipient','recipient-or-allies'].includes(String(v.hostileExpiry))||v.recipient!=='recipient'||v.name!=='Fascinated'||!v.duration)||
   Object.hasOwn(v,'duration')&&!turnTemplate(v.duration)||!['origin','recipient'].includes(String(v.recipient))||
   !isNonemptyString(v.conditionId)||!isNonemptyString(v.name)||
   (v.name==='Sickened'?!validDC(v.recoveryDC):Object.hasOwn(v,'recoveryDC'))||
@@ -44,7 +47,7 @@ function policy(v:unknown){
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
  if(!validSpellOutcomeCondition(condition))return;
- return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,duration:v.duration as DurationTemplate|undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{})}};
+ return {recipient:v.recipient as 'origin'|'recipient',conditionId:v.conditionId,duration:v.duration as DurationTemplate|undefined,condition:{...condition,...(v.name==='Sickened'?{spellDC:v.recoveryDC as number}:{}),...(v.hostileExpiry?{sourceHostilityExpiry:v.hostileExpiry as 'recipient'|'recipient-or-allies'}:{})}};
 }
 export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:NativeConditionReview,hasClock:boolean):ReturnType<PrimitiveNativeContract<Combatant[],NativeConditionReview>['bind']>{
    const d=op.data;
@@ -75,7 +78,8 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
     return {ok:false,reason:'Condition requires owning effect lifetime'};
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
     return {ok:false,reason:'Sickened requires original save DC'};
-   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(duration?{duration:json(duration)}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
+   const hostileExpiry=authority.hostilityExpiry?.[op.id];
+   const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(d.name==='Sickened'?{recoveryDC:authority.recoveryDC!}:{})};
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
@@ -94,7 +98,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(duration.kind!=='turns')throw Error('Condition duration is not a supported native turn clock');
   // Use the existing live condition fields. tickConditionDurations already
   // delegates these to advanceDuration; no extra group or timer is registered.
-  return {...data.condition,durationRounds:duration.remaining,expiresOnId:duration.actorId,expiresAt:duration.boundary};
+  return {...data.condition,...(data.condition.name==='Fascinated'?{vsId:originId}:{}),durationRounds:duration.remaining,expiresOnId:duration.actorId,expiresAt:duration.boundary};
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation,settling=false){
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance;

@@ -17,7 +17,8 @@ import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
 import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,createExemplarSparkHandler} from './exemplarSpark';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,createExemplarSparkHandler} from './exemplarSpark';
+import {classPrimitivePorts} from './classPrimitivePorts';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
@@ -60,7 +61,8 @@ import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap);
+ const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap);
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
@@ -75,6 +77,8 @@ localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 localEffects.register(createReloadingStrikeHandler(geometry,mutate));
 localEffects.register(createExemplarSparkHandler(geometry));
+localEffects.register(composedClass.save.handler);
+localEffects.register(composedClass.condition.contract.handler);
 const rangedStart=createRangedStrikeStart(geometry,mutate,{[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
@@ -184,7 +188,7 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.inEncounter']=!!geometry?.strike;
       facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
     }
-    if((d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING)&&typeof r.choices?.nextIkon==='string')facts['exemplar.nextIkon']=r.choices.nextIkon;
+    if((d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM)&&typeof r.choices?.nextIkon==='string')facts['exemplar.nextIkon']=r.choices.nextIkon;
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
