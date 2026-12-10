@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import type { RuleSource } from '../src/lib/rules/core/contracts';
 import type { ReviewedGrantTarget,ReviewedGrantEdge } from '../src/lib/rules/core/reviewedGrantInventory';
 import { projectReviewedGrantInventory } from '../src/lib/rules/core/reviewedGrantInventory';
 import { assembleReviewedAcquisitionManifest,assembleReviewedGrantManifest,type CompilerGrantHandoff,type CompilerProgressionRootHandoff,type GrantDraft,type ReviewedGrantManifestApproval } from '../src/lib/rules/integration/reviewedGrantManifest';
-import { type ProgressionReviewPacket,type ReviewedProgressionApproval } from '../src/lib/rules/integration/reviewedProgressionGrants';
+import { type ProgressionReviewPacket } from '../src/lib/rules/integration/reviewedProgressionGrants';
 import { classSourceFacts,characterSourceRevision as revision } from '../src/lib/characterSourceFacts';
 const fingerprint='a'.repeat(64),rawFingerprint='b'.repeat(64),owner='owner';
 const requirements=['complete-root-inventory','grant-lifecycle-and-level','source-prose','choice-decision','ownership','native-overlap','dependency-root-review'];

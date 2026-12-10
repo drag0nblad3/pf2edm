@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { buildCharacterSheetFromDraft, createRecommendedDraft, SPELL_POOL_BY_TRADITION } from '../src/lib/pf2eBuilderData';
+import { listCompendiumFeats, listCompendiumSpells, listFamiliarAbilities, lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
+import { isDniFeat, isDniSpell, isDniCompendiumFeat, isDniCompendiumSpell } from '../src/lib/compendium/contentDni';
+import { applyDniReplacement, characterDniSelections, dniReplacementOptions, partyDniIssue } from '../src/lib/dniRechoice';
+import { BUILDER_CLASSES, PSYCHIC_MINDS } from '../src/data/characterBuilder/classes';
+import { ORACLE_MYSTERIES } from '../src/lib/oracleClass';
+import { SORCERER_BLOODLINES, sorcererGiftName } from '../src/lib/rules/spellcasting/sorcererAcquisition';
+import { psychicAcquisitionSchedule } from '../src/lib/rules/spellcasting/psychicAcquisition';
+import { subclassFeatGrants } from '../src/lib/classFeatSlots';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+
+// Selection pools never offer DNI content; name lookups still resolve it for old sheets.
+assert.ok(!listCompendiumFeats().some(isDniCompendiumFeat));
+assert.ok(!listCompendiumSpells().some(isDniCompendiumSpell));
+assert.ok(listCompendiumFeats(undefined, { includeDni: true }).some(isDniCompendiumFeat));
+assert.ok(lookupCompendiumFeat('Animal Empathy'));
+assert.ok(!listFamiliarAbilities().some(a => a.n === 'Kinspeech'));
+
+// Defaults: recommended feats, static spell pools and fixed grants are suitable.
+for (const cls of BUILDER_CLASSES) {
+  for (const n of cls.recommendedFeats ?? []) assert.ok(!isDniFeat(n), cls.name + ' recommends DNI ' + n);
+  for (const sub of cls.subclasses ?? []) for (const n of subclassFeatGrants(cls.name, sub)) assert.ok(!isDniFeat(n), sub + ' grants DNI ' + n);
+}
+for (const pools of Object.values(SPELL_POOL_BY_TRADITION)) for (const list of Object.values(pools)) for (const n of list as readonly string[]) assert.ok(!isDniSpell(n), 'pool offers DNI ' + n);
+for (const mind of Object.values(PSYCHIC_MINDS)) for (const n of [...mind.psi, ...mind.ranked]) assert.ok(!isDniSpell(n), 'mind grants DNI ' + n);
+for (const m of Object.values(ORACLE_MYSTERIES)) for (const n of Object.values(m.granted)) assert.ok(!isDniSpell(n), 'mystery grants DNI ' + n);
+for (const b of SORCERER_BLOODLINES) for (const n of b.gifts) assert.ok(!isDniSpell(n), b.label + ' grants DNI ' + n);
+for (const name of Object.keys(PSYCHIC_MINDS)) for (const n of Object.values(psychicAcquisitionSchedule(name)!.gifts)) assert.ok(!isDniSpell(n), name + ' schedule grants DNI ' + n);
+for (const b of SORCERER_BLOODLINES) for (let rank = 1; rank <= 9; rank++) { const n = sorcererGiftName(b, rank); assert.ok(!n || !isDniSpell(n), b.label + ' schedule grants DNI ' + n); }
+for (const cls of ['Druid', 'Psychic', 'Oracle', 'Sorcerer', 'Investigator', 'Ranger', 'Wizard', 'Witch', 'Bard', 'Cleric']) for (const level of [1, 3]) {
+  const pc = buildCharacterSheetFromDraft(createRecommendedDraft(cls, level));
+  assert.deepEqual(characterDniSelections(pc).map(s => s.name), [], cls + ' ' + level + ' default build holds DNI picks');
+}
+
+// A saved druid with Animal Empathy and a psychic with Mindlink must rechoose.
+const druid = buildCharacterSheetFromDraft(createRecommendedDraft('Druid', 1));
+const legacyDruid = { ...druid, feats: [...druid.feats.filter(f => f.slot !== 'Voice of Nature grant'), { ...classifyImportedFeat('Animal Empathy', 'Feature', 1), slot: 'Voice of Nature grant' }] };
+const [empathy] = characterDniSelections(legacyDruid);
+assert.equal(empathy?.name, 'Animal Empathy');
+const feats = dniReplacementOptions(legacyDruid, empathy);
+assert.ok(feats.length > 0 && feats.every(n => lookupCompendiumFeat(n)!.t.includes('druid') && lookupCompendiumFeat(n)!.l === 1 && !isDniFeat(n)));
+assert.ok(partyDniIssue([legacyDruid])?.includes('Animal Empathy'));
+assert.equal(applyDniReplacement(legacyDruid, empathy, 'Not Offered', 't'), undefined);
+const fixedDruid = applyDniReplacement(legacyDruid, empathy, feats[0], '2026-12-10T00:00:00Z')!;
+assert.equal(fixedDruid.feats.find(f => f.slot === 'Voice of Nature grant')?.name, feats[0]);
+assert.deepEqual(fixedDruid.dniReplacements, [{ kind: 'feat', from: 'Animal Empathy', to: feats[0], recordedAt: '2026-12-10T00:00:00Z' }]);
+assert.equal(partyDniIssue([fixedDruid]), undefined);
+
+const psychic = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Psychic', 1), subclassName: 'The Silent Whisper' });
+const caster = psychic.spellcasters.findIndex(sc => sc.castingSource === 'class');
+assert.ok(caster >= 0);
+const legacyPsychic = { ...psychic, spellcasters: psychic.spellcasters.map((sc, i) => i === caster ? { ...sc, spells: [...sc.spells, resolveSpellEntry('Mindlink', 1, sc.tradition, 1)], signatureSpells: ['Mindlink'] } : sc) };
+const mind = characterDniSelections(legacyPsychic).find(s => s.name === 'Mindlink')!;
+assert.equal(mind.kind, 'spell');
+const spells = dniReplacementOptions(legacyPsychic, mind);
+assert.ok(spells.length > 0 && !spells.includes('Mindlink') && !spells.some(n => isDniSpell(n)));
+const fixedPsychic = applyDniReplacement(legacyPsychic, mind, spells[0], 't')!;
+assert.ok(fixedPsychic.spellcasters[caster].spells.some(s => s.name === spells[0] && s.rank === 1));
+assert.ok(!fixedPsychic.spellcasters[caster].spells.some(s => s.name === 'Mindlink'));
+assert.deepEqual(fixedPsychic.spellcasters[caster].signatureSpells, [spells[0]]);
+assert.equal(partyDniIssue([fixedPsychic, fixedDruid]), undefined);
+
+console.log('DNI rechoice and default suitability passed.');

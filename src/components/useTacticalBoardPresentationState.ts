@@ -30,7 +30,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [moveMode, setMoveModeRaw] = useState<BoardMoveMode>('none');
   /** Player's lethality choice for Strikes; a weapon used against its own nonlethal trait takes -2. */
   const [nonlethalStrikes, setNonlethalStrikes] = useState(false);
-  const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null>(null);
+  const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'|'quick_jump'|'sneak'}|null>(null);
   const setMoveMode=useCallback((mode:BoardMoveMode)=>{setMoveAssurance(null);setMoveModeRaw(mode);},[]);
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);

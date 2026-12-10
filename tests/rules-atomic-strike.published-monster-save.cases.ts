@@ -142,3 +142,117 @@ import {rollFormula} from '../src/lib/pf2eRules';
  }
 }
 console.log('Weak/Elite published saves share source DC, limited-use damage adjustment, cost, targeting and outcome settlement.');
+
+import {enemySaveCantripId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+{
+ // Actual pinned Merfolk Wavecaller has one unambiguous primal casting
+ // entry (DC 18), both cantrips and no ranked slot debit for either.
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:IxezJU9rIKKyd3LY',id:'wavecaller-fixture',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'wavecaller-cantrips',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const one={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false};
+ const two={...one,id:'second-recipient',x:3,y:2};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const initial=initialCombatantSnapshot([actor,one,two]);
+ for(const name of ['Electric Arc','Frostbite']){
+  const id=enemySaveCantripId(placement.id,name);
+  const bound=bindPublishedMonsterSave(actor,id,g);
+  assert.ok(bound,name+' exact source binding');
+  assert.equal(bound.dc,18);
+  const request=[...publishedMonsterSaveCandidates(initial,actor.id,'wavecaller:'+name,g)].find(r=>r.actionId===id);
+  assert.ok(request,name+' legal AI cast');
+  assert.equal(request.targetIds.length,name==='Electric Arc'?2:1);
+  const routed=routeNativeDamageRequest(initial,request,g,{next:()=>0.5});
+  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+  const result=routed.route.result;
+  assert.equal(result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);
+  assert.equal(result.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,0);
+  assert.equal(result.snapshot.state.find(c=>c.id===actor.id)?.abilityResources,undefined);
+  for(const recipient of request.targetIds)assert.ok(result.snapshot.state.find(c=>c.id===recipient)!.currentHp<100);
+  assert.equal(bindPublishedMonsterSave({...actor,abilities:actor.abilities?.map(a=>a.name===name?{...a,dc:99}:a)},id,g),undefined);
+ }
+}
+console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
+
+import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
+{
+ const scout='pathfinder-monster-core:qRUezfNovWdrZtdt',speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';
+ const encounter={...geometry.encounter,id:'allied-strike',enemies:[instantiateCreature({compendiumId:scout,id:'scout',spawnX:1,spawnY:1}),instantiateCreature({compendiumId:speaker,id:'speaker',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='scout'?-1:b.sourceEnemyId==='scout'?1:0).map(c=>({...c,actionsRemaining:3,reactionAvailable:true,attacksThisTurn:0,conditions:[]}));
+ const prey={...hero,x:2,y:1,currentHp:999,maxHp:999,ac:10,conditions:[],heroPoints:0,reactionAvailable:false};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+ const snapshot=initialCombatantSnapshot([actor,ally,prey]),request=chooseAllyReactionStrike(snapshot,actor.id,'ally-reaction',g);
+ assert.ok(request,'Shared Feast native candidate');
+ const hit=routeNativeDamageRequest(snapshot,request,g,{next:()=>0.99999});
+ assert.ok(hit?.route.kind==='native'&&hit.route.result.status==='completed',JSON.stringify(hit));
+ const after=hit.route.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,1);assert.equal(after[0].attacksThisTurn,1);
+ assert.equal(after[1].actionsRemaining,3);assert.equal(after[1].attacksThisTurn,0);assert.equal(after[1].reactionAvailable,false);
+ assert.equal(hit.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').length,2);
+ const miss=routeNativeDamageRequest(snapshot,request,g,{next:()=>0});
+ assert.ok(miss?.route.kind==='native'&&miss.route.result.status==='completed');
+ assert.equal(miss.route.result.snapshot.state[1].reactionAvailable,true);
+ assert.equal(miss.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack').length,1);
+}
+console.log('Shared Feast: ordinary two-action activity, first hit gates allied reaction Strike, no allied actions or MAP spent.');
+
+import {bindStrikeSave,chooseStrikeSave} from '../src/lib/rules/integration/strikeSaveActivity';
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-npc-core:liMzj39g48s8ZtIf',id:'strike-save-sniper',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'strike-save-composition',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[],ambientLight:'bright' as const};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const recipient={...hero,x:3,y:1,zFt:0,ac:20,currentHp:999,maxHp:999,heroPoints:0,reactionAvailable:false,conditions:[],immunities:[],saves:{fortitude:0,reflex:0,will:0}};
+ const g={...geometry.strike,encounter,tileMap:new Map(),turnOwnerId:actor.id,lightSources:[],darknessZones:[],defensiveWindows:true,outcomeWindows:true};
+ const initial=initialCombatantSnapshot([actor,recipient]);
+ const request=chooseStrikeSave(initial,actor.id,'strike-save-hit',g);
+ assert.ok(request,'Published Concussive Shot candidate');
+ assert.equal(bindStrikeSave(actor,request.actionId,g)?.dc,21);
+ const roll=(()=>{let i=0;return {next:()=>i++===0?.9999:0};})();
+ const routed=routeNativeDamageRequest(initial,request,g,roll);
+ assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+ const result=routed.route.result;
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.ok(result.snapshot.state[0].weapons.find(w=>w.name==='Arquebus')?.loaded===false);
+ assert.ok(result.snapshot.state[1].currentHp<999);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Stunned')?.value,2);
+ assert.ok(result.receipt.events.some(e=>e.type==='effect.outcome'&&e.data.outcome==='hit'));
+ const miss=routeNativeDamageRequest(initial,{...request,id:'strike-save-miss'},g,{next:()=>0});
+ assert.ok(miss?.route.kind==='native'&&miss.route.result.status==='completed');
+ assert.ok(!miss.route.result.snapshot.state[1].conditions.some(c=>c.name==='Stunned'));
+ assert.ok(!miss.route.result.receipt.events.some(e=>e.type==='check.degree'&&e.actionId===request.actionId));
+ const heroStart=initialCombatantSnapshot([actor,{...recipient,heroPoints:1}]);
+ const heroRequest={...request,id:'strike-save-hero'};
+ const offered=routeNativeDamageRequest(heroStart,heroRequest,g,(()=>{let i=0;return {next:()=>i++===0?.9999:0};})());
+ assert.ok(offered?.route.kind==='native'&&offered.route.result.status==='pending',JSON.stringify(offered));
+ const prompt=pendingCombatPrompt(offered.route.result.snapshot)!;
+ const accepted=routeNativeDamageRequest(offered.route.result.snapshot,heroRequest,g,{next:()=>.9999},combatPromptDecision(prompt,prompt.choices[0].id));
+ assert.ok(accepted?.route.kind==='native'&&accepted.route.result.status==='completed',JSON.stringify(accepted));
+ assert.equal(accepted.route.result.snapshot.state[1].heroPoints,0);
+ assert.ok(!accepted.route.result.snapshot.state[1].conditions.some(c=>c.name==='Stunned'));
+ assert.equal(bindStrikeSave({...actor,abilities:actor.abilities!.filter(a=>a.name!=='Concussive Shot')},request.actionId,g),undefined);
+}
+console.log('Published Strike followed by save: exact source, one action debit, one MAP advance, hit gate, reload, and Hero Point response.');
+
+import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {statusBonus} from '../src/lib/combatEngine';
+{
+ const captain='pathfinder-npc-core:bMKM6SKTBN8M4I8K',pirate='pathfinder-npc-core:55Hb1FTqRGtoGuJt';
+ const encounter={...geometry.encounter,id:'allied-modifiers',enemies:[instantiateCreature({compendiumId:captain,id:'captain',spawnX:1,spawnY:1}),instantiateCreature({compendiumId:pirate,id:'pirate',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='captain'?-1:b.sourceEnemyId==='captain'?1:0).map(c=>({...c,actionsRemaining:3,attacksThisTurn:0,conditions:[]}));
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+ const initial=initialCombatantSnapshot([actor,ally]),request=chooseEnemyModifier(initial,actor.id,'timed-modifier',g);
+ assert.ok(request,'Published No Quarter native candidate');assert.deepEqual(request.targetIds,[ally.id]);
+ const result=routeNativeDamageRequest(initial,request,g,{next:()=>0.5});
+ assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+ const after=result.route.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,2);assert.equal(after[1].actionsRemaining,3);
+ assert.equal(liveCompiledModifiers(after[1],'attack')[0]?.value,1);
+ assert.equal(statusBonus(after[1],'damage'),1);
+ const next=tickLiveCompiledEffects(after[1],[actor.id],'end');
+ assert.equal(statusBonus(next,'damage'),1);
+ assert.equal(statusBonus(tickLiveCompiledEffects(next,[actor.id],'end'),'damage'),0);
+}
+console.log('No Quarter: one action, allied status modifiers and shared origin-next-turn expiry.');

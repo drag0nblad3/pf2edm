@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {LifecycleDispatch,type LifecycleSubscription} from '../src/lib/rules/core/lifecycleDispatch';
 import {ActionResolver,type ResolverPorts} from '../src/lib/rules/core/actionResolver';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
-import type {ActionDefinition,ActionRequest,RuleSource,StateChange,RuleEvent,ResolutionOutput} from '../src/lib/rules/core/contracts';
+import type {ActionDefinition,ActionRequest,RuleSource,StateChange,RuleEvent} from '../src/lib/rules/core/contracts';
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 
 const source:RuleSource={id:'fixture:field',kind:'feat',name:'Fixture source'};

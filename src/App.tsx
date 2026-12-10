@@ -4,10 +4,9 @@ import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
-import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
-import {prepareCraftingProject,settleCraftingProject} from './lib/campaigns/crafting';
-import {prepareLearnSpell,settleLearnSpell} from './lib/campaigns/learnSpell';
-import React, { useRef, useState } from 'react';
+import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
+import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
+import { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
@@ -30,13 +29,10 @@ import {
   CampaignState,
   CharacterSheet,
   CompletedSessionRecord,
-  ConsumableItem,
   DebriefScene,
-  DowntimeActivityRecord,
   ExplorationActivity,
   SessionCompletionExtras,
   SessionModule,
-  SkillKey,
 } from './types/pf2e';
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
@@ -625,22 +621,9 @@ export default function App() {
   };
 
   const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
-    if(kind==='Learn a Spell'){
-      if(days<1)return false;
-      const learning=prepareLearnSpell(campaign,pcId,description,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
-      if(!learning)return false;
-      updateActiveCampaign(prev=>settleLearnSpell(prev,learning));
-      return true;
-    }
-    if(kind==='Crafting'){
-      const craft=prepareCraftingProject(campaign,pcId,description,days,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
-      if(!craft)return false;
-      updateActiveCampaign(prev=>settleCraftingProject(prev,craft));
-      return true;
-    }
-    const plan=prepareDowntimeProject(campaign,pcId,kind,days,description);
-    if(!plan)return false;
-    updateActiveCampaign(prev=>settleDowntimeActivity(prev,plan.entry,plan.expectedUsed));
+    const settle=planDowntimeProject(campaign,pcId,kind,days,description,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
+    if(!settle)return false;
+    updateActiveCampaign(settle);
     return true;
   };
 

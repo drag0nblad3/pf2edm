@@ -1,5 +1,5 @@
 import {classGrantInventory,classHasGrantedSource} from './classGrantInventory';
-import type { Combatant, ImportedFeat } from '../../../types/pf2e';
+import type { Combatant } from '../../../types/pf2e';
 import type { RuleSource } from '../core/contracts';
 import {sourceRecords} from './runtimeModifiers';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
@@ -63,8 +63,3 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
 }
 export function hasActionGrant(actor:GrantOwner,id:string){return collectActionGrants(actor).some(g=>g.actionId===id);}
 export function inheritedActionOptions(actor:GrantOwner){return collectActionGrants(actor).map(g=>'grant:'+g.actionId);}
-export function acquiredFeatSource(actor:{feats?:readonly Pick<ImportedFeat,'name'|'sourceBook'>[]},sourceId:string){
- const record=catalog.records.find(r=>r.id===sourceId);
- if(!record||!actor.feats?.some(f=>canonical(f.name)===canonical(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)))return undefined;
- return record;
-}

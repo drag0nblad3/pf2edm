@@ -3,7 +3,7 @@ import type {DegreeAdjustment} from '../resolution/checks';
 
 type SkillOwner={level:number;feats?:readonly ImportedFeat[]};
 type SkillOutcomeRule={
- source:string;minimumLevel:number;action:string;skill:string;minimumRank:number;
+ source:string;minimumLevel:number;action:string;skill:string|readonly string[];minimumRank:number;
  degreeAdjustments?:readonly DegreeAdjustment[];
  extraCriticalFacts?:{minimumRank:number;count:number};
 };
@@ -14,9 +14,18 @@ const rules:readonly SkillOutcomeRule[]=[{
  source:'feats:XvX1EyxWbbBF32NV',minimumLevel:2,action:'recall-knowledge',skill:'lore',minimumRank:2,
  degreeAdjustments:[{source:'feats:XvX1EyxWbbBF32NV',from:'criticalFailure',to:'failure'}],
  extraCriticalFacts:{minimumRank:6,count:1},
+},{
+ // Hobnobber: actual master Diplomacy, not a substituted Society check.
+ source:'feats:4RjDxgvNXNl5GG9d',minimumLevel:1,action:'gather-information',skill:'diplomacy',minimumRank:6,
+ degreeAdjustments:[{source:'feats:4RjDxgvNXNl5GG9d',from:'criticalFailure',to:'failure'}],
+},{
+ // Text Decoder: any legal Decipher Writing statistic; alternate statistics
+ // are admitted by authoredSkillActions, not this outcome contribution.
+ source:'feats:CR23F2O59fc70RXM',minimumLevel:4,action:'decipher-writing',skill:['arcana','occultism','religion','society'],minimumRank:0,
+ degreeAdjustments:[{source:'feats:CR23F2O59fc70RXM',from:'criticalFailure',to:'failure'}],
 }];
 export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined){
- const applicable=rules.filter(rule=>rule.action===action&&rule.skill===skill&&[0,2,4,6,8].includes(rank??-1)&&rank!>=rule.minimumRank&&
+ const applicable=rules.filter(rule=>rule.action===action&&(typeof rule.skill==='string'?rule.skill===skill:rule.skill.includes(skill))&&[0,2,4,6,8].includes(rank??-1)&&rank!>=rule.minimumRank&&
   owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
    (f.sourceLink?f.sourceLink.documentId===rule.source&&f.sourceLink.revision===revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
     (f.publishedFeatSourceId??f.id)===rule.source)));
