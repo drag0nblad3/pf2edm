@@ -14,7 +14,7 @@ export interface CombatHealingTransition {
  * (including vitality/void traits), checked costs and settled any reactions.
  * No spell names, target selection, dice, or UI. Preserve the legacy board's
  * Drained cap and shared eidolon HP policy for positive healing. */
-export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean}={}):CombatHealingTransition{
+export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean}={}):CombatHealingTransition{
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount');
  const target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
@@ -35,7 +35,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
        conditions=removeCondition(conditions,'Dying');
        conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
      }
-     conditions=removeCondition(conditions,'Unconscious');
+     conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
    }
    return {...c,currentHp:hp,conditions};
  });
@@ -88,7 +88,7 @@ export function settleSelectedRecurringHealing(state:Combatant[],selected:Readon
  let next=state;
  for(const [key,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0)){
   const amount=Math.max(0,grant.amount-(prior?.get(key)?.amount??0));
-  if(amount)next=applyCombatHealing(next,grant.recipientId,amount).state;
+  if(amount)next=applyCombatHealing(next,grant.recipientId,amount,{regeneration:grant.familyId==='regeneration'}).state;
  }
  return next;
 }
