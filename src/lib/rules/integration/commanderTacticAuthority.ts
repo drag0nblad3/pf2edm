@@ -1,11 +1,12 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,CharacterSheet} from '../../../types/pf2e';
 import {classLevelFeatureRequirements,characterSourceRevision} from '../../characterSourceFacts';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {isValidScopedEffect,refreshScopedEffect} from '../effects/sourceScopedEffects';
 
 export const PINCER_ATTACK='actions:zLFfwNmmPTND6OMO';
-export function ownsCommanderTacticGrant(a:Combatant,id:string,cost:number){
- if(a.side!=='pc'||a.className!=='Commander'||a.masterCombatantId||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return false;
+type TacticOwner=Pick<Combatant,'className'|'level'|'feats'>;
+function hasTacticGrant(a:TacticOwner,id:string,cost:number){
+ if(a.className!=='Commander'||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return false;
  return [1,7].some(level=>{
   if(a.level<level)return false;
   const edge=classLevelFeatureRequirements('Commander',level)?.find(g=>g.sourceId===(level===1?'class-features:2IysodKQuf62jmd7':'class-features:ZvsiPWL9mVZk5Tz1'));
@@ -14,6 +15,8 @@ export function ownsCommanderTacticGrant(a:Combatant,id:string,cost:number){
   return a.feats?.some(f=>f.id===key&&f.publishedFeatSourceId===edge.sourceId)&&a.feats.some(f=>f.id===key+':grant:'+id&&f.publishedFeatSourceId===id&&f.actions===cost);
  });
 }
+export function ownsCommanderTacticGrant(a:Combatant,id:string,cost:number){return a.side==='pc'&&!a.masterCombatantId&&hasTacticGrant(a,id,cost);}
+export function pincerAuthority(pc:CharacterSheet){return pc.source==='builder'&&hasTacticGrant(pc,PINCER_ATTACK,1)?[...(pc.daily?.commanderSquadmateIds??[])].sort():undefined;}
 /** Adjacent allies establish individual target/attacker pairs. The triggering
  * ally doesn't grant themselves the benefit; a second adjacent ally can.
  * The Commander always benefits. Neither range nor current adjacency is a
@@ -35,4 +38,16 @@ export function pincerAttackOffGuard(target:Combatant,attacker:Combatant,state:r
  return state.some(a=>ownsCommanderTacticGrant(a,PINCER_ATTACK,1)&&
   (a.id===attacker.id||!!attacker.sourceCharacterId&&a.daily?.commanderSquadmateIds?.includes(attacker.sourceCharacterId))&&
   a.sourceScopedEffects?.some(e=>isValidScopedEffect(e)&&e.ownerId===a.id&&e.sourceId===PINCER_ATTACK&&e.targetId===target.id&&e.option===attacker.id&&e.duration.kind==='turns'&&e.duration.actorId===a.id&&e.duration.boundary==='start'&&e.duration.remaining===1));
+}
+
+export function pincerCheckpointIssue(state:readonly Combatant[],owner:Combatant,trusted?:readonly string[],requireTrusted=false):string|undefined{
+ const marks=(owner.sourceScopedEffects??[]).filter(e=>e.sourceId===PINCER_ATTACK);
+ if(!marks.length)return;
+ if(!ownsCommanderTacticGrant(owner,PINCER_ATTACK,1)||requireTrusted&&!trusted)return 'Unowned Pincer Attack effect';
+ for(const e of marks){
+  const foe=state.find(a=>a.id===e.targetId),recipient=state.find(a=>a.id===e.option);
+  if(!isValidScopedEffect(e)||e.ownerId!==owner.id||!foe||foe.side!=='enemy'||!recipient||recipient.side!=='pc'||recipient.masterCombatantId||
+     e.duration.kind!=='turns'||e.duration.actorId!==owner.id||e.duration.boundary!=='start'||e.duration.remaining!==1||
+     recipient.id!==owner.id&&(!recipient.sourceCharacterId||!owner.daily?.commanderSquadmateIds?.includes(recipient.sourceCharacterId)||requireTrusted&&!trusted?.includes(recipient.sourceCharacterId)))return 'Invalid Pincer Attack target, beneficiary or duration';
+ }
 }

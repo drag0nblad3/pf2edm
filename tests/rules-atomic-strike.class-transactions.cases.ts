@@ -72,7 +72,7 @@ import {GATHER_TO_ME,gatherStrideOptions,commanderTacticRequest} from '../src/li
 }
 
 import {PINCER_ATTACK,pincerStepOptions} from '../src/lib/rules/integration/commanderTactics';
-import {pincerAttackOffGuard} from '../src/lib/rules/integration/commanderTacticAuthority';
+import {pincerAttackOffGuard,pincerCheckpointIssue} from '../src/lib/rules/integration/commanderTacticAuthority';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
 {
@@ -95,6 +95,9 @@ import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
  assert.equal(pincerAttackOffGuard(foe,after[2],after),true);
  assert.equal(isOffGuardAgainst(foe,after[2],after,true).offGuard,true);
  assert.equal(isOffGuardAgainst(foe,after[2],after,false).offGuard,false);
+ assert.equal(pincerCheckpointIssue(after,after[0],['pincer-ally-sheet','pincer-other-sheet'],true),undefined);
+ assert.ok(pincerCheckpointIssue(after,after[0],undefined,true));
+ assert.ok(pincerCheckpointIssue(after,after[0],['pincer-ally-sheet'],true));
  const expired=after.map(c=>advanceCombatOwnedEffects(c,{kind:'turn',actorId:commander.id,boundary:'start'}));
  assert.equal(pincerAttackOffGuard(foe,expired[2],expired),false);
 }
