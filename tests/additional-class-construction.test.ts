@@ -267,3 +267,21 @@ assert.equal(acquiredClassChoiceRanks('Necromancer',13,reaper.feats).medium,4);
 
 // Combat transaction cases are run by the same character regression entry.
 import './additional-class-combat.cases';
+
+// Guardian Tough To Kill's mandatory Diehard grant is not a general slot.
+import {nativeDiehardAcquisition,dyingMaximum,diehardCheckpointIssue} from '../src/lib/rules/integration/dyingState';
+import {sessionDeathMaximum} from '../src/lib/rules/integration/sessionVitality';
+import type {Combatant} from '../src/types/pf2e';
+const guardianThree=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',3));
+const guardianProof=nativeDiehardAcquisition(guardianThree);
+assert.ok(guardianProof?.slotLabel.startsWith('class-edge:'));
+const guardianLive={id:'comb-pc-'+guardianThree.id,sourceCharacterId:guardianThree.id,side:'pc',className:'Guardian',level:3,feats:guardianThree.feats,diehardAcquisition:guardianProof} as Combatant;
+assert.equal(dyingMaximum(guardianLive),5);
+assert.equal(sessionDeathMaximum(guardianThree),5);
+const guardianAuthority=new Map([[guardianLive.id,guardianProof!]]);
+assert.equal(diehardCheckpointIssue(guardianLive,guardianAuthority),undefined);
+const noParent={...guardianLive,feats:guardianThree.feats.filter(f=>f.publishedFeatSourceId!=='class-features:U9t3cmF4eXFiF7oI')};
+assert.equal(dyingMaximum(noParent),4);
+assert.ok(diehardCheckpointIssue(noParent,guardianAuthority));
+assert.equal(dyingMaximum({...guardianLive,level:2}),4);
+assert.equal(dyingMaximum({...guardianLive,className:'Fighter'}),4);
