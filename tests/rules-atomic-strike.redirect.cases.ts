@@ -38,3 +38,16 @@ assert.equal(state.find(c=>c.id===guardian.id)?.currentHp,100-Math.max(0,Number(
 assert.equal(receipt.changes.filter(c=>c.type==='strike.redirect-recipient').length,1);
 assert.deepEqual(resumeCombatAction(done.snapshot,accept,pending.snapshot.revision,defensiveGeometry,rng).snapshot,done.snapshot);
 console.log('Guardian intercept uses original physical packets, exclusive response and new recipient mitigation');
+
+import type {ConditionInstance} from '../src/types/pf2e';
+const expiryRecipient:ConditionInstance={name:'Fascinated',sourceId:enemy.id,applicationId:'recipient-only',sourceHostilityExpiry:'recipient'};
+const expiryAllies:ConditionInstance={...expiryRecipient,applicationId:'allies-too',sourceHostilityExpiry:'recipient-or-allies'};
+const unrelated:ConditionInstance={...expiryRecipient,sourceId:'someone-else',applicationId:'unrelated'};
+const fascinated={...hero,currentHp:100,maxHp:100,conditions:[expiryRecipient,expiryAllies,unrelated]};
+const ally={...hero,id:'other-hero',x:1,y:1};
+const hostileInitial=initialCombatantSnapshot([enemy,fascinated,ally]);
+for(const [target,remaining] of [[fascinated.id,['unrelated']],[ally.id,['recipient-only','unrelated']]] as const){
+ const result=dispatchCombatAction(hostileInitial,strikeRequest('hostile-'+target,enemy.id,target,sword.id),0,defensiveGeometry,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.deepEqual(result.snapshot.state.find(c=>c.id===fascinated.id)?.conditions.filter(c=>c.name==='Fascinated').map(c=>c.applicationId),remaining);
+}
