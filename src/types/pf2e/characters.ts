@@ -98,6 +98,7 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'class_stance'
+    | 'bon_mot'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'

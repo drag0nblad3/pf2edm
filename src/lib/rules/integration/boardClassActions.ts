@@ -22,6 +22,7 @@ import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRa
 import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast, impulseAttackModifier, elementalBlastDice } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
+import {bonMotRequest} from './socialSkillActions';
 import { scamperReachableCells } from './ancestryActions';
 import { graspingReachWeaponEligible, graspingReachSelection } from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
@@ -220,6 +221,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='bon_mot'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(bonMotRequest('board:bon-mot:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Bon Mot',detail:'Select an enemy within 30 feet.'});
+      return;
+    }
     if(key==='goblin_song'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(goblinSongRequest('board:goblin-song:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Goblin Song',detail:'Select an enemy within 30 feet.'});
