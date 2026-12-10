@@ -190,3 +190,15 @@ Eye-Catching Spot's pinned defensive EphemeralEffect links to feat-effects:N8d1R
 - Seer defenses use exact practice ownership and source creature traits (haunt, spirit, or undead plus incorporeal) in the shared typed AC/save modifier stack. Level-nine resistance and vessel actions remain open.
 - Ten Paces contributes its +2 circumstance initiative modifier for the exact owned Pistolero choice; optional draw and first-action free Step remain open. The same class choice authority can be reused by further consumers.
 - These slices have authored regression coverage, but no local execution or exact-head passing CI evidence. No census promotion. Commander banner ownership and delegated tactic settlement, physical Inventor innovation selection and Explode, Runesmith actual rune definitions and trace/invoke, and Necromancer non-initiative entity targeting/command settlement are still incomplete. Reuse the existing primitives rather than introducing a parallel action engine.
+
+
+### Class audit — recovery, resistance and delegated tactics
+
+- `f41b3680`: Tough To Kill uses the same prevention transition in combat and session emergency recovery, first aid and risky surgery/Treat Wounds. Session recovery carries the consumed daily pool to persistent party daily state. Hazard and checkpoint coverage still needs verification.
+- `3e4f067d`: Seer level-nine spirit/void resistance and Skin Hard as Horn's daily choice of physical damage type enter shared damage mitigation. Skin resistance requires empowered immanence and does not apply on a critical hit. Crash Against Me remains separate.
+- `99f98ded`, `67a38262`: prepared Strike Hard! and Shields Up! admit explicit consenting, visible, in-range squadmates. Strike Hard! delegates the existing Strike window; Shields Up! delegates held-shield Raise a Shield or wielded-weapon Parry. Drilled Reactions consumes the exact once-per-round source and the immediately granted restricted reaction rather than the recipient's ordinary reaction. The board requires explicit banner confirmation; physical banner inventory, Shield cantrip responses, further tactics, and unsupported ranged reaction Strike windows remain open.
+- `77d68b9a`: actual turn ownership determines reaction Strike MAP and Parry expiration, including reactions on the acting character's own turn.
+
+Authored regression cases are not passing-test evidence. No exact-head workflow runs were returned for `77d68b9a`; the checkout environment cannot resolve GitHub. Main has advanced significantly and PR #565 reports nonmergeable. No census promotion or full-class completion claim.
+
+Still open: Guardian remaining trigger/hazard routes and checkpoint tests; Commander physical banner and additional tactics; Exemplar remaining transcendence and item-bound ikons; Inventor physical innovation and Explode; Runesmith repertoire/trace/invoke with verified individual rune definitions (not found in reviewed pinned item/action sources); Necromancer authoritative non-initiative thrall board settlement; Animist vessel action coverage; Gunslinger remaining initiative deeds and reload variants.
