@@ -7,7 +7,6 @@ import {
 } from './sessionSixteenEncounters';
 
 const pillarsSunBridgeMap = FUTURE_SESSION_BATTLEMAPS.pillarsSunBridgeMap;
-const pillarsSunMap = FUTURE_SESSION_BATTLEMAPS.pillarsSunMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. ACT IV FINALE WAR COUNCIL: NORDEN BALENTIIR & TESSA VANE AT THE PILLARS BASE CAMP
