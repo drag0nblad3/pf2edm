@@ -51,7 +51,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
   hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned||
-  !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
+  !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...('castTraits' in row?row.castTraits:[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),selected='castChoice' in row&&row.castChoice!==undefined;
  const steps=selected?selectPrimitiveSpellProgram(row,rank,programChoice):programChoice===undefined?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
  if(selected){
@@ -123,7 +123,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // The original cast statistic owns both saves and any later condition recovery.
  const statistic=ownedSpellStatistic(owner,plan);
  const castDC=statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability).total:undefined;
- const traits=[...new Set([...row.traits,...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];
+ const traits=[...new Set([...row.traits,...('castTraits' in row?row.castTraits:[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:'creature',min:1,max:profile.maxTargets},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
