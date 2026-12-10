@@ -14,8 +14,10 @@ const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|
 export const sourceContracts={
  'effect.recurring-healing':i=>{
   const rounds=i.duration?.value;
-  if(!exact(i,['recipient','amount','eligibility','duration'])||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing','undead'].includes(i.eligibility)||!exact(i.duration,['value','unit'])||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite rounds');
-  return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds},requires:['healing-policy','duration-policy','owning-application']};
+  const sustained=exact(i.duration,['value','unit','sustained'])&&i.duration.sustained===true;
+  const temp=i.temporaryHpOnSustain;
+  if(!(exact(i,['recipient','amount','eligibility','duration'])||sustained&&exact(i,['recipient','amount','eligibility','duration','temporaryHpOnSustain'])&&pos(temp)&&temp<=100)||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing','undead'].includes(i.eligibility)||!(sustained||exact(i.duration,['value','unit']))||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite or sustained rounds');
+  return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds,...(sustained?{sustained:true}:{}),...(temp===undefined?{}:{temporaryHpOnSustain:temp})},requires:['healing-policy','duration-policy','owning-application']};
  },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
