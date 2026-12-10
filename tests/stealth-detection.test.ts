@@ -73,7 +73,7 @@ import { initialCombatantSnapshot, moveRequest, dispatchCombatAction } from '../
 import { buildTileMap } from '../src/lib/combatEngine';
 import type { CombatEncounterData } from '../src/types/pf2e';
 
-function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[]) {
+function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Combatant[],assured=false) {
   const complete=(actor:Combatant):Combatant=>({...actor,level:1,ac:15,initiative:20,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:false,heroPoints:0,vision:'normal',saves:{fortitude:0,reflex:0,will:0}});
   let snapshot=initialCombatantSnapshot([mover,...others].map(complete));
   const actor=snapshot.state[0];
@@ -82,7 +82,7 @@ function move(mode: 'sneak' | 'stride' | 'step', mover: Combatant, others: Comba
   const geometry={encounter,tileMap,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id},strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id}};
   const forbid=()=>{throw Error('Native movement entered legacy fallback');};
   let draws=0;
-  executeBoardMovement({ activeCombatant: actor, moveMode: mode, canPay: () => true, pushLog: forbid, setMoveMode: () => {},
+  executeBoardMovement({ activeCombatant: actor, moveMode: mode, assuranceChoice:assured?{actorId:actor.id,mode:'sneak'}:undefined, canPay: () => true, pushLog: forbid, setMoveMode: () => {},
     reachableCells: new Map([['1,0', { cost: 5, path: ['0,0', '1,0'] }]]), chargeDraft: null, boardStrikeGeometry: () => geometry,
     storedCombatants: snapshot.state, setChargeDraft: forbid, reloadMoveChoice: null, dispatchBoardTransaction: forbid, pilotSequence: { current: 0 },
     tileMap, dispatchGroundMove: (unit,requested,x,y,path,assured) => {
@@ -104,4 +104,11 @@ assert.equal(snuck.events.filter(e=>e.data.kind==='movement-secret').length,1);
 assert.equal(snuck.draws,1,'One secret roll across all observers');
 assert.equal(detectionFor(move('stride', sneaker, [watcher]).actor.conditions, 'w'), 'observed', 'Stride reveals you');
 assert.equal(detectionFor(move('step', sneaker, [watcher]).actor.conditions, 'w'), 'hidden', 'Step keeps you hidden');
+const fixedSneaker={...sneaker,skills:{stealth:100},skillRanks:{stealth:2 as const},feats:[{name:'Assurance (Stealth)'}]} as Combatant;
+const strongWatcher={...watcher,perception:4}; // DC 14 beats level-1 fixed 13, even with cover.
+const assuredSneak=move('sneak',fixedSneaker,[strongWatcher,exposed],true);
+assert.equal(assuredSneak.draws,0,'Assurance never draws a secret die');
+assert.equal(detectionFor(assuredSneak.actor.conditions,strongWatcher.id),'hidden');
+assert.equal(detectionFor(assuredSneak.actor.conditions,exposed.id),'observed');
+assert.equal(detectionFor(move('sneak',fixedSneaker,[watcher],true).actor.conditions,watcher.id),'undetected');
 console.log('Sneak and movement detection passed through native transactions');

@@ -1,11 +1,12 @@
+import {scrollCastOptions,type ScrollHands} from './scrollCasting';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
 import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
-import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
+import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot, ImportedFeat } from '../../../types/pf2e';
-import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
+import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
+import { lookupCompendiumSpell, lookupStaff, normalizeRulesName } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import { resolveElementalToss } from './sorcererAcquisition';
 import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
@@ -14,7 +15,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll';
 
 export interface CastRankChoice {
   rank: number;
@@ -44,10 +45,11 @@ export interface CastOption {
   psiAmp?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
+  scrollItemId?: string;
   usable: boolean;
 }
 
-export interface CasterLike {
+export interface CasterLike extends ScrollHands {
   id?: string;
   sourceCharacterId?: string;
   className?: string;
@@ -239,7 +241,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return out;
+  return [...out,...scrollCastOptions(pc)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

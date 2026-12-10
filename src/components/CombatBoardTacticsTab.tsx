@@ -1,94 +1,23 @@
-import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
-import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
+import { AID_ASSURANCE_SKILLS } from '../lib/rules/integration/boardCheckActions';
+import {ownsOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
   EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
   Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
 } from 'lucide-react';
 import {
-  addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
   cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  withinCreatureReach, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
-  formatEnemyAcLabel,
-  formatEnemyHpStatus,
-  formatNumericBound,
   getEnemyKnowledge,
-  getEnemyWoundStatus,
   getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
-  updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
 import {automaticRecallOptions} from '../lib/enemyIntel';
-import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
-import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
+import { ownsBardFeat } from '../lib/rules/integration/bardFeatures';
+import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import {
-  buildCombatantInspect,
   buildConsumableInspect,
-  buildFeatInspect,
-  buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
 } from './InspectOverlay';
 import {isOrdinaryHealingConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';

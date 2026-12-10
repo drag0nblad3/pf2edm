@@ -2,7 +2,7 @@ import {planBoneArmor} from './ruggedTravel';
 import { hasActionGrant } from '../imports/actionGrants';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
-import type { Combatant, WeaponAttack } from '../../../types/pf2e';
+import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
 import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
 import { applyChanges } from '../core/transactions';

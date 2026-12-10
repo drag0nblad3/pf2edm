@@ -65,19 +65,20 @@ for(const r of catalog.records){
  assert.equal(reviewedSaveAbilityIssue(d),undefined,r.id);
  assert.deepEqual(abilityGreenlightIssues(actor,owned[0],encounter),[],r.id);
  // Ordinary Elite adjustment is derived from the same pinned profile.
- // Mixed damage types need an explicit allocation and remain unsupported.
+ // One adjustment on the first immediate packet; subsequent typed packets stay intact.
  const elite=instantiateCreature({compendiumId:r.parentId,id:'probe',spawnX:1,spawnY:1,template:'elite'});
  const eliteEncounter={id:'monster-save-catalog',gridWidth:8,gridHeight:8,enemies:[elite],terrainTiles:[],pcSpawns:[],flagEffects:[]} as never;
  const eliteActor=initializeCombatants([],eliteEncounter,[]).find(c=>c.side==='enemy')!;
  const eliteDefinition=bindPublishedMonsterSave(eliteActor,'monster-save:'+r.parentId+'/'+owned[0].ruleSlug,{...(g as object),encounter:eliteEncounter} as never);
- if(r.mechanics.damage.length>1)assert.equal(eliteDefinition,undefined,r.id+' mixed damage template');
- else {
-  assert.ok(eliteDefinition,r.id+' elite binds');
-  assert.equal(reviewedSaveAbilityIssue(eliteDefinition),undefined,r.id+' elite definition');
-  assert.equal(eliteDefinition.dc,d.dc+2,r.id+' elite DC');
-  assert.deepEqual(eliteDefinition.frequency,d.frequency);
-  assert.deepEqual(eliteDefinition.outcomes,d.outcomes);
- }
+ assert.ok(eliteDefinition,r.id+' elite binds');
+ assert.equal(reviewedSaveAbilityIssue(eliteDefinition),undefined,r.id+' elite definition');
+ assert.equal(eliteDefinition.dc,d.dc+2,r.id+' elite DC');
+ assert.deepEqual(eliteDefinition.frequency,d.frequency);
+ assert.deepEqual(eliteDefinition.outcomes,d.outcomes);
+ const bonus=d.frequency==='unlimited'?2:4;
+ const first=d.damage[0];
+ const expected=first?[{...first,formula:/^\d+$/.test(first.formula)?String(Number(first.formula)+bonus):first.formula+'+'+bonus},...d.damage.slice(1)]:[];
+ assert.deepEqual(eliteDefinition.damage,expected,r.id+' single elite damage adjustment');
  checked++;
 }
 assert.ok(checked>=40,'catalog sample '+checked);

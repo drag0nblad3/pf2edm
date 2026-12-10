@@ -2,7 +2,7 @@ import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
 import type {ExplorationScene} from '../types/pf2e';
 import type {SessionRunnerViewContext} from './SessionRunner';
 
-type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'>;
+type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'|'hazardChoices'|'hazardMessage'|'handleSideOfficeHazard'|'pitEntries'|'handlePit'|'pit'|'frozenActions'|'handleFrozen'|'complexActions'|'handleComplex'>;
 export function ExplorationSceneIntro({node:currentNode,context}:{node:ExplorationScene;context:IntroContext}){
  const {dmMode,showSceneProse,setShowSceneProse,currentRestRules,setShowRecoveryBar,setShowOutfitter}=context;
  return (<>
@@ -44,20 +44,33 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 space-y-2 text-xs">
               <div className="font-semibold text-[#F3F4F6]">{context.hazardSearch.label}</div>
               {'discoveredName' in context.hazardSearch && context.hazardSearch.discoveredName ? (
-                <p className="text-[#E5B85C]">Discovered: {context.hazardSearch.discoveredName}. {context.hazardSearch.phase==='disabled'?'Disabled.':context.hazardSearch.phase==='spent'?'Spent.':'Avoid this threshold; full hazard interaction is not yet available.'}</p>
+                <p className="text-[#E5B85C]">Discovered: {context.hazardSearch.discoveredName}. {context.hazardSearch.phase==='disabled'?'Disabled.':context.hazardSearch.phase==='spent'?'Spent.':(context.hazardChoices.length||context.frozenActions.length||context.pitEntries.length||context.complexActions.length)?'Choose an agent to approach the mechanism or enter the optional area.':'Avoid this threshold; full hazard interaction is not yet available.'}</p>
               ) : context.hazardSearch.actors.length ? (
                 <div className="flex flex-wrap gap-2">{context.hazardSearch.actors.map(pc=><button key={pc.id} type="button" disabled={currentNode.hotspots.some(h=>context.squeezeProgress[h.id]?.stuck)} onClick={()=>context.handleHazardSearch(pc.id)} className="px-3 py-2 rounded border border-[#D4A24C]/45 text-[#E5B85C]">{pc.name} · Search (10 min)</button>)}</div>
               ) : <p className="text-[#9CA3AF]">No further eligible search available. The main route remains open.</p>}
+              {context.hazardChoices.length>0&&<div className="space-y-2">
+                <p>{currentNode.id==='node-s8-corin-cliff-run'?'Optional supply tunnel — one agent approaches alone; the rest wait outside the burst area.':'Optional side office — one agent approaches while the rest remain in the foyer.'} The main route stays open.</p>
+                {context.hazardChoices.map(pc=><div key={pc.id} className="flex flex-wrap gap-2">
+                  <button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('entry',pc.id)}>{pc.name} · {currentNode.id==='node-s8-corin-cliff-run'?'Enter supply tunnel':'Enter side office'}</button>
+                  {pc.disable&&<button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('disable',pc.id)}>{pc.name} · Disable a Device</button>}
+                  {pc.counteracts.map(c=><button key={c.key+':'+c.rank} type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('counteract',pc.id,c.key,c.rank)}>{pc.name} · Dispel Magic (rank {c.rank})</button>)}
+                </div>)}
+              </div>}
+              {context.complexActions.length>0&&<div className="space-y-2"><p>Optional hazard chamber. Enter together or use an available discovered mechanism interaction. Ordinary initiative, movement and hazard effects are resolved before the main route resumes.</p>{context.complexActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>{if(window.confirm('Proceed? Special defensive reactions are not yet offered in this hazard encounter.'))void context.handleComplex(action);}}>{label}</button>)}</div>}
+              {context.frozenActions.length>0&&<div className="space-y-2"><p>Optional archive alcove. One scout approaches the object; the others stay on the clear ledge outside its effect.</p>{context.frozenActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>{if(window.confirm('Proceed with the selected action?'))void context.handleFrozen(action);}}>{label}</button>)}</div>}
+              {context.pitEntries.length>0&&<div className="space-y-2"><p>Optional salvage sluice. One scout approaches the shaft while the others remain on the dry rim.</p>{context.pitEntries.map(pc=><button key={pc.id} className="rounded border p-2" onClick={()=>{if(window.confirm('Send '+pc.name+' into the optional sluice?'))void context.handlePit({kind:'enter',actorId:pc.id,transactionId:crypto.randomUUID(),grabEdge:pc.grabEdge});}}>{pc.name} · Enter sluice</button>)}</div>}
+              {currentNode.id==='node-s6-reef-cave-entry'&&context.pit?.resolved&&<p>The sluice has been overcome.</p>}
+              {context.hazardMessage&&<p role="status">{context.hazardMessage}</p>}
             </div>
           )}
 
 
           {dmMode && currentNode.hazardPlacements?.map(h => (
             <details key={h.id} className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3 text-xs space-y-2">
-              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · Manual</summary>
+              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · {['hazard-s2-vaelen-spear','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Ordinary interaction':'Manual'}</summary>
               <p className="text-[#D1D5DB]">{h.location}</p>
               <p className="text-[#D1D5DB]">{h.gmGuidance}</p>
-              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. Resolve manually; the app does not yet execute or award XP for this hazard.</p>
+              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. {['hazard-s2-vaelen-spear','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Use the available ordinary interaction; unsupported special responses remain manual.':'Resolve manually; the app does not yet execute or award XP for this hazard.'}</p>
             </details>
           ))}
 

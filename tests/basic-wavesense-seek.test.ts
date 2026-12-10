@@ -66,3 +66,43 @@ assert.equal(scented.snapshot.state[0].actionsRemaining,2);
 assert.equal(unseenStateFor(scented.snapshot.state[1],scentOwner),'hidden');
 assert.equal(publishedScentRange({...scentOwner,monsterSaveRoot:undefined}),undefined);
 console.log('Ordinary source-bound scent enables native Seek for an additional published creature: '+additional.name);
+
+import {packTargetKnown,packSeekCandidates,hasReviewedEnemySeek} from '../src/lib/rules/integration/packAnimalSeek';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+const ordinary={...a,id:'ordinary-guard',sourceEnemyId:undefined,monsterSaveRoot:undefined,abilities:[],conditions:[],vision:'normal' as const};
+const concealedPrey={...t,conditions:[{name:'Undetected' as const,vsId:ordinary.id}]};
+const sightGeometry={encounter,tileMap:new Map<string,GridTile>(),strike:{encounter,tileMap:new Map<string,GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:ordinary.id,defensiveWindows:true,outcomeWindows:true}};
+assert.equal(hasReviewedEnemySeek(ordinary),true);
+assert.equal(hasReviewedEnemySeek({...ordinary,side:'pc'}),false);
+assert.equal(packTargetKnown(ordinary,concealedPrey),false);
+assert.equal(packSeekCandidates(ordinary,[ordinary,concealedPrey],sightGeometry.strike)[0]?.precise,true);
+assert.equal(decideEnemyAction(ordinary,[ordinary,concealedPrey],encounter,sightGeometry.tileMap,1,[],[],sightGeometry).type,'pack-seek');
+const sight=run(new Map(),ordinary,concealedPrey);
+assert.equal(sight.route.route,'resolver');
+assert.equal(sight.snapshot.state[0].actionsRemaining,2);
+assert.equal(unseenStateFor(sight.snapshot.state[1],ordinary),null);
+const blinded={...ordinary,conditions:[{name:'Blinded' as const}]};
+assert.equal(packSeekCandidates(blinded,[blinded,concealedPrey],sightGeometry.strike).length,0);
+assert.equal(unseenStateFor(run(new Map(),blinded,concealedPrey).snapshot.state[1],blinded),'undetected');
+console.log('Ordinary enemy sight-based Seek uses the same action and detection settlement as published senses.');
+
+import {publishedTremorsenseRange,groundSenseReaches} from '../src/lib/rules/integration/impreciseGroundSense';
+// Actual campaign roots: Session 7 Snapping Flytrap, Session 8 Shriezyx,
+// Session 9 Young Adamantine Dragon. No hard-coded runtime creature list.
+for(const [root,range] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',30],['pathfinder-monster-core-2:RGxxXsAMHngLOsCk',30],['pathfinder-monster-core:CXoAvRxBt3bJ5IZQ',60]] as const){
+ const placed=instantiateCreature({compendiumId:root,id:'tremor-source',spawnX:0,spawnY:0});
+ const id='comb-en-tremor-source-0',grant=expectedMonsterSaveRoots([placed]).get(id);
+ assert.ok(grant);
+ const owner={...a,id,sourceEnemyId:placed.id,monsterSaveRoot:grant,abilities:placed.abilities};
+ assert.equal(publishedTremorsenseRange(owner),range,root);
+ assert.equal(publishedTremorsenseRange({...owner,monsterSaveRoot:undefined}),undefined);
+ const prey={...t,conditions:[{name:'Undetected' as const,vsId:id}]};
+ assert.equal(groundSenseReaches(owner,prey,new Map(),range),true);
+ const result=run(new Map(),owner,prey);
+ assert.equal(result.route.route,'resolver');
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(unseenStateFor(result.snapshot.state[1],owner),'hidden');
+ assert.equal(groundSenseReaches(owner,{...prey,conditions:[{name:'Flying'}]},new Map(),range),false);
+ assert.equal(groundSenseReaches(owner,prey,tiles,range),false);
+}
+console.log('Three published campaign tremorsense roots share native imprecise Seek.');

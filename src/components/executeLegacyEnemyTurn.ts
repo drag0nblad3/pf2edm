@@ -6,82 +6,39 @@ import {enemyRegripWeapon} from '../lib/rules/integration/enemyEquipmentRecovery
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
-import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
-import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement, forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
-import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
-import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
-import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
-
-import {ACTIVATE_DEFENSES} from '../lib/rules/integration/clockworkSoldier';
-
-import {PACK_SEEK} from '../lib/rules/integration/packAnimalSeek';
-import {MIST_CONSTRICT,WOLF_WORRY} from '../lib/rules/integration/monsterConstrict';
-import {MORAY_PHARYNGEAL_JAWS} from '../lib/rules/integration/morayJaws';
-import {MONSTER_GRAB,improvedGrabRequest,chooseImprovedGrab,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
-import {WOLF_KNOCKDOWN,reviewedWolfJaws} from '../lib/rules/integration/packAnimals';
-import {ASTRAL_POUNCE} from '../lib/rules/integration/astralPounce';
-import {ASTRAL_BLINK} from '../lib/rules/integration/astralBlink';
+import {escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
+import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
+import { type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
+import { applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
+import { buildAreaWaveCells, cellsForCombatant, countFormulaDice, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
+import { recordSuperstitionWitness } from '../lib/playerRules';
+import {monsterHunterCandidates,consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
+import { pairedActivityIssues } from '../lib/rules/integration/pairedActivities';
 
 
-import {isReviewedThrownWeaponId} from '../lib/rules/integration/dockhandBottle';
+import {improvedGrabRequest,chooseImprovedGrab,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
+import {reviewedWolfJaws} from '../lib/rules/integration/packAnimals';
 
-import {combatLightsForState,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
+
+
 import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
 import { followupAbility } from '../lib/monsterRules';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
-import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
+import {consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
-  CharacterSheet,
-  Combatant,
-  CombatEncounterData,
-  CombatLogEntry,
-  ConditionInstance,
-  SkillKey,
-  ConditionName,
-  DarknessZone,
   DegreeOfSuccess,
-  FloatingText,
-  ImportedFeat,
-  MapLightSource,
-  PendingHeroReroll,
-  CombatObjective,
-  PendingReaction,
-  RecallQuestionKey,
-  SaveKey,
-  SpellEntry,
-  SpellcasterProfile,
-  DailyResources,
-  WeaponAttack,
 } from '../types/pf2e';
 import {
   addOrUpdateCondition,
   resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
   getAreaCoverBonus,
-  resolveCombatPerceptionDC,
   getEffectiveSkill,
   resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
   computeReachableCells,
-  computeSquareLightLevel,
   decideEnemyAction,
-  findOpenTileNear,
   getBurstCells,
   getConeCells,
-  getConditionValue,
   getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
   resolveAthleticsDefenseDC,
   getEmanationCells,
   getLineCells,
@@ -89,60 +46,33 @@ import {
   getTargetVisibilityState,
   getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
   removeCondition,
   tileKey,
   occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
-  formatEnemyAcLabel,
-  formatEnemyHpStatus,
-  formatNumericBound,
-  getEnemyKnowledge,
-  getEnemyWoundStatus,
-  getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
 import {
   computeMAP,
-  degreeColorClass,
   degreeLabel,
   evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
   rollD20,
   rollDie,
   rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { basicDamage, vitalSpellMode,vitalSpellDice,panicTheDeadConditions,rollSpellDamagePackets,scaleSpellAttackPackets,addSpellStatusDamage,sorcerousPotency } from '../lib/spellEffects';
-import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
+import type { DamagePacket } from '../types/pf2e';
+import { basicDamage, rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
+import { resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,applySpellIncapacitation } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
-import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
+import { betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
   vfxColorForDamageType,
 } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -174,6 +104,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
+     if(decision.type==='radial-followup'){if(!dispatchDecision('radial-followup'))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
@@ -232,6 +163,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     }
     if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
       if(dispatchGroundMove(activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
+      if(decision.moveMode==='swim'){handleEndTurn();return;}
       const route=computeReachableCells(activeCombatant,encounter,tileMap,combatants,decision.moveMode??'stride').get(tileKey(decision.destX,decision.destY));
       if(!route){handleEndTurn();return;}
       const nz = getTileElevationFt(decision.destX, decision.destY, tileMap);
