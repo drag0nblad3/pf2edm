@@ -214,6 +214,7 @@ for(const [rootId,label,family] of [
  const ability=owner.abilities!.find(a=>a.name===label)!;
  assert.ok(ability,label);
  assert.equal(enemyEphemeralAbilityFamily(owner,ability),family,label);
+ if(family==='frightened')assert.deepEqual(abilityGreenlightIssues(owner,ability,enc),[],label+' native Strike census');
  const target:Combatant={...hero,x:2,y:1,zFt:0,ac:20,firstRoundActive:true,firstTurnStarted:false,conditions:family==='frightened'?[{name:'Frightened',value:1}]:family==='bleeding'?[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'}]:[]};
  const unowned={...owner,abilities:owner.abilities!.filter(a=>a!==ability)};
  const active=getEffectiveAC(target,owner,[owner,target],new Map(),{ranged:true});

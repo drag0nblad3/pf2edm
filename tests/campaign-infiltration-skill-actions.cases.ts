@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import type {CharacterSheet} from '../src/types/pf2e';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {infiltrationApproachCheck,rollInfiltrationApproach,type InfiltrationApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
+const approach:InfiltrationApproach={id:'track',label:'Track in settlement',flavor:'Follow footprints through the city',skill:'survival',dc:17,checkAction:'track-settlement'};
+const pc={id:'tracker',name:'Tracker',level:3,currentHp:20,attributes:{str:0,wis:2,cha:4,int:3},skills:{survival:{profRank:0,modifier:2},society:{profRank:2,modifier:8},diplomacy:{profRank:2,modifier:9}},feats:[],lores:[],persistentConditions:[]} as unknown as CharacterSheet;
+assert.equal(infiltrationApproachCheck(approach,[pc],[pc.id]),undefined);
+const urban={...pc,feats:[classifyImportedFeat('Eyes of the City','Skill',2)]};
+const chosen=infiltrationApproachCheck(approach,[urban],[pc.id]);assert.equal(chosen?.actionSkill,'diplomacy');
+assert.equal(rollInfiltrationApproach(approach,[urban],[pc.id],pc.id,()=>10)?.degree,'success');
+assert.equal(infiltrationApproachCheck({...approach,checkAction:'track'},[urban],[pc.id]),undefined);
+assert.equal(infiltrationApproachCheck(approach,[urban],[]),undefined);
+const ordinary={...pc,skills:{...pc.skills,survival:{profRank:2 as const,modifier:7}}};
+assert.equal(infiltrationApproachCheck(approach,[ordinary],[pc.id])?.actionSkill,'survival');
+assert.equal(rollInfiltrationApproach(approach,[ordinary],[],pc.id,()=>{throw Error('Ineligible character cannot roll');}),undefined);
