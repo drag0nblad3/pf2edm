@@ -304,8 +304,3 @@ export function spendStaffCharges(daily: DailyResources | undefined, rank: numbe
   if (!daily?.staff || rank <= 0) return daily;
   return { ...daily, staff: { ...daily.staff, charges: Math.max(0, daily.staff.charges - rank) } };
 }
-
-export function spendVial(daily: DailyResources | undefined): DailyResources | undefined {
-  if (!daily?.vials || daily.vials.current <= 0) return daily;
-  return { ...daily, vials: { ...daily.vials, current: daily.vials.current - 1 } };
-}

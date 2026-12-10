@@ -1,30 +1,9 @@
-import { AUTHORED_CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
+import { STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import {
-  AlertCircle,
-  ArrowRight,
-  ArrowUpCircle,
-  BookOpen,
-  Briefcase,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Copy,
-  Download,
-  FileJson,
   HardDriveUpload,
-  Map,
-  Pencil,
-  Play,
   Plus,
-  ScrollText,
-  Sparkles,
-  Trash2,
-  Upload,
-  Users,
-  Wand2,
 } from 'lucide-react';
-import { ASSET_IMAGES, NPC_PORTRAITS } from '../data/initialCampaign';
+import { ASSET_IMAGES } from '../data/initialCampaign';
 import type { CampaignHubViewContext } from './CampaignHub';
 
 export function CampaignHubBanner({context}: {context:CampaignHubViewContext}) {

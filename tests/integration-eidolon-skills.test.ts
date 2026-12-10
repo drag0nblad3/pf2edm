@@ -6,7 +6,7 @@ import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionChec
 import {expectedEncounterWornSkills,expectedSharedEidolonSkills,expectedWornSaveAcquisitions,sharedEidolonSkillIssue,setWornItemRule} from '../src/lib/rules/imports/wornItemModifiers';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
-import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
+import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 const encounter={id:'shared-skills',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
 const selectors=['perception','athletics','acrobatics','intimidation'] as const;
 const relevant=catalog.records.filter(i=>i.invested&&i.modifiers.some(m=>selectors.some(k=>k===m.selector)));

@@ -12,7 +12,6 @@ const rows={
 } as const;
 type ParentId=keyof typeof rows;
 export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.prototype.hasOwnProperty.call(rows,id);
-export const reviewedMonsterDamageRows=rows;
 /** Closed source facts. Missing is unknown, not false or an empty inventory.
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts

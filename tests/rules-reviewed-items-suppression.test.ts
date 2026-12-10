@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import type {Combatant,WeaponAttack,ConditionInstance,ImportedFeat} from '../src/types/pf2e';
+import type {WeaponAttack,ConditionInstance,ImportedFeat} from '../src/types/pf2e';
 import type {RuleSource} from '../src/lib/rules/core/contracts';
 import type {RuntimeContext} from '../src/lib/rules/core/runtimeOwnership';
 import type {StampedRuntimeSource} from '../src/lib/rules/core/reviewedRollProjection';

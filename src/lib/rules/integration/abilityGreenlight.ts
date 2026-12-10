@@ -1,8 +1,11 @@
+import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
+import {getEffectiveAC} from '../combat/statistics';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
-import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
+import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
+import {enemySaveCantripId} from './publishedEnemySaveSpells';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
@@ -16,6 +19,7 @@ import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
 import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
 import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
+import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
 import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
@@ -70,9 +74,9 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
  const rider=publishedMonsterStrikeRider(ability);
  if(!rider)return ['Rider clause not recognized'];
  if(text.split(/\.\s+(?=\S)/).length!==1)return ['Text beyond the rider clause'];
- if(!monsterStrikeRiders(actor).some(r=>r.formula===rider.formula&&r.predicate===rider.predicate))return ['Rider not projected on the spawned actor'];
+ if(!monsterStrikeRiders(actor).some(r=>r.formula===rider.formula&&r.predicate===rider.predicate&&r.weaponScope===rider.weaponScope))return ['Rider not projected on the spawned actor'];
  const melee=actor.weapons.filter(w=>!w.isRanged);
- const weapons=rider.predicate==='pack'?melee:actor.weapons;
+ const weapons=(rider.predicate==='pack'?melee:actor.weapons).filter(w=>monsterStrikeRiderApplies(rider,w));
  if(!weapons.length)return ['No Strike carries the rider'];
  const [count,sides]=rider.formula.split('d').map(Number);
  const expected=2*count*sides;
@@ -156,10 +160,30 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  return [...new Set(issues)];
 }
 
+/** Verify the target-local contribution at the shared attack statistic
+ * boundary, then exercise the ordinary native Strike with that contribution. */
+function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const attacker={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]} as Combatant;
+ const control={...attacker,abilities:attacker.abilities?.filter(a=>a!==ability)};
+ const target={...probeTarget(attacker,2,false),saves:{fortitude:0,reflex:0,will:0},skills:{},conditions:[{name:'Frightened' as const,value:1}]};
+ const g=arena(encounter),ac=(a:Combatant,t:Combatant)=>getEffectiveAC(t,a,[a,t],g.tileMap,{ranged:false});
+ if(ac(attacker,target).ac!==ac(control,target).ac-2||!ac(attacker,target).isOffGuard||ac(control,target).isOffGuard||
+    ac(attacker,{...target,conditions:[]}).isOffGuard)return ['Conditional Off-Guard did not resolve in the shared attack statistic'];
+ const weapon=attacker.weapons.find(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
+ if(!weapon)return ['No ordinary native Strike to verify the contribution'];
+ const calibrated={...target,ac:weapon.attackBonus+22};
+ const without=strikeDamage(control,weapon,[],calibrated,encounter),withRule=strikeDamage(attacker,weapon,[],calibrated,encounter);
+ if(typeof without!=='number'||typeof withRule!=='number')return ['Conditional attack probe: '+(typeof without==='string'?without:withRule)];
+ if(withRule<=without)return ['Conditional Off-Guard did not improve native Strike outcome'];
+ return [];
+}
+
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(enemyEphemeralAbilityFamily(actor,ability)==='frightened')return ephemeralAttackIssues(actor,ability,encounter);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
+ if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
@@ -171,11 +195,11 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
  if(key==='keen-eyes')return keenEyesGreenlightIssues(actor,ability,encounter);
  if(key==='ferocity'||key==='bone-armor')return damageReactionGreenlightIssues(actor,ability,encounter);
- if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
+ if(ability.type==='passive'&&(RIDER_FAMILY.has(key)||publishedMonsterStrikeRider(ability)?.weaponScope==='ranged'))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(placed){
   const index=actor.abilities?.indexOf(ability)??-1;
-  const id=placed.compendiumId?PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug:index>=0?authoredMonsterSaveId(placed.id,index):undefined;
+  const id=placed.compendiumId?(ability.type==='spell'&&ability.spell?.isCantrip?enemySaveCantripId(placed.id,ability.name):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
   if(id&&bindPublishedMonsterSave(actor,id,arena(encounter).strike))return saveIssues(actor,ability,encounter,id);
  }
  return undefined;

@@ -1,7 +1,7 @@
 import {taggedClassChoiceOptions,resolveTaggedClassChoices,type TaggedClassChoiceOption} from '../taggedClassChoices';
 import type {ImportedFeat,CharacterSheet,WeaponGroup,WeaponAttack} from '../../types/pf2e';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
-import {FIGHTER_WEAPON_GROUPS,isFighterWeaponGroup,getClassWeaponRank,getWeaponSpecializationBonus} from '../pf2eClassProgression';
+import {FIGHTER_WEAPON_GROUPS,isFighterWeaponGroup,getWeaponSpecializationBonus} from '../pf2eClassProgression';
 import {WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
 import {acquiredCatalogWeapon} from '../inventoryWeapon';
 import {resolveEquipmentReference} from '../equipmentCompendium';

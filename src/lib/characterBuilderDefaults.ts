@@ -3,44 +3,31 @@ import {directClassFeatureRecords} from './compendium/directClassFeatureGrants';
 import {recommendedAnimist} from './animistApparitions';
 import {
   AttributeKey,
-  CharacterSheet,
-  ChampionBlessing,
-  CompanionKind,
-  CompanionProfile,
-  ConsumableItem,
-  ImportedFeat,
-  PfsFaction,
   ProficiencyRank,
-  RangerTerrain,
   SaveKey,
-  ShieldProfile,
   SkillKey,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
 } from '../types/pf2e';
-import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
+import { witchPatron } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
 import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { sourceClassRankFloor } from './sourceClassProgression';
 import {defaultTaggedClassChoices} from './taggedClassChoices';
 import {recommendedDirge} from './reducedPreparedCasting';
-import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
+import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank } from './pf2eClassProgression';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
+import { sorcererBloodline, sorcererFreeChoices } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget ,recommendedMagusInitialBook} from './rules/spellcasting/wizardSpellbook';
+import { recommendedWizardBook, recommendedMagusInitialBook} from './rules/spellcasting/wizardSpellbook';
 import {oracleMysteryName,ORACLE_MYSTERIES,oracleFreeChoiceLimit} from './oracleClass';
-import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
+import { bardMuseSpell, bardRepertoireChoices } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
-import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
+import { resolveDedications } from './archetypeDedications';
+import { findDedication } from '../data/archetypes/dedications';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
-import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';

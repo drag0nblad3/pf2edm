@@ -2,8 +2,8 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {enterStance,leaveStance} from '../effects/stances';
 import {availableHands,weaponHeld,weaponHands,strikeRangeIncrement} from '../../playerRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {AGILE_SHIELD_GRIP_SOURCE,EVERSTAND_STANCE} from './equipmentModeDefinitions';
-import {agileShieldModeEligible,clearAgileShieldMode,reconcileAgileShieldMode} from './equipmentModeState';
+import {EVERSTAND_STANCE} from './equipmentModeDefinitions';
+import {clearAgileShieldMode,reconcileAgileShieldMode} from './equipmentModeState';
 
 export const POINT_BLANK_STANCE='feat:point-blank-stance';
 export const pointBlankSource={id:'feats:Yl2wYv24v5kw95aS',kind:'feat',name:'Point Blank Stance'} as const;
@@ -18,7 +18,6 @@ export function pointBlankPlan(actor:Combatant,inEncounter:boolean){
 export {EVERSTAND_STANCE};
 export const everstandSource={id:EVERSTAND_STANCE,kind:'feat',name:'Everstand Stance'} as const;
 export const AGILE_SHIELD_GRIP='feat:agile-shield-grip';
-export const agileGripSource={id:AGILE_SHIELD_GRIP_SOURCE,kind:'feat',name:'Agile Shield Grip'} as const;
 const shieldUsable=(actor:Combatant)=>!incapacitated(actor)&&actor.shieldHeld===true&&!!actor.shield&&actor.shield.currentHp>(actor.shield.brokenThreshold??Math.floor(actor.shield.maxHp/2));
 export function everstandRequirements(actor:Combatant):boolean{
  return shieldUsable(actor)&&!!actor.heldWeaponHands&&Object.values(actor.heldWeaponHands).every(n=>n===0)&&!(actor.combatGrabHands??0);
@@ -26,9 +25,6 @@ export function everstandRequirements(actor:Combatant):boolean{
 export function everstandPlan(actor:Combatant,inEncounter:boolean){
  const acquired=actor.side==='pc'&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='everstand stance'&&f.level<=actor.level);
  return enterStance(actor.stanceState??{},EVERSTAND_STANCE,[EVERSTAND_STANCE],actor.stanceTurnSequence??0,inEncounter,acquired&&everstandRequirements(actor));
-}
-export function agileGripAvailable(actor:Combatant):boolean{
- return agileShieldModeEligible(actor);
 }
 export function reconcileFighterStance(actor:Combatant):Combatant{
  if(actor.stanceState?.active?.id===EVERSTAND_STANCE&&!everstandRequirements(actor)){

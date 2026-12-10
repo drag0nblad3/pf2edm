@@ -1,6 +1,6 @@
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { wizardThesisFeatGrant } from './rules/spellcasting/wizardTheses';
-import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import { MAGUS_HYBRID_STUDIES, MONK_FIRST_LEVEL_FEATS } from './earlyClassFeatures';
 import { championCauseGrant } from './rules/progression/champion';

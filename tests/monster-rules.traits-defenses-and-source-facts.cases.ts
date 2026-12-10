@@ -14,7 +14,7 @@ import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rul
 import {resolveReviewedMonsterDamage} from '../src/lib/rules/imports/monsterDamageDefenses';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {strikeDamageSource,shadowStrikeLight} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {finishStrikeDamage,applyStrikeChange} from '../src/lib/rules/integration/atomicStrike';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';

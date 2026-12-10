@@ -106,3 +106,7 @@ The exact native Pistolero action now reuses the equipment action and manipulati
 ## Drifter Reloading Strike
 
 Added the source-owned action to the native sequential activity resolver: subordinate melee Strike with ordinary MAP/damage windows, then shared loaded-weapon setter with the explicit free-hand and reload-reaction exceptions. Reload is attempted after a completed Strike regardless of hit or miss, and retains its Manipulate flat check. Weapon tab lists eligible melee selections for the held unloaded reload-1 firearm/crossbow. New ownership cases added; no live transaction test or CI verification yet. Other weapon/reload modes remain deferred.
+
+## Main reconciliation
+
+Reconciled original head 298beb45 (30 unique commits, 67 changed paths, 589 commits behind) against pinned main cb3ad4e50383c9f4c73c59d03c0fbc0963892854 in separate staging branch character/remaining-class-reconcile. Verified all 67 paths present with identical per-file change counts against the respective base, preserving nonoverlapping main changes and merging conflicting imports/registry additions by context. Staging head 796232d87230d13ccd6e80a9cba7fc29fe70df57. Merge commit retains original head and reconciliation history. No changes pushed to main. This is a source reconciliation, not a verified build; fresh installable web build, character regression, source budget and census results required before readiness.
