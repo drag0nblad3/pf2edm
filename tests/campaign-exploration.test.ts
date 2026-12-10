@@ -217,3 +217,23 @@ const afflicted={...a,currentHp:10,persistentConditions:[{name:'Frightened' as c
 assert.equal(resolveExplorationCheck(h,[afflicted],'auto')?.modifier,6);
 assert.equal(resolveChallengeCheck(afflicted,'arcana',18,()=>12)?.degree,'success');
 assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{name:'Paralyzed'}]}],'auto'),undefined);
+
+import {resolveCraftTask} from '../src/lib/rules/exploration/craft';
+import {craftingChoices,prepareCraftingProject,settleCraftingProject} from '../src/lib/campaigns/crafting';
+const craftTask={priceCopper:1000,itemLevel:0,actorLevel:5,rank:4 as const,modifier:10,dc:14,requestedDays:6};
+assert.equal(resolveCraftTask(craftTask,()=>7).costCopper,600);
+assert.equal(resolveCraftTask(craftTask,()=>20).costCopper,500);
+assert.equal(resolveCraftTask({...craftTask,modifier:0},()=>1).costCopper,50);
+assert.equal(resolveCraftTask({...craftTask,modifier:0},()=>1).daysSpent,2);
+const crafter={...a,id:'crafter',name:'Crafter',level:5,currentHp:20,skills:{crafting:{profRank:4,modifier:12}},feats:[]} as unknown as CharacterSheet;
+const craftCampaign={...campaign,id:'craft-test',activeSessionId:null,activePartyIds:[crafter.id],roster:[crafter],treasuryGp:1000,vaultItems:[],downtimeLog:[]} as CampaignState;
+const mundane=craftingChoices(crafter)[0];
+assert.ok(mundane);
+const craftPlan=prepareCraftingProject(craftCampaign,crafter.id,mundane.id,2,()=>20,'2026-12-09')!;
+assert.ok(craftPlan);
+const crafted=settleCraftingProject(craftCampaign,craftPlan);
+assert.equal(crafted.vaultItems?.[0].equipmentSourceId,mundane.id);
+assert.equal(crafted.treasuryGp,1000-mundane.priceGp!);
+assert.equal(getDowntimeBudget(crafted,crafted.roster[0]).remaining,10);
+assert.equal(settleCraftingProject(crafted,craftPlan),crafted);
+assert.equal(prepareCraftingProject({...craftCampaign,treasuryGp:0},crafter.id,mundane.id,2,()=>{throw Error('unfunded roll');},'2026-12-09'),undefined);
