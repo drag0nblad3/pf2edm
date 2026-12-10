@@ -247,3 +247,21 @@ import {overdriveStrikeDamage} from '../src/lib/rules/integration/inventorOverdr
  assert.equal(failed.snapshot.state[0].currentHp,96);
  assert.equal(overdriveStrikeDamage(failed.snapshot.state[0]).base,0);
 }
+
+import {GATHER_TO_ME,gatherStrideOptions} from '../src/lib/rules/integration/commanderTactics';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const commander:Combatant={...hero,id:'gather-commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{preparedTactics:['Gather to Me!'],commanderSquadmateIds:['gather-ally-sheet']},x:0,y:0};
+ const ally:Combatant={...hero,id:'gather-ally',sourceCharacterId:'gather-ally-sheet',x:2,y:0,actionsRemaining:0,reactionAvailable:true};
+ const encounter={...defensiveGeometry.encounter,id:'gather-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id}};
+ const state=[commander,ally],options=gatherStrideOptions(state,commander.id,ally.id,g.strike);
+ const destination=options.find(p=>p.x===1&&p.y===0);assert.ok(destination);
+ const selection={commanderId:commander.id,actionId:GATHER_TO_ME,bannerConfirmed:true,recipients:[{recipientId:ally.id,x:destination.x,y:destination.y}]};
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-native',selection),0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);assert.equal(result.snapshot.state[1].actionsRemaining,0);
+ assert.equal(result.snapshot.state[1].reactionAvailable,false);assert.equal(result.snapshot.state[1].x,1);
+ const invalid={...selection,recipients:[{recipientId:ally.id,x:99,y:99}]};
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-invalid',invalid),0,g,rng).snapshot.revision,0);
+}
