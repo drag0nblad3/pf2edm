@@ -462,6 +462,8 @@ export interface CharacterSheet {
   /** Durable external art request; cleared by a manual replacement or cancellation. */
   tokenArtRequest?: TokenArtRequest;
   externalRuleRequests?: ExternalRuleRequest[];
+  /** Player rechoices of Do Not Implement picks; the original name is kept. */
+  dniReplacements?: import('../../lib/dniRechoice').DniReplacementRecord[];
   // Player-authored story identity (preserved across Pathbuilder re-imports!)
   physicalDescription: string;
   backgroundSummary: string;
