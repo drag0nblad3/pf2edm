@@ -36,15 +36,15 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     priceGp: 3,
     category: 'elixir',
     shortTag: 'Heal · 1d6 HP',
-    description: 'Alchemical restorative (1◆): heals 1d6 HP and clears Sickened.',
-    tacticalTip: 'Affordable backup healing that also settles alchemical nausea.',
+    description: 'Alchemical restorative (1◆): heals 1d6 HP and grants +1 item bonus to saves against disease and poison for 10 minutes.',
+    tacticalTip: 'Affordable backup healing with temporary protection against disease and poison.',
     template: {
       name: 'Minor Elixir of Life',
       category: 'elixir',
       priceGp: 3,
       healFormula: '1d6',
-      removesConditions: ['Sickened'],
-      effectNote: 'Restores 1d6 HP and clears Sickened (1◆).',
+      equipmentSourceId: 'equipment:hDLbR56Id2OtU318',
+      effectNote: 'Restores 1d6 HP; +1 item bonus against disease and poison for 10 minutes.'
     },
   },
   {

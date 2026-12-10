@@ -25,13 +25,16 @@ assert.equal(after.receipts.at(-1)?.request.actionId,'basic:stride');
 const movedId=after.receipts.at(-1)!.request.actorId;
 assert.equal(after.state.combatants.find(a=>a.id===movedId)!.actionsRemaining,before.state.combatants.find(a=>a.id===movedId)!.actionsRemaining-1);
 let serial=0;
-for(let i=0;i<4;i++){
+for(let i=0;i<2;i++){
  const choices=complexHazardChoices(bladesNode,p,bladesParty);
  const disable=choices.find(c=>c.action.kind==='disable'&&c.action.stat==='religion');
  assert.ok(disable);
  p=planComplexHazardAction(bladesSession,p,bladesParty,disable.action,'blades-action-'+(++serial),{next:()=>.5})!;
  assert.ok(p);
- if(i<3){
+ if(i<1){
+  const routine=p.complexHazardEncounter?.snapshot.state.routine;
+  assert.ok(routine?.kind==='moving');
+  assert.equal(routine.value.successes,2);
   const end=complexHazardChoices(bladesNode,p,bladesParty).find(c=>c.action.kind==='end')!;
   p=planComplexHazardAction(bladesSession,p,bladesParty,end.action,'blades-action-'+(++serial),{next:()=>.99})!;
   assert.ok(p?.complexHazardEncounter);
@@ -58,4 +61,4 @@ assert.equal(q.xpLedger?.length,1);
 assert.ok(echoParty.every(a=>q.partyConditions?.[a.id].some(c=>c.name==='Drained')));
 assert.equal(complexHazardChoices(echoNode,q,echoParty).length,0);
 assert.equal(echoBase.partyHp[echoParty[0].id],500);
-console.log('Complex hazards campaign: four real disable checks across turns, six-second echo trigger, recurring wail ends on critical successes, one XP reward each.');
+console.log('Complex hazards campaign: two critical disable checks across turns, six-second echo trigger, recurring wail ends on critical successes, one XP reward each.');
