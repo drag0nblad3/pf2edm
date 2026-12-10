@@ -34971,6 +34971,1200 @@
       "manualFollowups": [
         "Organ regrowth and reattaching body parts remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:4U2ZV1v38D0y2CRl",
+      "sourceFingerprint": "f5d86d47dc5eb3030022216420f1ae51ceb614e8728d405a4aa1fd1e955e9028",
+      "name": "Trade Death for Life",
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "baseRank": 0,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": true,
+      "focus": true,
+      "traits": [
+        "cantrip",
+        "healing",
+        "hex",
+        "manipulate",
+        "witch"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 1,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 1,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 1,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 2,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 2,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 2,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 3,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 3,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 3,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 4,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 4,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 4,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 5,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 5,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 5,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 6,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 6,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 6,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 7,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 7,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 7,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 8,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 8,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 8,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 9,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 9,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 9,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 10,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 10,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "dealt-damage",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.recurring-healing",
+                    "using": "dealt-damage",
+                    "input": {
+                      "recipient": "secondary",
+                      "amount": 10,
+                      "eligibility": "any",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round",
+                        "sustained": true
+                      },
+                      "valueBinding": "prior-positive-damage"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "secondaryRecipient": "willing-ally"
     }
   ]
 }
