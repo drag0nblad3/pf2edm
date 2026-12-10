@@ -6,14 +6,6 @@ import {
   ForeshadowingSeed,
   SessionModule,
 } from '../../../types/pf2e';
-import {
-  FUTURE_SESSION_BATTLEMAPS,
-} from '../../tokenAssets';
-
-
-const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
-const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;
-const cairnlandsWagonCampMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap;
 
 const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
   {
