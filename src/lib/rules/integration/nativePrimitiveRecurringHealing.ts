@@ -7,6 +7,7 @@ import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {validCompiledRecurringHealing} from '../effects/compiledRecurringHealing';
 import {recurringHealingEligible} from './compiledRecurringHealing';
+import {persistentPrimitiveApplication} from './persistentPrimitiveApplication';
 import {clearBardComposition} from './bardComposition';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 
@@ -27,18 +28,18 @@ function definition(source:RuleSource,effect:EffectDefinition,composition=false)
 /** One parameterized finite recurring-healing group. Reuse existing compiled effect
  * ownership, stacking, expiry and checkpoint validation. */
 export function nativePrimitiveRecurringHealing(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string}):{contract:PrimitiveNativeContract<Combatant[],NativeRecurringHealingReview>;mutate:MutationPort<Combatant[]>}{
- function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
+ function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,rootId:string){
   const composition=action.traits.action?.some(t=>t.id==='composition')===true;
   const def=definition(action.source,effect,composition);
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound recurring healing recipient');
   const target=state.find(a=>a.id===recipientId),member=def.members[0];
   if(!target||member.kind!=='recurring-healing'||!recurringHealingEligible(target,member.eligibility))throw Error('Invalid recurring healing physiology');
-  return applyLiveCompiledEffect(composition?clearBardComposition([...state],originId):state,def,{id:applicationId,originId,recipientId,...clock});
+  return applyLiveCompiledEffect(composition?clearBardComposition([...state],originId):state,def,{...persistentPrimitiveApplication(action,rootId,recipientId,applicationId),originId,recipientId,...clock});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
   if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))throw Error('Unbound recurring healing invocation');
-  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId);
+  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId,instance.rootId);
   return {instance,targetId:v.targetId,originId:context.actorId};
  }
  return {contract:{maxPlanOccurrences:1,fanout:'independent',handler:{type,targetScoped:true,
@@ -57,6 +58,6 @@ export function nativePrimitiveRecurringHealing(lookup:(id:string)=>ActionDefini
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const id=JSON.stringify([d.transactionId,d.effectId,change.entityId]);
   if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==id+':recurring-healing')throw Error('Unbound recurring healing receipt');
-  return transition(state,action,effect,String(d.originId),change.entityId,id);
+  return transition(state,action,effect,String(d.originId),change.entityId,id,String(d.transactionId));
  }};
 }
