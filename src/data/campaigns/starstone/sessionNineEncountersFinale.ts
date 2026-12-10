@@ -7,10 +7,6 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
-
-const alkenstarSlagFlumeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagFlumeMap;
-const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
-const alkenstarSlagBridgeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagBridgeMap;
 const alkenstarCrucibleOverlookMap = FUTURE_SESSION_BATTLEMAPS.alkenstarCrucibleOverlookMap;
 const alkenstarGunworksMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGunworksMap;
 
