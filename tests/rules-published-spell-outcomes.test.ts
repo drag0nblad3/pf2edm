@@ -82,7 +82,9 @@ for(const changed of [{...hit,src:'Different source'},{...hit,rm:0},{...hit,a:'3
  assert.equal(rejected.manualOnly,true);
 }
 assert.equal(spellFromCompendium(hit,{...meta,name:'Ignite Fireworks (custom)'},2).saveOutcomes,undefined);
-assert.equal(resolveSpellEntry('Befuddle',1,'arcane',1).manualOnly,true);
+const befuddle=resolveSpellEntry('Befuddle',1,'arcane',1);
+assert.equal(befuddle.manualOnly,false);
+assert.deepEqual(befuddle.saveOutcomes?.criticalFailure.conditions.map(c=>[c.name,c.value]),[['Clumsy',3],['Stupefied',3],['Confused',undefined]]);
 assert.ok(resolveSpellEntry('Fireball',3,'arcane',5).saveOutcomes);
 console.log('Published spell outcome catalog: exact source identity, all ranks, all degrees, packet types, duration clocks, persistent riders, refresh isolation and rejection passed.');
 

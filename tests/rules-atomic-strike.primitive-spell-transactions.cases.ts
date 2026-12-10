@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {tickConditionDurations} from '../src/lib/combatEngine';
+import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
+
+import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import primitiveSpellData from '../src/data/compendium/primitive-spell-actions.json';
+import {readFileSync as readPrimitiveArchive} from 'node:fs';
+import {createHash as primitiveSourceHash} from 'node:crypto';
+const archiveById=new Map(readPrimitiveArchive(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row];}));
+for(const row of primitiveSpellData.records){
+ const original=archiveById.get(row.sourceId);assert.ok(original,row.name);
+ assert.equal(primitiveSourceHash('sha256').update(JSON.stringify(original)).digest('hex'),row.sourceFingerprint,row.name);
+}
+for(const [name,rank,tradition,focus,cost] of [['Force Bolt',1,'focus',true,1],['Divine Lance',0,'divine',false,2],['Phase Bolt',0,'arcane',false,2],['Murder of Crows',2,'occult',false,2]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,3,focus);
+ const caster={...spellHero,level:3,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'arcane' as const:tradition,slotsMax:rank&&!focus?{[rank]:1}:{} as Record<number,number>,slotsUsed:{},spells:focus?[]:[spell]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,conditions:name==='Phase Bolt'?[{name:'Shield Raised' as const}]:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const actualRank=option.defaultRank??option.spell.rank;
+ assert.ok(primitiveSpellRow(option.spell,caster,cost),name);
+ const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost};
+ const request=compiledEffectSpellRequest('primitive-spell:'+name,selection,target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,JSON.stringify(previewCompiledEffectSpell(initial,request,spellGeometry)));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.95});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
+ assert.ok(result.snapshot.state[1].currentHp<100,name);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,focus?0:1,name);
+ if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ else if(rank)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ if(name==='Murder of Crows')assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Blinded'));
+ assert.ok(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='primitive.native-damage'),name);
+ assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
+}
+console.log('Published spell primitive programs use the existing compiled cast transaction, native check/damage/condition contracts and EffectRegistry branches.');
+
+import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const spell=resolvePrimitiveSpell('Soothe',1,'occult',1);
+ const caster={...spellHero,heroPoints:0,spellcasters:[{...directCaster,tradition:'occult' as const,spells:[spell]}]};
+ const target={...saveEnemy,id:'soothe-ally',side:'pc' as const,currentHp:5,maxHp:50};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Soothe')!;
+ const request=compiledEffectSpellRequest('primitive:soothe',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.95});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state[1];
+ assert.equal(after.currentHp,19);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.ok(readPrimitiveModifiers(after,'will',['mental']).some(m=>m.value===2&&m.applicable!==false));
+ assert.ok(readPrimitiveModifiers(after,'will',['fire']).every(m=>m.applicable===false));
+ const expired=Array.from({length:10}).reduce<import('../src/types/pf2e').Combatant[]>((state)=>tickConditionDurations(state,[caster.id],'start').combatants,result.snapshot.state);
+ assert.equal(readPrimitiveModifiers(expired[1],'will',['mental']).length,0);
+}
+
+for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,'Enfeebled'],['Stupefy',2,'occult',false,'Stupefied'],['Slow',3,'arcane',false,'Slowed'],['Fear',1,'arcane',false,'Frightened'],['Befuddle',1,'arcane',false,'Confused'],['Updraft',1,'focus',true,'Prone'],['Tempest Surge',1,'focus',true,'Clumsy'],['Spirit Blast',6,'divine',false,undefined],['Manifestation of Spirits',2,'divine',false,'Confused']] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,focus?1:rank*2-1,focus);
+ const caster={...spellHero,level:focus?1:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:19,slotsMax:(focus?{}:{[rank]:1}) as Record<number,number>,slotsUsed:{},spells:focus?[]:[spell]}]};
+ const target={...saveEnemy,currentHp:500,maxHp:500};
+ const state=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const request=compiledEffectSpellRequest('primitive-save:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ const availability=previewCompiledEffectSpell(state,request,spellGeometry);
+ assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(state,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,0,name);
+ if(expected)assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
+ if(spell.damageFormula)assert.ok(result.snapshot.state[1].currentHp<500,name);
+ assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
+}
+
+// Cantrip scaling and the source-owned physiology requirement use the same save/damage/condition graph.
+for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality Lash','divine','Enfeebled']] as const){
+ const spell=resolvePrimitiveSpell(name,0,tradition,5);
+ const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:500,maxHp:500,voidHealing:name==='Vitality Lash'};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const request=compiledEffectSpellRequest('primitive-cantrip:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ if(name==='Vitality Lash'){
+  const living=initialCombatantSnapshot([caster,{...target,voidHealing:false,traits:[]}]);
+  assert.equal(previewCompiledEffectSpell(living,request,spellGeometry).allowed,false);
+  const denied=executeCompiledEffectSpell(living,request,0,spellGeometry,{next:()=>{throw Error('Ineligible target rolled');}});
+  assert.equal(denied.status,'rejected');assert.equal(denied.snapshot,living);
+ }
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.ok(result.snapshot.state[1].currentHp<500,name);
+ assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
+}
+
+// Published grouped attack: a miss still deals electricity; critical success
+// settles both immediate packets once and retains the independent rider.
+for(const [natural,expectedDamage,persistent] of [[20,8,true],[8,2,false]] as const){
+ const spell=resolvePrimitiveSpell('Live Wire',0,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,attackBonus:7,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,ac:17,currentHp:100,maxHp:100,resistances:[],weaknesses:[],immunities:[],tempHp:0};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Live Wire')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('primitive-live-wire:'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let calls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>calls++===0?(natural-.5)/20:.3});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[1].currentHp,100-expectedDamage);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='electricity'),persistent);
+}
+
+// Heightened condition-only effects use one cast debit and independent
+// target-local save outcomes, not a separate cast per recipient.
+{
+ const spell=resolvePrimitiveSpell('Fear',3,'arcane',5);
+ const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'fear-first',currentHp:50,maxHp:50},second={...saveEnemy,id:'fear-second',x:3,currentHp:50,maxHp:50};
+ const initial=initialCombatantSnapshot([caster,first,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fear')!;
+ assert.equal(primitiveSpellRow(option.spell,caster,2)?.maxTargets,5);
+ const selection={actorId:caster.id,optionKey:option.key,rank:3,actionCost:2 as const};
+ const request=compiledEffectSpellRequest('primitive-multi-fear',selection,[first.id,second.id]);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const bad=compiledEffectSpellRequest('primitive-duplicate-fear',selection,[first.id,first.id]);
+ assert.equal(previewCompiledEffectSpell(initial,bad,spellGeometry).allowed,false);
+ let i=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.01,.99][i++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(i,2);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Frightened'));
+ assert.ok(!result.snapshot.state[2].conditions.some(c=>c.name==='Frightened'));
+}
+
+// Exact allocation repeats one rolled unit per shard, not one damage event.
+import {compiledAllocatedSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
+{
+ const spell=resolvePrimitiveSpell('Force Barrage',1,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'shard-first',currentHp:100,maxHp:100,tempHp:0,resistances:[{type:'force',value:1}],weaknesses:[],immunities:[]},second={...first,id:'shard-second',x:3,resistances:[]};
+ const initial=initialCombatantSnapshot([caster,first,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Force Barrage')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const};
+ const request=compiledAllocatedSpellRequest('native-shards',selection,[first.id,first.id,second.id]);
+ assert.equal(primitiveSpellRow(option.spell,caster,3)?.allocation?.count,3);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ assert.equal(previewCompiledEffectSpell(initial,compiledAllocatedSpellRequest('short-shards',selection,[first.id]),spellGeometry).allowed,false);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{draws++;return .3;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,3);
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.deepEqual(result.snapshot.state.slice(1).map(a=>a.currentHp),[95,97]);
+ assert.equal(result.snapshot.receipts.at(-1)?.events.filter(e=>e.type==='damage.after').length,2);
+}
+
+// Heal and Harm select a native recipient predicate from one source graph.
+for(const [name,undead,side] of [['Heal',false,'pc'],['Heal',true,'enemy'],['Harm',true,'pc'],['Harm',false,'enemy']] as const){
+ const spell=resolvePrimitiveSpell(name,1,'divine',1);
+ const caster={...spellHero,level:1,heroPoints:0,className:'Cleric',spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,id:'vital-target',side,voidHealing:undead,traits:undead?['undead']:[],currentHp:20,maxHp:50,tempHp:0,resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ const request=compiledEffectSpellRequest('vital:'+name+':'+side,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.vitality);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{draws++;return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.equal(draws,side==='pc'?1:2);
+ assert.equal(result.snapshot.state[1].currentHp,side==='pc'?29:18);
+}
+
+// Electric Arc: one rolled amount, two independent saves, one cost. The
+// native receipt supplies the exact same roll to each damage consumer.
+{
+ const spell=resolvePrimitiveSpell('Electric Arc',0,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'arc-first',currentHp:100,maxHp:100,tempHp:0,resistances:[],weaknesses:[],immunities:[]},second={...first,id:'arc-second',x:3};
+ const initial=initialCombatantSnapshot([caster,first,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Electric Arc')!;
+ const profile=primitiveSpellRow(option.spell,caster,2);
+ assert.ok(profile?.shared);assert.equal(profile.maxTargets,2);
+ const request=compiledEffectSpellRequest('native-arc',{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},[first.id,second.id]);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.3,.3,.01,.69][draws++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,4);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.deepEqual(result.snapshot.state.slice(1).map(a=>a.currentHp),[92,96]);
+ assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+}
+
+import {primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveSpellBinding';
+// Heal emanation rolls once, heals both living sides and damages undead.
+{
+ const spell=resolvePrimitiveSpell('Heal',1,'divine',1);
+ const caster={...spellHero,level:1,heroPoints:0,className:'Cleric',spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{1:1},slotsUsed:{},spells:[spell]}],currentHp:20,maxHp:50};
+ const ally={...saveEnemy,id:'area-living',side:'pc' as const,currentHp:20,maxHp:50,tempHp:0,traits:[],resistances:[],weaknesses:[],immunities:[]},undead={...ally,id:'area-undead',side:'enemy' as const,x:3,voidHealing:true,traits:['undead']};
+ const initial=initialCombatantSnapshot([caster,ally,undead]),option=buildCastOptions(caster).find(o=>o.spell.name==='Heal')!;
+ const profile=primitiveSpellRow(option.spell,caster,3);assert.ok(profile?.emanation);
+ const ids=primitiveEmanationTargets(initial.state,caster,profile,spellGeometry)!;assert.deepEqual(ids,[ally.id,undead.id,caster.id]);
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const},request=compiledEffectSpellRequest('native-area-heal',selection,ids);
+ assert.equal(previewCompiledEffectSpell(initial,compiledEffectSpellRequest('omit-area-heal',selection,[ally.id]),spellGeometry).allowed,false);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.3,.01][draws++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,2);
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.deepEqual(result.snapshot.state.map(a=>a.currentHp),[23,23,14]);
+}
