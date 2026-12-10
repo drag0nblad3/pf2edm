@@ -25,7 +25,7 @@ assert.equal(moved.routine.actionsRemaining,2);
 assert.equal(moved.state[0].conditions.find(c=>c.name==='Persistent Damage')?.damageFormula,'1d10');
 assert.equal(moved.state[0].conditions.find(c=>c.name==='Wounded')?.value,1);
 turn=moved.routine;
-for(let n=0;n<4;n++)turn=disableMovingHazard(blades,turn,{id:'a',currentHp:100,statistic:'religion',rank:4,modifier:40},true,()=>10)!.state;
+for(let n=0;n<4;n++)turn=disableMovingHazard(blades,turn,{id:'a',currentHp:100,statistic:'religion',rank:4,modifier:30},true,()=>10)!.state;
 assert.equal(turn.successes,4);assert.equal(turn.actionsRemaining,0);
 const trapped=triggerFrozenHazard(frozen,actors,'frozen',0,area,()=>1)!;
 assert.equal(trapped.routine.targets.length,3);
