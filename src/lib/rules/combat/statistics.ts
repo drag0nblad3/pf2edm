@@ -406,5 +406,5 @@ export function resolveTargetedCombatSkillCheck(
  extra:readonly NumericModifier[]=[]
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],kind==='disarm'||kind==='feint'?undefined:'rolled-skill');
+ return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],'rolled-skill');
 }
