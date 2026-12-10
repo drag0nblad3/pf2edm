@@ -1,6 +1,8 @@
 import type { Combatant, ConditionInstance, SpellEntry, SkillKey, DegreeOfSuccess } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
 import { ownsBardFeat } from './bardFeatures';
+import {removeCompiledEffect} from '../effects/compiledEffects';
+import {reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {expireCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 
 /** Composition source identity is the caster, never the recipient or spell name.
@@ -15,7 +17,14 @@ const managed=(c:ConditionInstance,sourceId:string)=>(anthem(c)||c.name==='Uplif
 export function clearBardComposition(units:Combatant[],sourceId:string):Combatant[]{
   return units.map(c=>{
     const ownsTemp=c.hymnTempHpSourceId===sourceId;
-    return c.conditions.some(k=>managed(k,sourceId))||ownsTemp?reconcileCombatTemporaryHp({...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!managed(k,sourceId))}):c;
+    let next=c.conditions.some(k=>managed(k,sourceId))||ownsTemp?reconcileCombatTemporaryHp({...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!managed(k,sourceId))}):c;
+    let compiled=next.compiledEffects;
+    if(compiled){
+      for(const group of compiled.groups.filter(g=>g.ownerId===sourceId&&compiled!.recurringHealing?.some(r=>r.groupId===g.id&&r.member.composition===true)))
+        compiled=removeCompiledEffect(compiled,group.id,sourceId).state;
+      if(compiled!==next.compiledEffects)next=reconcileCompiledSustainTemporaryHp({...next,compiledEffects:compiled.groups.length?compiled:undefined});
+    }
+    return next;
   });
 }
 export function applyBardCompositionCondition(conditions:ConditionInstance[],sourceId:string,effect:ConditionInstance):ConditionInstance[]{
