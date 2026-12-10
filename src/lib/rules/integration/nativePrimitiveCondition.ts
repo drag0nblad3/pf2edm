@@ -30,7 +30,8 @@ export interface NativeConditionReview {
 // These conditions have intrinsic recovery in the native engine. Conditions
 // such as Off-Guard, Clumsy or Slowed may instead inherit the owning effect's
 // lifetime; absent that authority, do not assume they last indefinitely.
-const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued']);
+// Drained and Doomed are reduced by the shared full-night-rest vitality policy.
+const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed']);
 const linkedLifetime=(v:unknown):v is {effectId:string;damageType:string}=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType);
 const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
