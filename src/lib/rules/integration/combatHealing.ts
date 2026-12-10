@@ -61,7 +61,7 @@ export interface RecurringHealingGrant {
 /** Apply one strongest grant per reviewed family and actual linked HP pool.
  * The enclosing turn transition owns the boundary and replay; this helper
  * is pure and does not schedule, consume, or advance a duration itself. */
-export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Combatant[]{
+export function selectRecurringHealingGrants(state:readonly Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Map<string,RecurringHealingGrant>{
  const starting=new Set(startingIds);
  if(new Set(state.map(c=>c.id)).size!==state.length)throw Error('Duplicate recurring healing actor');
  const selected=new Map<string,RecurringHealingGrant>();
@@ -79,8 +79,19 @@ export function settleRecurringHealing(state:Combatant[],startingIds:readonly st
   const tie=JSON.stringify([grant.recipientId,grant.sourceId]);
   if(!previous||grant.amount>previous.amount||grant.amount===previous.amount&&tie<JSON.stringify([previous.recipientId,previous.sourceId]))selected.set(key,grant);
  }
+ return selected;
+}
+/** The prior selection is transient boundary evidence, not saved HP or a
+ * second lifetime store. A later phase may top up to a stronger grant but
+ * cannot stack another grant of the same family on the same HP pool. */
+export function settleSelectedRecurringHealing(state:Combatant[],selected:ReadonlyMap<string,RecurringHealingGrant>,prior?:ReadonlyMap<string,RecurringHealingGrant>):Combatant[]{
  let next=state;
- for(const [,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0))
-  next=applyCombatHealing(next,grant.recipientId,grant.amount).state;
+ for(const [key,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0)){
+  const amount=Math.max(0,grant.amount-(prior?.get(key)?.amount??0));
+  if(amount)next=applyCombatHealing(next,grant.recipientId,amount).state;
+ }
  return next;
+}
+export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Combatant[]{
+ return settleSelectedRecurringHealing(state,selectRecurringHealingGrants(state,startingIds,grants,clock));
 }
