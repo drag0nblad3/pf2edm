@@ -1223,6 +1223,92 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:R8bqnYiThB6MYTxD",
+      "sourceFingerprint": "30e2dfa6c379395f1245648b09e6f427476d928659f9e55af0727c60d75f2ddb",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1,
+              "type": "mental"
+            }
+          ],
+          "before": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 2,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "persistentLifetime": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:fesd1n5eVhpCSS18",
+            "name": "Sickened"
+          }
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1,
+              "type": "mental"
+            }
+          ],
+          "before": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "persistentLifetime": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:fesd1n5eVhpCSS18",
+            "name": "Sickened"
+          }
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
