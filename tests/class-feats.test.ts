@@ -79,7 +79,6 @@ assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to th
 console.log('Class feat slot and fixed subclass grant regressions passed.');
 
 // Player Core 2 Investigator methodology grants do not consume the ordinary class slots.
-// That's Odd and Pointed Question are DNI and replaced by suitable investigator feats.
 const investigatorDraft=createRecommendedDraft('Investigator',3);
 for(const [method,skill,grants] of [
  ['Empiricism','occultism',['Known Weaknesses','Expeditious Inspection']],
