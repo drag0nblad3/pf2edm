@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,PersistentDamageComponent} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {MutationPort} from '../core/transactions';
@@ -40,10 +40,11 @@ export interface NativeDamageAuthority {
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
+const validPersistent=(v:unknown):v is PersistentDamageComponent=>validPacket(v)||exact(v,['formula','type','persistentMultiplier'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&v.persistentMultiplier===.5;
 function groupedPolicy(v:unknown){
- if(!exact(v,['recipient','packets','persistent','multiplier','rounding','magical',...(isRecord(v)&&Object.hasOwn(v,'repeat')?['repeat']:[])])||v.recipient!=='recipient'||!Array.isArray(v.packets)||!v.packets.length||v.packets.length>8||!v.packets.every(validPacket)||!Array.isArray(v.persistent)||v.persistent.length>8||!v.persistent.every(validPacket)||
+ if(!exact(v,['recipient','packets','persistent','multiplier','rounding','magical',...(isRecord(v)&&Object.hasOwn(v,'repeat')?['repeat']:[])])||v.recipient!=='recipient'||!Array.isArray(v.packets)||(!v.packets.length&&(!Array.isArray(v.persistent)||!v.persistent.length||v.multiplier!==1))||v.packets.length>8||!v.packets.every(validPacket)||!Array.isArray(v.persistent)||v.persistent.length>8||!v.persistent.every(validPersistent)||
   new Set(v.persistent.map(p=>p.type)).size!==v.persistent.length||!([.5,1,2] as unknown[]).includes(v.multiplier)||!['whole-roll','per-type'].includes(String(v.rounding))||typeof v.magical!=='boolean'||v.repeat!==undefined&&(v.repeat!=='allocated-units'||v.packets.length!==1||v.multiplier!==1||v.persistent.length))return;
- return {packets:v.packets,persistent:v.persistent,damageType:v.packets[0].type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false};
+ return {packets:v.packets,persistent:v.persistent,damageType:(v.packets[0]??v.persistent[0]).type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false};
 }
 function policy(v:unknown){
  if(exact(v,['recipient','damageType','magical','multiplier','shared'])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number')return {packets:[{formula:'0',type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true};
