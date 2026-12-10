@@ -2,8 +2,13 @@ import type {CharacterSheet,DegreeOfSuccess} from '../../../types/pf2e';
 import {assuranceResult,ownsMedicineFeat} from './medicineFeats';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {canAttemptSkillAction} from './skillActionAccess';
+import {ownsActionSource} from './authoredSkillActions';
 import {untrainedCheckBonus} from './untrainedImprovisation';
 type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<CharacterSheet,'id'|'attributes'>>;
+/** Improvise Tool permits Repair without a kit, not an item bonus or a free kit. */
+export function canImproviseRepair(crafter:CharacterSheet):boolean{
+ return (crafter.skills?.crafting?.profRank??0)>=2&&ownsActionSource(crafter,'feats:3HChkcD1IRqv4DbA');
+}
 export function repairMinutes(crafter:Crafter):1|10{
  return (crafter.skills?.crafting?.profRank??0)>=2&&ownsMedicineFeat(crafter,'quick repair')?1:10;
 }
