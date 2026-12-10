@@ -149,3 +149,21 @@ import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integrati
  assert.equal(cast.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.dc,20);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([exemplar,target]),req,0,g,rng).snapshot.revision,0);
 }
+
+import {commanderTacticRequest,STRIKE_HARD} from '../src/lib/rules/integration/commanderTactics';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const commander:Combatant={...hero,id:'commander',className:'Commander',feats:sheet.feats,daily:{preparedTactics:['Strike Hard!'],commanderSquadmateIds:['ally-sheet']},x:0,y:1};
+ const ally:Combatant={...hero,id:'ally',sourceCharacterId:'ally-sheet',actionsRemaining:2,attacksThisTurn:2};
+ const encounter={...defensiveGeometry.encounter,id:'tactics-encounter'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
+ const request=commanderTacticRequest('strike-hard', {commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:sword.id}],targetId:enemy.id});
+ const initial=initialCombatantSnapshot([commander,ally,enemy]);
+ const result=dispatchCombatAction(initial,request,0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state.find(c=>c.id===commander.id)?.actionsRemaining,1);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.actionsRemaining,2);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.reactionAvailable,false);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.attacksThisTurn,2);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...ally,reactionAvailable:false},enemy]),request,0,g,rng).snapshot.revision,0);
+}
