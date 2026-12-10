@@ -1,3 +1,4 @@
+import './campaign-complex-hazard.cases';
 import './campaign-hazard-attempt-transaction.cases';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
