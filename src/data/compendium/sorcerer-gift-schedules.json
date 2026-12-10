@@ -1,0 +1,272 @@
+{
+  "Aberrant (Occult)": {
+    "sourceId": "class-features:3qqvnC2U8W26yae7",
+    "gifts": {
+      "0": "Daze",
+      "1": "Phantom Pain",
+      "2": "Stupefy",
+      "3": "Vampiric Feast",
+      "4": "Confusion",
+      "5": "Slither",
+      "6": "Never Mind",
+      "7": "Warp Mind",
+      "8": "Uncontrollable Dance",
+      "9": "Unfathomable Song"
+    }
+  },
+  "Angelic (Divine)": {
+    "sourceId": "class-features:vhW3glAaEfq2DKrw",
+    "gifts": {
+      "0": "Light",
+      "1": "Heal",
+      "2": "Spiritual Armament",
+      "3": "Holy Light",
+      "4": "Divine Wrath",
+      "5": "Divine Immolation",
+      "6": "Blessed Boundary",
+      "7": "Divine Decree",
+      "8": "Moment of Renewal",
+      "9": "Foresight"
+    }
+  },
+  "Demonic (Divine)": {
+    "sourceId": "class-features:w5koctOVrEcpxTIq",
+    "gifts": {
+      "0": "Caustic Blast",
+      "1": "Fear",
+      "2": "Enlarge",
+      "3": "Slow",
+      "4": "Divine Wrath",
+      "5": "Blister",
+      "6": "Disintegrate",
+      "7": "Divine Decree",
+      "8": "Canticle of Everlasting Grief",
+      "9": "Implosion"
+    }
+  },
+  "Diabolic (Divine)": {
+    "sourceId": "class-features:o39zQMIdERWtmBSB",
+    "gifts": {
+      "0": "Ignition",
+      "1": "Charm",
+      "2": "Floating Flame",
+      "3": "Enthrall",
+      "4": "Suggestion",
+      "5": "Wave of Despair",
+      "6": "Truesight",
+      "7": "Divine Decree",
+      "8": "Divine Inspiration",
+      "9": "Falling Stars"
+    }
+  },
+  "Draconic (Arcane)": {
+    "sourceId": "class-features:ZHabYxSgYK0XbjhM",
+    "gifts": {
+      "0": "Shield",
+      "1": "Fear",
+      "2": "Blazing Bolt",
+      "3": "Haste",
+      "4": "Fly",
+      "5": "Subconscious Suggestion",
+      "6": "Dragon Form",
+      "7": "Mask of Terror",
+      "8": "Quandary",
+      "9": "Overwhelming Presence"
+    }
+  },
+  "Draconic (Divine)": {
+    "sourceId": "class-features:ZHabYxSgYK0XbjhM",
+    "gifts": {
+      "0": "Shield",
+      "1": "Fear",
+      "2": "Augury",
+      "3": "Haste",
+      "4": "Fly",
+      "5": "Divine Immolation",
+      "6": "Dragon Form",
+      "7": "Mask of Terror",
+      "8": "Divine Inspiration",
+      "9": "Overwhelming Presence"
+    }
+  },
+  "Draconic (Occult)": {
+    "sourceId": "class-features:ZHabYxSgYK0XbjhM",
+    "gifts": {
+      "0": "Shield",
+      "1": "Fear",
+      "2": "Blood Vendetta",
+      "3": "Haste",
+      "4": "Fly",
+      "5": "Slither",
+      "6": "Dragon Form",
+      "7": "Mask of Terror",
+      "8": "Unrelenting Observation",
+      "9": "Overwhelming Presence"
+    }
+  },
+  "Draconic (Primal)": {
+    "sourceId": "class-features:ZHabYxSgYK0XbjhM",
+    "gifts": {
+      "0": "Shield",
+      "1": "Fear",
+      "2": "Shatter",
+      "3": "Haste",
+      "4": "Fly",
+      "5": "Howling Blizzard",
+      "6": "Dragon Form",
+      "7": "Mask of Terror",
+      "8": "Earthquake",
+      "9": "Overwhelming Presence"
+    }
+  },
+  "Elemental — Air (Primal)": {
+    "sourceId": "class-features:RXRnJcG4XSabZ35a",
+    "gifts": {
+      "0": "Gale Blast",
+      "1": "Tailwind",
+      "2": "Resist Energy",
+      "3": "Wall of Wind",
+      "4": "Unfettered Movement",
+      "5": "Elemental Form",
+      "6": "Chain Lightning",
+      "7": "Energy Aegis",
+      "8": "Earthquake",
+      "9": "Wrathful Storm"
+    }
+  },
+  "Elemental — Earth (Primal)": {
+    "sourceId": "class-features:RXRnJcG4XSabZ35a",
+    "gifts": {
+      "0": "Scatter Scree",
+      "1": "Pummeling Rubble",
+      "2": "Resist Energy",
+      "3": "Earthbind",
+      "4": "Unfettered Movement",
+      "5": "Elemental Form",
+      "6": "Petrify",
+      "7": "Energy Aegis",
+      "8": "Earthquake",
+      "9": "Wrathful Storm"
+    }
+  },
+  "Elemental — Fire (Primal)": {
+    "sourceId": "class-features:RXRnJcG4XSabZ35a",
+    "gifts": {
+      "0": "Ignition",
+      "1": "Breathe Fire",
+      "2": "Resist Energy",
+      "3": "Fireball",
+      "4": "Unfettered Movement",
+      "5": "Elemental Form",
+      "6": "Tree of Seasons",
+      "7": "Energy Aegis",
+      "8": "Earthquake",
+      "9": "Wrathful Storm"
+    }
+  },
+  "Elemental — Metal (Primal)": {
+    "sourceId": "class-features:RXRnJcG4XSabZ35a",
+    "gifts": {
+      "0": "Electric Arc",
+      "1": "Thunderstrike",
+      "2": "Resist Energy",
+      "3": "Lightning Bolt",
+      "4": "Unfettered Movement",
+      "5": "Elemental Form",
+      "6": "Chain Lightning",
+      "7": "Energy Aegis",
+      "8": "Earthquake",
+      "9": "Wrathful Storm"
+    }
+  },
+  "Elemental — Water (Primal)": {
+    "sourceId": "class-features:RXRnJcG4XSabZ35a",
+    "gifts": {
+      "0": "Frostbite",
+      "1": "Hydraulic Push",
+      "2": "Resist Energy",
+      "3": "Aqueous Orb",
+      "4": "Unfettered Movement",
+      "5": "Elemental Form",
+      "6": "Scintillating Safeguard",
+      "7": "Energy Aegis",
+      "8": "Earthquake",
+      "9": "Wrathful Storm"
+    }
+  },
+  "Elemental — Wood (Primal)": {
+    "sourceId": "class-features:RXRnJcG4XSabZ35a",
+    "gifts": {
+      "0": "Tangle Vine",
+      "1": "Cleanse Cuisine",
+      "2": "Resist Energy",
+      "3": "Wall of Thorns",
+      "4": "Unfettered Movement",
+      "5": "Elemental Form",
+      "6": "Tangling Creepers",
+      "7": "Energy Aegis",
+      "8": "Earthquake",
+      "9": "Wrathful Storm"
+    }
+  },
+  "Fey (Primal)": {
+    "sourceId": "class-features:eW3cfCH7Wpx2vik2",
+    "gifts": {
+      "0": "Figment",
+      "1": "Charm",
+      "2": "Laughing Fit",
+      "3": "Enthrall",
+      "4": "Suggestion",
+      "5": "Hallucination",
+      "6": "Mislead",
+      "7": "Visions of Danger",
+      "8": "Uncontrollable Dance",
+      "9": "Metamorphosis"
+    }
+  },
+  "Hag (Occult)": {
+    "sourceId": "class-features:O0uXZRWMNliDbkxU",
+    "gifts": {
+      "0": "Daze",
+      "1": "Illusory Disguise",
+      "2": "Stupefy",
+      "3": "Blindness",
+      "4": "Outcast's Curse",
+      "5": "Mariner's Curse",
+      "6": "Cursed Metamorphosis",
+      "7": "Warp Mind",
+      "8": "Quandary",
+      "9": "Phantasmagoria"
+    }
+  },
+  "Imperial (Arcane)": {
+    "sourceId": "class-features:ZEtJJ5UOlV5oTWWp",
+    "gifts": {
+      "0": "Detect Magic",
+      "1": "Force Barrage",
+      "2": "Dispel Magic",
+      "3": "Haste",
+      "4": "Translocate",
+      "5": "Scouting Eye",
+      "6": "Disintegrate",
+      "7": "Retrocognition",
+      "8": "Quandary",
+      "9": "Implosion"
+    }
+  },
+  "Undead (Divine)": {
+    "sourceId": "class-features:7WBZ2kkhZ7JorWu2",
+    "gifts": {
+      "0": "Void Warp",
+      "1": "Harm",
+      "2": "See the Unseen",
+      "3": "Bind Undead",
+      "4": "Talking Corpse",
+      "5": "Invoke Spirits",
+      "6": "Vampiric Exsanguination",
+      "7": "Execute",
+      "8": "Canticle of Everlasting Grief",
+      "9": "Wails of the Damned"
+    }
+  }
+}

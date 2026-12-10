@@ -67,13 +67,13 @@ export function oracleGrantedSpells(mystery: OracleMysteryName, level: number): 
   return Object.entries(ORACLE_MYSTERIES[mystery].granted).filter(([r]) => Number(r) <= maxRank).map(([r, name]) => ({ rank: Number(r), name: name! }));
 }
 
-/** Spell Repertoire (oracle): five cantrips and two 1st-rank spells at 1st level; one
- * more spell of a rank each time you gain a slot of that rank (3 at a rank's second
+/** Spell Repertoire (oracle): five cantrips and three 1st-rank spells at 1st level (Spring 2026 errata); one
+ * more spell of a rank each time you gain a slot of that rank (4 at a rank's second
  * level). Mystery spells are added on top and never count against these choices. */
 export function oracleFreeChoiceLimit(level: number, rank: number, extraCantrips = 0): number {
   if (rank === 0) return 5 + extraCantrips;
   if (rank < 1 || rank > Math.ceil(level / 2)) return 0;
-  return level >= rank * 2 ? 3 : 2;
+  return rank===10?0:level >= rank * 2 ? 4 : 3;
 }
 
 export function oracleRepertoireChoices(mystery: OracleMysteryName | undefined, rank: number, level: number, selected: readonly string[], extraCantrips = 0): string[] {

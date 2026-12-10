@@ -1,4 +1,4 @@
-import { explicitRuneTier, importedArmorRunes } from './rules/imports/equipmentProvenance';
+import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
@@ -6,13 +6,18 @@ import {sourceClassRankFloor} from './sourceClassProgression';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
-import { resolveEquipmentReference } from './equipmentCompendium';
+import { resolveEquipmentReference,mundaneArmorRecord } from './equipmentCompendium';
 
 type ArmorCategory = 'unarmored'|'light'|'medium'|'heavy';
 const worn = (items: readonly InventoryItemEntry[]) => items.filter(i => i.category==='armor' && i.carryState==='worn' && i.quantity>0);
 function catalogArmor(item: InventoryItemEntry|undefined) {
   if (!item) return ARMOR_CATALOG.find(a=>a.id==='unarmored');
   if (item.quantity!==1 || normItemName(item.name)!==normItemName(stripItemRunes(item.name))) return undefined;
+  if(item.equipmentSourceId){
+    const source=mundaneArmorRecord(resolveEquipmentReference(item.equipmentSourceId,[],'armor'));
+    return source&&normItemName(source.name)===normItemName(item.name)?source:undefined;
+  }
+  // Compatibility for older source-less inventory; do not infer a new ID.
   return ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(item.name));
 }
 function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):number|undefined {
@@ -82,6 +87,39 @@ function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,s
  const profile=getClassProgressionProfile(pc.className);
  return Math.min(8,profile.startProf.armor+2*profile.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank;
 }
+/** At the fresh level-one iconic acquisition boundary, record the class's
+ * pinned armor ranks and the owned mundane suit's explicit zero rune tiers.
+ * The authored AC must already agree; never repair an opaque total by guessing
+ * proficiency, and never rebind a saved character's worn equipment. */
+export function bindInitialIconicArmor(pc:CharacterSheet):CharacterSheet {
+ if(pc.source!=='iconic'||pc.level!==1||pc.inventory!==undefined||
+    (pc.armorPotency??0)!==0||(pc.armorResilient??0)!==0)return pc;
+ const inventory=ensureCharacterInventory(pc),items=worn(inventory);
+ if(items.length>1)return pc;
+ const item=items[0],armor=catalogArmor(item);
+ if(!armor)return pc;
+ if(item){
+  const id=pc.equipmentSourceIds?.[item.name];
+  const source=resolveEquipmentReference(id,[],'armor');
+  if(!id||item.equipmentSourceId!==id||!source||source.l!==0||source.category!==armor.category||
+     normItemName(source.n)!==normItemName(item.name)||!['ORC','OGL'].includes(source.license)||
+     source.t.some(t=>['magical','invested','artifact','rune'].includes(t)))return pc;
+ }
+ const floor=sourceClassRankFloor(pc.className,1,pc.subclass);
+ if(!floor)return pc;
+ const ranks={} as Record<ArmorCategory,ProficiencyRank>;
+ for(const category of categories){
+  const rank=floor[category];
+  if(rank===undefined||![0,2,4,6,8].includes(rank))return pc;
+  ranks[category]=rank as ProficiencyRank;
+ }
+ // Any source-projected class ranks must also fit the actual published build.
+ const candidate:CharacterSheet={...pc,armorPotency:0,armorResilient:0,
+  sheetDetails:{...pc.sheetDetails,proficiencies:{...pc.sheetDetails?.proficiencies,armor:ranks}},
+  inventory:inventory.map(i=>i.id===item?.id?{...i,armorRunes:{...emptyRunes}}:i)};
+ return knownArmorAC(candidate,item)===pc.ac?candidate:pc;
+}
+
 /** Advance verified mundane AC using the actual worn armor's cap and rank. */
 export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false){
  const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
@@ -107,7 +145,7 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
 export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false):number|undefined {
  const items=worn(ensureCharacterInventory(pc));
  if(items.length>1)return;
- const armor=items.length===0?catalogArmor(undefined):items[0].quantity===1?ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(stripItemRunes(items[0].name))):undefined;
+ const armor=items.length===0?catalogArmor(undefined):catalogArmor({...items[0],name:stripItemRunes(items[0].name)});
  if(!armor)return;
  const category=armor.category,prior=pc.sheetDetails?.proficiencies?.armor?.[category];
  const classBefore=nativeArmorRank(pc,category,pc.level,sourceProjection),classAfter=nativeArmorRank(pc,category,level,sourceProjection);
@@ -118,15 +156,81 @@ export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:Cha
  return pc.ac+(nextRank>0?level+nextRank:0)-(rank>0?pc.level+rank:0)+deltaDex;
 }
 
-/** Unsliced export evidence can bind the tiers to one uniquely identified owned suit.
- * Ambiguous, reset and down-sliced exports retain their existing opaque totals. */
+/** Bind unsliced armor export records only through a complete, unique
+ * one-to-one match to existing physical items. Explicitly stowed suits must
+ * not contribute AC or receive the equipped suit's runes. No new ownership
+ * is inferred from an incomplete export or from an ambiguous duplicate. */
 export function bindImportedArmorRunes(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
  if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return pc;
  const source=importedArmorRunes(raw.armor);
- if(!source.worn||source.ambiguous||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
- const name=source.worn.name;
- if(typeof name!=='string'||!name.trim())return pc;
- const items=ensureCharacterInventory(pc),matches=items.filter(i=>i.category==='armor'&&i.quantity===1&&normItemName(stripItemRunes(i.name))===normItemName(stripItemRunes(name)));
- if(matches.length!==1||worn(items).length!==1||worn(items)[0].id!==matches[0].id)return pc;
- return {...pc,inventory:items.map(i=>i.id===matches[0].id?{...i,armorRunes:{potency:source.potency,resilient:source.resilient},investable:!!(source.potency||source.resilient)||i.investable}:i)};
+ if(!source.records.length||source.ambiguous||source.invalid||source.potency!==pc.armorPotency||source.resilient!==pc.armorResilient)return pc;
+ const items=ensureCharacterInventory(pc);
+ const armor=items.filter(i=>i.category==='armor'&&i.quantity>0);
+ if(armor.length!==source.records.length)return pc;
+ const matched=new Map<string,{equipped:boolean;runes:ArmorRunes}>();
+ for(const record of source.records){
+  if(typeof record.name!=='string'||!record.name.trim())return pc;
+  const name=normItemName(stripItemRunes(record.name));
+  const matches=armor.filter(i=>i.quantity===1&&normItemName(stripItemRunes(i.name))===name);
+  if(matches.length!==1||matched.has(matches[0].id))return pc;
+  const tiers=importedArmorRuneTiers(record);
+  if(tiers.invalid)return pc;
+  matched.set(matches[0].id,{equipped:record===source.worn,runes:{potency:tiers.potency,resilient:tiers.resilient}});
+ }
+ return {...pc,inventory:items.map(i=>{
+  const match=matched.get(i.id);
+  if(!match)return i;
+  return {...i,carryState:match.equipped?'worn':'stowed',invested:match.equipped&&!!i.invested,containerId:undefined,
+   armorRunes:match.runes,investable:!!(match.runes.potency||match.runes.resilient)||i.investable};
+ })};
+}
+
+
+/** At initial import only, the separate armor list is evidence of ownership
+ * even if Pathbuilder omitted the corresponding general equipment label.
+ * Add only uniquely identified, supported physical suits; commit additions
+ * and exact carry/rune state atomically. Never refill a campaign inventory. */
+export function restoreImportedArmorInventory(pc:CharacterSheet,raw:Record<string,unknown>):CharacterSheet {
+ const existing={...pc,inventory:ensureCharacterInventory(pc)};
+ if(pc.source!=='pathbuilder'||pc.startingWealthStipendGp!==undefined||raw.level!==pc.level)return existing;
+ const source=importedArmorRunes(raw.armor);
+ if(!source.records.length||source.ambiguous||source.invalid)return existing;
+ const additions:string[]=[];
+ const names=new Set<string>();
+ for(const record of source.records){
+  if(typeof record.name!=='string'||!record.name.trim()||importedArmorRuneTiers(record).invalid)return existing;
+  const name=normItemName(stripItemRunes(record.name));
+  if(names.has(name))return existing;
+  names.add(name);
+  const matches=existing.inventory.filter(i=>normItemName(stripItemRunes(i.name))===name&&i.quantity>0);
+  if(matches.length>1||matches.some(i=>i.quantity!==1||i.category!=='armor'))return existing;
+  if(matches.length)continue;
+  const catalog=ARMOR_CATALOG.find(item=>item.id!=='unarmored'&&normItemName(item.name)===name);
+  const sourceItem=resolveEquipmentReference(record.equipmentSourceId,[catalog?.name],'armor');
+  if(!catalog||!sourceItem||normItemName(sourceItem.n)!==name)return existing;
+  // Do not synthesize special or property-rune armor as mundane gear.
+  if(Array.isArray(record.runes)&&record.runes.length)return existing;
+  if(typeof record.mat==='string'&&!['','none','null'].includes(record.mat.trim().toLowerCase()))return existing;
+  additions.push(catalog.name);
+ }
+ const candidate=additions.length?{...existing,equipment:[...existing.equipment,...additions]}:existing;
+ const bound=bindImportedArmorRunes(candidate,raw);
+ return bound===candidate?existing:bound;
+}
+
+
+/** When a refreshed build wears a different suit, its AC is not a valid
+ * baseline for the campaign-owned suit. Preserve the prior opaque residual,
+ * applying only the known change in the retained item's mundane baseline.
+ * A missing rank cannot authorize a different suit's AC. */
+export function projectReimportWornArmor(previous:CharacterSheet,next:CharacterSheet){
+ if(!Array.isArray(previous.equipment)||!Array.isArray(next.equipment)||!Array.isArray(previous.consumables)||!Array.isArray(next.consumables))return;
+ const inventory=ensureCharacterInventory(previous);
+ const before=worn(inventory),planned=worn(ensureCharacterInventory(next));
+ if(before.length>1||planned.length>1)return;
+ const priorArmor=catalogArmor(before[0]),plannedArmor=catalogArmor(planned[0]);
+ if(!priorArmor||!plannedArmor||priorArmor.id===plannedArmor.id)return;
+ const oldBase=knownArmorAC(previous,before[0]),retainedBase=knownArmorAC(next,before[0]);
+ if(oldBase===undefined||retainedBase===undefined||!Number.isSafeInteger(previous.ac))return {ok:false as const};
+ return {ok:true as const,ac:previous.ac+retainedBase-oldBase,inventory};
 }

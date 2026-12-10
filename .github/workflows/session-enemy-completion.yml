@@ -86,8 +86,8 @@ jobs:
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/monster-rules.test.ts
       # Automatic greenlight bookkeeping: compute the census on the PR base,
-      # post the delta on the PR, and fail if any automated occurrence was
-      # turned off. Turning rules on needs no review; turning them off does.
+      # post the delta on the PR, and fail if retained content loses automation.
+      # Intentional placement and loadout changes are reported separately.
       - name: Census delta against base
         if: github.event_name == 'pull_request'
         shell: bash
