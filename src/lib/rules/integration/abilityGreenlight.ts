@@ -10,7 +10,7 @@ import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passive
 import {rollFormula} from '../../pf2eRules';
 import {scaleSpellDamagePackets} from '../../spellEffects';
 import {maneuverGreenlightIssues} from './maneuverGreenlight';
-import {ruggedTravelGreenlightIssues} from './ruggedTravelGreenlight';
+import {ruggedTravelGreenlightIssues,forestPassageGreenlightIssues} from './ruggedTravelGreenlight';
 import {wispVisibilityGreenlightIssues} from './wispVisibilityGreenlight';
 import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
@@ -165,6 +165,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
  if(maneuver!==undefined)return maneuver;
+ if(key==='forest-passage')return forestPassageGreenlightIssues(actor,ability,encounter);
  if(key==='rugged-travel')return ruggedTravelGreenlightIssues(actor,ability,encounter);
  if(key==='glow'||key==='go-dark')return wispVisibilityGreenlightIssues(actor,ability,encounter);
  if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
