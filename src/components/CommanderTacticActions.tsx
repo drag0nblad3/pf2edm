@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
-import {commanderPrepared,commanderSignalRecipients,commanderTacticIssue,commanderTacticRequest,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC} from '../lib/rules/integration/commanderTactics';
+import {commanderPrepared,commanderSignalRecipients,commanderTacticIssue,commanderTacticRequest,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,gatherStrideOptions} from '../lib/rules/integration/commanderTactics';
 import {commanderBannerReady} from '../lib/rules/integration/commanderBanner';
 import {wieldedParryWeapon} from '../lib/rules/traits/weaponParry';
 export function CommanderTacticActions({context}: {context:TacticalBoardViewContext}){
@@ -8,6 +8,7 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
  const [responses,setResponses]=useState<Record<string,string>>({});
  const [drilled,setDrilled]=useState('');
  const [reloads,setReloads]=useState<Record<string,string>>({});
+ const [gather,setGather]=useState<Record<string,string>>({});
  if(!a||a.className!=='Commander')return null;
  const geometry=boardStrikeGeometry(),g=geometry.strike;
  if(!g||g.turnOwnerId!==a.id)return null;
@@ -17,7 +18,8 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
   return value?[{recipientId:b.id,...(value==='shield'?{}:{weaponId:value}),...(drilled===b.id?{drilled:true}:{})}]:[];
  });
  const reloadChoices=allies.flatMap(b=>reloads[b.id]?[{recipientId:b.id,weaponId:reloads[b.id],...(drilled===b.id?{drilled:true}:{})}]:[]);
- const run=(actionId:string,recipients:{recipientId:string;weaponId?:string;drilled?:boolean}[],targetId?:string)=>{
+ const gatherChoices=allies.flatMap(b=>{const cell=gather[b.id];if(!cell)return [];const [x,y]=cell.split(',').map(Number);return [{recipientId:b.id,x,y,...(drilled===b.id?{drilled:true}:{})}];});
+ const run=(actionId:string,recipients:{recipientId:string;weaponId?:string;drilled?:boolean;x?:number;y?:number}[],targetId?:string)=>{
   const selection={commanderId:a.id,actionId,recipients,targetId,bannerConfirmed:true};
   if(commanderTacticIssue(storedCombatants,selection,g))return;
   if(!window.confirm('Confirm the selected squadmates consent to the tactic.'))return;
@@ -34,6 +36,7 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
   <button className="border rounded p-2 disabled:opacity-40" type="button" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:SHIELDS_UP,bannerConfirmed:true,recipients:choices},g)} onClick={()=>run(SHIELDS_UP,choices)}>Signal selected squadmates</button></div>}
   {commanderPrepared(a,RELOAD_TACTIC)&&<div className="space-y-1"><p>Reload! (1◆) · choose willing squadmates and unloaded weapons</p>{allies.map(b=><label key={b.id} className="block">{b.name}<select className="ml-2 rounded bg-[#11141B] p-1" value={reloads[b.id]??''} onChange={e=>setReloads(old=>({...old,[b.id]:e.target.value}))}><option value="">Decline</option>{b.weapons.filter(w=>w.isRanged&&w.reload===1&&w.loaded===false).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>)}
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:RELOAD_TACTIC,bannerConfirmed:true,recipients:reloadChoices},g)} onClick={()=>run(RELOAD_TACTIC,reloadChoices)}>Signal reload</button></div>}
+  {commanderPrepared(a,GATHER_TO_ME)&&<div className="space-y-1"><p>Gather to Me! (1◆) · choose consenting allies and safe Stride destinations</p>{allies.filter(b=>b.id!==a.id).map(b=><label key={b.id} className="block">{b.name}<select className="ml-2 rounded bg-[#11141B] p-1" value={gather[b.id]??''} onChange={e=>setGather(old=>({...old,[b.id]:e.target.value}))}><option value="">Decline</option>{gatherStrideOptions(storedCombatants,a.id,b.id,g).map(p=><option key={p.x+','+p.y} value={p.x+','+p.y}>Square {p.x+1}, {p.y+1} ({p.cost} ft)</option>)}</select></label>)}<button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:GATHER_TO_ME,bannerConfirmed:true,recipients:gatherChoices},g)} onClick={()=>run(GATHER_TO_ME,gatherChoices)}>Signal movement</button></div>}
   <p className="text-[#9CA3AF]">{commanderBannerReady(a)?'Banner present. Brandish requires it held.':'No visible owned banner; draw or wear your banner before using tactics.'} Shield cantrip responses remain manual.</p>
  </div>;
 }
