@@ -1656,5 +1656,32 @@
       "symbol": "settleTargetOutcomeBoundary"
     },
     "testCandidate": "tests/rules-target-outcomes.test.ts"
+  },
+  {
+    "id": "check.class-dc-save",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveSave.ts",
+      "symbol": "nativePrimitiveSave"
+    },
+    "testCandidate": "tests/rules-primitive-class-save.cases.ts"
+  },
+  {
+    "id": "action.restricted-reaction-grant",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "grantRestrictedReaction"
+    },
+    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
+  },
+  {
+    "id": "action.restricted-reaction-debit",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatReactionDebit.ts",
+      "symbol": "spendRestrictedReaction"
+    },
+    "testCandidate": "tests/rules-restricted-reaction.cases.ts"
   }
 ]
