@@ -21,7 +21,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
-import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
+import { findClassFeatureEdge, linkAuthoredClassFeature,nativeLiteralClassGrants } from './compendium/classFeatureIdentity';
 
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
 import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
@@ -195,6 +195,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(['Inventor','Runesmith','Exemplar','Animist','Necromancer'].includes(cls.name))feats.push(...nativeLiteralClassGrants(cls.name,lvl,feats));
   if(cls.name==='Gunslinger'){
     feats.push(...gunslingerWayFeatures(cls.name,draft.subclassName));
     if(lvl>=3)addFeat('Stubborn','Feature',3);
