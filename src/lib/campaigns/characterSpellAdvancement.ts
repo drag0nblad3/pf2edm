@@ -13,6 +13,7 @@ import { normalizeRulesName } from '../pf2eRulesCompendium';
 import { sorcererBloodline } from '../rules/spellcasting/sorcererAcquisition';
 import { advanceKnownDivineFont } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
+import {necromancerSlotCapacity} from '../rules/spellcasting/lateClassSlots';
 import { ordinaryFullListCapacity } from './preparedSpellAdvancement';
 import { recommendedWizardLevelSpells,addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 
@@ -76,6 +77,11 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       Object.assign(nextSlotsMax,capacity);
       for(const rank of Object.keys(capacity).map(Number))if(!(rank in sc.slotsMax))nextSlotsUsed[rank]=0;
       if(toLevel%2===1)unlockedSpellRankNote='Rank '+highestUnlockedRank+' Spells Unlocked';
+    } else if (className==='necromancer'&&sc.castingType==='prepared'&&sc.tradition==='occult'&&sc.ability==='int'){
+      const capacity=necromancerSlotCapacity(toLevel);
+      for(const key of Object.keys(capacity)){
+        const rank=Number(key);nextSlotsMax[rank]=Math.max(nextSlotsMax[rank]??0,capacity[rank]);nextSlotsUsed[rank]??=0;
+      }
     } else if(psychic&&!explicitCapacity){
       nextSlotsMax[1]=2;
       if(toLevel===3){nextSlotsMax[2]=1;nextSlotsUsed[2]=0;unlockedSpellRankNote='Rank 2 Spells Unlocked';}
@@ -159,7 +165,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
       heightenedSpells.push(...added);
       if(added.length)highlights.push(`New spellbook spells: ${added.map(s=>s.name).join(', ')}`);
-    } else if (!explicitFullList && !iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
+    } else if (className!=='necromancer'&&className!=='animist'&&!explicitFullList && !iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
       for (const sp of newlyUnlocked) {
