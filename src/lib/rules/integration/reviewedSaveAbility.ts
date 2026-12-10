@@ -115,7 +115,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
-          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...extra],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
+          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...extra],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined,{damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
       },
@@ -157,7 +157,13 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.authored-use'){
       if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
       const actor=state.find(a=>a.id===r.actorId)!;
-      const spent=spendEnemyAbility(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0],()=>{throw Error('Unexpected authored recharge roll');});
+      const delay=change.data.delay;
+      const policy=d.nativeAbility.frequency??'unlimited';
+      // The start phase records a recharge once. Replay validates and uses
+      // that same result, never a fresh random draw.
+      const replayDelay=rollAbilityRecharge(policy,()=>{if(typeof delay!=='number')throw Error('Missing authored recharge delay');return delay;});
+      if(replayDelay!==delay)throw Error('Invalid authored recharge receipt');
+      const spent=spendEnemyAbility(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0],()=>{if(typeof delay!=='number')throw Error('Missing authored recharge delay');return delay;});
       return state.map(a=>a.id===actor.id?spent:a);
     }
     if(change.type==='ability.frequency'){
@@ -179,8 +185,10 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   onStart:(state,_prepared,_event,random)=>{
     const actor=state.find(a=>a.id===r.actorId)!;
     const roll=dieRollerFromRandom(random),changes:StateChange[]=[];
-    if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined)
-      changes.push({id:r.id+':authored-use',entityId:actor.id,type:'ability.authored-use',source:d.source,data:{}});
+    if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
+      const delay=rollAbilityRecharge(d.nativeAbility.frequency??'unlimited',roll);
+      changes.push({id:r.id+':authored-use',entityId:actor.id,type:'ability.authored-use',source:d.source,data:delay===undefined?{}:{delay}});
+    }
     if(d.frequency!=='unlimited'){
       const delay=rollAbilityRecharge(d.frequency,roll);
       changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});

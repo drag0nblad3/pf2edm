@@ -2,8 +2,8 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
-import {hasReviewedPackScent} from './packAnimals';
-import {hasReviewedWavesense,waterSenseReaches} from './impreciseWaterSense';
+import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
+import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches} from './impreciseWaterSense';
 import {hasReviewedKeenEyes,keenEyesSeekModifiers} from './keenEyes';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
@@ -31,9 +31,9 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean};
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
  if(packSeekIssue(actor,g))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
- const wavesense=hasReviewedWavesense(actor),scent=hasReviewedPackScent(actor);
+ const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor);
  for(const t of state){
-  if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||(!wavesense&&!hasReviewedKeenEyes(actor)&&t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase())))||!Number.isFinite(t.skills.stealth))continue;
+  if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
   if(rows.length!==1||rows[0].vsId!==actor.id)continue;
   // Use occupied squares, not the top-left anchor of a Large creature.
@@ -41,7 +41,10 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   if(!paths.length)continue;
   const precise=!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
-  const imprecise=scent||wavesense&&waterSenseReaches(actor,t,g.tileMap);
+  // Scent is imprecise and ordinary living prey only; its source radius
+  // does not restrict a different precise or water-based sense.
+  const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
+  const imprecise=scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
   out.push({target:t,previous,precise});
  }
