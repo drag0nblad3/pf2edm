@@ -1,3 +1,4 @@
+import {validCompiledRecurringHealing,type CompiledRecurringHealingMember,type AppliedRecurringHealing} from './compiledRecurringHealing';
 import {validCompiledDefense,type CompiledDefenseMember,type AppliedDefense} from './compiledDamageDefenses';
 import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
@@ -12,6 +13,7 @@ import type {EffectActionRequest,EffectActionBinding} from './effectActions';
 export type CompiledDuration=Extract<DurationTemplate,{kind:'until-removed'|'encounter'|'origin-start-or-elapsed'|'sustained'|'next-turn-boundary'}>;
 export type CompiledMember=
  | CompiledDefenseMember
+ | CompiledRecurringHealingMember
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
 export interface CompiledEffectDefinition {source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
@@ -21,7 +23,7 @@ interface AppliedCondition {recipientId:string;condition:ConditionEffect}
 export interface AuraChildOwnership {groupId:string;sourceId:string;referenceId:string}
 export interface CompiledEffectGroup extends EffectGroup {auraParent?:AuraChildOwnership}
 export interface CompiledEffectClockContext extends DurationClockContext {auraGroups?:readonly EffectGroup[]}
-export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[]}
+export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[];recurringHealing?:AppliedRecurringHealing[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
@@ -50,6 +52,8 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
    if(!validCompiledDefense(m))return 'Invalid damage defense member';
+  }else if(m.kind==='recurring-healing'){
+   if(!validCompiledRecurringHealing(m))return 'Invalid recurring healing member';
   }else if(m.kind==='condition'){
    if(!simpleConditions.has(m.name)||!validId(m.conditionSourceId)||!m.conditionSourceId.startsWith('conditions:')||!validId(m.reference)||!['exact-source','name-review'].includes(m.match))return 'Invalid condition member';
   }else return 'Unknown member kind';
@@ -85,30 +89,32 @@ export function activateCompiledAuraChild(state:CompiledEffectState,definition:C
  return installCompiledMembers(state,definition,a,{kind:'until-removed'},parent);
 }
 function installCompiledMembers(state:CompiledEffectState,definition:CompiledEffectDefinition,a:Pick<EffectActivation,'id'|'originId'|'recipientId'>,duration:EffectDuration,auraParent?:AuraChildOwnership):CompiledEffectState{
- const modifiers=[...state.modifiers],conditions=[...state.conditions],damageDefenses=[...(state.damageDefenses??[])],members:EffectGroup['members'][number][]=[];
+ const modifiers=[...state.modifiers],conditions=[...state.conditions],damageDefenses=[...(state.damageDefenses??[])],recurringHealing=[...(state.recurringHealing??[])],members:EffectGroup['members'][number][]=[];
  for(const m of definition.members){
   const id=JSON.stringify([a.id,a.recipientId,m.id]);
   members.push({kind:m.kind,entityId:a.recipientId,occurrenceId:id});
   if(m.kind==='modifier')modifiers.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m,selectors:[...m.selectors]}});
   else if(m.kind==='damage-defense')damageDefenses.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m}});
+  else if(m.kind==='recurring-healing')recurringHealing.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m}});
   else{
    const condition:ConditionEffect={id,sourceId:m.conditionSourceId,name:m.name,duration};
    addCondition(conditions.filter(c=>c.recipientId===a.recipientId).map(c=>c.condition),condition);
    conditions.push({recipientId:a.recipientId,condition});
   }
  }
- return {groups:registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions,...(damageDefenses.length?{damageDefenses}:{})};
+ return {groups:registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions,...(damageDefenses.length?{damageDefenses}:{}),...(recurringHealing.length?{recurringHealing}:{})};
 }
 function cleanupState(state:CompiledEffectState,groups:readonly EffectGroup[],cleanup:readonly GroupCleanup[]):CompiledEffectState{
  const removed=cleanup.flatMap(c=>c.members);
  const active=(kind:string,entityId:string,id:string)=>!removed.some(m=>m.kind===kind&&m.entityId===entityId&&m.occurrenceId===id);
  const damageDefenses=(state.damageDefenses??[]).filter(m=>active('damage-defense',m.recipientId,m.id));
+ const recurringHealing=(state.recurringHealing??[]).filter(m=>active('recurring-healing',m.recipientId,m.id));
  // Conditions share the parent clock; keep their exposed duration in sync.
  return {groups:[...groups],modifiers:state.modifiers.filter(m=>active('modifier',m.recipientId,m.id)),
   conditions:state.conditions.filter(c=>active('condition',c.recipientId,c.condition.id)).map(c=>{
    const group=groups.find(g=>g.members.some(m=>m.kind==='condition'&&m.occurrenceId===c.condition.id&&m.entityId===c.recipientId));
    return group?{...c,condition:{...c.condition,duration:group.duration}}:c;
-  }),...(damageDefenses.length?{damageDefenses}:{})};
+  }),...(damageDefenses.length?{damageDefenses}:{}),...(recurringHealing.length?{recurringHealing}:{})};
 }
 export function advanceCompiledEffects(state:CompiledEffectState,event:DurationEvent){
  const {active,cleanup}=advanceEffectGroups(state.groups,event);
