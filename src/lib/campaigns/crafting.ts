@@ -5,6 +5,7 @@ import {canParticipate} from './challengeChecks';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
+import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import type {DieRoller} from '../rules/resolution/checks';
 
@@ -23,16 +24,28 @@ export function craftingChoices(pc:CharacterSheet){
  return searchEquipment({commonOnly:true,maxLevel:0}).filter(item=>craftable(item,pc)&&!seen.has(item.n)&&!!seen.add(item.n))
    .sort((a,b)=>a.n.localeCompare(b.n));
 }
+// Improvise Tool's explicit published formula-equivalent list. The common
+// Craft admission above still controls which kinds of goods can be created.
+const improvisedFormulaSources=new Set([
+ 'equipment:7fSnvJ2xoSfa6JXD','equipment:Ti4gWILk69LPxKuU','equipment:wob6DB1FFdWs0mbp',
+ 'equipment:44F1mfJei4GY8f2X','equipment:3tOyV4VZEZhwnAMO','equipment:UlIxxLm71UdRgCFE',
+ 'equipment:ML0GR2cIEdMn2hoD','equipment:5j5KyZsGOfbrJNUZ','equipment:oX39xqMLVB8kNrY0',
+ 'equipment:fyYnQf1NAx9fWFaS','equipment:ccsgob2TZ7WqTrp7','equipment:Sw7MBLASN3xK4Y44',
+ 'equipment:wrpI5z7iWB8XvflQ','equipment:Zr4PwTEuBLE30kkn','equipment:8Jdw4yAzWYylGePS',
+]);
+export function craftSetupDays(pc:CharacterSheet,item:EquipmentRecord):1|2{
+ return craftable(item,pc)&&improvisedFormulaSources.has(item.id)&&ownsActionSource(pc,'feats:3HChkcD1IRqv4DbA')?1:2;
+}
 export interface CraftingPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
 function context(c:CampaignState,pcId:string,sourceId:string,days:number){
  const pc=c.roster.find(p=>p.id===pcId),item=lookupEquipment(sourceId);
- if(c.activeSessionId||!c.activePartyIds.includes(pcId)||!pc||!canParticipate(pc)||!craftable(item,pc)||!Number.isSafeInteger(days)||days<2)return;
+ if(c.activeSessionId||!c.activePartyIds.includes(pcId)||!pc||!canParticipate(pc)||!craftable(item,pc)||!Number.isSafeInteger(days)||days<craftSetupDays(pc,item))return;
  const budget=getDowntimeBudget(c,pc),priceCopper=merchantCopper(item.priceGp!)!,balance=merchantCopper(c.treasuryGp??24);
  // Lodge workshop access is provided by this campaign downtime activity.
  // Require a full-price reserve so an already rolled success can always finish.
  if(!budget.sessionNumber||days>budget.remaining||balance===undefined||balance<priceCopper)return;
  const task={priceCopper,itemLevel:item.l,actorLevel:pc.level,rank:pc.skills.crafting.profRank,
-  modifier:toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft')),dc:getLevelDC(item.l),requestedDays:days};
+  modifier:toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft')),dc:getLevelDC(item.l),requestedDays:days,setupDays:craftSetupDays(pc,item)};
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance};
 }

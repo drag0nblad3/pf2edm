@@ -222,7 +222,7 @@ assert.equal(resolveChallengeCheck(afflicted,'arcana',18,()=>12)?.degree,'succes
 assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{name:'Paralyzed'}]}],'auto'),undefined);
 
 import {resolveCraftTask} from '../src/lib/rules/exploration/craft';
-import {craftingChoices,prepareCraftingProject,settleCraftingProject} from '../src/lib/campaigns/crafting';
+import {craftingChoices,craftSetupDays,prepareCraftingProject,settleCraftingProject} from '../src/lib/campaigns/crafting';
 const craftTask={priceCopper:1000,itemLevel:0,actorLevel:5,rank:4 as const,modifier:10,dc:14,requestedDays:6};
 assert.equal(resolveCraftTask(craftTask,()=>7).costCopper,600);
 assert.equal(resolveCraftTask(craftTask,()=>20).costCopper,500);
@@ -262,3 +262,20 @@ assert.equal(toolkitCheckModifier(toolOwner,'crafting',kit),13);
 const lost={...toolOwner,inventory:ensureCharacterInventory(toolOwner).map(i=>({...i,carryState:'dropped' as const}))};
 assert.equal(ownedToolkit([lost],'craft'),undefined);
 assert.equal(toolkitCheckModifier(lost,'crafting',ownedToolkit([lost],'craft')),12);
+
+// Formula-equivalent tool crafting uses the same time/cost/ownership transaction.
+const improvised={...crafter,feats:[{id:'feats:3HChkcD1IRqv4DbA',name:'Improvise Tool',level:1,publishedFeatSourceId:'feats:3HChkcD1IRqv4DbA'}]} as CharacterSheet;
+const rope=gearChoices.find(g=>g.id==='equipment:fyYnQf1NAx9fWFaS')!;
+const bedroll=gearChoices.find(g=>g.id==='equipment:fagzYdmfYyMQ6J77')!;
+assert.equal(craftSetupDays(improvised,rope),1);
+assert.equal(craftSetupDays(improvised,bedroll),2);
+assert.equal(craftSetupDays(crafter,rope),2);
+assert.equal(prepareCraftingProject(craftCampaign,crafter.id,rope.id,1,()=>20,'2026-12-10'),undefined);
+const improvisedCampaign={...craftCampaign,roster:[improvised]};
+const quickPlan=prepareCraftingProject(improvisedCampaign,improvised.id,rope.id,1,()=>20,'2026-12-10')!;
+assert.ok(quickPlan);
+const quickCraft=settleCraftingProject(improvisedCampaign,quickPlan);
+assert.equal(quickCraft.vaultItems?.[0].equipmentSourceId,rope.id);
+assert.equal(getDowntimeBudget(quickCraft,quickCraft.roster[0]).remaining,11);
+assert.equal(quickCraft.treasuryGp,1000-rope.priceGp!);
+assert.equal(prepareCraftingProject(improvisedCampaign,improvised.id,bedroll.id,1,()=>20,'2026-12-10'),undefined);
