@@ -74,3 +74,42 @@ import {resolveExplicitSaveOutcome} from '../src/lib/rules/integration/spellSave
   if(degree==='failure'){assert.equal(slow?.durationRounds,1);assert.equal(slow?.expiresOnId,caster.id);}
  }
 }
+
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+// Phantom Pain uses the same native condition/damage operations, with the
+// condition as the owner rather than the dependent. No doubled damage on a
+// critical failure; only the Sickened value changes.
+{
+ const spell=resolveSpellEntry('Phantom Pain',1,'occult',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,tradition:'occult' as const,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],saves:{fortitude:0,reflex:0,will:0}};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ assert.equal(option.spell.saveOutcomes?.failure.persistentRequiresCondition,'Sickened');
+ assert.throws(()=>resolveExplicitSaveOutcome(option.spell.saveOutcomes,'success',[],{originId:caster.id,targetId:target.id,rank:1}),/native primitive composition/);
+ for(const [natural,degree,sickened] of [[2,'criticalFailure',2],[10,'failure',1],[18,'success',0],[20,'criticalSuccess',0]] as const){
+  const request=compiledEffectSpellRequest('native-phantom-pain:'+degree,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?(natural-.5)/20:.5});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing cast receipt');
+  const [after,foe]=result.snapshot.state;
+  assert.equal(draws,degree==='criticalSuccess'?1:3);
+  assert.equal(after.actionsRemaining,1);assert.equal(after.spellcasters?.[0].slotsUsed[1],1);
+  assert.equal(foe.currentHp,degree==='criticalSuccess'?100:94);
+  assert.equal(result.receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+  const sick=foe.conditions.find(c=>c.name==='Sickened'),pain=foe.conditions.find(c=>c.name==='Persistent Damage');
+  assert.equal(sick?.value??0,sickened);assert.equal(!!pain,!!sickened);
+  if(sick&&pain){
+   assert.equal(sick.spellDC,17);assert.equal(sick.durationRounds,10);
+   assert.equal(pain.damageFormula,'1d4');
+   assert.deepEqual(pain.expiresWithCondition,{name:'Sickened',sourceId:caster.id,applicationId:sick.applicationId});
+   assert.equal(planPersistentDamageBatch(foe.conditions,()=>3)[0].rawDamage,3);
+   const recovered=settleRetch({...foe,saves:{...foe.saves,fortitude:30}},20);
+   assert.ok(recovered);assert.equal(recovered.remaining,0);assert.ok(!recovered.conditions.some(c=>c.name==='Persistent Damage'));
+   const expired=tickConditionDurations([after,{...foe,conditions:foe.conditions.map(c=>c===sick?{...c,durationRounds:1}:c)}],[caster.id],'start').combatants[1];
+   assert.ok(!expired.conditions.some(c=>c.name==='Sickened'||c.name==='Persistent Damage'));
+  }
+ }
+}
