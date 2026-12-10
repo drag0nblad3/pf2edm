@@ -15,7 +15,7 @@ export const ORC_JAVELIN_ID='TS7iVUZNmP0Szdfh';
 export const SCAVENGER_DAGGER_ID='txTtbFycogYKRvZ5';
 export const SCAVENGER_MELEE_DAGGER_ID='nlOxeIF3Gk4VfXOn';
 export const SCAVENGER_ROOT='pathfinder-npc-core:8IVbWVMYUhBE4Yyc';
-import {reviewedStandaloneThrow,isStandaloneThrownId} from './standaloneThrownProfiles';
+import {reviewedStandaloneThrow,isStandaloneThrownId,standaloneThrownRecords} from './standaloneThrownProfiles';
 export const isReviewedThrownWeaponId=(id:string)=>isStandaloneThrownId(id)||id===DOCKHAND_BOTTLE_ID||id===ORC_JAVELIN_ID||id===SCAVENGER_DAGGER_ID||isPublishedPhysicalThrowId(id);
 export function makeScavengerDagger():WeaponAttack{
  return {id:SCAVENGER_DAGGER_ID,name:'Dagger',group:'other',attackBonus:6,damageDice:1,damageDie:4,damageBonus:2,damageType:'piercing',isRanged:true,rangeIncrementFt:10,reachFt:5,reload:0,loaded:true,handsRequired:1,attackHands:1,traits:['agile','finesse','thrown 10','versatile s'],propertyRunes:[],damageComponents:[{formula:'1d4+2',type:'piercing'}],attackEffects:[]};
@@ -50,8 +50,10 @@ export function reviewedOrcJavelin(actor:Combatant):WeaponAttack|undefined{
  return w;
 }
 export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor)??reviewedStandaloneThrow(actor)??publishedPhysicalThrowWeapon(actor);}
-function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'|'dart'{if(isStandaloneThrownId(weapon.id))return 'dart';return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
+function thrownStockId(weapon:WeaponAttack):'bottle'|'javelin'|'dagger'{return weapon.id===SCAVENGER_DAGGER_ID?'dagger':weapon.id===ORC_JAVELIN_ID?'javelin':'bottle';}
 function legacyCarriedThrowBinding(weapon:WeaponAttack):PhysicalThrowBinding{
+ const generated=standaloneThrownRecords.find(r=>r.weaponId===weapon.id);
+ if(generated)return {parentId:generated.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:generated.itemId,thrownId:generated.weaponId,quantity:generated.quantity,explicitGrip:false};
  const id=thrownStockId(weapon),row=npcCombatStock[id];
  return {parentId:row.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:row.itemId,
   thrownId:row.weaponId,...(id==='dagger'?{meleeId:SCAVENGER_MELEE_DAGGER_ID}:{}),quantity:row.quantity,explicitGrip:false};
