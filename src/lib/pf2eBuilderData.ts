@@ -1,3 +1,4 @@
+import {classLoreFloors} from './animistApparitions';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -512,6 +513,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    ...(cls.name==='Animist'?{animistApparitions:draft.animistApparitions}:{}),
     thaumaturgeImplementWeaponId:cls.name==='Thaumaturge'&&draft.subclassName==='Weapon Implement'&&w1&&eligibleImplementWeapon(w1)?w1.id:undefined,
     championBlessing,
     wizardThesis,
@@ -579,6 +581,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     sessionsPlayed: [],
   });
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
+  sheet.lores=classLoreFloors(sheet);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);

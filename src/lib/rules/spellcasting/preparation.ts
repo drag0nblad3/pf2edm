@@ -223,7 +223,7 @@ export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'
 /** Prepared capacity plus separately acquired familiar benefit. */
 export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>&Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>): number {
   const fam = (pc.companions ?? []).find((c) => c.kind === 'familiar');
-  return 5 + cantripExpansionBonus(pc) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
+  return (pc.className==='Animist'?2:5) + cantripExpansionBonus(pc) + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
 }
 
 export function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<number, number> = {}) {

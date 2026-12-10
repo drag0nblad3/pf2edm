@@ -179,6 +179,9 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
   },
   {
     "name": "Animist",
+    "tradition": "divine",
+    "castingType": "prepared",
+    "spellcastingAbility": "wis",
     "hpPerLevel": 8,
     "keyAbilities": [
       "wis"

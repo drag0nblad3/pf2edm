@@ -1,3 +1,4 @@
+import {recommendedAnimist} from './animistApparitions';
 import {
   AttributeKey,
   CharacterSheet,
@@ -161,7 +162,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     ...(cls.name==='Magus'&&level===1?recommendedMagusInitialBook():{}),
     selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
-    ...(cls.name==='Necromancer'?recommendedDirge(level):{}),
+    ...(cls.name==='Necromancer'?recommendedDirge(level):cls.name==='Animist'?recommendedAnimist(level):{}),
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
     companionSubtype: isSummoner ? 'Dragon Eidolon' : 'Wolf',
