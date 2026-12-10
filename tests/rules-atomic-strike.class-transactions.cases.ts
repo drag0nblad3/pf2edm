@@ -56,6 +56,17 @@ import {GATHER_TO_ME,gatherStrideOptions,commanderTacticRequest} from '../src/li
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
  assert.equal(result.snapshot.state[0].actionsRemaining,2);assert.equal(result.snapshot.state[1].actionsRemaining,0);
  assert.equal(result.snapshot.state[1].reactionAvailable,false);assert.equal(result.snapshot.state[1].x,1);
+ const noReaction=[commander,{...ally,reactionAvailable:false}];
+ const drilled={...selection,recipients:[{...selection.recipients[0],drilled:true}]};
+ const extra=dispatchCombatAction(initialCombatantSnapshot(noReaction),commanderTacticRequest('gather-drilled',drilled),0,g,rng);
+ assert.ok(extra.route.route==='resolver'&&extra.route.result.status==='completed',JSON.stringify(extra.route));
+ assert.equal(extra.snapshot.state[1].reactionAvailable,false);assert.equal(extra.snapshot.state[1].x,1);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot(noReaction),commanderTacticRequest('gather-no-reaction',selection),0,g,rng).snapshot.revision,0);
+ const selfDestination=gatherStrideOptions(state,commander.id,commander.id,g.strike).find(p=>p.x===0&&p.y===1);assert.ok(selfDestination);
+ const combined={...selection,recipients:[...selection.recipients,{recipientId:commander.id,x:0,y:1}]};
+ const moved=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-combined',combined),0,g,rng);
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ assert.equal(moved.snapshot.state[0].y,1);assert.equal(moved.snapshot.state[0].reactionAvailable,false);assert.equal(moved.snapshot.state[0].actionsRemaining,2);
  const invalid={...selection,recipients:[{recipientId:ally.id,x:99,y:99}]};
  assert.equal(dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-invalid',invalid),0,g,rng).snapshot.revision,0);
 }
