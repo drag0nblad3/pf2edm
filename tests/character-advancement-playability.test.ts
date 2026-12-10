@@ -183,8 +183,8 @@ assert.equal(results.length,29);
 // blockers remain visible in the table, but established coverage cannot shrink.
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
 assert.equal(supported.length,23);
-for(const row of supported.filter(r=>r.className!=='Commander'))assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
-for(const row of supported.filter(r=>r.className!=='Commander'))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
+for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
+for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;

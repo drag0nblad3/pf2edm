@@ -24,6 +24,7 @@ const sourceWeapons=weapons.map(([key,name,category,group])=>{
  return {key,name,category,group,id:candidates[0].id};
 });
 const weaponExpertise={
+ 'class-features:VCJVuqByBxnUxQoH':{classes:['Commander'],clause:/martial weapons, simple weapons, and unarmed attacks increases to expert/i},
  'class-features:9XLUh9iMepZesdmc':{classes:['Champion','Magus','Investigator','Swashbuckler','Thaumaturge','Guardian'],clause:/simple weapons.*martial weapons|martial weapons.*simple weapons/i},
  'class-features:EEUTd0jAyfwTLzjk':{classes:['Barbarian'],clause:/simple weapons, martial weapons, and unarmed attacks increase to expert/i},
  'class-features:QhoW8ivPvYmWzyEZ':{classes:['Ranger'],clause:/martial weapons, simple weapons, and unarmed attacks increases to expert/i},
