@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 import {allClassSourceNames,classAdvancementEntitlements} from '../src/lib/characterSourceFacts';
 import {BUILDER_CLASSES,buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
@@ -79,6 +80,17 @@ for(const className of names){
   assert.equal(actor.subclass,'Way of the Sniper');
   for(const id of ['class-features:QWXvksGJhOjXbBqi','actions:gBhWEy3ToxQeCLQm','actions:Tlrde2xh7AhesXNB'])assert.ok(actor.feats.some(f=>f.publishedFeatSourceId===id));
   assert.ok(actor.feats.some(f=>f.name==='Covered Reload'&&f.actions===1));
+  const encounter:CombatEncounterData={id:'gunslinger-precision',title:'Precision',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+  const slinger=initializeCombatants([actor],encounter,[]).find(c=>c.side==='pc')!;
+  const crossbow=slinger.weapons.find(w=>w.group==='crossbow')!;
+  assert.ok(crossbow);
+  const target={...slinger,id:'precision-target',side:'enemy' as const,x:2};
+  const precision=(owner:typeof slinger,w:typeof crossbow,critical=false)=>planStrikeDamage(owner,target,w,[owner,target],1,critical,false,false,undefined,()=>4).precisionDmg;
+  assert.equal(precision(slinger,crossbow),2);
+  assert.equal(precision(slinger,crossbow,true),4);
+  assert.equal(precision(slinger,{...crossbow,group:'firearm'}),4);
+  assert.equal(precision(slinger,{...crossbow,traits:[...crossbow.traits,'repeating']}),0);
+  assert.equal(precision({...slinger,feats:[]},crossbow),0);
  }
  let reached=1,verified=0,blockedAt:number|null=null,reason='';
  for(let target=2;target<=TARGET_LEVEL;target++){
