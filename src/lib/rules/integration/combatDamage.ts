@@ -81,7 +81,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
-  const incoming=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  const packets=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage')?packets.map(p=>({...p,amount:0,precision:0})):packets;
   // Arcane Cascade: resistance to damage from spells, applied per damage type.
   const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
  return result;
