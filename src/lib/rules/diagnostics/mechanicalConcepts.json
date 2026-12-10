@@ -1683,5 +1683,68 @@
       "symbol": "spendRestrictedReaction"
     },
     "testCandidate": "tests/rules-restricted-reaction.cases.ts"
+  },
+  {
+    "id": "action.delegated-child",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/delegatedChild.ts",
+      "symbol": "delegatedChildCost"
+    },
+    "testCandidate": "tests/rules-core.test.ts"
+  },
+  {
+    "id": "damage.recipient-redirection",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/damageRedirection.ts",
+      "symbol": "redirectDamageRecipient"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
+  },
+  {
+    "id": "effect.hostile-action-expiry",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/hostileConditionExpiry.ts",
+      "symbol": "planHostileConditionExpiry"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts"
+  },
+  {
+    "id": "entity.owned-encounter-placement",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
+      "symbol": "planOwnedEncounterEntities"
+    },
+    "testCandidate": "tests/additional-class-combat.cases.ts"
+  },
+  {
+    "id": "entity.owned-encounter-lifetime",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/ownedEncounterEntities.ts",
+      "symbol": "advanceOwnedEncounterEntities"
+    },
+    "testCandidate": "tests/additional-class-combat.cases.ts"
+  },
+  {
+    "id": "equipment.physical-instance-binding",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/actorSourceInventory.ts",
+      "symbol": "bindPhysicalWeaponSource"
+    },
+    "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "resource.daily-owned-pools",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/dailyOwnedResources.ts",
+      "symbol": "reconcileDailyOwnedResources"
+    },
+    "testCandidate": "tests/additional-class-construction.test.ts"
   }
 ]
