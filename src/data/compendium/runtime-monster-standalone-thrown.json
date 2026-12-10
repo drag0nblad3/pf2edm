@@ -1,0 +1,774 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "parentId": "pathfinder-monster-core-2:32rUvutdQbGfF7mw",
+      "itemId": "Dec33FSY9FA9fP3p",
+      "weaponId": "U8poIRoGS7Mx2e5i",
+      "name": "Dart",
+      "quantity": 4,
+      "initiallyReady": false,
+      "profile": {
+        "id": "U8poIRoGS7Mx2e5i",
+        "name": "Dart",
+        "attackBonus": 12,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:Eo3xxyRwtaynkjoD",
+      "itemId": "NED2TIxR3XgmZwnc",
+      "weaponId": "6sU5QlD1aQ4wvTWr",
+      "name": "Dart",
+      "quantity": 5,
+      "initiallyReady": false,
+      "profile": {
+        "id": "6sU5QlD1aQ4wvTWr",
+        "name": "Dart",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 1,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+1",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:GMhMNMf5HpTojgLv",
+      "itemId": "BBnwwehdzu9Q6IDd",
+      "weaponId": "RhlxO4YAqCQvNoAX",
+      "name": "Shuriken",
+      "quantity": 10,
+      "initiallyReady": false,
+      "profile": {
+        "id": "RhlxO4YAqCQvNoAX",
+        "name": "Shuriken",
+        "attackBonus": 11,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:ko19XnS66DM8Pjr9",
+      "itemId": "zbqMFkexYDuiCEFD",
+      "weaponId": "69XxMKFyeOz3ZIxC",
+      "name": "Shuriken",
+      "quantity": 20,
+      "initiallyReady": false,
+      "profile": {
+        "id": "69XxMKFyeOz3ZIxC",
+        "name": "Shuriken",
+        "attackBonus": 11,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 5,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+5",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:Y8rw1J79zfGyznoa",
+      "itemId": "81ybNzTnLiWOVbb4",
+      "weaponId": "CAPkmD8dkSyJ97DO",
+      "name": "Dart",
+      "quantity": 10,
+      "initiallyReady": false,
+      "profile": {
+        "id": "CAPkmD8dkSyJ97DO",
+        "name": "Dart",
+        "attackBonus": 8,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 2,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+2",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:za4NM8NwZKumv3NM",
+      "itemId": "8qQhYa14YChd9q5L",
+      "weaponId": "E9SYU2Y6j14bUvro",
+      "name": "Javelin",
+      "quantity": 3,
+      "initiallyReady": false,
+      "profile": {
+        "id": "E9SYU2Y6j14bUvro",
+        "name": "Javelin",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 1,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+1",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:5vBG8a8dnJfmVd3Y",
+      "itemId": "pRS1ohXd7T13gYUO",
+      "weaponId": "MfBsuZaAMldux4Xb",
+      "name": "Javelin",
+      "quantity": 3,
+      "initiallyReady": true,
+      "profile": {
+        "id": "MfBsuZaAMldux4Xb",
+        "name": "Javelin",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:7w1w7VTnIWMBdFux",
+      "itemId": "1x1GZKpA4K3ZaSZD",
+      "weaponId": "VcMwjaxqor5ucwyE",
+      "name": "Javelin",
+      "quantity": 4,
+      "initiallyReady": false,
+      "profile": {
+        "id": "VcMwjaxqor5ucwyE",
+        "name": "Javelin",
+        "attackBonus": 8,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:9cBuzDV8seJqhNKJ",
+      "itemId": "bo618nMPJiUpNZ9C",
+      "weaponId": "KlVVVsJad72RahoI",
+      "name": "Javelin",
+      "quantity": 3,
+      "initiallyReady": true,
+      "profile": {
+        "id": "KlVVVsJad72RahoI",
+        "name": "Javelin",
+        "attackBonus": 8,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:EH84J9FedbK3ax50",
+      "itemId": "WyHLxLFTE4TB1Utp",
+      "weaponId": "p1oWXCxvOv782fSp",
+      "name": "Javelin",
+      "quantity": 3,
+      "initiallyReady": true,
+      "profile": {
+        "id": "p1oWXCxvOv782fSp",
+        "name": "Javelin",
+        "attackBonus": 6,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "itemId": "6NikyAbgOET6bEOx",
+      "weaponId": "Fa3Nn9PdJzbO1Fwg",
+      "name": "Dart",
+      "quantity": 10,
+      "initiallyReady": true,
+      "profile": {
+        "id": "Fa3Nn9PdJzbO1Fwg",
+        "name": "Dart",
+        "attackBonus": 8,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": -1,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4-1",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:oopxVowT2jnUQJiS",
+      "itemId": "XIkVmeuS2gFeVNkU",
+      "weaponId": "BXuDhj7X68wG6zma",
+      "name": "Javelin",
+      "quantity": 6,
+      "initiallyReady": false,
+      "profile": {
+        "id": "BXuDhj7X68wG6zma",
+        "name": "Javelin",
+        "attackBonus": 12,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 11,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+11",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:PLZk6zY5iwccPTPS",
+      "itemId": "fb7mcSRE1gwzryEh",
+      "weaponId": "v9Xt73Wj9wclc3ef",
+      "name": "Javelin",
+      "quantity": 6,
+      "initiallyReady": true,
+      "profile": {
+        "id": "v9Xt73Wj9wclc3ef",
+        "name": "Javelin",
+        "attackBonus": 8,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:Twvzy1yRo6m6dM8D",
+      "itemId": "Eeb6SofJZodaR8DX",
+      "weaponId": "kN3B1jnfTS7LsbUS",
+      "name": "Javelin",
+      "quantity": 6,
+      "initiallyReady": false,
+      "profile": {
+        "id": "kN3B1jnfTS7LsbUS",
+        "name": "Javelin",
+        "attackBonus": 6,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 7,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+7",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:V90OYOMyyPLPJuod",
+      "itemId": "7N81J13tH9opZBPI",
+      "weaponId": "freYXZtmDhD5zIrA",
+      "name": "Javelin",
+      "quantity": 4,
+      "initiallyReady": false,
+      "profile": {
+        "id": "freYXZtmDhD5zIrA",
+        "name": "Javelin",
+        "attackBonus": 5,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:vqYrJ33XgoeQUUle",
+      "itemId": "6OmwBzcNzXKtbj1U",
+      "weaponId": "yntcM5gKBjUuNen1",
+      "name": "Javelin",
+      "quantity": 2,
+      "initiallyReady": false,
+      "profile": {
+        "id": "yntcM5gKBjUuNen1",
+        "name": "Javelin",
+        "attackBonus": 13,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 10,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+10",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-monster-core:WZRHV2WU0SkpbtJI",
+      "itemId": "uw2UTbesyFXV3rYS",
+      "weaponId": "f4yHe8ZeeX1UHyWc",
+      "name": "Javelin",
+      "quantity": 3,
+      "initiallyReady": false,
+      "profile": {
+        "id": "f4yHe8ZeeX1UHyWc",
+        "name": "Javelin",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:f6NqtcB94r3S7LCn",
+      "itemId": "CI7lzYFlBUB9ho0E",
+      "weaponId": "5zkEaeZ21ukoxcyg",
+      "name": "Dart",
+      "quantity": 4,
+      "initiallyReady": false,
+      "profile": {
+        "id": "5zkEaeZ21ukoxcyg",
+        "name": "Dart",
+        "attackBonus": 7,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:FYB0XBshilW7Bszx",
+      "itemId": "kVgXptr7Jhvq7iJ7",
+      "weaponId": "XLLAIyqTZISmcYaE",
+      "name": "Dart",
+      "quantity": 5,
+      "initiallyReady": false,
+      "profile": {
+        "id": "XLLAIyqTZISmcYaE",
+        "name": "Dart",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 3,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+3",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:g4SvRClK7ftg3kSD",
+      "itemId": "hSDisQTrB0QYpqr3",
+      "weaponId": "OfihpWgHBDl0tp8i",
+      "name": "Javelin",
+      "quantity": 6,
+      "initiallyReady": false,
+      "profile": {
+        "id": "OfihpWgHBDl0tp8i",
+        "name": "Javelin",
+        "attackBonus": 19,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 12,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+12",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:swsUKYW00lGAH55r",
+      "itemId": "fY3wdBhx9wOA7Sim",
+      "weaponId": "087PGXgVjLNGs7lG",
+      "name": "Javelin",
+      "quantity": 3,
+      "initiallyReady": false,
+      "profile": {
+        "id": "087PGXgVjLNGs7lG",
+        "name": "Javelin",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 8,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 30,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown 30"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+8",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:XfK0MATlH2WDNhAA",
+      "itemId": "aIK07v9hQtV3e5O0",
+      "weaponId": "uWQEoEtw0H2vDjiP",
+      "name": "Dart",
+      "quantity": 5,
+      "initiallyReady": false,
+      "profile": {
+        "id": "uWQEoEtw0H2vDjiP",
+        "name": "Dart",
+        "attackBonus": 9,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 1,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+1",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    },
+    {
+      "parentId": "pathfinder-npc-core:zeu7M3M3wYt9O3M5",
+      "itemId": "6kyt4rFntWRECwNV",
+      "weaponId": "6227QANYphGGDy7Q",
+      "name": "Dart",
+      "quantity": 10,
+      "initiallyReady": false,
+      "profile": {
+        "id": "6227QANYphGGDy7Q",
+        "name": "Dart",
+        "attackBonus": 10,
+        "damageDice": 1,
+        "damageDie": 4,
+        "damageBonus": 4,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "agile",
+          "thrown 20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d4+4",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": [],
+        "handsRequired": 1,
+        "attackHands": 1
+      }
+    }
+  ]
+}
