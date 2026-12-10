@@ -18,7 +18,7 @@ export function recurringHealingEligible(actor:Pick<Combatant,'traits'|'voidHeal
  * owner's end and before the new actor's start-duration expiration. A fixed
  * four-round self grant therefore heals four times, not three. No spell-name
  * lookups, extra effect store or direct HP writes. */
-export function settleCompiledRecurringHealing(state:Combatant[],startingIds:readonly string[]):Combatant[]{
+export function projectCompiledRecurringHealing(state:readonly Combatant[],startingIds:readonly string[]):RecurringHealingGrant[]{
  const ids=new Set(state.map(a=>a.id)),starting=new Set(startingIds),grants:RecurringHealingGrant[]=[];
  if(ids.size!==state.length)throw Error('Duplicate recurring healing actor');
  for(const actor of state){
@@ -31,5 +31,8 @@ export function settleCompiledRecurringHealing(state:Combatant[],startingIds:rea
    grants.push({recipientId:actor.id,sourceId:row.source.id,familyId:member.family,amount:member.amount});
   }
  }
- return grants.length?settleRecurringHealing(state,startingIds,grants):state;
+ return grants;
+}
+export function settleCompiledRecurringHealing(state:Combatant[],startingIds:readonly string[]):Combatant[]{
+ return settleRecurringHealing(state,startingIds,projectCompiledRecurringHealing(state,startingIds));
 }
