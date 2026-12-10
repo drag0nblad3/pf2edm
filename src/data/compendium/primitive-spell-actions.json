@@ -25071,6 +25071,895 @@
         "type": "cone",
         "value": 15
       }
+    },
+    {
+      "sourceId": "spells:Vseo7VIy8mzINUES",
+      "sourceFingerprint": "18de2af2f52f0a125097b0de4b2f609cfa0a3daddcb6134fe860e07c3f6566e3",
+      "name": "Sticky Fire",
+      "publication": "Pathfinder Battlecry!",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "attack",
+        "concentrate",
+        "fire",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d8",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                      "name": "Enfeebled",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "fire"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
