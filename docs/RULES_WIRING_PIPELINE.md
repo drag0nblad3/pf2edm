@@ -15,6 +15,13 @@ First vertical slice:
 - Initial archive scan (base b2ac3300c15205613e2b77a715137511f7ce47a0): 2,036 spell roots; 8 whole-source family matches, of which 6 already had reviewed declarations and 2 new (Timber and Arrow Salvo; 15 effective-rank profiles). 190 exact spell-root DNI exclusions. Source scan and compiler syntax were run; production tests and integration CI are pending, so the new rows are not credited as measured automation.
 - `bun run primitive:compile` rebuilds both shards and emits `primitive-activation-report.json` with dispositions, blocker counts and exact source IDs. `bun run primitive:check` checks both generated shards; the build also checks them. Out-of-family entries are not treated as missing primitives. The report is diagnostic, not a replacement for the campaign census.
 
+### Continuation — shared damage with persistent riders (2026-12-10)
+
+- Repaired the source-size regression by extracting the automatic compile/report step. Corrected the burst probe fixture: its caster is a possible recipient and must have authoritative save statistics. The corrected revision c00447d8 passed source-size, compiler runtime baseline, reviewed action baseline, and merged foundations checks; other superseded jobs were cancelled.
+- The same native damage transaction can now consume the shared action roll and grant explicit degree-bound persistent packets. The compiler validates packet shape, identity and rank scaling; the existing damage settlement and persistent recovery own application and lifecycle. No separate spell handler.
+- Rescanning all 2,036 pinned roots yields 9 complete area-family matches, 6 already reviewed and 3 automatically generated (Arrow Salvo, Timber, Caustic Blast; 25 rank profiles). Caustic Blast uses the bounded source formula for its critical-failure acid rider; rank 1/3/10 yield 1/2/5 persistent damage. The previous 15 generated profiles remain byte-equivalent.
+- Production probes now assert persistent source ownership and rank projection as well as immediate damage and costs. Latest-head CI and census remain required; compilation is not a measured execution result.
+
 ### Next implementation sequence
 
 1. Expand the bounded complete-program translator to single-target basic saves, spell attacks, direct damage/healing and linked effects, using source-independent grammar with explicit mechanical clauses and canonical identities. Replace redundant explicit review entries only after reproducibility and native probes.
