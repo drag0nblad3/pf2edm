@@ -110,7 +110,7 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
     searchArea:{sceneId:'node-s18-frozen-stacks-explore',label:'Search the isolated archive alcove'},
     id: 'hazard-s18-frozen-moment', sourceId: 'hazards:8gAoSgBJN8QqzP1R',
     name: 'Frozen Moment', level: 17, complex: false, resolution: 'manual',
-    location: 'An isolated locked archive alcove, not the chronometer or the required Codex.',
+    location: 'An isolated locked archive alcove, not the chronometer or the required Codex. A clear ledge 45 feet away lets other agents remain outside the 30-foot effect while retaining line of effect for Dispel Magic.',
     gmGuidance: 'A higher-level legacy temporal ward is visibly foreshadowed by a suspended ink droplet and unmoving dust. Touching its warded object triggers the published time-disruption and mental effects. Use the exact detection and counteract rules; never make this optional alcove necessary for the chronometer, Codex, or progression.',
   }],
   'node-s22-maze-sanctum-explore': [{

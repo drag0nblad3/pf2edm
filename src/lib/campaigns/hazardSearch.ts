@@ -169,7 +169,10 @@ export function sessionHazardProgress(saved?:SavedSessionProgress|null){
 export function useSessionHazardProgress(saved?:SavedSessionProgress|null){
  const [simpleHazardStates,setSimpleHazardStates]=useState<Record<string,SimpleHazardState>>(()=>sessionHazardProgress(saved).simpleHazardStates);
  const [simpleHazardReceipts,setSimpleHazardReceipts]=useState<Record<string,TransactionReceipt>>(()=>sessionHazardProgress(saved).simpleHazardReceipts);
+ const [pitEncounter,setPitEncounter]=useState(()=>saved?.pitEncounter);
+ const [frozenEncounter,setFrozenEncounter]=useState(()=>saved?.frozenEncounter);
+ const adoptEncounters=(p:SavedSessionProgress)=>{setPitEncounter(p.pitEncounter);setFrozenEncounter(p.frozenEncounter);};
  const hazardSearchRef=useRef(new Set<string>());
- const resetHazards=()=>{setSimpleHazardStates({});setSimpleHazardReceipts({});hazardSearchRef.current.clear();};
- return {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards};
+ const resetHazards=()=>{setSimpleHazardStates({});setSimpleHazardReceipts({});hazardSearchRef.current.clear();setPitEncounter(undefined);setFrozenEncounter(undefined);};
+ return {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards,pitEncounter,frozenEncounter,adoptEncounters};
 }

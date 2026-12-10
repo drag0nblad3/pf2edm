@@ -1,3 +1,4 @@
+import {commitFrozenAction,frozenChoices,type FrozenAction} from '../lib/campaigns/frozenCampaign';
 import {useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
@@ -17,6 +18,19 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   const pitEntries=currentNode?.type==='exploration'?pitEntryChoices(currentNode,autosavePayload,party):[];
   const pitActions=pitTurnChoices(autosavePayload,party);
   const pitTurnName=party.find(p=>p.id===pit?.order[pit.cursor]?.id)?.name;
+  const frozen=autosavePayload.frozenEncounter;
+  const frozenActions=currentNode?.type==='exploration'?frozenChoices(currentNode,autosavePayload,party):[];
+  const handleFrozen=async(action:FrozenAction)=>{
+   if(hazardLock.current||pendingHazard||activePit)return;
+   hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
+   try{
+    const progress=loadSessionProgress(campaignId,session);
+    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.frozenEncounter)!==JSON.stringify(frozen)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{}))throw Error('Frozen Moment checkpoint not current');
+    const result=await commitFrozenAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
+    adoptHazard(result);setHazardMessage(result.frozenEncounter?'The temporal ward is active.':result.sessionFlags.includes('hazard-overcome:hazard-s18-frozen-moment')?'The ward has been overcome.':'The ward remains armed.');
+   }catch(error){setHazardMessage(String(error));}
+   finally{hazardLock.current=false;setHazardBusy(false);}
+  };
   const handlePit=async(action:PitAction)=>{
    if(hazardLock.current||pendingHazard)return;
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
@@ -69,11 +83,12 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   };
 
 
- return {hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit};
+ return {hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,activeHazard:activePit||!!frozen};
 }
 
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){
   if(context.hazardBusy)return <div role="status" className="p-6">Resolving optional hazard…</div>;
+  if(context.frozen){const r=context.frozen.snapshot.state.routine;return <section className="p-4 space-y-3"><h2 className="font-bold">Frozen Moment</h2><p>{r?.kind==='frozen'?r.value.targets.map(t=>context.frozen!.snapshot.state.combatants.find(a=>a.id===t.actorId)?.name).join(', '):''} trapped in the ward. Only Recall Knowledge is possible for trapped agents. Every minute spent trapped requires another Will save.</p><p role="status">{context.hazardMessage}</p><div className="flex flex-wrap gap-2">{context.frozenActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>void context.handleFrozen(action)}>{label}</button>)}</div><button className="rounded border p-2" onClick={context.onRestoreRest}>Reload last rest</button></section>;}
   if(context.activePit&&context.pit){const p=context.pit;return <section className="p-4 space-y-3"><h2 className="font-bold">Drowning Pit — round {p.round}</h2><p>Water {p.state.routine.meter}/30 ft · Scout height {p.heightFt} ft · Door {p.state.door} · Active spouts {4-p.state.routine.inactiveComponents.length}</p>{p.breath&&<p>Breath: {p.breath.remaining} rounds</p>}<p>{context.pitTurnName} — {p.actions} actions remaining</p><p role="status">{context.hazardMessage||p.message}</p><div className="flex flex-wrap gap-2">{context.pitActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>void context.handlePit(action)}>{label}</button>)}</div><button className="rounded border p-2" onClick={context.onRestoreRest}>Reload last rest</button></section>;}
   if(context.pendingHazard)return <section className="p-6 space-y-3"><h2>Resolve the reserved hazard</h2><p>{context.hazardMessage||'The trap has triggered. Settle its response before continuing.'}</p><button type="button" onClick={()=>void context.handleSideOfficeHazard('resume')}>Resolve trap</button><button type="button" onClick={context.onRestoreRest}>Reload last rest</button></section>;
   return null;
