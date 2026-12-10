@@ -5,14 +5,36 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
+import {canAttemptSkillAction} from './rules/exploration/skillActionAccess';
+import {ownedToolkit,toolkitCheckModifier,type ToolkitKind,type OwnedToolkit} from './equipmentToolkits';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
 export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
-/** Only the explicitly supported action/statistic pair is admitted. */
+/** Authored, action-specific requirements share ordinary proficiency and
+ * inventory primitives; alternative Lore is a different approach, never a
+ * substitute statistic that can pick a lock. */
+const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,{
+ skill:NonNullable<ExplorationHotspot['skill']>;minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;
+}>={
+ climb:{skill:'athletics',minimumRank:0,label:'Athletics · Climb'},
+ 'pick-a-lock':{skill:'thievery',minimumRank:2,label:'Thievery · Pick a Lock',toolkit:'thievery',allowAlternateLore:true},
+};
 const validActionContext=(h:ExplorationHotspot)=>h.checkAction===undefined||
-  (h.checkAction==='climb'&&h.skill==='athletics'&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+ (Object.hasOwn(actionRequirements,h.checkAction)&&actionRequirements[h.checkAction].skill===h.skill&&
+  (!h.alternateLore||actionRequirements[h.checkAction].allowAlternateLore===true)&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell);
+function actionToolkit(h:ExplorationHotspot,party:readonly CharacterSheet[]){
+ const kind=h.checkAction&&actionRequirements[h.checkAction]?.toolkit;
+ return kind?ownedToolkit(party,kind):undefined;
+}
+function allowsAction(h:ExplorationHotspot,actor:CharacterSheet,kit:OwnedToolkit|undefined){
+ if(!h.checkAction)return true;
+ const rule=actionRequirements[h.checkAction];
+ if(!rule)return false;
+ // The existing Climb adapter also accepts old sheets without rank evidence.
+ return (!rule.minimumRank||canAttemptSkillAction(actor,actor.skills?.[rule.skill]?.profRank,rule.minimumRank))&&(!rule.toolkit||!!kit);
+}
 const validDc=(dc:number|undefined):dc is number=>Number.isSafeInteger(dc)&&dc!>0;
 /** The Ranger feat permits Diplomacy with animals, not arbitrary animal
  * control, hostile-combat pacification, or advanced conversation. */
@@ -24,6 +46,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
+  const kit=actionToolkit(hotspot,party);
   for (const actor of actors) {
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
     if(hotspot.animalEmpathy){
@@ -33,12 +56,12 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers(sessionSkillModifiers(actor,'diplomacy')).total,dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
-    if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)) {
+    if (hotspot.skill && actor.skills?.[hotspot.skill] && validDc(hotspot.dc)&&allowsAction(hotspot,actor,kit)) {
       const base=explorationSkillModifier(actor,hotspot.skill);
       if(Number.isSafeInteger(base)){
         const modifiers=sessionSkillModifiers(actor,hotspot.skill);
-        const modifier=hotspot.checkAction?resolveContextualFeatCheck(actor,hotspot.checkAction,hotspot.skill,base,modifiers).total:base+stackModifiers(modifiers).total;
-        checks.push({actor,label:hotspot.checkAction?'Athletics · Climb':hotspot.skill,modifier,dc:hotspot.dc});
+        const modifier=hotspot.checkAction==='climb'?resolveContextualFeatCheck(actor,'climb',hotspot.skill,base,modifiers).total:kit?toolkitCheckModifier(actor,hotspot.skill,kit):base+stackModifiers(modifiers).total;
+        checks.push({actor,label:hotspot.checkAction?actionRequirements[hotspot.checkAction].label:hotspot.skill,modifier,dc:hotspot.dc});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
@@ -53,9 +76,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
 export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:CharacterSheet[],selectedPcId:string){
  if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze||hotspot.animalEmpathy)return undefined; // special permission path requires explicit reviewed fixed-check support
  const checks:Array<ExplorationCheck&{fixedTotal:number}>=[];
+ const kit=actionToolkit(hotspot,party);
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
-   if(hotspot.skill&&validDc(hotspot.dc)){
+   if(hotspot.skill&&validDc(hotspot.dc)&&allowsAction(hotspot,actor,kit)){
      const fixedTotal=assuranceResult(actor,hotspot.skill,actor.level,actor.skills?.[hotspot.skill]?.profRank??0);
      if(fixedTotal!==undefined)checks.push({actor,label:hotspot.skill,modifier:0,dc:hotspot.dc,fixedTotal});
    }
