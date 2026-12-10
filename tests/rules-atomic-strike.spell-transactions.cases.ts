@@ -348,3 +348,20 @@ import {compiledAllocatedSpellRequest} from '../src/lib/rules/integration/atomic
  assert.deepEqual(result.snapshot.state.slice(1).map(a=>a.currentHp),[95,97]);
  assert.equal(result.snapshot.receipts.at(-1)?.events.filter(e=>e.type==='damage.after').length,2);
 }
+
+// Heal and Harm select a native recipient predicate from one source graph.
+for(const [name,undead,side] of [['Heal',false,'pc'],['Heal',true,'enemy'],['Harm',true,'pc'],['Harm',false,'enemy']] as const){
+ const spell=resolvePrimitiveSpell(name,1,'divine',1);
+ const caster={...spellHero,level:1,heroPoints:0,className:'Cleric',spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,id:'vital-target',side,voidHealing:undead,traits:undead?['undead']:[],currentHp:20,maxHp:50,tempHp:0,resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ const request=compiledEffectSpellRequest('vital:'+name+':'+side,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.vitality);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{draws++;return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.equal(draws,side==='pc'?1:2);
+ assert.equal(result.snapshot.state[1].currentHp,side==='pc'?29:18);
+}

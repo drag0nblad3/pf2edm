@@ -12,6 +12,7 @@ import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDa
 import {nativePrimitiveTimedModifier,type NativeTimedModifierReview} from './nativePrimitiveTimedModifier';
 import {nativePrimitiveHealing,type NativeHealingReview} from './nativePrimitiveHealing';
 import {nativePrimitiveCondition,type NativeConditionReview} from './nativePrimitiveCondition';
+import {nativePrimitivePredicate,type NativePredicateReview} from './nativePrimitivePredicate';
 import {nativePrimitiveSave,type NativeSaveReview} from './nativePrimitiveSave';
 import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
@@ -21,13 +22,13 @@ import {validateSpellPoint} from './spellTargeting';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {ProjectileRule} from './spellAllocation';
-import {sorcerousPotency} from '../../spellEffects';
+import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice} from '../../spellEffects';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
 import {saveResponsePossible} from './nativeSaveResponses';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
-type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview;
+type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativePredicateReview;
 const rows=data.records;
 const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Doomed","conditions:4D2KBtexWXa6oUMR":"Drained","conditions:9PR9y0bi4JPKnHPR":"Deafened","conditions:AJh5ex99aV6VTggg":"Off-Guard","conditions:HL2l2VRSaQHu9lUw":"Fatigued","conditions:MIRkyAjyBeXivMa7":"Enfeebled","conditions:TBSHQspnbcqxsmjL":"Frightened","conditions:TkIyaNPgTZFBCCuh":"Dazzled","conditions:XgEqL1kFApUbl5Z2":"Blinded","conditions:dfCMdR4wnpbYNTix":"Stunned","conditions:e1XGnhKNSQIm5IXg":"Stupefied","conditions:eIcWbB5o3pP6OIMe":"Immobilized","conditions:fesd1n5eVhpCSS18":"Sickened","conditions:i3OJZU2nk64Df3xm":"Clumsy","conditions:j91X7x0XSomq8d60":"Prone","conditions:sDPxOjQ9kx2RZE8D":"Fleeing","conditions:xYTAsEpcJE1Ccni3":"Slowed","conditions:yblD8fOR1J8rDwEQ":"Confused"};
 /** Exact pinned source, rank and action mode select a declarative program.
@@ -35,12 +36,13 @@ const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Do
 export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number){
  const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
  const allocated=row&&'allocation' in row?row.allocation:undefined;
+ const vital=row&&'vitality' in row?row.vitality:undefined;
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
-  hit.r!==row.baseRank||(allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText||
+  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':hit.rng!==row.rangeFt+' feet')||hit.tg!==row.targetText||
   spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
- const rank=effectiveSpellRank(spell,caster.level),steps=(row.profiles as Record<string,unknown>)[String(rank)];
+ const rank=effectiveSpellRank(spell,caster.level),steps=((vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)];
  if(!isJson(steps)||!Array.isArray(steps))return;
  const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
  if(saveProgram){
@@ -50,16 +52,19 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
  }else if(spell.manualOnly||spell.saveOutcomes)return;
  const nativeOnly=isPrimitiveGroupedAttack(steps);
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
- return {row,rank,steps,nativeOnly,cost,allocation,maxTargets:allocation?.count??primitiveTargetMaximum(row,rank)};
+ const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
+ return {row,rank,steps,nativeOnly,cost,allocation,vitality,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:allocation?.count??primitiveTargetMaximum(row,rank)};
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
- if(caster.side!=='pc'||(profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||caster.id!==target.id&&!validateSpellPoint(caster,target,profile.row.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side)==='none':profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!target.voidHealing&&!target.traits?.includes('undead'))return 'Requires undead or void-healing recipient';
  if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>a.masterCombatantId===caster.id||a.masterCombatantId===target.id))return 'Linked actors not migrated';
  if(g.reviewedAuras||g.regeneration?.grants.length||state.some(a=>a.regenerationState||a.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
- if(profile.row.target==='enemy'&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
+ const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side)==='damage':profile.row.target==='enemy';
+ if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
+ if(damaging&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
  if(profile.row.traits.includes('attack')){
   const sc=caster.spellcasters?.[plan.casterIndex];
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||caster.heroPoints>0||profile.row.traits.includes('sanctified')&&caster.traits?.some(t=>['holy','unholy'].includes(t)))return 'Attack statistic, fortune or sanctification not migrated';
@@ -67,14 +72,16 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   // until the native gate has that shared attack-attempt transition.
   if(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
  }
- if(spell.saveType&&saveResponsePossible(target,{save:spell.saveType,traits:spell.traits??[],magical:true}))return 'Save response not migrated';
+ const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
+ if(saveType&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response not migrated';
 }
 /** Registers only native primitive contracts in the existing composition
  * registry; the existing compiled spell ActionResolver owns payment,
  * interruption, eligibility, receipts and publication. */
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>){
  const {row,rank,steps}=profile,spell=plan.spell;
- const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:row.traits.map(id=>({id})),action:row.traits.map(id=>({id}))},target:{kind:'creature',min:1,max:profile.maxTargets},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
+ const traits=[...new Set([...row.traits,...(profile.vitality&&profile.cost===2?['concentrate']:[])])];
+ const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:'creature',min:1,max:profile.maxTargets},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId);
@@ -90,9 +97,19 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
-  return {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+  return {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  });
- const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank));
+ const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank),(state,originId,_recipient,_source,formula)=>{
+  if(!profile.vitality)return formula;
+  const base=rank+'d8',actor=state.find(a=>a.id===originId);
+  if(!actor||!formula.startsWith(base))throw Error('Unbound vitality healing formula');
+  return vitalSpellDice(actor,row.name,rank)+formula.slice(base.length);
+ });
+ const predicate=nativePrimitivePredicate(lookup,(state,origin,recipient,actionId,source)=>{
+  const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
+  if(!profile.vitality||!actor||!caster||!eligible(state,origin,recipient))return;
+  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),'composition:recipient-undead':receivesVoidHealing(actor),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
+ });
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}));
  const save=nativePrimitiveSave(lookup,(state,origin,target)=>{
@@ -106,11 +123,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('vitality.healing',healing.contract);
  native.register('condition.apply',condition.contract);
  native.register('check.save',save);
+ native.register('context.predicate',predicate);
  native.register('modifier.timed',modifier.contract);
  const operations=compilePrimitiveSteps(steps,{namespace:actionId}).operations;
  const durations:NonNullable<NativeConditionReview['durations']>=Object.fromEntries(operations.filter(o=>o.type==='condition.apply'&&o.data.duration).map(o=>[o.id,{kind:'explicit',policy:{roundPolicy:'origin-start-or-elapsed'}}]));
  const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const}:{})};
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{recipientPredicates:true,ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
  if(!result.ok)return;
  // All leaves depend on the existing target eligibility producer. Their
  // other dependencies remain untouched and are evaluated by EffectRegistry.

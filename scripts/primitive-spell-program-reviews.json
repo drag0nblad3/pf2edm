@@ -685,6 +685,24 @@
         "interval": 2,
         "increment": 1
       }
+    },
+    {
+      "sourceId": "spells:rfZpqmj0AIIdkVIs",
+      "sourceFingerprint": "2fd7c7960301c1da7c9402d8eef56e2c578a08049fb88587e69a3d6139234d5c",
+      "target": "physiology",
+      "vitality": {
+        "energy": "vitality",
+        "rangedBonus": 8
+      }
+    },
+    {
+      "sourceId": "spells:wdA52JJnsuQWeyqz",
+      "sourceFingerprint": "960ca95651344e9504bb07783336983a7daff1b8342d1786b931a27abe212c40",
+      "target": "physiology",
+      "vitality": {
+        "energy": "void",
+        "rangedBonus": 8
+      }
     }
   ]
 }

@@ -5,7 +5,7 @@ import type {MutationPort} from '../core/transactions';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
-import {addSpellStatusDamage,scaleSpellDamagePackets,scaleBasicPackets} from '../../spellEffects';
+import {addSpellStatusDamage,scaleSpellDamagePackets,scaleBasicPackets,receivesVoidHealing,isLiving} from '../../spellEffects';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {scaleDamageRoll} from '../resolution/damage';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
@@ -13,7 +13,7 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 const type='primitive.native-damage';
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
-const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality'];
+const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid damage evidence');return v;};
 // The existing reviewed additive grammar rejects silent dice clamping.
@@ -33,6 +33,7 @@ export interface NativeDamageAuthority {
  readonly turnOwnerId:string;
  readonly spellDamageBonus?:{amount:number;rank:number};
  readonly allocatedCount?:number;
+ readonly formulaOverride?:{from:string;to:string};
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
@@ -83,12 +84,13 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const authority=target(state,originId,recipientId,action.source);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
-  if([...data.packets,...data.persistent].some(p=>p.type==='vitality')&&!recipient.voidHealing&&!recipient.traits?.includes('undead'))throw Error('Native vitality damage requires an undead or void-healing recipient');
+  if([...data.packets,...data.persistent].some(p=>p.type==='vitality')&&!receivesVoidHealing(recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
+  if([...data.packets,...data.persistent].some(p=>p.type==='void')&&!isLiving(recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
   const count=repetition(data,authority);
-  const rolled=data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(p.formula,recorded)).reduce((sum,n)=>sum+n,0)}));
+  const rolled=data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(authority.formulaOverride?.from===p.formula?authority.formulaOverride.to:p.formula,recorded)).reduce((sum,n)=>sum+n,0)}));
   const raw=rolled.reduce((sum,p)=>sum+p.amount,0);
   if(!Number.isSafeInteger(raw)||rolled.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0))throw Error('Invalid rolled damage');
   const origin=state.find(a=>a.id===originId)!;

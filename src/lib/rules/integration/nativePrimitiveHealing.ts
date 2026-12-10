@@ -31,7 +31,7 @@ export type NativeHealingValueScope=(state:readonly Combatant[],identity:NativeH
  * Literal amounts, prior numeric receipts and reviewed instance fact
  * bindings share the same settlement. Vitality/void choices and recurring
  * stacking remain in their respective native owners. */
-export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,valueScope?:NativeHealingValueScope,formulaBonus?:(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>number):{contract:PrimitiveNativeContract<Combatant[],NativeHealingReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,valueScope?:NativeHealingValueScope,formulaBonus?:(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>number,formulaTransform?:(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,formula:string)=>string):{contract:PrimitiveNativeContract<Combatant[],NativeHealingReview>;mutate:MutationPort<Combatant[]>}{
  const policy=(v:unknown)=>{
   if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||typeof v.magical!=='boolean')return;
   const base={recipient:v.recipient as 'origin'|'recipient',magical:v.magical};
@@ -82,7 +82,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
    const {data,recipientId,instance,listed}=invoke(state,v);
    const prior=data.listed?listed:v.inputValue;
    if(data.formula===null&&(typeof prior!=='number'||!Number.isSafeInteger(prior)||prior<0))throw Error('Missing native healing input');
-   const rolled=data.formula===null?{total:prior!,dice:[]}:amount(data.formula,dieRollerFromRandom(random));
+   const rolled=data.formula===null?{total:prior!,dice:[]}:amount(formulaTransform?.(state,v.action.context.actorId,recipientId,v.action.definition.source,data.formula)??data.formula,dieRollerFromRandom(random));
    if(data.formula!==null)rolled.total+=bonus(state,v.action.context.actorId,recipientId,v.action.definition.source);
    const result=applyCombatHealing([...state],recipientId,rolled.total,{magical:data.magical});
    return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':heal',type,entityId:recipientId,source:v.action.definition.source,
@@ -117,7 +117,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   const dice=d.dice;
   let index=0;
   if((data.formula===null&&!data.listed)!==!!effect.read||data.formula===null&&(typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0))throw Error('Invalid native healing input evidence');
-  const rolled=data.formula===null?{total:data.listed?listedAmount(state,{rootId:d.transactionId as string,action,effectId:effect.id,originId:d.originId as string,recipientId:change.entityId}):d.amount as number,dice:[]}:amount(data.formula,sides=>{
+  const rolled=data.formula===null?{total:data.listed?listedAmount(state,{rootId:d.transactionId as string,action,effectId:effect.id,originId:d.originId as string,recipientId:change.entityId}):d.amount as number,dice:[]}:amount(formulaTransform?.(state,d.originId as string,change.entityId,change.source,data.formula)??data.formula,sides=>{
    const die=dice[index++];
    if(!exact(die,['sides','value'])||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid healing replay die');
    return die.value;

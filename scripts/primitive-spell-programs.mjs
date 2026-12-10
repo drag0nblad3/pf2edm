@@ -24,6 +24,10 @@ function saveProgram(save,branches,packet){
 }
 // Select exact structured damage IDs per degree; critical-only prose riders
 // are reviewed rank formulas. The native registry owns execution and IWR.
+function vitalSteps(rank,energy,bonus){
+ const formula=rank+'d8',healTrait=energy==='vitality'?'living':'undead';
+ return [{primitive:'composition.branch',input:{when:{recipient:{trait:healTrait,willing:true}},then:[{primitive:'vitality.healing',input:{recipient:'recipient',formula:formula+(bonus?'+'+bonus*rank:'')}}],otherwise:[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:energy,multiplierBinding:'basic-save-degree'}}]}}];
+}
 function groupedAttack(review,sys,rank){
  const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
  requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
@@ -67,6 +71,18 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&s.publication.remaster,'Stale or unreviewed spell source '+review.sourceId);
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
+  if(review.vitality){
+   const v=review.vitality,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],overlays=Object.values(sys.overlays??{}).map(o=>o.system);
+   requireThat(review.target==='physiology'&&sys.time.value==='1 to 3'&&sys.range.value==='varies'&&baseRank===1&&!attack&&!cantrip&&!focus&&ps.length===1&&p.formula==='1d8'&&p.type===v.energy&&['vitality','void'].includes(v.energy)&&p.kinds.includes('damage')&&p.kinds.includes('healing')&&sys.defense?.save?.basic===true&&sys.defense.save.statistic==='fortitude'&&sys.heightening?.interval===1&&sys.heightening.damage[id]==='1d8'&&v.rangedBonus===8,'Unsupported vitality profile');
+   requireThat(overlays.some(o=>o.time?.value==='1'&&o.range?.value==='touch')&&overlays.some(o=>o.time?.value==='2'&&o.range?.value==='30 feet'&&o.damage?.[id]?.formula==='1d8+8'&&o.heightening?.damage?.[id]==='1d8+8'),'Unbound vitality mode');
+   const profiles={},rangedProfiles={};
+   for(let rank=1;rank<=10;rank++){
+    const touch=vitalSteps(rank,v.energy,0),ranged=vitalSteps(rank,v.energy,v.rangedBonus);
+    checkProgram(touch,review.sourceId,rank);checkProgram(ranged,review.sourceId,rank);profiles[String(rank)]=touch;rangedProfiles[String(rank)]=ranged;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt:30,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,vitality:v,rangedProfiles});
+   continue;
+  }
   if(review.allocation){
    const a=review.allocation,ps=Object.values(sys.damage??{}),p=ps[0];
    requireThat(sys.time.value==='1 to 3'&&sys.target.value==='1 creature'&&sys.range.value===rangeFt+' feet'&&rangeFt>0&&!attack&&!sys.defense?.save&&!cantrip&&!focus&&review.target==='enemy'&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&!Object.keys(sys.overlays??{}).length&&!sys.heightening&&[a.baseCount,a.interval,a.increment].every(Number.isSafeInteger)&&a.baseCount>0&&a.interval>0&&a.increment>0,'Unsupported allocated action source');

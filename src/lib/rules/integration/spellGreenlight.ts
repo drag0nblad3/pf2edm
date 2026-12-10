@@ -129,13 +129,16 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
        const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
        const second={...foe,id:'greenlight-foe-2',x:3};
-       const primitiveSnapshot=multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
-       const primitiveRequest=primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,multi?[foe.id,second.id]:primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
+       const vital=primitiveProfile?.vitality;
+       const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
+       const primitiveSnapshot=vital?initialCombatantSnapshot([caster,vitalAlly,foe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const primitiveRequest=primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        if(vital)modeIssues.add('bind:vitality-area-shared-roll-and-opposite-physiology-probe-pending');
         if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
         continue;
        }
