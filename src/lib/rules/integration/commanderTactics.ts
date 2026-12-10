@@ -77,6 +77,7 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  const traits=definitions.find(d=>d.id===s.actionId)!.traits.action.map(t=>t.id);
  if(combatActionRestrictions(a,{id:s.actionId,traits}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Commander cannot signal';
  if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||s.actionId===STRIKE_HARD&&s.recipients.length!==1||s.recipients.filter(p=>p.drilled).length>1)return 'Select eligible consenting squadmates';
+ if(s.actionId===GATHER_TO_ME&&s.recipients.some((p,i)=>p.recipientId===a.id&&i!==s.recipients.length-1))return 'Resolve the Commander’s own movement last';
  const allowed=commanderSignalRecipients(state,a,g);
  let projected=[...state];
  for(const p of s.recipients){
@@ -108,7 +109,7 @@ function select(i:EffectInvocation):Selection{
 function delegatedInstance(state:readonly Combatant[],s:Selection,p:Choice,parent:ActionInstance,lookup:Lookup,g:StrikeGeometry):ActionInstance{
  const id=childId(s,p),def=lookup(id),actorId=p.recipientId;
  if(!def)throw Error('Missing delegated child');
- const request:ActionRequest={id:JSON.stringify([parent.id,actorId,id]),actorId,actionId:id,targetIds:s.targetId?[s.targetId]:[],choices:p.weaponId?{weaponId:p.weaponId}:{}};
+ const request:ActionRequest={id:JSON.stringify([parent.id,actorId,id]),actorId,actionId:id,targetIds:s.targetId?[s.targetId]:[],choices:s.actionId===GATHER_TO_ME?{x:p.x!,y:p.y!}:p.weaponId?{weaponId:p.weaponId}:{}};
  const invocation:ChildPreparation={parent,mode:'reaction',request,coveredActionCostIds:def.costs.filter(c=>c.resource==='actions').map(c=>c.id),delegation:{grantId:JSON.stringify([parent.id,actorId,'consent']),recipientId:actorId,payment:'reaction'}};
  // The commander is also their own squadmate; their self reaction has no
  // cross-actor grant. It still uses the same paid reaction and native effect.

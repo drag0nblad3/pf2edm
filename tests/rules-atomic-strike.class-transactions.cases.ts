@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {projectCommanderBanner} from '../src/lib/rules/integration/commanderBanner';
+import type {Combatant} from '../src/types/pf2e';
+const rng={next:()=>0.5};
+
+import {circleRequest,apparitionAuthority} from '../src/lib/rules/integration/animistCircle';
+{
+ const draft=createRecommendedDraft('Animist',1);
+ const lit=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='animisticPractice'?{...c,value:'Liturgist'}:c)});
+ const authority=apparitionAuthority(lit)!;assert.ok(authority);
+ const actor:Combatant={...hero,id:'comb-pc-'+lit.id,sourceCharacterId:lit.id,className:'Animist',level:1,feats:lit.feats,animistApparitions:[...authority.ids],focusSpells:lit.focusSpells,focusPointsCurrent:1,actionsRemaining:3};
+ const encounter={...defensiveGeometry.encounter,id:'circle-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:actor.id,round:1,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([actor]);
+ const result=dispatchCombatAction(start,circleRequest('circle-native',actor.id,authority.ids[1]),0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,1);
+ assert.equal(result.snapshot.state[0].animistApparitions?.[0],authority.ids[1]);
+ assert.equal(dispatchCombatAction(result.snapshot,circleRequest('circle-again',actor.id,authority.ids[0]),result.snapshot.revision,g,rng).snapshot.revision,result.snapshot.revision);
+}
+
+import {overdriveRequest} from '../src/lib/rules/integration/inventorOverdriveAction';
+import {overdriveStrikeDamage} from '../src/lib/rules/integration/inventorOverdrive';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Inventor',7));
+ const actor:Combatant={...hero,id:'inventor-native',className:'Inventor',level:7,feats:sheet.feats,skills:{...hero.skills,crafting:sheet.skills.crafting.modifier},playerAttributes:sheet.attributes,actionsRemaining:1,currentHp:100,maxHp:100};
+ const encounter={...defensiveGeometry.encounter,id:'overdrive-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:actor.id,round:1,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([actor]);
+ const result=dispatchCombatAction(start,overdriveRequest('overdrive-native',actor.id),0,g,{next:()=>0.999});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);
+ assert.equal(overdriveStrikeDamage(result.snapshot.state[0]).base,sheet.attributes.int+2);
+ const failed=dispatchCombatAction(start,overdriveRequest('overdrive-failure',actor.id),0,g,{next:()=>0});
+ assert.ok(failed.route.route==='resolver'&&failed.route.result.status==='completed',JSON.stringify(failed.route));
+ assert.equal(failed.snapshot.state[0].actionsRemaining,0);
+ assert.equal(failed.snapshot.state[0].currentHp,96);
+ assert.equal(overdriveStrikeDamage(failed.snapshot.state[0]).base,0);
+}
+
+import {GATHER_TO_ME,gatherStrideOptions,commanderTacticRequest} from '../src/lib/rules/integration/commanderTactics';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const commander:Combatant={...hero,id:'gather-commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{preparedTactics:['Gather to Me!'],commanderSquadmateIds:['gather-ally-sheet']},x:0,y:0};
+ const ally:Combatant={...hero,id:'gather-ally',sourceCharacterId:'gather-ally-sheet',x:2,y:0,actionsRemaining:0,reactionAvailable:true};
+ const encounter={...defensiveGeometry.encounter,id:'gather-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id}};
+ const state=[commander,ally],options=gatherStrideOptions(state,commander.id,ally.id,g.strike);
+ const destination=options.find(p=>p.x===1&&p.y===0);assert.ok(destination);
+ const selection={commanderId:commander.id,actionId:GATHER_TO_ME,bannerConfirmed:true,recipients:[{recipientId:ally.id,x:destination.x,y:destination.y}]};
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-native',selection),0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);assert.equal(result.snapshot.state[1].actionsRemaining,0);
+ assert.equal(result.snapshot.state[1].reactionAvailable,false);assert.equal(result.snapshot.state[1].x,1);
+ const invalid={...selection,recipients:[{recipientId:ally.id,x:99,y:99}]};
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('gather-invalid',invalid),0,g,rng).snapshot.revision,0);
+}
