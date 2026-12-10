@@ -285,3 +285,5 @@ assert.equal(dyingMaximum(noParent),4);
 assert.ok(diehardCheckpointIssue(noParent,guardianAuthority));
 assert.equal(dyingMaximum({...guardianLive,level:2}),4);
 assert.equal(dyingMaximum({...guardianLive,className:'Fighter'}),4);
+
+import './commander-drill.cases';
