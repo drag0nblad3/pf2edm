@@ -1,3 +1,4 @@
+import {settleFirstActionConditions} from '../effects/firstActionCondition';
 import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
@@ -156,6 +157,7 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
  if(!routine&&!disabled&&!check)return;
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
  const events:RuleEvent[]=[],changes:StateChange[]=[];
+ if(action==='hazard:disable'||action==='hazard:counteract')actors=settleFirstActionConditions(actors,{...base,id:request.id+':completed',type:check?.degree==='disrupted'?'action.disrupted':'action.completed',targetIds:request.targetIds,data:{}},2);
  for(const [i,o] of outcomes.entries()){
   events.push({...base,id:request.id+':save:'+i,type:'check.degree',targetIds:[o.actorId],data:{degree:o.degree,sourceId:source.id}});
   if(o.amount!==undefined)events.push({...base,id:request.id+':damage:'+i,type:'damage.after',targetIds:[o.actorId],data:{amount:o.amount,hpLost:o.hpLost??0}});
