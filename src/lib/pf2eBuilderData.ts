@@ -1,3 +1,4 @@
+import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
 import { withStartingGearWallet } from './startingGearBudget';
@@ -591,6 +592,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];
-  const built={ ...sheet, creationRecord, levelHistory, inventory };
+  const initial={...sheet,creationRecord,levelHistory,inventory};
+  const weaponInnovation=initialWeaponInnovation(initial,'wpn-b-'+draft.primaryWeaponId);
+  const bound=weaponInnovation?{...initial,weaponInnovation}:initial;
+  const built={...bound,weapons:bound.weapons.map(w=>innovationWeaponTraits(bound,w))};
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }

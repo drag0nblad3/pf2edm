@@ -272,3 +272,5 @@ import './commander-drill.cases';
 import './guardian-class-vitality.cases';
 
 import './animist-circle.cases';
+
+import './inventor-innovation.cases';

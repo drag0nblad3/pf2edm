@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {projectWeaponInnovation,innovationWeaponTraits,wieldedInnovation,isInnovationStartingGrant} from '../src/lib/rules/integration/inventorInnovation';
+import type {Combatant} from '../src/types/pf2e';
+const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Inventor',1),primaryWeaponId:'longsword',secondaryWeaponId:'mace'});
+const i=projectWeaponInnovation(pc);assert.ok(i);
+const weapon=pc.weapons.find(w=>w.id===i.weaponId)!;
+for(const t of ['Disarm','Grapple','Trip'])assert.ok(weapon.traits.includes(t));
+const other=pc.weapons.find(w=>w.id!==i.weaponId)!;
+assert.equal(innovationWeaponTraits(pc,other),other);
+assert.ok(isInnovationStartingGrant(pc,pc.inventory!.find(row=>row.id===i.itemId)!));
+const actor={id:'comb-pc-'+pc.id,side:'pc',className:'Inventor',level:1,feats:pc.feats,weapons:pc.weapons,weaponInnovation:i,heldWeaponHands:{[i.weaponId]:1}} as Combatant;
+assert.equal(wieldedInnovation(actor)?.id,i.weaponId);
+assert.equal(wieldedInnovation({...actor,heldWeaponHands:{}}),undefined);
+assert.equal(projectWeaponInnovation({...pc,inventory:pc.inventory?.filter(row=>row.id!==i.itemId)}),undefined);
+assert.equal(projectWeaponInnovation({...pc,feats:[]}),undefined);
