@@ -114,7 +114,14 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    const leaves=branch.input.branches[degree];
    if(!Array.isArray(leaves))return spell;
    for(const leaf of leaves){
-    if(isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&leaf.using==='shared-amount'&&isRecord(leaf.input)&&leaf.input.multiplier===table[degree].damageMultiplier)continue;
+    if(isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&leaf.using==='shared-amount'&&isRecord(leaf.input)&&leaf.input.multiplier===table[degree].damageMultiplier){
+     const persistent=leaf.input.persistent;
+     if(persistent!==undefined){
+      if(!Array.isArray(persistent)||!persistent.length||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'))return spell;
+      table[degree].persistent=persistent.map(p=>({formula:String(p.formula),type:String(p.type)}));
+     }
+     continue;
+    }
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
     const c=leaf.input,d=c.duration;
