@@ -1,3 +1,4 @@
+import {projectSessionVitality,sessionVitality} from '../rules/integration/sessionVitality';
 import type {CampaignState,CharacterSheet,Combatant,ConditionInstance} from '../../types/pf2e';
 import {campaignElapsedEvent} from './campaignElapsedTime';
 import type {RestClock} from '../restTracking';
@@ -26,7 +27,7 @@ function campaignSaveOwner(pc:CharacterSheet,conditions:readonly ConditionInstan
   currentHp:hp,conditions:[...conditions],defeated:false} as unknown as Combatant;
 }
 export function campaignAfflictionDue(conditions:Conditions,nowSeconds:number):boolean{
- return Object.values(conditions).some(rows=>rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.nextSaveAt<=nowSeconds));
+ return Object.values(conditions).some(rows=>!rows.some(c=>c.name==='Dead')&&rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.nextSaveAt<=nowSeconds));
 }
 /** Plan against a committed expedition/downtime clock. The caller commits
  * HP, conditions, and terminal death intents together via its existing
@@ -42,7 +43,7 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
  for(const pc of party){
   const rows=conditions[pc.id]??pc.persistentConditions??[],id='comb-pc-'+pc.id;
   const issue=persistentAfflictionIssue(rows,id);if(issue)throw Error(issue);
-  if(!rows.some(c=>c.affliction))continue;
+  if(rows.some(c=>c.name==='Dead')||!rows.some(c=>c.affliction))continue;
   if(rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.startedAt>nowSeconds))throw Error('Reversed campaign affliction clock');
   const result=advancePersistentAfflictions(rows,id,nowSeconds,input=>{
    const owner=campaignSaveOwner(pc,input.conditions,hp[pc.id]??pc.currentHp);
@@ -50,7 +51,11 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
   },roll);
   if(!result.settled)continue;
   next[pc.id]=result.conditions;settled+=result.settled;
-  if(result.dead){nextHp[pc.id]=0;deadIds.push(pc.id);}
+  if(result.dead){
+   const vitality=sessionVitality(pc,hp[pc.id]??pc.currentHp,result.conditions);
+   next[pc.id]=projectSessionVitality(result.conditions,{...vitality,hp:0,dying:0,dead:true});
+   nextHp[pc.id]=0;deadIds.push(pc.id);
+  }
  }
  return {nowSeconds,conditions:next,hp:nextHp,deadIds,settled};
 }

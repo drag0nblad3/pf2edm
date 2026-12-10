@@ -138,3 +138,16 @@ const replay=planCampaignAfflictionAdvance(campaign,clock,3600,[pc],ongoing.hp,o
 assert.equal(replay.settled,0);
 assert.deepEqual(replay.conditions,ongoing.conditions);
 console.log('Campaign elapsed authority: disease stage save, missing clock and no double tick passed.');
+
+import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitality';
+import {campaignAfflictionDue} from '../src/lib/campaigns/campaignAfflictions';
+const afterThreeDays=planCampaignAfflictionAdvance(campaign,{sessionId:clock.sessionId,clock:{totalMinutes:60+3*1440}},3600,[pc],ongoing.hp,ongoing.conditions,()=>1)!;
+assert.deepEqual(afterThreeDays.deadIds,[pc.id]);
+assert.equal(afterThreeDays.hp[pc.id],0);
+assert.ok(afterThreeDays.conditions[pc.id].some(c=>c.name==='Dead'));
+assert.equal(campaignAfflictionDue(afterThreeDays.conditions,afterThreeDays.nowSeconds),false);
+const lateStage=advancePersistentAfflictions(expeditionInfection.conditions,victimId,3600+2*86400,()=> 'failure',()=>1);
+const restedDisease=settleNightlyVitality(pc,pc.maxHp,lateStage.conditions,10);
+assert.ok(restedDisease.conditions.some(c=>c.afflictionGrant?.effectId==='unconscious'));
+assert.equal(persistentAfflictionIssue(restedDisease.conditions,victimId),undefined);
+console.log('Disease death uses shared session vitality; nightly recovery preserves cure-locked grants.');
