@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {collectOwnedWeaponSteps} from '../src/lib/rules/integration/weaponStepRules';
+import {ownedFixedWeaponDamage} from '../src/lib/rules/imports/strikeDamageRiders';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 import {allClassSourceNames,classAdvancementEntitlements} from '../src/lib/characterSourceFacts';
@@ -251,3 +253,26 @@ assert.equal(iconics.length,14);
 console.log('Iconic early elective gaps (not a full class-feature or spell audit)');
 console.table(iconics);
 console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_LEVEL,iconics}));
+
+// Source-bound passive runtime fixtures, independent of builder readiness.
+{
+ const owner=initializeCombatants([buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1))],
+  {id:'class-passives',title:'Passives',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]},[]).find(c=>c.side==='pc')!;
+ const feat=(name:string,id:string,level:number)=>({id,name,publishedFeatSourceId:id,level,category:'Feature' as const,actions:'passive' as const,ruleStatus:'resolved' as const,summary:''});
+ const weapon={...owner.weapons[0],id:'simple-test',weaponCategory:'simple' as const,group:'knife' as const,damageType:'piercing',damageDice:1,damageDie:4,damageBonus:0,traits:[],propertyRunes:[],striking:0 as const};
+ const target={...owner,id:'class-target',side:'enemy' as const,x:2};
+ const exemplar={...owner,className:'Exemplar',level:7,heldWeaponHands:{[weapon.id]:1 as const},feats:[feat('Humble Strikes','class-features:tmTlnyVxo6zPqJvh',1),feat('Spirit Striking','class-features:cAuV9xgPTwZ26Nj0',7),feat('Unassailable Soul','class-features:ScUPQN2FDfr9shQj',7)]};
+ assert.equal(collectOwnedWeaponSteps(exemplar,target,weapon).some(r=>r.mode==='upgrade'),true);
+ assert.equal(collectOwnedWeaponSteps({...exemplar,heldWeaponHands:{}},target,weapon).length,0);
+ assert.equal(collectOwnedWeaponSteps(exemplar,target,{...weapon,weaponCategory:'martial'}).length,0);
+ assert.equal(collectOwnedWeaponSteps({...exemplar,feats:[]},target,weapon).length,0);
+ assert.equal(inheritedEffectSaveDegree(exemplar,'will','success').degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(exemplar,'fortitude','success').degree,'success');
+ assert.equal(inheritedEffectSaveDegree({...exemplar,feats:[]},'will','success').degree,'success');
+ assert.deepEqual(ownedFixedWeaponDamage(exemplar,weapon).map(r=>[r.type,r.amount]),[['spirit',2]]);
+ const runesmith={...exemplar,className:'Runesmith',feats:[feat('Runic Optimization','class-features:fEhjpcmxclOQVRYv',7)]};
+ assert.deepEqual(ownedFixedWeaponDamage(runesmith,weapon),[]);
+ assert.deepEqual(ownedFixedWeaponDamage(runesmith,{...weapon,striking:1}).map(r=>[r.type,r.amount]),[['piercing',2]]);
+ assert.deepEqual(ownedFixedWeaponDamage(runesmith,{...weapon,striking:2}).map(r=>r.amount),[3]);
+ assert.deepEqual(ownedFixedWeaponDamage({...runesmith,feats:[]},{...weapon,striking:1}),[]);
+}
