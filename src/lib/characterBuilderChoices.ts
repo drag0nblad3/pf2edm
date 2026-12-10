@@ -1,4 +1,4 @@
-import {validTaggedConstructionChoices} from './taggedClassChoices';
+import {validTaggedConstructionChoices,taggedStartingSkills} from './taggedClassChoices';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
   AttributeKey,
@@ -81,7 +81,7 @@ export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]
  }
  const order=druidOrder(cls.name,draft.subclassName);
  const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
- return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
+ return [...cls.autoSkills,...taggedStartingSkills(cls.name,draft.taggedClassChoices),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -92,7 +92,7 @@ export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):n
   const order=druidOrder(cls.name,draft.subclassName);
   const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
   const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
-  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'||cls.name==='Gunslinger'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
  }
  const grants=builderLockedSkillGrants(draft);
  return Math.max(0,7+int+grants.length-new Set(grants).size);
