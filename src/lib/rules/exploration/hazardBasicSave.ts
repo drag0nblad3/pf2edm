@@ -5,7 +5,11 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {applyCombatDamage} from '../integration/combatDamage';
 import {spellEffectImmunity} from '../integration/spellDisruption';
-import type {DieRoller} from '../resolution/checks';
+import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
+import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
+import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
+import {hazardActorPartyId,type HazardSettlementState} from './hazardSettlement';
+import {restoreSimpleHazardState} from './hazardState';
 
 type Evidence=NonNullable<ReturnType<typeof readHazardCheckEvidence>>;
 export interface BasicSaveHazardBinding{
@@ -75,4 +79,39 @@ export function resolveBasicSaveHazard(hazard:BoundBasicSaveHazard,state:readonl
   outcomes.push({actorId:target.id,degree:check.degree,amount:result.damage,hpLost:target.currentHp-next.find(c=>c.id===target.id)!.currentHp});
  }
  return {state:next,base,outcomes};
+}
+
+/** Shared receipt kernel for a reserved basic-save hazard. The primary roster
+ * target is first; other actual affected actors are retained in the request,
+ * with independently scoped checks and damage events. */
+export function settleReservedBasicSaveHazard(snapshot:RuleSnapshot<HazardSettlementState>,hazard:BoundBasicSaveHazard,expectedRevision:number,authority:BasicHazardAreaAuthority,random:RandomSource){
+ const state=restoreSimpleHazardState(hazard,snapshot.state.hazard);
+ if(!state||(state.phase!=='trigger-pending'&&state.phase!=='spent'))return;
+ const actors=snapshot.state.combatants;
+ const primary=actors.find(c=>c.id===authority.triggeringActorId);
+ if(!primary||hazardActorPartyId(primary)!==state.targetId)return;
+ const mapped=authority.recipients.map(r=>hazardActorPartyId(actors.find(c=>c.id===r.actorId)??{id:''}));
+ if(mapped.some(id=>!id)||new Set(mapped).size!==mapped.length||!mapped.includes(state.targetId))return;
+ const targetIds=[state.targetId,...mapped.filter((id):id is string=>!!id&&id!==state.targetId)];
+ const request:ActionRequest={id:state.transactionId,actorId:hazard.placementId,actionId:hazard.triggerId,targetIds,
+  choices:{sourceId:hazard.sourceId,spellSourceId:hazard.spellSourceId}};
+ const prior=findReceipt(snapshot,request);
+ if(prior)return state.phase==='spent'&&prior.status==='completed'?{snapshot,receipt:prior}:undefined;
+ if(state.phase!=='trigger-pending'||snapshot.revision!==expectedRevision||snapshot.pending)return;
+ const draws:number[]=[];
+ const result=resolveBasicSaveHazard(hazard,actors,authority,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}));
+ if(!result)return;
+ const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
+ const source:RuleSource={id:hazard.triggerId,kind:'hazard',name:'Published hazard effect',origin:hazard.sourceId};
+ const events:RuleEvent[]=[],changes:StateChange[]=[];
+ for(const row of result.outcomes){
+  const victim=actors.find(c=>c.id===row.actorId)!;
+  const id=hazardActorPartyId(victim)!;
+  const scope={...base,targetIds:[id]};
+  events.push({...scope,id:request.id+':check:'+id,type:'check.degree',data:{degree:row.degree,dc:hazard.dc,statistic:hazard.save,sourceId:hazard.triggerId}});
+  if(row.degree!=='immune')events.push({...scope,id:request.id+':damage:'+id,type:'damage.after',data:{amount:row.amount,hpLost:row.hpLost,damageType:hazard.damageType}});
+  changes.push({id:request.id+':settlement:'+id,type:'hazard.basic-save.settlement',entityId:row.actorId,source,data:{degree:row.degree,amount:row.amount,hpLost:row.hpLost,rolled:result.base}});
+ }
+ events.push({...base,targetIds,id:request.id+':spent',type:'action.completed',data:{placementId:hazard.placementId,sourceId:hazard.sourceId}});
+ return commitResolution(snapshot,{hazard:{...state,phase:'spent'},combatants:result.state},request,{events,changes,trace:[]},'completed',[],draws);
 }

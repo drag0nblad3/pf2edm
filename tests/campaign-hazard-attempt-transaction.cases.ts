@@ -185,3 +185,22 @@ assert.equal(runeResult.base,18);assert.equal(damageDice,6);assert.equal(saveDic
 assert.equal(runeResult.outcomes[0].amount,0);assert.equal(runeResult.outcomes[1].amount,36);
 assert.equal(runeResult.state[1].currentHp,54);assert.equal(runePeer.currentHp,90);
 console.log('Basic save trap family: exact Fireball Rune binding, one damage roll, independent native saves.');
+
+import {settleReservedBasicSaveHazard} from '../src/lib/rules/exploration/hazardBasicSave';
+const runePeerId='rune-peer';
+const runePending={placementId:rune.placementId,sourceId:rune.sourceId,phase:'trigger-pending' as const,targetId:actor.id,transactionId:'rune-entry'};
+const runeBefore:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:runePending,combatants:runeState}};
+const runeParent={...entry.progress,partyIds:[actor.id,runePeerId],partyHp:{[actor.id]:90,[runePeerId]:90},partyConditions:{[actor.id]:[],[runePeerId]:[]},simpleHazardStates:{[rune.placementId]:runePending}};
+let draws=0;
+const runeSettled=settleReservedBasicSaveHazard(runeBefore,rune,0,runeAuthority,{next:()=>++draws===7?.99:draws===8?0:.4})!;
+assert.ok(runeSettled);
+assert.deepEqual(runeSettled.receipt.request.targetIds,[actor.id,runePeerId]);
+const runeProjected=projectHazardCheckpoint(runeParent,rune,runeBefore,runeSettled)!;
+assert.ok(runeProjected);
+assert.equal(runeProjected.progress.partyHp[actor.id],90);
+assert.equal(runeProjected.progress.partyHp[runePeerId],54);
+assert.equal(runeProjected.progress.simpleHazardStates?.[rune.placementId].phase,'spent');
+assert.equal(projectHazardCheckpoint(runeProjected.progress,rune,runeBefore,runeSettled)?.status,'replayed');
+assert.equal(projectHazardCheckpoint({...runeParent,partyHp:{...runeParent.partyHp,[runePeerId]:89}},rune,runeBefore,runeSettled),undefined);
+assert.equal(runeParent.partyHp[runePeerId],90);
+console.log('Basic save hazard checkpoint: all affected roster IDs, atomic vitality and spent receipt, stale second victim rejected.');

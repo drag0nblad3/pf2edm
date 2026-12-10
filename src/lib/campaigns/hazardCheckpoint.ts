@@ -7,6 +7,8 @@ import type {Json} from '../rules/core/contracts';
 import type {RuleSnapshot,TransactionReceipt} from '../rules/core/transactions';
 import {hazardActorPartyId,hazardShieldBlockPlan,type HazardSettlementState} from '../rules/exploration/hazardSettlement';
 import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/exploration/hazardState';
+import type {BoundBasicSaveHazard} from '../rules/exploration/hazardBasicSave';
+type SettledHazard=BoundSimpleHazard|BoundBasicSaveHazard;
 import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
 import {combatVitality,dyingAfterDamage} from '../rules/integration/dyingState';
 import {isMassiveDamage} from '../rules/effects/vitality';
@@ -45,18 +47,25 @@ function knockoutConditions(old:Combatant,updated:Combatant,damage:number,critic
 }
 /** Project HP, elapsed temporary HP and ordinary life-cycle outcomes only.
  * Reject unrepresentable effects rather than dropping them; no rolls here. */
-export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number):Projection|undefined{
+export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:SettledHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number):Projection|undefined{
  const id=hazard.placementId;
  const saved=restoreSimpleHazardState(hazard,progress.simpleHazardStates?.[id]);
  const previous=restoreSimpleHazardState(hazard,before.state.hazard);
  const next=restoreSimpleHazardState(hazard,settlement.snapshot.state.hazard);
  const receipt=settlement.receipt;
+ const strike='strike' in hazard;
+ const targetIds=receipt.request.targetIds;
+ const targetSet=new Set(targetIds);
+ const triggerId=strike?hazard.strike.triggerId:hazard.triggerId;
  if(!saved||!previous||previous.phase!=='trigger-pending'||!next||next.phase!=='spent'||
   next.transactionId!==previous.transactionId||next.targetId!==previous.targetId||
   receipt.status!=='completed'||receipt.request.id!==next.transactionId||
-  receipt.request.actionId!==hazard.strike.triggerId||receipt.request.actorId!==id||
-  !equal(receipt.request.targetIds,[next.targetId])||
-  receipt.request.choices?.sourceId!==hazard.sourceId||receipt.request.choices?.strikeId!==hazard.strike.sourceId||
+  receipt.request.actionId!==triggerId||receipt.request.actorId!==id||
+  !targetIds.length||targetSet.size!==targetIds.length||targetIds[0]!==next.targetId||
+  targetIds.some(pcId=>!Object.hasOwn(progress.partyHp,pcId))||
+  receipt.request.choices?.sourceId!==hazard.sourceId||
+  (strike?targetIds.length!==1||receipt.request.choices?.strikeId!==hazard.strike.sourceId:
+   receipt.request.choices?.spellSourceId!==hazard.spellSourceId)||
   receipt.revision!==before.revision+1||settlement.snapshot.revision!==receipt.revision||
   before.pending||settlement.snapshot.pending||
   !equal(settlement.snapshot.receipts,[...before.receipts,receipt])||
@@ -65,7 +74,8 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
  if(oldReceipt)return saved.phase==='spent'&&equal(saved,next)&&equal(oldReceipt,receipt)?{status:'replayed',progress}:undefined;
  if(!equal(saved,previous))return;
  const from=before.state.combatants,to=settlement.snapshot.state.combatants;
- if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||from.filter(c=>hazardActorPartyId(c)===next.targetId).length!==1||new Set(from.map(hazardActorPartyId)).size!==from.length)return;
+ if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||targetIds.some(pcId=>from.filter(c=>hazardActorPartyId(c)===pcId).length!==1)||new Set(from.map(hazardActorPartyId)).size!==from.length)return;
+ if(receipt.events.some(e=>['check.degree','damage.after'].includes(e.type)&&(e.targetIds.length!==1||!targetSet.has(e.targetIds[0]))))return;
  const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp},shieldHp={...progress.partyShieldHp};
  for(const old of from){
   const updated=to.find(c=>c.id===old.id),partyId=hazardActorPartyId(old);
@@ -73,8 +83,10 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
    !equal(conditions[partyId]??[],old.conditions)||old.currentHp<=0||
    !Number.isSafeInteger(updated.currentHp)||updated.currentHp<0||updated.currentHp>old.maxHp||
    old.defeated||updated.defeated&&updated.currentHp!==0)return;
-  const damageEvent=receipt.events.find(e=>e.type==='damage.after');
-  const damage=partyId===next.targetId?damageEvent?.data.amount??0:0;
+  const targeted=targetSet.has(partyId);
+  const scoped=receipt.events.filter(e=>e.targetIds.length===1&&e.targetIds[0]===partyId);
+  const hits=scoped.filter(e=>e.type==='damage.after'),checks=scoped.filter(e=>e.type==='check.degree');
+  const damage=targeted?hits[0]?.data.amount??0:0;
   if(typeof damage!=='number')return;
   if(old.tempHp!==0||updated.tempHp!==0||temporaryHp[partyId]!==undefined){
    if(nowSeconds===undefined)return;
@@ -86,17 +98,18 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
   // here. Reject any extra effect on companions/resources/reactions/clocks.
   const {currentHp:_oldHp,conditions:_oldConditions,tempHp:_oldTemp,temporaryHpSource:_oldSource,...oldRest}=old;
   const {currentHp:_newHp,conditions:_newConditions,tempHp:_newTemp,temporaryHpSource:_newSource,...newRest}=updated;
-  if(partyId!==next.targetId&&!equal(canonicalActor({...old}),canonicalActor({...updated})))return;
+  if(!targeted&&!equal(canonicalActor({...old}),canonicalActor({...updated})))return;
   let projectedConditions=updated.conditions;
-  if(partyId===next.targetId){
-   const hits=receipt.events.filter(e=>e.type==='damage.after');
-   const checks=receipt.events.filter(e=>e.type==='check.degree');
+  if(targeted){
    if(checks.length!==1||hits.length>1)return;
-   const hit=checks[0].data.degree==='success'||checks[0].data.degree==='criticalSuccess';
+   const degree=checks[0].data.degree;
+   if(!['criticalSuccess','success','failure','criticalFailure',...(!strike?['immune']:[])].includes(String(degree)))return;
+   // A basic save records a damage event even when its multiplier is zero.
+   const hit=strike?degree==='success'||degree==='criticalSuccess':degree!=='immune';
    const lost=hits[0]?.data.hpLost??0,amount=hits[0]?.data.amount??0;
    if(hit!==Boolean(hits.length)||typeof lost!=='number'||!Number.isSafeInteger(lost)||lost<0||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<lost||old.currentHp-updated.currentHp!==lost)return;
    const blocks=receipt.events.filter(e=>e.id===receipt.request.id+':shield-block');
-   if(blocks.length>1)return;
+   if(blocks.length>1||!strike&&blocks.length)return;
    let expectedActorRest=oldRest;
    if(blocks.length){
     const data=blocks[0].data,damage=data.damage;
@@ -112,7 +125,7 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
    if(updated.currentHp!==expectedHp)return;
    if(updated.currentHp===0){
     if(!hit)return;
-    const knockout=knockoutConditions(old,updated,amount,checks[0].data.degree==='criticalSuccess');
+    const knockout=knockoutConditions(old,updated,amount,strike?degree==='criticalSuccess':degree==='criticalFailure');
     if(!knockout)return;
     projectedConditions=knockout;
     // Only the exact ordinary encounter-local action debits may differ.
@@ -130,7 +143,7 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
 /** Use the existing durable storage draft transaction, not two independent
  * writes. The live owner must synchronize React state after acknowledgment
  * and prevent concurrent autosave while the transaction is pending. */
-export async function commitHazardCheckpoint(campaignId:string,session:SessionModule,expected:SavedSessionProgress,hazard:BoundSimpleHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number,party?:readonly CharacterSheet[]){
+export async function commitHazardCheckpoint(campaignId:string,session:SessionModule,expected:SavedSessionProgress,hazard:SettledHazard,before:RuleSnapshot<HazardSettlementState>,settlement:Settlement,nowSeconds?:number,party?:readonly CharacterSheet[]){
  let result:Projection|undefined;
  await replaceCampaignStorage(draft=>{
   const current=loadSessionProgress(campaignId,session,draft);
