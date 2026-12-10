@@ -8,6 +8,7 @@ import {campaignElapsedEvent} from '../../campaigns/campaignElapsedTime';
 import {resolveRolledEffectSave,resolveEffectSave} from '../combat/statistics';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {resolveAfflictionTreatment,afflictionTreatmentModifiers,type TreatmentWork} from '../effects/afflictionTreatment';
 import {planReviewedAfflictionBoundary,settleReviewedAfflictionBoundary,validateReviewedAfflictionStageProfile,type ReviewedAfflictionApplication,type ReviewedAfflictionBoundary,type ReviewedAfflictionStageProfile} from './reviewedAfflictionStages';
 
 export interface ReviewedAfflictionEncounter {
@@ -24,7 +25,10 @@ export interface ReviewedAfflictionClock {
  readonly previousSeconds:number;
 }
 export type ReviewedAfflictionBoundaryAuthority=(profile:ReviewedAfflictionStageProfile,application:ReviewedAfflictionApplication,boundary:ReviewedAfflictionBoundary,snapshot:RuleSnapshot<Combatant[]>)=>
- {readonly originTraits:readonly string[];readonly ordinaryRollAuthorized:true}|undefined;
+ {readonly originTraits:readonly string[];readonly ordinaryRollAuthorized:true;
+  /** Independent treatment work and practitioner state supplied by the native
+   * activity owner, never reconstructed from a saved treatment receipt. */
+  readonly treatment?:{readonly work:TreatmentWork;readonly practitioner:Combatant}}|undefined;
 type Result={status:'completed'|'replayed';value:ReviewedAfflictionEncounter}|{status:'rejected';value:ReviewedAfflictionEncounter;reason:string};
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid affliction receipt evidence');return v;};
 const actionId='boundary:reviewed-affliction';
@@ -74,19 +78,28 @@ export function commitReviewedAfflictionBoundary(value:ReviewedAfflictionEncount
      explicitEffectTraitImmunities(recipient,['disease']).length)return reject('Unsupported affliction recipient');
   const authority=authorize(profile,app,due,value.snapshot);
   if(!authority||authority.ordinaryRollAuthorized!==true||!Array.isArray(authority.originTraits))return reject('Missing affliction boundary authority');
+  if(due.kind==='onset'&&authority.treatment)return reject('Treatment requires an ongoing save boundary');
   const events:RuleEvent[]=[];
   let degree:import('../effects/afflictions').SaveDegree|undefined;
   if(due.kind==='save'){
    if(!Number.isSafeInteger(recipient.saves?.fortitude))return reject('Missing native Fortitude statistic');
    const traits=['disease',...(profile.definition.virulent?['virulent']:[])];
-   const preflight=resolveEffectSave(recipient,'fortitude',traits,[],authority.originTraits);
+   const treatmentTarget={definition:profile.definition,state:app.state,recipientId:app.recipientId,originId:app.originId,dc:due.dc};
+   const treatment=authority.treatment?resolveAfflictionTreatment(treatmentTarget,authority.treatment.practitioner,authority.treatment.work):undefined;
+   if(authority.treatment&&!treatment)return reject('Invalid independently authorized treatment');
+   // Work must finish before the exact due save, and after the previous
+   // stage boundary (including onset), not during an earlier stage.
+   const prior=value.snapshot.receipts.flatMap(r=>r.changes.filter(c=>c.type==='affliction.stage'&&c.data.applicationKey===applicationKey)).at(-1);
+   if(treatment&&prior&&typeof prior.data.dueAt==='number'&&treatment.startedAt<prior.data.dueAt)return reject('Treatment predates the current stage');
+   const modifiers=afflictionTreatmentModifiers(treatmentTarget,treatment);
+   const preflight=resolveEffectSave(recipient,'fortitude',traits,modifiers,authority.originTraits);
    if(preflight.issues.length||!Number.isSafeInteger(preflight.total))return reject('Unresolved native Fortitude contributions');
    const natural=checkedDie(dieRollerFromRandom(random),20);
-   const check=resolveRolledEffectSave(recipient,'fortitude',natural,due.dc,traits,[],authority.originTraits);
+   const check=resolveRolledEffectSave(recipient,'fortitude',natural,due.dc,traits,modifiers,authority.originTraits);
    if(!Number.isSafeInteger(check.rollTotal)||check.issues.length)return reject('Unresolved native Fortitude save');
    degree=check.degree;
    events.push({id:request.id+':save',transactionId:request.id,type:'check.degree',actorId:recipient.id,actionId,targetIds:[recipient.id],
-    data:{subjectId:recipient.id,statistic:'fortitude',natural,total:check.rollTotal,dc:due.dc,degree,dueAt:due.dueAt,sourceId:profile.sourceId}});
+    data:{subjectId:recipient.id,statistic:'fortitude',natural,total:check.rollTotal,dc:due.dc,degree,dueAt:due.dueAt,sourceId:profile.sourceId,...(treatment?{treatment:json(treatment)}:{})}});
   }
   const next=settleReviewedAfflictionBoundary(profile,value.snapshot.state,app,{boundaryId:due.id,nowSeconds:due.dueAt,...(degree!==undefined?{degree}:{})});
   const result=commitResolution(value.snapshot,next.combatants,request,{events,trace:[],changes:[{
