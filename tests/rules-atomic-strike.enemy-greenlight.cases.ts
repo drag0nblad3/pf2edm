@@ -149,3 +149,34 @@ assert.equal(after.abilityResources?.entries[0].timers[0].readyTurn,4);
 assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
 assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
 console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
+
+import {instantiateCreature} from '../src/lib/bestiary';
+import {monsterStrikeRiders,monsterStrikeRiderApplies,publishedMonsterStrikeRider} from '../src/lib/monsterRules';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+// Source-owned passive precision: exercise the real published NPC spawn,
+// without needing a firearm-specific action or altering printed weapon damage.
+const sniperPlacement=instantiateCreature({compendiumId:'pathfinder-npc-core:liMzj39g48s8ZtIf',id:'precision-rider-probe',spawnX:1,spawnY:1});
+const sniperEncounter={...vault,enemies:[sniperPlacement],terrainTiles:[]};
+const sniper=spawn(sniperEncounter).find(c=>c.sourceEnemyId===sniperPlacement.id)!;
+const edge=sniper.abilities!.find(a=>a.name==="Sniper's Edge")!;
+const edgeRider=publishedMonsterStrikeRider(edge)!;
+assert.deepEqual(edgeRider,{formula:'2d6',category:'precision',predicate:'off-guard',weaponScope:'ranged'});
+assert.deepEqual(monsterStrikeRiders(sniper),[edgeRider]);
+const firearm=sniper.weapons.find(w=>w.isRanged)!;
+const meleeWeapon=sniper.weapons.find(w=>!w.isRanged)!;
+assert.equal(monsterStrikeRiderApplies(edgeRider,firearm),true);
+assert.equal(monsterStrikeRiderApplies(edgeRider,meleeWeapon),false);
+const edgeTarget={...hero,x:2,y:1,zFt:0,conditions:[]};
+const precisionPlan=(owner:Combatant,w:typeof firearm,offGuard:boolean,crit:boolean)=>planStrikeDamage(owner,edgeTarget,w,[owner,edgeTarget],1,crit,offGuard,false,undefined,sides=>sides);
+const plainSniper={...sniper,abilities:sniper.abilities!.filter(a=>a!==edge)};
+for(const crit of [false,true]){
+ const bonus=crit?24:12;
+ assert.equal(precisionPlan(sniper,firearm,true,crit).precisionDmg-precisionPlan(plainSniper,firearm,true,crit).precisionDmg,bonus);
+ assert.equal(precisionPlan(sniper,firearm,false,crit).precisionDmg,precisionPlan(plainSniper,firearm,false,crit).precisionDmg);
+ assert.equal(precisionPlan(sniper,meleeWeapon,true,crit).precisionDmg,precisionPlan(plainSniper,meleeWeapon,true,crit).precisionDmg);
+}
+assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:undefined}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,abilities:[...sniper.abilities!,edge]}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,abilities:sniper.abilities!.map(a=>a===edge?{...a,description:a.description.replace('2d6','3d6')}:a)}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:{...sniper.monsterSaveRoot!,actorId:'other'}}),[]);
+console.log('Published ranged precision rider: exact ownership, off-guard, ranged-only, critical doubling and modified-source refusal.');
