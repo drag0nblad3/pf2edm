@@ -205,9 +205,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
     // Declarative primitive spells enter the existing compiled cast owner.
-    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.targetIds&&!selection?.weaponId&&primitiveSpellRow(spell,activeCombatant,cost)){
+    if(castChoice&&castPlan?.ok&&chosenTarget&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&(!selection?.targetIds||selectedTargets)&&!selection?.weaponId&&primitiveSpellRow(spell,activeCombatant,cost)){
       const geometry=boardStrikeGeometry().strike;
-      const request=compiledEffectSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id);
+      const request=compiledEffectSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selectedTargets?selectedTargets.map(t=>t.id):chosenTarget.id);
       if(geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;

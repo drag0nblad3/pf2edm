@@ -127,8 +127,10 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         continue;
        }
        const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
-       const primitiveSnapshot=primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
-       const primitiveRequest=primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
+       const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
+       const second={...foe,id:'greenlight-foe-2',x:3};
+       const primitiveSnapshot=multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const primitiveRequest=primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,multi?[foe.id,second.id]:primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
