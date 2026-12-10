@@ -4,6 +4,7 @@ import {STARSTONE_PIT_ROUTINE_BINDINGS} from '../../data/campaigns/starstone/haz
 import {activatePitRoutine,advancePitRoutine,attemptPitComponentCheck,bindPitRoutine,pitfallBaseDamage,settlePitExit,settlePitObjectDamage,type PitRoutineState} from '../rules/exploration/pitHazardRoutine';
 import {objectStrikeWeapon,resolveObjectStrike} from '../rules/integration/objectStrike';
 import {defaultAncestrySize} from '../rules/combat/gridGeometry';
+import {advanceInitiativeCursor,orderInitiativeSlots,validInitiativeCursor} from '../rules/combat/initiativeOrder';
 import {validComponentRoutine} from '../rules/exploration/componentHazardRoutine';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,type BreathState,type BreathEffect} from '../rules/effects/breath';
 import {applyCombatDamage} from '../rules/integration/combatDamage';
@@ -65,7 +66,7 @@ export function pitCheckpointIssue(session:SessionModule,p:Pick<SavedSessionProg
   !Array.isArray(e.state.routine.inactiveComponents)||!validComponentRoutine(area.pit.routine,e.state.routine)||
   !ids.includes(e.scoutId)||e.state.occupants.some(id=>id!==e.scoutId)||!['closed','opened','broken'].includes(e.state.door)||
   !e.order.some(r=>r.id===pitId)||e.order.some(r=>r.id!==pitId&&!ids.includes(r.id)||!Number.isSafeInteger(r.initiative))||
-  new Set(e.order.map(r=>r.id)).size!==e.order.length||!Number.isSafeInteger(e.cursor)||e.cursor<0||e.cursor>=e.order.length||
+  !validInitiativeCursor(e.order,e)||
   !Number.isSafeInteger(e.round)||e.round<1||!Number.isSafeInteger(e.actions)||e.actions<0||e.actions>3||
   (e.attacksThisTurn!==undefined&&(!Number.isSafeInteger(e.attacksThisTurn)||e.attacksThisTurn<0||e.attacksThisTurn>3-e.actions))||
   !Number.isSafeInteger(e.heightFt)||e.heightFt<0||e.heightFt>area.pit.depthFt||typeof e.resolved!=='boolean'||
@@ -180,7 +181,8 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    p.partyConditions={...p.partyConditions,[pc.id]:[...native.actor.conditions.filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
   }
   const state=activatePitRoutine(pit,{actorId:pc.id,transactionId:action.transactionId,enteredTrapdoor:true,fallSettled:true,outcome:avoided?'avoided':'fell'},roll)!;
-  const order=[{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+a.perception}))].sort((a,b)=>b.initiative-a.initiative);
+  const order=orderInitiativeSlots([{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+a.perception}))]);
+  if(!order)return;
   p.pitEncounter={state,scoutId:pc.id,order,cursor:0,round:1,actions:3,heightFt:0,swam:false,jammedDoor:false,resolved:avoided,message:avoided?'The scout grabs the edge and avoids the fall.':'The trapdoor shuts over the scout.'};
   if(!avoided)syncAir(p,p.pitEncounter,pc);
  }else{
@@ -201,7 +203,9 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
      if(result){e.breath=result.state;applyBreathEffects(p,pc,result.effects);}
     }
    }
-   e.cursor++;if(e.cursor===e.order.length){e.cursor=0;e.round++;p.restClock=advanceMinutes(p.restClock!,.1,'Drowning Pit round');}
+   const nextTurn=advanceInitiativeCursor(e.order,e);if(!nextTurn)return;
+   e.cursor=nextTurn.cursor;e.round=nextTurn.round;
+   if(nextTurn.roundEnded)p.restClock=advanceMinutes(p.restClock!,.1,'Drowning Pit round');
    e.actions=3;e.attacksThisTurn=0;e.swam=false;
    e.message='Turn ended.';
   }else if(action.kind==='strike-object'){
@@ -264,7 +268,9 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
   if(!next)return;
   e.state=next.state;e.message='Water rises to '+e.state.routine.meter+' feet.';
   syncAir(p,e,party.find(a=>a.id===e.scoutId)!);
-  e.cursor++;if(e.cursor===e.order.length){e.cursor=0;e.round++;p.restClock=advanceMinutes(p.restClock!,.1,'Drowning Pit round');}
+  const nextTurn=advanceInitiativeCursor(e.order,e);if(!nextTurn)return;
+   e.cursor=nextTurn.cursor;e.round=nextTurn.round;
+   if(nextTurn.roundEnded)p.restClock=advanceMinutes(p.restClock!,.1,'Drowning Pit round');
   e.actions=3;e.attacksThisTurn=0;
  }
  if(!e.resolved&&!e.state.occupants.length){
