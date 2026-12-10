@@ -189,6 +189,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                               })}
                             </div>
 
+                            {assuranceResult(activeCombatant,'stealth',activeCombatant.level,activeCombatant.skillRanks?.stealth??0)!==undefined&&<button type="button" disabled={activeActionsRemaining<1} onClick={()=>handleSecretCombatCheck('hide',true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Hide with Assurance (1◆)</button>}
                             {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 
                             {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
