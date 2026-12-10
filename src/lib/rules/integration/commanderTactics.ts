@@ -74,7 +74,7 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  const allowed=commanderSignalRecipients(state,a,g);
  for(const p of s.recipients){
   const b=allowed.find(row=>row.id===p.recipientId),id=childId(s,p);
-  if(!b||p.drilled&&(b.id===a.id||!drilledReady(a,g))||!combatReactionEligible(b,{id,traits:id===STRIKE?['attack']:[]},p.drilled===true)||b.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Squadmate or reaction unavailable';
+  if(!b||p.drilled&&(b.id===a.id||!drilledReady(a,g))||!combatReactionEligible(b,{id,traits:id===STRIKE?['attack']:id===reload?['manipulate']:[]},p.drilled===true)||b.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Squadmate or reaction unavailable';
   if(s.actionId===STRIKE_HARD){
    if(!s.targetId||!p.weaponId||strikePilotIssues(state,b.id,s.targetId,p.weaponId,g,'reaction',0,p.drilled===true).length)return 'Select a legal allied Strike';
   }else if(s.actionId===RELOAD_TACTIC){
@@ -116,7 +116,7 @@ export function applyDrilledReaction(state:readonly Combatant[],change:StateChan
  if(change.type!=='tactic.drilled-reaction'||change.source.id!==drilledSource||!g||!commander||!ally||typeof d.actionId!=='string'||typeof d.parentId!=='string'||typeof d.childId!=='string'||typeof d.tacticId!=='string'||!drilledReady(commander,g)||commander.id===ally.id||g.turnOwnerId!==commander.id||!owns(commander,d.tacticId)||!commanderSignalRecipients(state,commander,g).some(a=>a.id===ally.id)||change.id!==d.childId+':drilled'||d.childId!==JSON.stringify([d.parentId,ally.id,d.actionId])||!(d.tacticId===STRIKE_HARD?d.actionId===STRIKE:d.tacticId===RELOAD_TACTIC?d.actionId===reload:d.actionId===raise||d.actionId===WEAPON_PARRY))throw Error('Invalid Drilled Reactions grant');
  const policy:RestrictedReactionPolicy={grantorId:commander.id,recipientId:ally.id,sourceId:drilledSource,occurrenceId:d.childId,actionIds:[d.actionId],encounterId:g.encounter.id,scope:{kind:'window',windowId:d.parentId}};
  const clock={encounterId:g.encounter.id,windowId:d.parentId};
- const action={id:d.actionId,traits:d.actionId===STRIKE?['attack']:[]};
+ const action={id:d.actionId,traits:d.actionId===STRIKE?['attack']:d.actionId===reload?['manipulate']:[]};
  return state.map(a=>a.id===commander.id?spendRoundUse(a,drilledSource,{encounterId:g.encounter.id,round:g.round}):a.id===ally.id?spendRestrictedReaction(grantRestrictedReaction(a,policy,clock),action,policy,clock):a);
 }
 function drilledChange(instance:ActionInstance,s:Selection):StateChange{

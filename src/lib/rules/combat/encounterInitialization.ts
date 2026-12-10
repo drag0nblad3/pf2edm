@@ -1,3 +1,4 @@
+import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
 import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
@@ -516,7 +517,7 @@ export function initializeEncounterWithExploration(
     explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
   }
 
-  combatants=finalizeEncounterInitiative(combatants);
+  combatants=finalizeEncounterInitiative(combatants).map(actor=>grantGuardianInitiativeReactions(actor,encounter.id));
   combatants=combatants.map(actor=>{
     const deed=settleInitiativeDeed(combatants,actor,{encounter,tileMap});
     if(!deed)return actor;
