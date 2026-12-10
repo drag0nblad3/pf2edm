@@ -96,3 +96,5 @@ Board feat activation now applies the exact owned mark with a combined audible/v
 ## Gunslinger Covered Reload
 
 Source-owned Sniper Covered Reload (actions:gBhWEy3ToxQeCLQm) uses the existing Take Cover + Reload equipment transaction for a held unloaded reload-1 firearm or crossbow. Registered with the shared equipment resolver and exposed per weapon in the Strike tab. The cover effect settles before the manipulation window, so it survives a disrupted reload. Hide alternative remains manual; no blanket reload reaction suppression. Source-ownership and invalid equipment regressions added, CI pending.
+
+CI follow-up: c8fa7731 had 33 successful workflows including installable web build, and three failures (two from the boardClassActions module budget and one missing fixture Speed in Guardian route enumeration). Extracted additional-class board dispatch to boardAdditionalClassActions and supplied fixture speed/AC/perception. New run pending.

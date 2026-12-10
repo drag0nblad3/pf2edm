@@ -1,5 +1,4 @@
-import {TAUNT,planGuardianTaunt} from './guardianActions';
-import {OVERDRIVE,planOverdrive,overdriveIssue} from './inventorOverdrive';
+import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
@@ -133,33 +132,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
-    if(feat.publishedFeatSourceId===TAUNT){
-      const owner=boardStrikeGeometry().strike?.turnOwnerId;
-      const target=selectedTarget;
-      if(!owner||!target||boardStrikeGeometry().strike?.regeneration?.grants.length)return;
-      const geometry={encounter,tileMap,lightSources,darknessZones};
-      const plan=planGuardianTaunt(storedCombatants,activeCombatant.id,target.id,owner,geometry,'both');
-      if(!plan){pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:'Choose an enemy within 30 feet who can see or hear the Guardian.'});return;}
-      setCombatants(prev=>planGuardianTaunt(prev,activeCombatant.id,target.id,owner,geometry,'both')??prev);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Taunt',detail:target.name+' is taunted until your next turn.'});
-      return;
-    }
-    if(feat.publishedFeatSourceId===OVERDRIVE){
-      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
-      const clock={encounterId:encounter.id,round};
-      const issue=overdriveIssue(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap);
-      if(issue){pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:issue});return;}
-      const dice:number[]=[];
-      const plan=planOverdrive(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap,sides=>{const n=rollFormula('1d'+sides).total;dice.push(n);return n;});
-      if(!plan.ok)return;
-      setCombatants(prev=>{
-        let i=0;
-        const replay=planOverdrive(prev,activeCombatant.id,turnOwnerId,clock,tileMap,()=>dice[i++]);
-        return replay.ok?replay.state:prev;
-      });
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:degreeLabel(plan.check.degree)+(plan.recharge?'; '+plan.damage+' HP lost; '+plan.recharge+' round cooldown.':'.')});
-      return;
-    }
+    if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round}))return;
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
       const suppressed=!activeCombatant.championAuraSuppressed;
