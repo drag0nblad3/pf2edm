@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {groupedDamageProgram} from './primitive-spell-grouped.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
@@ -29,30 +30,6 @@ function areaVitalSteps(rank,energy){
 function vitalSteps(rank,energy,bonus){
  const formula=rank+'d8',healTrait=energy==='vitality'?'living':'undead';
  return [{primitive:'composition.branch',input:{when:{recipient:{trait:healTrait,willing:true}},then:[{primitive:'vitality.healing',input:{recipient:'recipient',formula:formula+(bonus?'+'+bonus*rank:'')}}],otherwise:[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:energy,multiplierBinding:'basic-save-degree'}}]}}];
-}
-function groupedDamageProgram(review,sys,rank,check){
- const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
- requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
- const row=id=>{
-  const p=source[id];
-  requireThat(p?.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&Object.hasOwn(height,id),'Unsupported structured damage component');
-  const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height[id]),steps=Math.floor((rank-base)/interval);
-  requireThat(die===dd,'Mixed die scaling');
-  const f=flat+steps*df;
-  return {formula:(n+steps*dn)+'d'+die+(f?'+'+f:''),type:p.type};
- };
- const table={};
- for(const d of degrees){
-  const b=branches[d];
-  if(b===null){table[d]=[];continue;}
-  requireThat(b&&Array.isArray(b.packets)&&b.packets.length&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
-  const persistent=(b.persistent??[]).map(p=>{
-   requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
-   return {formula:(p.baseDice+Math.floor((rank-base)/p.interval)*p.incrementDice)+'d'+p.die,type:p.type};
-  });
-  table[d]=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:b.packets.map(row),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}}];
- }
- return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
 function compileLinkedModifiers(review,effects,sys){
  requireThat(review.dependencies?.length===1,'Expected one exact linked effect');
@@ -149,7 +126,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    const check=attack?review.check:{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:false}};
    const profiles={};
    for(let rank=baseRank;rank<=end;rank++){
-    const steps=groupedDamageProgram(review,sys,rank,check);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+    const steps=groupedDamageProgram(review,sys,rank,check,requireThat,formulaParts,degrees);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});
    continue;

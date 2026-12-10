@@ -10,16 +10,17 @@ const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
 const groupedDamage=i=>{
  const packet=p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type);
- if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||!i.packets.length||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
+ const persistent=p=>packet(p)||exact(p,['formula','type','persistentMultiplier'])&&formula(p.formula)&&damageTypes.includes(p.type)&&p.persistentMultiplier===.5;
+ if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat','lifetimeBinding'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||(!i.packets.length&&(!Array.isArray(i.persistent)||!i.persistent.length||i.multiplier!==1))||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
   i.repeat!==undefined&&(i.repeat!=='allocated-units'||i.packets.length!==1||i.multiplier!==1||i.persistent?.length)||
-  i.persistent!==undefined&&(!Array.isArray(i.persistent)||i.persistent.length>8||!i.persistent.every(packet)||new Set(i.persistent.map(p=>p.type)).size!==i.persistent.length))return problem('unsupported-input','Expected explicit grouped damage and independently scaled persistent packets');
- return {scope:'target',operation:'damage.apply',data:{recipient:i.recipient,packets:i.packets,multiplier:i.multiplier,rounding:i.rounding,persistent:i.persistent??[],...(i.repeat?{repeat:i.repeat}:{})},requires:['damage-policy','roll-identity','grouped-packet-policy','owning-application'],output:{kind:'damage-amount',aliases:[]}};
+  i.persistent!==undefined&&(!Array.isArray(i.persistent)||i.persistent.length>8||!i.persistent.every(persistent)||new Set(i.persistent.map(p=>p.type)).size!==i.persistent.length))return problem('unsupported-input','Expected explicit grouped damage and independently scaled persistent packets');
+ const link=i.lifetimeBinding;
+ if(link!==undefined&&(!exact(link,['kind','conditionId','name'])||link.kind!=='prior-condition'||!text(link.conditionId)||!text(link.name)||!i.persistent?.length||i.repeat!==undefined))return problem('unsupported-input','Expected exact prior condition grant');
+ return {scope:'target',operation:'damage.apply',data:{recipient:i.recipient,packets:i.packets,multiplier:i.multiplier,rounding:i.rounding,persistent:i.persistent??[],...(i.repeat?{repeat:i.repeat}:{}),...(link?{lifetimeBinding:link}:{})},requires:['damage-policy','roll-identity','grouped-packet-policy','owning-application',...(link?['prior-condition-ownership']:[])],...(link?{input:{kind:'condition-grant',explicit:true}}:{}),output:{kind:'damage-amount',aliases:[]}};
 };
 const scopeOf=x=>x==='origin'?'action':'target';
 const problem=(code,message)=>({code,message});
-/** Each handler describes exactly one primitive, with no access to sibling
- * syntax. A later runtime capability binder must admit the actual native
- * handler and evidence. Inputs use normalized typed symbolic bindings. */
+/** Lower one primitive; runtime binds source authority. */
 const leafContracts={
  ...sourceContracts,
  'check.roll':(i)=>{
@@ -72,8 +73,7 @@ const leafContracts={
  'damage.persistent-apply':i=>exact(i,['recipient','formula','type'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)?{scope:scopeOf(i.recipient),operation:'damage.persistent',data:{recipient:i.recipient,formula:i.formula,type:i.type},requires:['damage-policy','owning-application','persistent-recovery-policy']}:problem('unsupported-input','Expected literal persistent damage packet'),
  'damage.combat-application':i=>exact(i,['recipient','type','multiplier','valueBinding'])&&i.recipient==='recipient'&&damageTypes.includes(i.type)&&[0.5,1,2].includes(i.multiplier)&&i.valueBinding==='prior-shared-roll'?{scope:'target',operation:'damage.apply',data:{recipient:i.recipient,type:i.type,multiplier:i.multiplier,valueOutput:'rolled-amount'},requires:['damage-policy','shared-roll-policy'],input:{kind:'shared-amount',explicit:true}}:Object.hasOwn(i,'packets')?groupedDamage(i):exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding','multiplier'])&&(i.multiplier===undefined||i.multiplier===2&&i.multiplierBinding===undefined)&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplier===2?{multiplier:2}:{}),...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{output:{kind:'damage-amount',aliases:[]}})}:problem('unsupported-input','Expected literal damage packet'),
 };
-/** Registry admits only independently declared single-operation contracts.
- * No special case for a spell, prose family or whole subtree. */
+/** Registry of leaf contracts. */
 export function primitiveCompilationRegistry(additions={}){
  const registry=new Map(Object.entries(leafContracts));
  for(const [id,lower] of Object.entries(additions)){
