@@ -7,6 +7,7 @@ import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {validCompiledRecurringHealing} from '../effects/compiledRecurringHealing';
 import {recurringHealingEligible} from './compiledRecurringHealing';
+import {clearBardComposition} from './bardComposition';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 
 const type='primitive.native-recurring-healing';
@@ -14,23 +15,25 @@ const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid recurring heali
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 export interface NativeRecurringHealingReview {ordinaryRecurringHealing:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
-function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
+function definition(source:RuleSource,effect:EffectDefinition,composition=false):CompiledEffectDefinition|undefined{
  const d=effect.data;
- if(!exact(d,['recipient','amount','eligibility','rounds'])||d.recipient!=='recipient'||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600)return;
- const member={id:source.id+'/rule:'+effect.id,kind:'recurring-healing',family:'fast-healing',amount:d.amount,eligibility:d.eligibility};
+ const sustained=d.sustained===true,temp=d.temporaryHpOnSustain;
+ if(!(exact(d,['recipient','amount','eligibility','rounds'])||sustained&&(exact(d,['recipient','amount','eligibility','rounds','sustained'])||exact(d,['recipient','amount','eligibility','rounds','sustained','temporaryHpOnSustain'])))||d.recipient!=='recipient'||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600)return;
+ const member={id:source.id+'/rule:'+effect.id,kind:'recurring-healing',family:'fast-healing',amount:d.amount,eligibility:d.eligibility,...(temp===undefined?{}:{temporaryHpOnSustain:temp}),...(composition?{composition:true}:{})};
  if(!validCompiledRecurringHealing(member))return;
- const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:d.rounds,seconds:d.rounds*6},members:[member]};
+ const def:CompiledEffectDefinition={source,duration:sustained?{kind:'sustained',maximumSeconds:d.rounds*6}:{kind:'origin-start-or-elapsed',rounds:d.rounds,seconds:d.rounds*6},members:[member]};
  return liveCompiledEffectIssue(def)?undefined:def;
 }
 /** One parameterized finite recurring-healing group. Reuse existing compiled effect
  * ownership, stacking, expiry and checkpoint validation. */
 export function nativePrimitiveRecurringHealing(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string}):{contract:PrimitiveNativeContract<Combatant[],NativeRecurringHealingReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
-  const def=definition(action.source,effect);
+  const composition=action.traits.action?.some(t=>t.id==='composition')===true;
+  const def=definition(action.source,effect,composition);
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound recurring healing recipient');
   const target=state.find(a=>a.id===recipientId),member=def.members[0];
   if(!target||member.kind!=='recurring-healing'||!recurringHealingEligible(target,member.eligibility))throw Error('Invalid recurring healing physiology');
-  return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock});
+  return applyLiveCompiledEffect(composition?clearBardComposition([...state],originId):state,def,{id:applicationId,originId,recipientId,...clock});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
@@ -46,7 +49,7 @@ export function nativePrimitiveRecurringHealing(lookup:(id:string)=>ActionDefini
   }
  },bind(op,review,authority){
   const effect={id:op.id,type,data:op.data};
-  if(!authority.ordinaryRecurringHealing||!definition(review.action.source,effect))return {ok:false,reason:'Unsupported native recurring healing grant'};
+  if(!authority.ordinaryRecurringHealing||!definition(review.action.source,effect,review.action.traits.action?.some(t=>t.id==='composition')===true))return {ok:false,reason:'Unsupported native recurring healing grant'};
   return {ok:true,data:op.data};
  }},mutate(state,change){
   const d=change.data;
