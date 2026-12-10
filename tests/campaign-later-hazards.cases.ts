@@ -59,7 +59,7 @@ import type {RoutineEncounterState} from '../src/lib/rules/exploration/hazardRou
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import type {CombatEncounterData} from '../src/types/pf2e';
 const positioned=actors.map((a,i)=>({...a,x:i+1,y:1,zFt:0,size:'Medium' as const}));
-const board={encounter:{id:'hazard-board',gridWidth:8,gridHeight:8,terrainTiles:[{x:5,y:1,terrain:'wall'}]} as CombatEncounterData,responsesAuthorized:true as const,turnOwnerId:blades.placementId,round:1,nowSeconds:0,triggerCell:'1,1',triggerArea:['1,1','2,1','3,1']};
+const board={encounter:{id:'hazard-board',gridWidth:8,gridHeight:8,terrainTiles:[{x:5,y:1,terrain:'wall'}]} as CombatEncounterData,responsesAuthorized:true as const,turnOwnerId:blades.placementId,round:1,nowSeconds:0,triggerCell:'1,1',triggerArea:['1,1','2,1','3,1'],enteredActorId:'c'};
 const root:RuleSnapshot<RoutineEncounterState>={revision:0,receipts:[],state:{combatants:positioned,disabled:false}};
 const def={kind:'moving' as const,value:blades};
 const request=(id:string,actionId:string,path?:string[])=>({id,actionId,actorId:blades.placementId,targetIds:[],choices:{placementId:blades.placementId,...(path?{path}:{})}});

@@ -9,6 +9,9 @@ import type {HazardCheckActor} from './hazardChecks';
 import {bindMovingHazard,activateMovingHazard,startMovingHazardTurn,settleMovingHazardAction,disableMovingHazard,type MovingHazardDefinition,type MovingHazardState} from './movingHazard';
 import {bindEchoHazard,triggerEchoHazard,advanceEchoHazard,disableEchoHazard,type EchoHazardDefinition,type EchoHazardState} from './echoHazard';
 import {bindFrozenHazard,triggerFrozenHazard,advanceFrozenHazard,settleFrozenCounteract,type FrozenHazardDefinition,type FrozenHazardState} from './frozenHazard';
+import {preparePaidHazardDispel,resolvePaidHazardDispel} from './paidHazardDispel';
+import {resolveHazardCheck} from './hazardChecks';
+import {flatHazardBoardValid} from './hazardBoardGeometry';
 import type {PublishedHazardBinding} from './hazardSaveEffects';
 import {actorsOnHazardArea,hazardOriginFromCell,mapHazardEmanation,mapMovingHazardPath,type HazardBoard} from './hazardBoardGeometry';
 
@@ -33,6 +36,10 @@ export interface RoutineEncounterAuthority extends HazardBoard{
   * elapsed events. No inferred six-second dwell from a still picture. */
  dwell?:{actorIds:readonly string[];seconds:number};
  touchedBy?:string;
+ /** The triggering movement event must have entered the authored area. */
+ enteredActorId?:string;
+ /** Range, line of effect, discovery and target-specific authorization. */
+ counteractAccess?:(caster:Combatant,targetId:string)=>boolean;
  /** Skill admission must prove component reach, toolkit and available hands,
   * including critical-failure consequences. The check modifier and rank
   * below are taken from the live native actor, not user input. */
@@ -44,7 +51,7 @@ export interface RoutineEncounterAuthority extends HazardBoard{
 export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState>,d:RoutineDefinition,request:ActionRequest,expectedRevision:number,authority:RoutineEncounterAuthority,random:RandomSource){
  const prior=findReceipt(snapshot,request);
  if(prior)return {snapshot,receipt:prior};
- if(snapshot.revision!==expectedRevision||snapshot.pending||snapshot.state.disabled||!request.id||request.choices?.placementId!==d.value.placementId)return;
+ if(snapshot.revision!==expectedRevision||snapshot.pending||snapshot.state.disabled||!flatHazardBoardValid(authority,snapshot.state.combatants)||!request.id||request.choices?.placementId!==d.value.placementId)return;
  const source:RuleSource={id:d.value.sourceId,kind:'hazard',name:'Published hazard routine'};
  const action=request.actionId;
  const draws:number[]=[];
@@ -59,6 +66,7 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   if(!origin)return;
   if(d.kind==='moving'){
    const entered=actorsOnHazardArea(authority,actors,authority.triggerArea);
+   if(!authority.enteredActorId||!entered?.includes(authority.enteredActorId))return;
    const value=entered&&activateMovingHazard(d.value,request.id,entered,authority.triggerCell,true,roll);
    if(!value)return;
    routine={kind:'moving',value};
@@ -70,7 +78,9 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
    actors=result.state;routine={kind:'echo',value:result.routine};outcomes=result.outcomes;
   }else{
    if(!authority.touchedBy||!actorsOnHazardArea(authority,actors,authority.triggerArea)?.includes(authority.touchedBy))return;
-   const area=mapHazardEmanation(authority,actors,origin,d.value.radiusFt,false);
+   const touched=actors.find(a=>a.id===authority.touchedBy);
+   if(!touched)return;
+   const area=mapHazardEmanation(authority,actors,touched,d.value.radiusFt,false);
    const result=area&&triggerFrozenHazard(d.value,actors,request.id,authority.nowSeconds,area,roll);
    if(!result)return;
    actors=result.state;routine={kind:'frozen',value:result.routine};outcomes=result.saves;
@@ -118,8 +128,30 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   }else if(d.kind==='echo'&&(!routine||routine.kind==='echo')){
    const result=disableEchoHazard(d.value,routine?.value,checkActor,true,roll);
    if(!result)return;if(result.routine)routine={kind:'echo',value:result.routine};disabled=result.disabled;check={actorId:actor.id,degree:result.check.degree};
+  }else if(d.kind==='frozen'&&!routine&&stat==='thievery'){
+   const evidence=d.value.evidence.disable[0],result=resolveHazardCheck(evidence,checkActor,true,roll);
+   if(!result)return;
+   disabled=result.degree==='success'||result.degree==='criticalSuccess';check={actorId:actor.id,degree:result.degree};
   }else return;
   actors=actors.map(a=>a.id===actor.id?{...a,actionsRemaining:debit.pool.regular}:a);
+ }else if(action==='hazard:counteract'){
+  if(d.kind==='moving'||request.targetIds.length!==1)return;
+  const targetId=request.targetIds[0],actor=actors.find(a=>a.id===request.actorId),key=request.choices?.optionKey,rank=request.choices?.rank;
+  if(!actor||actor.defeated||actor.currentHp<=0||authority.turnOwnerId!==actor.id||typeof key!=='string'||typeof rank!=='number'||!authority.counteractAccess?.(actor,targetId))return;
+  if(routine?(d.kind!=='frozen'||routine.kind!=='frozen'||!routine.value.targets.some(t=>t.actorId===targetId)):targetId!==d.value.placementId)return;
+  const debit=spendAction({regular:actor.actionsRemaining,quickened:0,quickenedActions:[],reactionAvailable:actor.reactionAvailable},'cast-a-spell',2);
+  const prepared=preparePaidHazardDispel(actor,key,rank);
+  if(!debit.ok||!prepared)return;
+  const result=resolvePaidHazardDispel(prepared,d.value.counteract,roll);
+  actors=actors.map(a=>a.id===actor.id?{...a,actionsRemaining:debit.pool.regular,spellcasters:result.spellcasters}:a);
+  check={actorId:actor.id,degree:result.check?.degree??'disrupted'};
+  if(result.counteracted){
+   if(d.kind==='frozen'&&routine?.kind==='frozen'){
+    const settled=settleFrozenCounteract(d.value,routine.value,actors,targetId,rank,result.check!.degree);
+    if(!settled?.counteracted)return;
+    actors=settled.state;routine={kind:'frozen',value:settled.routine};
+   }else disabled=true;
+  }
  }else return;
  if(!routine&&!disabled&&!check)return;
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
@@ -128,10 +160,10 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   events.push({...base,id:request.id+':save:'+i,type:'check.degree',targetIds:[o.actorId],data:{degree:o.degree,sourceId:source.id}});
   if(o.amount!==undefined)events.push({...base,id:request.id+':damage:'+i,type:'damage.after',targetIds:[o.actorId],data:{amount:o.amount,hpLost:o.hpLost??0}});
  }
- if(check)events.push({...base,id:request.id+':disable',type:'check.degree',targetIds:[d.value.placementId],data:{degree:check.degree,subjectId:check.actorId}});
+ if(check)events.push({...base,id:request.id+':disable',type:check.degree==='disrupted'?'action.disrupted':'check.degree',targetIds:request.targetIds,data:{degree:check.degree,subjectId:check.actorId}});
  for(const actor of actors){
   const old=snapshot.state.combatants.find(a=>a.id===actor.id);
-  if(old&&JSON.stringify(old)!==JSON.stringify(actor))changes.push({id:request.id+':actor:'+actor.id,type:'hazard.actor-settlement',entityId:actor.id,source,data:{hp:actor.currentHp,actions:actor.actionsRemaining,conditions:JSON.parse(JSON.stringify(actor.conditions)) as Json}});
+  if(old&&JSON.stringify(old)!==JSON.stringify(actor))changes.push({id:request.id+':actor:'+actor.id,type:'hazard.actor-settlement',entityId:actor.id,source,data:{hp:actor.currentHp,actions:actor.actionsRemaining,conditions:JSON.parse(JSON.stringify(actor.conditions)) as Json,...(actor.spellcasters?{spellcasters:JSON.parse(JSON.stringify(actor.spellcasters)) as Json}:{})}});
  }
  changes.push({id:request.id+':routine',type:'hazard.routine-settlement',entityId:d.value.placementId,source,data:{disabled,routine:JSON.parse(JSON.stringify(routine??null)) as Json}});
  events.push({...base,id:request.id+':completed',type:'action.completed',targetIds:outcomes.map(o=>o.actorId),data:{sourceId:source.id,disabled,...(emitter?{emitterId:emitter}:{})}});
