@@ -960,7 +960,7 @@
     "id": "equipment.draw-stow",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
@@ -969,7 +969,7 @@
     "id": "equipment.hands",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
@@ -982,7 +982,7 @@
     "id": "equipment.reload",
     "stage": "implemented",
     "implementation": {
-      "path": "src/lib/rules/integration/equipmentActions.ts",
+      "path": "src/lib/rules/integration/equipmentActionPlan.ts",
       "symbol": "planEquipmentAction"
     },
     "testCandidate": "tests/rules-basic-combat-actions.test.ts"
