@@ -1,4 +1,5 @@
 import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
+import {commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
@@ -9,7 +10,7 @@ import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 const FAMILIAR_ABILITIES=listFamiliarAbilities();
 const ALL_STAVES=listStaves();
 interface DailyResourcePorts {
- opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;
+ opts:ReturnType<typeof dailyPrepOptionsFor>;draft:DailyPrepPatch;pc:CharacterSheet;characters:readonly CharacterSheet[];
  famSearch:string;setFamSearch:(s:string)=>void;toggleFamiliarAbility:(famIndex:number,name:string,limit:number)=>void;
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
@@ -17,7 +18,7 @@ interface DailyResourcePorts {
  onAnimistPrimary:(id:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,onAnimistPrimary}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,onAnimistPrimary}:DailyResourcePorts) {
  return <>
       {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
         <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
@@ -246,6 +247,14 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
               Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
               tactics show on the commander’s Feats tab in combat.
             </p>
+            {nativeFolio&&mode==='daily'&&<div className="space-y-1">
+              <p className="text-[11px] text-[#B4BAC6]">Drilled squadmates ({commanderSquadmates(pc,characters,daily).length}/{commanderSquadmateLimit(pc)}; you count automatically)</p>
+              {characters.filter(a=>a.id!==pc.id).map(a=>{
+                const ids=commanderSquadmates(pc,characters,daily),on=ids.includes(a.id);
+                return <button key={a.id} type="button" disabled={!on&&ids.length>=commanderSquadmateLimit(pc)} onClick={()=>updateDaily(d=>({...d,commanderSquadmateIds:on?ids.filter(id=>id!==a.id):[...ids,a.id]}))} className={`px-2 py-1 min-h-[30px] rounded border text-xs disabled:opacity-40 ${on?'bg-[#D4A24C] text-[#11141B]':'border-white/15 text-[#B4BAC6]'}`}>{a.name}{on?' ✓':''}</button>;
+              })}
+              {!validCommanderDrill(pc,characters,prepared,commanderSquadmates(pc,characters,daily))&&<p className="text-[10px] text-[#E5B85C]">Select the required number of owned tactics before drilling.</p>}
+            </div>}
             {folio.length === 0 ? (
               <p className="text-[11px] text-[#9CA3AF] italic">{nativeFolio ? 'No source-owned tactics. Select tactics during character construction or advancement.' : 'Your folio is empty. Add the tactics you know below.'}</p>
             ) : (
