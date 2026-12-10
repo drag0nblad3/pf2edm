@@ -22,3 +22,23 @@ for(const option of ADDITIONAL_CLASS_OPTIONS){
  }
 }
 console.log('Eight additional class construction baselines through level 8');
+
+import {directClassFeatureRecords,classLiteralFeatGrantRecords} from '../src/lib/compendium/directClassFeatureGrants';
+import {createLevelAdvancementDraft,stageDirectClassFeatures} from '../src/lib/campaigns/levelAdvancementDraft';
+const guardian=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',1));
+for(const id of ['actions:4DYFJ4TUsNkgFBDb','actions:vhO1f7oTD2s3Ncg9','feats:jM72TjJ965jocBV8'])assert.equal(guardian.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+assert.equal(guardian.hasShieldBlock,true);
+assert.equal(directClassFeatureRecords('Guardian',1).unresolved.length,0);
+assert.ok(directClassFeatureRecords('Exemplar',1).unresolved.includes('Divine Spark and Ikons'));
+assert.equal(classLiteralFeatGrantRecords('Guardian',2,'class-features:U9t3cmF4eXFiF7oI'),undefined);
+const guardian2={...guardian,level:2};
+const draft=createLevelAdvancementDraft(guardian2)!;
+const stage=stageDirectClassFeatures(guardian2,{...guardian2,level:3},draft);
+assert.ok(stage.ok);
+assert.equal(stage.unresolved.length,0);
+assert.ok(stage.character.feats.some(f=>f.publishedFeatSourceId==='feats:I0BhPWqYf1bbzEYg'&&f.level===3));
+const runesmith=buildCharacterSheetFromDraft(createRecommendedDraft('Runesmith',1));
+const runeStage=stageDirectClassFeatures(runesmith,{...runesmith,level:2},createLevelAdvancementDraft(runesmith));
+assert.ok(runeStage.ok);
+assert.equal(runeStage.unresolved.length,0);
+assert.ok(runeStage.character.feats.some(f=>f.publishedFeatSourceId==='feats:xWY5omyIcILNR7y1'&&f.level===2));

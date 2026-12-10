@@ -57,7 +57,7 @@ export function reviewedDoctrineShieldGrant(className:string,subclassName:string
     minLevel:1,
   } as const;
 }
-const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exemplar','fighter','guardian','gunslinger','inventor','investigator','kineticist','monk','ranger','rogue','swashbuckler','thaumaturge']);
+const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exemplar','fighter','guardian','gunslinger','inventor','investigator','kineticist','monk','ranger','rogue','runesmith','swashbuckler','thaumaturge']);
 /** Fixed grants are not interchangeable with selectable class feat slots. */
 export function subclassFeatGrants(className: string, subclassName: string): string[] {
   const cls = className.toLowerCase(), sub = subclassName.toLowerCase();

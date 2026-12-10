@@ -4,6 +4,7 @@ import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvance
 import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';
 import { acquiredClassFeatureEdges, passiveClassEdgeFeat } from '../compendium/classFeatureIdentity';
+import { classLiteralFeatGrantRecords } from '../compendium/directClassFeatureGrants';
 import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
@@ -154,7 +155,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const targets=draft&&grant.sourceId&&grant.grants.length
       ?classSubclassGrantTargets(pc.className,pc.subclass??'',staged.level,grant.sourceId):undefined;
     const actionTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralActionGrantTargets(pc.className,staged.level,grant.sourceId):undefined;
-    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets){unresolved.push(grant);continue;}
+    const featTargets=draft&&grant.sourceId&&grant.grants.length?classLiteralFeatGrantRecords(pc.className,staged.level,grant.sourceId):undefined;
+    if(!edge||grant.choices.length&&!extra||grant.grants.length&&!targets&&!actionTargets&&!featTargets){unresolved.push(grant);continue;}
     const parent=passiveClassEdgeFeat(edge);
     if(!parent){unresolved.push(grant);continue;}
     const record:ImportedFeat={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,
@@ -171,6 +173,7 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
         actions,traits:[...target.traits],ruleStatus:'resolved',publishedFeatSourceId:target.childId,sourceBook:target.childBook,
         summary:'Granted by '+edge.sourceName});
     }
+    children.push(...(featTargets??[]));
     const updated=addMandatoryFeatures(character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
     if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
