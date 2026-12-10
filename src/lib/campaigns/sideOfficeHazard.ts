@@ -9,6 +9,8 @@ import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '.
 import {availableEncounterWeapons,availableEncounterShield} from '../combatCarriedItems';
 import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
 import {resolveEquipmentReference} from '../equipmentCompendium';
+import {projectWornSaveState,expectedWornSaveAcquisitions,projectWornSkillState} from '../rules/imports/wornItemModifiers';
+import {resolveVersatileChoices} from '../versatileHeritageChoices';
 import {nativeDiehardAcquisition} from '../rules/integration/dyingState';
 import {projectHeritageDiehard} from '../rules/integration/ancestryAuthority';
 import {wornArmorCategories} from '../inventoryArmor';
@@ -45,7 +47,9 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  const actor:Combatant={
   id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,name:pc.name,side:'pc',level:pc.level,vision:pc.vision,x:0,y:0,zFt:0,
   maxHp:pc.maxHp,currentHp:hp,tempHp:0,ac:pc.ac,speedFt:pc.speedFt,perception:pc.perception,initiative:0,
-  saves:{...pc.saves},skills:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.modifier])),
+  saves:{...pc.saves},wornSaveState:projectWornSaveState(pc),wornSaveAcquisition:expectedWornSaveAcquisitions([pc]).get('comb-pc-'+pc.id),wornSkillState:projectWornSkillState(pc),
+  versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
+  skills:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.modifier])),
   weapons,...held,shield,conditions:structuredClone(conditions),defeated:false,
   hasReactiveStrike:pc.hasReactiveStrike,hasShieldBlock:pc.hasShieldBlock,hasNimbleDodge:pc.hasNimbleDodge,hasChampionsReaction:pc.hasChampionsReaction,
   hasBattleMedicine:pc.hasBattleMedicine,hasGangUp:pc.hasGangUp,hasCatFall:pc.hasCatFall,hasBravery:pc.hasBravery,

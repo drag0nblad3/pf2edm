@@ -39,3 +39,6 @@ const h=pitScene.hotspots[0],ref={current:{} as Record<string,string>};
 assert.equal(reserveExplorationResult(ref,pitScene,h.id,'Failure'),true);
 assert.equal(reserveExplorationResult(ref,pitScene,h.id,'Success'),false);
 assert.equal(ref.current[h.id],'Failure');
+
+import {hazardPerceptionRank} from '../src/lib/rules/exploration/hazardChecks';
+assert.equal(hazardPerceptionRank({...searcher,className:'Fighter',level:8}),4,'Higher-level native character can search expert-rank hazards using class progression');

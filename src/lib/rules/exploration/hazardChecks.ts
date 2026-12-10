@@ -64,7 +64,7 @@ export function resolveHazardCheck(evidence:CheckEvidence,actor:HazardCheckActor
  return resolveCheck({baseModifier:actor.modifier,dc:evidence.dc},roll);
 }
 
-/** Conservative proficiency authority for low-level hazard eligibility.
+/** Conservative proficiency authority for hazard eligibility at all published class levels.
  * A source-level Pathbuilder export can supply an exact explicit rank.
  * A sliced import uses the existing progression/cap contract. Native sheets
  * use the known class minimum; additional feat-based rank increases are not
@@ -84,9 +84,9 @@ export function hazardPerceptionRank(pc:Pick<CharacterSheet,'source'|'className'
   const rank=(raw.proficiencies as Record<string,unknown>).perception;
   if(typeof rank!=='number'||![0,2,4,6,8].includes(rank))return;
   if(pc.level===bp.sourceLevel)return rank as Rank;
-  if(pc.level>6||profile.startProf.perception!==start)return;
+  if(profile.startProf.perception!==start)return;
   return computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level,rank as Rank);
  }
- if(!['builder','iconic'].includes(pc.source)||pc.level>6||profile.startProf.perception!==start)return;
+ if(!['builder','iconic'].includes(pc.source)||profile.startProf.perception!==start)return;
  return computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level);
 }
