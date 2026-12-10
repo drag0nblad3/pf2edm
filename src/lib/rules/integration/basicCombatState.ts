@@ -1,4 +1,5 @@
 import {RADIAL_FOLLOWUP,isRadialFollowup,applyRadialFollowup} from './radialStrikeFollowup';
+import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstActionCondition';
 import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
 import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
@@ -18,6 +19,12 @@ import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaum
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
 import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
 import { applyAncestryActionChange } from './ancestryActions';
+import {isActionBoundDetection,actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
+import type {PreparedAction} from '../core/actionResolver';
+import type {GroundGeometry} from './groundMovement';
+import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
+import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
+import {STRIKE} from './atomicStrike';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { applyEquipmentChange } from './equipmentActions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
@@ -165,6 +172,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
+  if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
@@ -181,6 +189,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
+   if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:breakBoundDetection(c.conditions,c.id)}:c);
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
     return applyTargetConditionTransition(state,change,id=>registry.action(id),
       (s,id,origin,target)=>id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
@@ -224,4 +233,29 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       default: throw Error('Unsupported pilot mutation ' + change.type);
     }
   });
+}
+
+export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
+    const actor = actorFor(state, action.context.actorId);
+    const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    const regen=geometry?.strike?.regeneration;
+    const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
+    if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
+    if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
+    if (actor && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    return errors;
+}
+export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
+    if((action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
+    const actor = actorFor(state, action.context.actorId);
+    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
+    if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
+      throw Error('Invalid pilot cost');
+    const id = action.context.instance!.id;
+    const source = action.definition.source;
+    return [
+      { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
+      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
+      ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
+    ];
 }

@@ -18,6 +18,8 @@ interface RecallKnowledgeModalProps {
   target: Combatant;
   combatants?: readonly Combatant[];
   freeCheck?: boolean;
+  automaticOptionIds?:readonly string[];
+  ordinaryAvailable?:boolean;
   tellableAllies?: readonly Combatant[];
   etudeOptions?:readonly {id:string;name:string}[];
   onCancel: () => void;
@@ -26,7 +28,8 @@ interface RecallKnowledgeModalProps {
     bonusQuestion: RecallQuestionKey | null,
     skillOption: RecallSkillOption,
     toldIds?: readonly string[],
-    etudeCasterId?:string
+    etudeCasterId?:string,
+    automatic?:boolean
   ) => void;
 }
 
@@ -36,6 +39,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   target,
   combatants,
   freeCheck=false,
+  automaticOptionIds=[],ordinaryAvailable=true,
   tellableAllies=[],
   onCancel,
   onConfirm,
@@ -43,7 +47,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
-  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants), [actor, target, assessmentBonus, combatants]);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target, assessmentBonus??0, combatants).filter(o=>ordinaryAvailable||automaticOptionIds.includes(o.id)), [actor, target, assessmentBonus, combatants,ordinaryAvailable,automaticOptionIds]);
   const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
   const dubious = hasDubiousKnowledge(actor);
 
@@ -280,7 +284,8 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           >
             Cancel
           </button>
-          {!blocked && selectedSkill && (
+          {!blocked&&selectedSkill&&automaticOptionIds.includes(selectedSkill.id)&&<button type="button" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,undefined,true)} className="px-3 py-2 min-h-[40px] rounded-md border border-[#D4A24C] text-[#E5B85C] text-xs font-semibold">Automatic Knowledge (Free)</button>}
+          {!blocked && selectedSkill && ordinaryAvailable && (
             <button
               type="button"
               onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds,etudeCasterId||undefined)}

@@ -72,6 +72,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ? 'Focus'
                                     : opt.kind === 'innate'
                                     ? (opt.remaining===Infinity?'Innate · manual uses':`Innate · ${opt.remaining} left`)
+                                    : opt.kind === 'scroll'
+                                    ? `Scroll · ${opt.remaining} left${opt.usable?'':' · Draw first'}`
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
