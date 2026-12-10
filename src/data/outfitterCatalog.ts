@@ -1,3 +1,5 @@
+import {publishedBombItem} from '../lib/alchemistClass';
+import {resolveConsumableReference} from '../lib/equipmentCompendium';
 import { ConsumableItem } from '../types/pf2e';
 
 export interface OutfitterSupplyItem {
@@ -347,5 +349,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   // A bare or ambiguous name must not silently choose a scroll rank or potion tier.
   if(matches.length!==1)return null;
   const entry=matches[0];
-  return {id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
+  const source=entry.category==='bomb'?resolveConsumableReference(undefined,entry.name):undefined;
+  const bomb=source&&publishedBombItem(source);
+  return {id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template,...(bomb&&!bomb.riderManual?{...bomb,name:entry.template.name}:{})};
 }
