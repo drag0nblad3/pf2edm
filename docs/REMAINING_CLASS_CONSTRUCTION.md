@@ -140,3 +140,7 @@ Ordinary session recovery exposes a ten-minute Refocus action to select a differ
 ## Guardian's class-granted Diehard
 
 Tough To Kill's exact level-three parent and literal Diehard child now produce an acquisition proof through the existing encounter/session vitality owner rather than requiring a general feat slot. The proof is revalidated against both owned source IDs, class and level when resolving death or restoring combat; a class grant does not stack with general or heritage Diehard. Regression cases cover normal creation, session and encounter thresholds and missing parent rejection. The separate first-daily Dying 3+ prevention requires shared daily resource consumption on all damage/recovery/noncombat paths and remains manual. CI pending.
+
+## Commander squadmate drill
+
+Native Commander preparations now explicitly select character IDs for trained squadmates, respecting 2 + Intelligence modifier and the source-owned folio and prepared tactic limit. The commander is implicitly their own squadmate; neither untrained allies nor duplicate/foreign identities can enter the drill selection. A ten-minute exploration drill replaces the prepared tactics and squadmates in the live daily ledger while other party members may recover normally. The commander occupies their own recovery activity. This is the prerequisite for actual tactic reactions; the banner, shared reaction grants and individual tactical activities remain manual. CI pending.
