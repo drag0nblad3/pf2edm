@@ -4,6 +4,7 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature} from '../../bestiary';
 import {packTargetKnown} from './packAnimalSeek';
+import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {validAbilityFrequency} from './abilityResources';
@@ -25,8 +26,9 @@ export const publishedMonsterSaveIds=(parentId:string)=>records.filter(r=>r.pare
  * built by scripts/build-runtime-monster-save-abilities.mjs). Binding is by
  * the actual encounter placement's compendium root plus the authored
  * ability's name, never by its prose: the mechanics come from the pinned
- * item, and the receipt supplies only an ID and aim. Elite/weak templates
- * and level edits change DCs and damage, so they stay unbound. */
+ * item, and the receipt supplies only an ID and aim. A baked or explicitly
+ * selected encounter template adjusts the pinned profile once, before the
+ * common save/damage pipeline runs. Arbitrary level edits stay unbound. */
 export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  const row=byAction.get(id);
@@ -34,19 +36,37 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(matches.length!==1)return;
  const placed=matches[0],root=lookupCreature(row.parentId);
- if(!root||placed.compendiumId!==row.parentId||placed.appliedTemplate||placed.level!==root.level||root.level!==row.level||actor.level!==root.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ if(!root||placed.compendiumId!==row.parentId||root.level!==row.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ if(placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate))return;
+ const selected=templateForCreature(placed,g.encounter.creatureTemplates,'none');
+ const effective=applySubtierTemplate(placed,selected);
+ const template=effective.appliedTemplate;
+ const delta=template==='elite'?2:template==='weak'?-2:0;
+ const expectedLevel=root.level+(template==='elite'?(root.level<=0?2:1):template==='weak'?(root.level===1?-2:-1):0);
+ if((!placed.appliedTemplate&&placed.level!==root.level)||effective.level!==expectedLevel||actor.level!==effective.level)return;
  const key=slug(row),m=row.mechanics;
  const named=(list:EnemyAbility[]|undefined)=>list?.filter(x=>x.ruleSlug===key&&x.name===row.name)??[];
- const authored=named(placed.abilities),owned=named(actor.abilities);
+ const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
  if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
  if(validateExplicitSaveOutcomes(m.outcomes))return;
- return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify([row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
-  actions:m.actions,traits:[...m.traits],save:m.save,dc:m.dc,magical:m.magical,
-  target:structuredClone(m.target),damage:structuredClone(m.damage),frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes)};
+ // GM Core: adjust offensive DCs by two and damage by two (four for
+ // limited-use abilities). For multi-type damage the source must declare
+ // which packet gets the adjustment; do not apply the bonus to every type.
+ // Preserve the untemplated fingerprint exactly for existing receipts.
+ if(delta&&m.damage.length>1)return;
+ const damage=structuredClone(m.damage);
+ if(delta&&damage.length===1){
+  const bonus=delta*(m.frequency==='unlimited'?1:2),formula=damage[0].formula;
+  damage[0].formula=/^\d+$/.test(formula)?String(Math.max(1,Number(formula)+bonus)):formula+(bonus>0?'+':'')+bonus;
+ }
+ const dc=m.dc+delta;
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(delta?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
+  actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes)};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
