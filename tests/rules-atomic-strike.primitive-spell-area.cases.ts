@@ -5,7 +5,7 @@ import {previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
-import {compiledAreaSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
+import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 // Shared area programs derive all recipients, including allies, from geometry.
 for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
@@ -51,3 +51,30 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.spellcasters?.[0].slotsUsed[2],1);
  if(request.targetIds.includes(ally.id))assert.ok(result.snapshot.state.find(a=>a.id===ally.id)?.conditions.some(c=>c.name==='Sickened'));
 }
+
+ // Three independent source shapes use the same radial placement primitive.
+ // Use a clear straight line with two legal squares beyond the target.
+ for(const [name,rank,focus,damage] of [['Pushing Gust',1,true,0],['Gale Blast',0,false,2],['Pummeling Rubble',1,false,4]] as const){
+  const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'arcane',1,focus);
+  const caster={...spellHero,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'divine' as const:'arcane' as const,spellDC:30,slotsMax:focus||!rank?{}:{1:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+  const foe={...saveEnemy,x:1,y:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+  const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+  assert.ok(option,name);const profile=primitiveSpellRow(option.spell,caster,2);
+  assert.ok(profile?.nativeOnly,name+' requires displacement authority');
+  assert.equal(option.spell.saveOutcomes?.criticalFailure.forcedMovement?.feet,10,name);
+  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+  const request=profile.area?compiledAreaSpellRequest('movement:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!:compiledEffectSpellRequest('movement:'+name,selection,foe.id);
+  assert.ok(request?.targetIds.includes(foe.id),name);
+  const availability=previewCompiledEffectSpell(initial,request,spellGeometry);
+  assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  const after=result.snapshot.state.find(a=>a.id===foe.id)!;
+  assert.equal(after.x,3,name);assert.equal(after.y,0,name);
+  assert.equal(after.currentHp,100-damage,name);
+  assert.equal(after.actionsRemaining,foe.actionsRemaining,name);
+  assert.equal(after.diagonalStepsThisTurn,foe.diagonalStepsThisTurn,name);
+  assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.actionsRemaining,1,name);
+  assert.equal(result.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='primitive.native-forced-movement')?.data.distanceFt,10,name);
+  if(focus){assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.focusPointsCurrent,0);assert.ok(after.conditions.some(c=>c.name==='Prone'));}
+ }
