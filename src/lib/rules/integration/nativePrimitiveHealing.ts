@@ -98,7 +98,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
    const d=op.data;
    const polarity=authority?.healingPolarity;
    if(polarity!==undefined&&polarity!=='vitality'&&polarity!=='void')return {ok:false,reason:'Invalid reviewed healing polarity'};
-   const typed=polarity?{healingPolarity:polarity}:{};
+   const typed:Record<string,Json>=polarity?{healingPolarity:polarity}:{};
    if(authority?.ordinaryHealing===true&&authority.rollPolicy==='individual'&&typeof authority.magical==='boolean'&&
     exact(d,['recipient','value','valueOutput','producerId'])&&['origin','recipient'].includes(String(d.recipient))&&
     exact(d.value,['kind'])&&((d.value.kind==='prior-damage'&&d.valueOutput==='damage')||(d.value.kind==='prior-hp-lost'&&d.valueOutput==='hp-lost'))&&isNonemptyString(d.producerId))
