@@ -56,6 +56,7 @@ export function npcCombatStockIssue(actor:Combatant,encounterId?:string,round?:n
   if(id!=='bolt'&&w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
  }
  for(const s of standaloneThrownRecords){
+  if(s.quantity===null||s.itemId===null)continue;
   const key=s.parentId+'/item:'+s.itemId,row=resources?.entries.find(e=>e.key===key);
   const owned=actor.side==='enemy'&&actor.monsterSaveRoot?.parentId===s.parentId&&actor.monsterSaveRoot.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&actor.monsterSaveRoot.actorId===actor.id&&actor.monsterSaveRoot.placementId===actor.sourceEnemyId&&!!actor.sourceEnemyId;
   if(row&&(!owned||row.policy.kind!=='scope'||row.policy.scope!=='encounter'||row.policy.limit!==s.quantity))return 'Invalid generated thrown stock policy';
@@ -74,7 +75,7 @@ export function npcCombatInventory(actor:Combatant,encounterId:string){
  });
  const generated=standaloneThrownRecords.filter(s=>s.parentId===actor.monsterSaveRoot?.parentId&&actor.side==='enemy'&&actor.monsterSaveRoot?.actorId===actor.id&&actor.monsterSaveRoot?.placementId===actor.sourceEnemyId&&!!actor.sourceEnemyId&&!legacy.some(l=>npcCombatStock[l.id].itemId===s.itemId)).flatMap(s=>{
   const weapon=actor.weapons.find(w=>w.id===s.weaponId);
-  if(!weapon)return [];
+  if(!weapon||s.quantity===null||s.itemId===null)return [];
   const remaining=s.quantity-(actor.abilityResources?.entries.find(e=>e.key===s.parentId+'/item:'+s.itemId)?.uses.length??0);
   return [{id:s.weaponId,name:s.name,remaining,quantity:s.quantity,ready:weapon.loaded===true}];
  });
