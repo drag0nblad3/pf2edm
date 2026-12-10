@@ -3,6 +3,7 @@ import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/con
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature} from '../../bestiary';
+import {packTargetKnown} from './packAnimalSeek';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {validAbilityFrequency} from './abilityResources';
@@ -119,7 +120,7 @@ export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:A
 export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<ActionRequest>{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(!actor||actor.attacksThisTurn!==0)return;
- const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  for(const key of [...byAction.keys(),...authored]){
