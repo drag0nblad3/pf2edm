@@ -12,7 +12,11 @@
  * visibility, then picked with a bounded random choice so enemies vary without
  * making nonsensical blunders.
  */
-import type { Combatant } from '../../../types/pf2e';
+import type { Combatant, GridTile, WeaponAttack } from '../../../types/pf2e';
+import {getTileElevationFt,creatureDistanceFt,withinCreatureReach} from './gridGeometry';
+import {meleeReachFt} from './sizeEffects';
+import {checkCreatureLine} from './visibility';
+import {isFlankedBy} from './defensiveGeometry';
 
 export type EnemySentience = 'mindless' | 'instinctive' | 'sapient';
 export type EnemyDifficulty = 'forgiving' | 'standard' | 'challenging';
@@ -119,4 +123,48 @@ export function scoreEnemyTarget(profile: EnemyAIProfile, f: TargetFactors): num
 /** Movement bonus for a square that sets up a flank, scaled by tactics (35 at full). */
 export function flankSeekingBonus(profile: EnemyAIProfile): number {
   return Math.round(35 * Math.min(1, profile.tactics / 0.5));
+}
+
+/** Score reachable squares using public tactical facts and retain the existing
+ * minimum improvement threshold. Locomotion mode remains the caller's choice. */
+export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,distToNearest:number,profile:EnemyAIProfile):{x:number;y:number}|undefined{
+  if (reachable.size > 0) {
+    let bestCell: { x: number; y: number; score: number } | null = null;
+    const reach = meleeReachFt(enemy,meleeWeapon);
+
+    for (const [k] of reachable.entries()) {
+      const [cx, cy] = k.split(',').map(Number);
+      const cz = getTileElevationFt(cx, cy, tileMap);
+      const d = creatureDistanceFt({...enemy,x:cx,y:cy,zFt:cz},nearestPc);
+
+      let score = -d;
+      if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
+        const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
+        score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - preferredSpacingFt);
+      } else {
+        if (withinCreatureReach({...enemy,x:cx,y:cy,zFt:cz},nearestPc,reach)) {
+          score += 50;
+          const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
+          if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
+            score += flankSeekingBonus(profile);
+          }
+        }
+      }
+
+      if (!bestCell || score > bestCell.score) {
+        bestCell = { x: cx, y: cy, score };
+      }
+    }
+
+    if (bestCell) {
+      const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
+      const currentScore =
+        enemy.tactics === 'ranged_skirmisher' && rangedWeapon
+          ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
+          : -distToNearest + (withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
+      if (bestCell.score > currentScore + 2) {
+        return {x:bestCell.x,y:bestCell.y};
+      }
+    }
+  }
 }
