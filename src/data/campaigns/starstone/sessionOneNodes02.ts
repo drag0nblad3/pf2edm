@@ -83,6 +83,8 @@ export const nodes: Record<string, SessionNode> = {
               topicTag: 'Squad Introduction',
               stayOnTurn: true,
               label: 'Introduce your squad’s backgrounds & why you joined the Pathfinders',
+              checkAction: 'make-impression',
+              timeMinutes: 1,
               tone: 'Earnest',
               skill: 'diplomacy',
               dc: 14,
