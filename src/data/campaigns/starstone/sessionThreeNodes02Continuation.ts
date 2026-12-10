@@ -1,11 +1,9 @@
 import type { SessionNode } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import { BONDED_YARD_ENCOUNTER, FOUNDRY_RAID_ENCOUNTER, PIER_AMBUSH_ENCOUNTER, WAREHOUSE_BREACH_ENCOUNTER, VAULT_CLIMAX_ENCOUNTER } from './sessionThreeEncounters';
+import { BONDED_YARD_ENCOUNTER, PIER_AMBUSH_ENCOUNTER } from './sessionThreeEncounters';
 
 const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
 const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
