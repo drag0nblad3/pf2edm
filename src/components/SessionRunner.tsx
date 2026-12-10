@@ -280,8 +280,7 @@ function useSessionRunnerController({
 
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
   const {hotspotResults,squeezeProgress,resultsNow,squeezeNow,claimHotspot,publishSqueeze,resetExplorationAttempts}=useExplorationAttempts(savedProgress);
-  const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards,pitEncounter,frozenEncounter,adoptEncounters}=useSessionHazardProgress(savedProgress);
-  // Secret check details are not saved.
+  const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards,pitEncounter,frozenEncounter,complexHazardEncounter,adoptEncounters}=useSessionHazardProgress(savedProgress);
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>(()=>savedProgress?.hotspotGmDetails??{});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
@@ -400,7 +399,7 @@ function useSessionRunnerController({
         shortRestsAtNode,
         hotspotResults,hotspotGmDetails,
         squeezeProgress,
-        simpleHazardStates,simpleHazardReceipts,pitEncounter,frozenEncounter,
+        simpleHazardStates,simpleHazardReceipts,pitEncounter,frozenEncounter,complexHazardEncounter,
         inlineDialogueResults,convTurnId,
         convTranscript,
         convCompleted,
@@ -418,7 +417,7 @@ function useSessionRunnerController({
     setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});
     adoptEncounters(progress);setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
     flagsNow.current=progress.sessionFlags;setSessionFlags(progress.sessionFlags);
-    setPartyShieldHp(progress.partyShieldHp??{});if(progress.partyCasters)setPartyCasters(progress.partyCasters);setXpLedger(progress.xpLedger??[]);if(progress.restClock)setRestClock(progress.restClock);
+    setPartyShieldHp(progress.partyShieldHp??{});if(progress.partyHeroPoints)setPartyHeroPoints(progress.partyHeroPoints);if(progress.partyCasters)setPartyCasters(progress.partyCasters);setXpLedger(progress.xpLedger??[]);if(progress.restClock)setRestClock(progress.restClock);
   });
   const {reset:resetRestAutosave,warning:restAutosaveWarning}=useRestAutosave(campaign,session,party,savedProgress,autosavePayload,!!settling||hazard.hazardBusy||!restrictedAuthority.ok);
 

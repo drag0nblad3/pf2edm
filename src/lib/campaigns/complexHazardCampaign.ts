@@ -79,7 +79,7 @@ export function complexHazardChoices(scene:ExplorationScene,p:SavedSessionProgre
  if(bound.definition.kind==='echo'&&p.simpleHazardStates?.[bound.placement.id]?.phase==='discovered'){
   for(const a of actors){
    const pc=party.find(pc=>pc.id===rosterId(a))!;
-   if((a.skillRanks?.thievery??0)>=6&&canUseHazardToolkit(pc,p))options.push({action:{kind:'pre-disable',actorId:pc.id},label:pc.name+' · Pierce larynx (DC 42)'});
+   if(livingHazardTarget(a)&&(a.skillRanks?.thievery??0)>=6&&canUseHazardToolkit(pc,p))options.push({action:{kind:'pre-disable',actorId:pc.id},label:pc.name+' · Pierce larynx (DC 42)'});
    for(const cast of hazardDispelChoices(a))options.push({action:{kind:'pre-counteract',actorId:pc.id,...cast},label:pc.name+' · Dispel Magic (rank '+cast.rank+')'});
   }
  }
@@ -110,7 +110,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
  const authority=():RoutineEncounterAuthority=>({encounter:bound.board,responsesAuthorized:true,turnOwnerId:current(e)??'',round:e.round,nowSeconds:clock(p),
   triggerCell:hazardCell,triggerArea:chamberTriggerCells,enteredActorId:snapshot.state.combatants[2]?.id,
   dwell:{actorIds:snapshot.state.combatants.filter(livingHazardTarget).map(a=>a.id),seconds:6},
-  disableAccess:(actor,stat)=>readyDisable(bound,p,party,actor,stat,!!snapshot.state.routine),
+  disableAccess:(actor,stat)=>readyDisable(bound,{...p,complexHazardEncounter:snapshot.state.routine?{...e,snapshot}:undefined},party,actor,stat,!!snapshot.state.routine),
   counteractAccess:(actor,target)=>target===id&&creatureDistanceFt(actor,hazardCenter)<=120});
  const request=(actionId:string,actorId:string,targets:string[]=[],choices:ActionRequest['choices']={}):ActionRequest=>({id:tx+':'+(++serial),actionId,actorId,targetIds:targets,choices:{placementId:id,...choices}});
  const publish=(actors:Combatant[],actionId:string,actorId:string,eventType:RuleEvent['type'])=>{

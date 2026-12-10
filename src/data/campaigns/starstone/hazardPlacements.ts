@@ -103,7 +103,7 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
     searchArea:{sceneId:'node-s14-buried-court-explore',label:'Search the funerary preparation chamber'},
     id: 'hazard-s14-royal-flensing-blades', sourceId: 'hazards:g9HovYB4pfHgIML9',
     name: 'Flensing Blades', level: 12, complex: true, resolution: 'manual',
-    location: 'A funerary preparation chamber branching from the northern court.',
+    location: 'A separate flat 70-by-60-foot funerary preparation chamber branching from the northern court. Enter together at the central work area; the moving haunt starts at the central square. A Religion check can weaken it within 30 feet of the work area.',
     gmGuidance: 'Spectral embalming implements rise when three creatures enter. Run the published haunt separately: initiative, moving blade routine, slashing and bleed, and four disabling successes via Thievery or Religion. A marked outer passage avoids the chamber; do not overlap with the Royal Tomb Watch fight.',
   }],
   'node-s18-frozen-stacks-explore': [{
@@ -117,14 +117,14 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
     searchArea:{sceneId:'node-s22-maze-sanctum-explore',label:'Search the sealed side gallery'},
     id: 'hazard-s22-memorial-symphony', sourceId: 'hazards:mMXHyWdmmAN0GPvG',
     name: "Banshee's Symphony", level: 18, complex: true, resolution: 'manual',
-    location: 'A sealed side gallery in the Maze of the Open Road, separate from the Chronicle Crossroads.',
+    location: 'A separate flat 160-by-60-foot side gallery in the Maze of the Open Road, separate from the Chronicle Crossroads.',
     gmGuidance: 'The remnant of a corrupted funerary lament is confined to a distant side gallery. Use the published legacy trigger, range, counteract and repeating wail routine without treating the friendly Pathfinder echoes as hostile. Keep the Crossroads outside the published trigger area; the party can avoid this gallery entirely. Resolve separately from combat.',
   }],
   'node-s22-recon': [{
     searchArea:{sceneId:'node-s22-recon',label:'Search the sealed side gallery'},
     id: 'hazard-s22-memorial-symphony', sourceId: 'hazards:mMXHyWdmmAN0GPvG',
     name: "Banshee's Symphony", level: 18, complex: true, resolution: 'manual',
-    location: 'A sealed side gallery in the Maze of the Open Road, separate from the memorial trial.',
+    location: 'A separate flat 160-by-60-foot side gallery in the Maze of the Open Road, separate from the memorial trial.',
     gmGuidance: 'The remnant of a corrupted funerary lament is confined to a distant side gallery. Use the published legacy trigger, range, counteract and repeating wail routine without treating the friendly Pathfinder echoes as hostile. Keep the memorial court outside the published trigger area; the party can avoid this gallery entirely. Resolve separately from combat.',
   }],
 };
