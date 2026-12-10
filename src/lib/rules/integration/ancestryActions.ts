@@ -1,12 +1,12 @@
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
-import type { Combatant, CombatEncounterData, ConditionInstance, DegreeOfSuccess, GridTile } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleIssue, RuleSource, StateChange } from '../core/contracts';
+import type { Combatant, CombatEncounterData, ConditionInstance, GridTile } from '../../../types/pf2e';
+import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
-import { addOrUpdateCondition, cannotAct, hasCondition, removeCondition } from '../combat/conditionState';
-import { creatureDistanceFt, getTileElevationFt, tileKey } from '../combat/gridGeometry';
+import { addOrUpdateCondition, hasCondition, removeCondition } from '../combat/conditionState';
+import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
