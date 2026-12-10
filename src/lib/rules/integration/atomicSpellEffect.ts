@@ -14,6 +14,7 @@ import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
+import {planProjectileAllocation} from './spellAllocation';
 import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint} from './spellTargeting';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -34,9 +35,13 @@ for(const cost of costs)conditionRegistry.registerAction({id:actionId(cost),sour
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
 }
+export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionSelection,projectileTargets:readonly string[]):ActionRequest{
+ const request=compiledEffectSpellRequest(id,selection,[...new Set(projectileTargets)]);
+ return {...request,choices:{...request.choices,projectileTargets:[...projectileTargets]}};
+}
 function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'))return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'))return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost};
 }
 function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
@@ -47,19 +52,30 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const owner=snapshot.state.find(c=>c.id===request.actorId);
  const marker=spell&&owner?selfConditionSpellBinding(spell,owner):undefined;
  const profile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost):undefined;
+ const projectileTargets=request.choices?.projectileTargets;
+ const allocationFor=(state:readonly Combatant[])=>{
+  const caster=state.find(c=>c.id===request.actorId);
+  if(!profile?.allocation||!caster||!Array.isArray(projectileTargets)||!projectileTargets.every(id=>typeof id==='string'))return;
+  const allocation=planProjectileAllocation(profile.allocation,caster,projectileTargets as string[],state,profile.row.rangeFt,g.encounter,g.tileMap);
+  if(!allocation.ok||JSON.stringify(allocation.allocations.map(a=>a.target.id))!==JSON.stringify(request.targetIds))return;
+  return new Map(allocation.allocations.map(a=>[a.target.id,a.count]));
+ };
+ const allocatedCounts=allocationFor(snapshot.state);
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
- const primitive=profile&&plan?.ok?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,g):undefined;
+ const primitive=profile&&plan?.ok?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,g,allocatedCounts):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
  const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
+  if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
   if(request.targetIds.length<1||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||target.masterCombatantId||caster.companionKind||target.companionKind)return 'Unsupported recipient or caster';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
-   if(profile.maxTargets>1){
+   if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
+   if(!profile.allocation&&profile.maxTargets>1){
     const targets=resolveSpellTargetSelection(caster,spell,request.targetIds,state,profile.row.rangeFt,g.encounter,g.tileMap);
     if(!targets.ok)return 'Invalid primitive target selection: '+targets.reason;
    }

@@ -6,7 +6,7 @@ import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow} from './primitiveSpellBinding';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from './atomicSpellEffect';
+import {compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from './atomicSpellEffect';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nativeDamageWindows';
@@ -130,7 +130,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
        const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
        const second={...foe,id:'greenlight-foe-2',x:3};
        const primitiveSnapshot=multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
-       const primitiveRequest=primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,multi?[foe.id,second.id]:primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
+       const primitiveRequest=primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,multi?[foe.id,second.id]:primitiveProfile.row.target==='ally'?ally.id:foe.id):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
