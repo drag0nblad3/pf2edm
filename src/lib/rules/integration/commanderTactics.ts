@@ -136,7 +136,7 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
    const debit=p.drilled?[drilledChange(instance,s)]:[];
    const working=debit.length?applyDrilledReaction(state,debit[0],g):[...state];
    const result=windows.begin(working,i.action,{instance,targetId:s.targetId!,weaponId:p.weaponId!},random,p.drilled===true);
-   return {...result,changes:[...debit,...result.changes]};
+   return {...result,changes:[...debit,...(result.changes??[])]};
   }
   const changes:StateChange[]=s.recipients.map(p=>{
    const instance=delegatedInstance(state,s,p,parent,lookup,g);

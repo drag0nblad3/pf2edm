@@ -31,6 +31,7 @@ export const TRAIT_FACT_KEYS={
   canProduceRequiredSound:'trait.canProduceRequiredSound',
   inEncounter:'trait.inEncounter', raging:'trait.raging',
   flourishAvailable:'trait.flourishAvailable', stanceAvailable:'trait.stanceAvailable',
+  transcendenceAvailable:'trait.transcendenceAvailable', tacticAvailable:'trait.tacticAvailable',
 } as const satisfies Record<keyof ActionTraitFacts,string>;
 export function actionFactsFromCore(facts:Readonly<Record<string,unknown>>):ActionTraitFacts {
   const values:Partial<Record<keyof ActionTraitFacts,boolean>>={};
