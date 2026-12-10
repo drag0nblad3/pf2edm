@@ -30,11 +30,12 @@ export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutc
  return value.durationRounds!==undefined||value.expiresOn===undefined&&value.expiresAt===undefined;
 }
 function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellSaveOutcome{
- return record(value)&&keys(value,['damageMultiplier','conditions','persistent',...(allowForcedMovement?['forcedMovement']:[])])&&
+ return record(value)&&keys(value,['damageMultiplier','conditions','persistent','persistentRequiresCondition',...(allowForcedMovement?['forcedMovement']:[])])&&
    (value.forcedMovement===undefined||allowForcedMovement&&record(value.forcedMovement)&&keys(value.forcedMovement,['direction','feet'])&&['away','toward'].includes(String(value.forcedMovement.direction))&&positive(value.forcedMovement.feet)&&value.forcedMovement.feet<=60&&value.forcedMovement.feet%5===0)&&
    typeof value.damageMultiplier==='number'&&[0,0.5,1,2].includes(value.damageMultiplier)&&
    Array.isArray(value.conditions)&&value.conditions.every(validSpellOutcomeCondition)&&
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&
+   (value.persistentRequiresCondition===undefined||typeof value.persistentRequiresCondition==='string'&&Array.isArray(value.persistent)&&value.persistent.length>0&&value.conditions.some(c=>c.name===value.persistentRequiresCondition))&&
    (value.persistent===undefined||Array.isArray(value.persistent)&&value.persistent.every(p=>record(p)&&
      keys(p,['formula','type','persistentMultiplier'])&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5)&&validFormula(p.formula)&&typeof p.type==='string'&&damageTypes.has(p.type))&&
      new Set(value.persistent.map(p=>p.type)).size===value.persistent.length)&&value.conditions.every(c=>c.expiresWithPersistentType===undefined||Array.isArray(value.persistent)&&value.persistent.some(p=>p.type===c.expiresWithPersistentType));
@@ -74,7 +75,7 @@ export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,
  const issue=validateExplicitSaveOutcomes(table,context.rank,allowForcedMovement);
  if(issue)throw Error(issue);
  if(!degrees.includes(degree)||!context.originId||!context.targetId)throw Error('Invalid outcome context');
- if(degrees.some(d=>(table as SpellSaveOutcomes)[d].conditions.some(c=>c.expiresWithPersistentType!==undefined)))throw Error('Linked persistent outcome requires native primitive composition');
+ if(degrees.some(d=>(table as SpellSaveOutcomes)[d].persistentRequiresCondition!==undefined||(table as SpellSaveOutcomes)[d].conditions.some(c=>c.expiresWithPersistentType!==undefined)))throw Error('Linked persistent outcome requires native primitive composition');
  const outcome=(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[degree];
  return {explicit:true,packets:scaleSpellDamagePackets(basePackets,outcome.damageMultiplier),
    conditions:outcome.conditions.map(c=>materializeCondition(c,context.rank??1,{casterId:context.originId,targetId:context.targetId})),
