@@ -1,5 +1,5 @@
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
-import type { ActionDefinition, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
+import type { ActionDefinition, ActionInstance, Json, RandomSource, RuleEvent, RuleIssue, StateChange, EventResolution } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { StrikeGeometry } from './atomicStrike';
 import { equalJson, isJson } from '../core/predicates';
@@ -162,3 +162,18 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
   };
 }
 
+
+/** The paid activity owner proves its exact source, ordered step and cost.
+ * Execute the same registered skill-defense effect as the ordinary action;
+ * the subordinate occurrence has its own targets and source, but no second debit.
+ * An unavailable or disrupted optional check never undoes an earlier child. */
+export function resolvePaidSkillDefenseChild(state:Readonly<Combatant[]>,parent:ActionInstance,binding:DefenseBinding,targetIds:readonly string[],geometry:StrikeGeometry,random:RandomSource,id:string):EventResolution{
+ const definition=binding.definition,effect=definition.effects[0];
+ if(!id||id===parent.id||!effect||definition.effects.length!==1||effect.type!==SKILL_DEFENSE_EFFECT)throw Error('Invalid skill defense child binding');
+ const instance:ActionInstance={id,rootId:parent.rootId,parentId:parent.id,actorId:parent.actorId,actionId:definition.id,mode:'subordinate'};
+ const action={definition,context:{actorId:parent.actorId,targetIds:[...targetIds],source:definition.source,actionId:definition.id,traits:definition.traits,options:[],facts:{},parentActionId:parent.actionId,instance},costs:[],modifiers:[],exceptions:[]};
+ const invocation:EffectInvocation={action,effect,index:0,occurrenceId:JSON.stringify([id,effect.id])};
+ const handler=createSkillDefenseHandler(geometry,new Map([[definition.id,binding]]));
+ if(handler.validate(state,invocation).length)return {status:'disrupted',changes:[],events:[],trace:[]};
+ return handler.begin(state,invocation,random);
+}

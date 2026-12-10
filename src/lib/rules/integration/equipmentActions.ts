@@ -8,7 +8,8 @@ import type {GroundGeometry} from './groundMovement';
 import {actionDisruption} from '../effects/conditionChecks';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {projectCombatConditions} from './combatConditionProjection';
-import {spokenDiversionEligible,rollSpokenDiversion} from './createDiversion';
+import {spokenDiversionEligible,rollSpokenDiversion,createDiversionBinding} from './createDiversion';
+import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
 import {RACONTEUR_DEMORALIZE,raconteurDemoralizeChange} from './gunslingerReloadDemoralize';
 import {LIGHTNING_SWAP,planLightningSwap,swapSource,planEquipmentAction,applyEquipmentChange,CROSSBOW_ACE_DIVERSION,isRelease,isCoverReload,type EquipmentActionId,type EquipmentSelection} from './equipmentActionPlan';
 
@@ -24,7 +25,8 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
        ?planLightningSwap(state,context.actorId,{kind:'swap',weaponIds:ids as string[],shield},geometry)
        :{route:'rejected' as const,reason:'Missing Lightning Swap selection'};
    }
-   const selection:EquipmentSelection|null=f['equipment.kind']==='item'&&typeof f['equipment.itemId']==='string'?{kind:'item',itemId:f['equipment.itemId']}:f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId'],...(typeof f['equipment.diversionTargetId']==='string'?{diversionTargetId:f['equipment.diversionTargetId']}:{}) ,...(typeof f['equipment.groundItemId']==='string'?{groundItemId:f['equipment.groundItemId']}:{})}:null;
+   const selection:EquipmentSelection|null=f['equipment.kind']==='item'&&typeof f['equipment.itemId']==='string'?{kind:'item',itemId:f['equipment.itemId']}:f['equipment.kind']==='implement'?{kind:'implement'}:f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId'],...(typeof f['equipment.diversionTargetId']==='string'?{diversionTargetId:f['equipment.diversionTargetId']}:{}) ,...(f['equipment.diversionMode']==='diversion'||f['equipment.diversionMode']==='demoralize'?{diversionMode:f['equipment.diversionMode']}:{}) ,...(typeof f['equipment.groundItemId']==='string'?{groundItemId:f['equipment.groundItemId']}:{})}:null;
+   if(f['equipment.diversionMode']!==undefined&&f['equipment.diversionMode']!=='diversion'&&f['equipment.diversionMode']!=='demoralize')return {route:'rejected' as const,reason:'Invalid reload skill mode'};
    return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
  };
  const driver=createManipulateReactionDriver(geometry,mutate);
@@ -49,6 +51,10 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    changes.push(reload);
    if(context.actionId===RACONTEUR_DEMORALIZE&&geometry&&plan.selection.kind==='weapon'&&plan.selection.diversionTargetId){
      const after=applyEquipmentChange(working,reload),targetId=plan.selection.diversionTargetId;
+     if(plan.selection.diversionMode==='diversion'&&geometry.strike){
+       const child=resolvePaidSkillDefenseChild(after,context.instance,createDiversionBinding,[targetId],geometry.strike,random,invocation.occurrenceId+':diversion');
+       return {status:'continue',changes:[...changes,...child.changes??[]],events:[...events,...child.events??[]],trace:[...trace,...child.trace??[]]};
+     }
      const result=raconteurDemoralizeChange(after,actor.id,targetId,geometry.tileMap,invocation.occurrenceId+':demoralize',dieRollerFromRandom(random));
      if(result){changes.push(result.change);events.push({id:result.change.id+':check',type:'check.after',transactionId:context.instance.rootId,actorId:actor.id,actionId:context.actionId,targetIds:[targetId],instance:context.instance,data:{kind:'skill',skill:'intimidation',degree:result.check.degree}});}
    }
