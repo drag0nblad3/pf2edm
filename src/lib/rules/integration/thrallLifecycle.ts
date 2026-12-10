@@ -1,13 +1,14 @@
 import type {Combatant,GridTile,ImportedFeat} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
-import {creatureDistanceFt,footprintsOverlap,footprintFits,getTileElevationFt} from '../combat/gridGeometry';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {cannotAct} from '../combat/conditionState';
 import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 import {applyCombatHealing} from './combatHealing';
-import {advanceEffects,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
+import {isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
+import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grave='class-features:oa47wZGEpPlVwPVz';
@@ -82,18 +83,8 @@ export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:Cr
  if(extra&&(!ownedChoice(owner,method,puppet)||roundUseIssue(owner,proliferation,r.clock)))return;
  const debit=planCombatActionDebit(state.combatants,owner.id,1,0,'ordinary');
  if(!debit)return;
- const created:ThrallEntity[]=[];
- for(const [i,p] of r.placements.entries()){
-  if(!['Small','Medium'].includes(p.size)||!footprintFits(p,g,g.tiles))return;
-  const pos={...p,zFt:getTileElevationFt(p.x,p.y,g.tiles)};
-  if(creatureDistanceFt(owner,pos)>30||checkCreatureLine(owner,pos,g.tiles,30).blocked||
-    state.combatants.some(c=>!c.defeated&&footprintsOverlap(c,pos))||
-    [...state.thralls,...created].some(t=>footprintsOverlap(t,pos)))return;
-  const id=JSON.stringify([r.clock.encounterId,owner.id,r.occurrenceId,i]);
-  if(state.combatants.some(c=>c.id===id)||state.thralls.some(t=>t.id===id))return;
-  created.push({...pos,id,ownerId:owner.id,encounterId:r.clock.encounterId,sourceId:create,
-    duration:{kind:'turns',actorId:owner.id,boundary:'start',remaining:10}});
- }
+ const created=planOwnedEncounterEntities(state.combatants,state.thralls,g,{ownerId:owner.id,encounterId:r.clock.encounterId,occurrenceId:r.occurrenceId,sourceId:create,placements:r.placements,rangeFt:30,allowedSizes:['Small','Medium'] as const,duration:{kind:'turns',actorId:owner.id,boundary:'start',remaining:10} as const});
+ if(!created)return;
  const paid=applyCombatActionDebit(state.combatants,debit);
  return {combatants:extra?paid.map(c=>c.id===owner.id?spendRoundUse(c,proliferation,r.clock):c):paid,thralls:[...state.thralls,...created],created};
 }
@@ -101,9 +92,7 @@ export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:Cr
  * Encounter cleanup is separate from destruction and never triggers healing. */
 export function advanceThrallLifetime(thralls:readonly ThrallEntity[],event:DurationEvent,encounterId:string){
  if(thralls.some(t=>!validThrall(t,encounterId)))throw Error('Invalid thrall lifecycle state');
- if(event.kind==='encounter-end'&&event.encounterId===encounterId)return {active:[] as ThrallEntity[],expired:[] as ThrallEntity[]};
- const result=advanceEffects(thralls,event);
- return {active:result.active as ThrallEntity[],expired:result.expired};
+ return advanceOwnedEncounterEntities(thralls,event,encounterId);
 }
 /** Shared owned sacrifice/removal preflight, not a focus or action debit.
  * The enclosing grave spell must settle its own outcome atomically. */
