@@ -89,19 +89,21 @@ export interface ConditionCheck {
   visionOnlyPrecise?: boolean;
   unrelatedToFascination?: boolean;
   againstActorId?: string;
+  effectTraits?: readonly string[];
 }
-export interface ConditionModifier { source: string; type: 'status' | 'circumstance'; value: number }
+export interface ConditionModifier { source: string; type: 'status' | 'circumstance' | 'item'; value: number }
 export interface EffectCheckModifier {
   kind: ConditionCheck['kind'];
   selector: NonNullable<ConditionCheck['selector']>;
   attribute?: ConditionCheck['attribute'];
   type: ConditionModifier['type'];
   value: number;
+  anyEffectTraits?: readonly string[];
 }
 export function effectCheckModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
   return effects.flatMap(effect => {
     if (effect.againstActorId !== undefined && effect.againstActorId !== check.againstActorId) return [];
-    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.attribute === undefined || m.attribute === check.attribute)).map(m => ({source:effect.name,type:m.type,value:m.value}));
+    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.attribute === undefined || m.attribute === check.attribute) && (m.anyEffectTraits===undefined || m.anyEffectTraits.some(t=>check.effectTraits?.some(v=>v.trim().toLowerCase()===t)))).map(m => ({source:effect.name,type:m.type,value:m.value}));
   });
 }
 
