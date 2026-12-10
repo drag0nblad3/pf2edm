@@ -195,14 +195,14 @@ import {primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveS
 // Heal emanation rolls once, heals both living sides and damages undead.
 {
  const spell=resolvePrimitiveSpell('Heal',1,'divine',1);
- const caster={...spellHero,level:1,heroPoints:0,className:'Cleric',spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{1:1},slotsUsed:{},spells:[spell]}],currentHp:20,maxHp:50};
+ const caster={...spellHero,level:1,heroPoints:0,className:'Cleric',spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{1:1},slotsUsed:{},spells:[spell]}],currentHp:20,maxHp:50,saves:{fortitude:0,reflex:0,will:0}};
  const ally={...saveEnemy,id:'area-living',side:'pc' as const,currentHp:20,maxHp:50,tempHp:0,traits:[],resistances:[],weaknesses:[],immunities:[]},undead={...ally,id:'area-undead',side:'enemy' as const,x:3,voidHealing:true,traits:['undead']};
  const initial=initialCombatantSnapshot([caster,ally,undead]),option=buildCastOptions(caster).find(o=>o.spell.name==='Heal')!;
  const profile=primitiveSpellRow(option.spell,caster,3);assert.ok(profile?.emanation);
  const ids=primitiveEmanationTargets(initial.state,caster,profile,spellGeometry)!;assert.deepEqual(ids,[ally.id,undead.id,caster.id]);
  const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const},request=compiledEffectSpellRequest('native-area-heal',selection,ids);
  assert.equal(previewCompiledEffectSpell(initial,compiledEffectSpellRequest('omit-area-heal',selection,[ally.id]),spellGeometry).allowed,false);
- assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,JSON.stringify(availability));
  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.3,.01][draws++]});
  assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,2);
  assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
