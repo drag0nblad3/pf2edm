@@ -6,6 +6,7 @@ import { formatMod } from '../lib/pf2eRules';
 import { formatLiveCharacterStatistics } from '../lib/characterSheetPresentation';
 import {weaponRangeLabel as rangeLabel} from '../lib/rules/combat/weaponRange';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
+import { enemyPublicDescription } from '../lib/enemyDescriptions';
 import {
   formatEnemyAcLabel,
   formatEnemyHpStatus,
@@ -402,7 +403,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
       stats.push({ label: 'Distance', value: `${distFt} ft` });
     }
 
-    const sections: InspectDetail['sections'] = [];
+    const sections: InspectDetail['sections'] = [{ heading: 'Description', body: enemyPublicDescription(c) }];
 
     if (summary.persistentDamages.length > 0 || summary.statBadges.length > 0 || c.conditions.length > 0) {
       const condLines: string[] = [];
