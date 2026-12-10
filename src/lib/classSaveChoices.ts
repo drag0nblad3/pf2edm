@@ -27,6 +27,9 @@ export function settleClassSaveChoice(before:CharacterSheet,staged:CharacterShee
 /** Bind the published dynamic selector to the acquired, validated save.
  * No class-name-only admission, implicit feature or unchecked source hint. */
 export function ownedClassSaveChoiceElements(owner:ChoiceOwner,save:SaveKey):RuleElement[]{
+ const fixed={id:'class-features:ScUPQN2FDfr9shQj',name:'Unassailable Soul',className:'Exemplar',level:7,save:'will'};
+ if(owner.className===fixed.className&&save===fixed.save&&(owner.level??0)>=fixed.level&&owner.feats?.some(f=>f.publishedFeatSourceId===fixed.id&&f.category==='Feature'&&f.level===fixed.level&&(f.actions===undefined||f.actions==='passive')))
+  return [{id:JSON.stringify([owner.id,fixed.id+'/rule:0']),type:'AdjustDegreeOfSuccess',source:{id:fixed.id,kind:'feat',name:fixed.name,edition:'remaster',origin:'foundryvtt/pf2e@'+characterSourceRevision},data:{selector:save,from:['success']}}];
  if(owner.className!==pathSource.className||owner.level===undefined||owner.level<pathSource.level)return [];
  const records=owner.feats?.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===pathSource.id)??[];
  const feat=records[0];
