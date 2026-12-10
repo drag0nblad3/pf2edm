@@ -6947,6 +6947,1350 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:4gBIw4IDrSfFHik4",
+      "sourceFingerprint": "14a318f718a2a9cd102730a05c8cccc18c9ed6a9e45d371102de0714941cb3ba",
+      "name": "Daze",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "manipulate",
+        "mental",
+        "nonlethal"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "1d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "1d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "2d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "2d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "3d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "3d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "5d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:dfCMdR4wnpbYNTix",
+                    "name": "Stunned",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "5d6",
+              "type": "mental",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:kcelf6IHl3L9VXXg",
+      "sourceFingerprint": "e596dcaa3b1662563355b23d8aa2a83d364b9a7a417802b799e9b4402cb5abb6",
+      "name": "Vitality Lash",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [
+        "divine",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature that is undead or otherwise has void healing",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "2d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "3d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "5d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "6d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "7d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "8d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "9d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "10d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "11d6",
+              "type": "vitality",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:O1ZLfeOJpHbG9G6B",
+      "sourceFingerprint": "675728e2ca0119283b7df9eb4ea8262d358beb9c62217871179f806859f2c9d7",
+      "name": "Manifestation of Spirits",
+      "publication": "Pathfinder Lost Omens Shining Kingdoms",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "divine",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   ]
 }

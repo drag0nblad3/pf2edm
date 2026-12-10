@@ -12,7 +12,7 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 const type='primitive.native-damage';
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
-const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit'];
+const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality'];
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid damage evidence');return v;};
 // The existing reviewed additive grammar rejects silent dice clamping.
@@ -65,6 +65,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const authority=target(state,originId,recipientId,action.source);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
+  if(data.damageType==='vitality'&&!recipient.voidHealing&&!recipient.traits?.includes('undead'))throw Error('Native vitality damage requires an undead or void-healing recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
