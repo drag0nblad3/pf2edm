@@ -6,8 +6,9 @@ import { checkCreatureLine } from './visibility';
 import type { GridTile } from '../../../types/pf2e';
 
 const targetPolicy: AbilityFrequency = { kind: 'scope', scope: 'encounter', limit: 1 };
+export const authoredEnemyAbilityResourceKey=(ab:EnemyAbility,index:number)=>JSON.stringify(['authored-enemy',index,ab.name]);
 function policies(ab: EnemyAbility, index: number, targetId?: string): {key:string;policy:AbilityFrequency}[] {
-  const key=JSON.stringify(['authored-enemy',index,ab.name]);
+  const key=authoredEnemyAbilityResourceKey(ab,index);
   const result: {key:string;policy:AbilityFrequency}[]=[];
   if(ab.frequency && ab.frequency!=='unlimited') result.push({key,policy:ab.frequency});
   if(ab.oncePerTargetPerEncounter && targetId) result.push({key:JSON.stringify([key,targetId]),policy:targetPolicy});
@@ -31,10 +32,14 @@ export function spendEnemyAbility(actor:Combatant,ab:EnemyAbility,index:number,e
     state=spendAbilityResource(state,actor.id,key,policy,clock,rollAbilityRecharge(policy,roll));
   return state===actor.abilityResources?actor:{...actor,abilityResources:state};
 }
+/** Missing HP threshold is tactical, not recipient legality. */
+export function enemyHealingRecipient(actor:Combatant,ab:EnemyAbility,c:Combatant,tiles:Map<string,GridTile>):boolean{
+  const trait=ab.healingTarget?ab.healingTarget.trait:'construct';
+  return c.id!==actor.id&&c.side===actor.side&&!c.defeated&&c.currentHp>0
+    &&(!trait||!!c.traits?.some(t=>t.toLowerCase()===trait.toLowerCase()))
+    &&creatureDistanceFt(actor,c)<=(ab.rangeFt??30)&&!checkCreatureLine(actor,c,tiles).blocked;
+}
 export function enemyMendingTargets(actor:Combatant,ab:EnemyAbility,combatants:Combatant[],tiles:Map<string,GridTile>):Combatant[]{
-  return combatants.filter(c=>c.id!==actor.id&&c.side===actor.side&&!c.defeated&&c.currentHp>0&&c.maxHp-c.currentHp>=15
-    &&c.traits?.some(t=>t.toLowerCase()==='construct')
-    &&creatureDistanceFt(actor,c)<=(ab.rangeFt??30)
-    &&!checkCreatureLine(actor,c,tiles).blocked)
+  return combatants.filter(c=>enemyHealingRecipient(actor,ab,c,tiles)&&c.maxHp-c.currentHp>=15)
     .sort((a,b)=>(b.maxHp-b.currentHp)-(a.maxHp-a.currentHp));
 }

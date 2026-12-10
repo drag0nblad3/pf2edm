@@ -4,7 +4,9 @@ import { swashbucklerStyleSkill } from './generalFeatSlots';
 import { advanceAdditionalLores, additionalLoreChoice, loreIdentity } from './rules/exploration/skillTrainingFeats';
 import { ALL_SKILLS } from './pf2eRules';
 
-const skillRankCap = (level:number):ProficiencyRank => level>=15?8:level>=7?6:level>=3?4:2;
+// Expert is available on the first class-granted increase (level 2 for rogues
+// and investigators). Master and legendary retain their universal level gates.
+const skillRankCap = (level:number):ProficiencyRank => level>=15?8:level>=7?6:level>=2?4:2;
 const proficiency = (rank:ProficiencyRank,level:number) => rank>0?rank+level:0;
 const skillAbilities = Object.fromEntries(ALL_SKILLS.map(s => [s.key, s.ability])) as Record<SkillKey, AttributeKey>;
 

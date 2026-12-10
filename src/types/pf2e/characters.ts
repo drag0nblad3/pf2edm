@@ -97,6 +97,7 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'widen_spell'
+    | 'conceal_spell'
     | 'class_stance'
     | 'goblin_song'
     | 'catfolk_dance'
