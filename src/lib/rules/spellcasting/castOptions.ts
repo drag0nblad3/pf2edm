@@ -64,6 +64,10 @@ export interface CasterLike extends ScrollHands {
   focusPointsCurrent?: number;
   hexCastThisTurn?: boolean;
   daily?: DailyResources;
+  equipment?:CharacterSheet['equipment'];
+  inventory?:CharacterSheet['inventory'];
+  weapons?:CharacterSheet['weapons'];
+  arcaneBondItem?:import('./wizardArcaneBond').ArcaneBondItem|null;
 }
 
 /** Shared identity of the existing caster-local daily expenditure counter. */
@@ -89,7 +93,16 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
       const psi=ownsPsiCantrip(pc,sc,sp);
-      const refreshed=refreshCantrip(sp,pc.level);
+      const refreshedBase=refreshCantrip(sp,pc.level);
+      // Traditionless psi grants deliberately bypass ordinary spell-list
+      // acquisition. Preserve only the exact already-owned grant through
+      // refresh, after the conscious-mind schedule has authorized it.
+      const hit=psi&&lookupCompendiumSpell(sp.name);
+      const refreshed=hit&&hit.sourceId&&sp.publishedSpellSourceId===hit.sourceId&&
+        sp.sourceBook===hit.src&&refreshedBase.sourceBook===hit.src&&refreshedBase.name===hit.n&&
+        refreshedBase.isCantrip&&!refreshedBase.isFocus&&!refreshedBase.isInnate&&refreshedBase.ruleStatus!=='custom'&&
+        (!refreshedBase.publishedSpellSourceId||refreshedBase.publishedSpellSourceId===hit.sourceId)
+        ? {...refreshedBase,publishedSpellSourceId:hit.sourceId}:refreshedBase;
       out.push({
         key: `c${ci}-${sp.id}`,
         kind: 'cantrip',

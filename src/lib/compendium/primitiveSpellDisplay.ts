@@ -11,6 +11,12 @@ export function isPrimitiveGroupedAttack(steps:unknown):boolean{
 export function hasPrimitiveForcedMovement(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&(step.primitive==='movement.forced'||step.primitive==='composition.branch'&&isRecord(step.input)&&(hasPrimitiveForcedMovement(step.input.then)||isRecord(step.input.branches)&&Object.values(step.input.branches).some(hasPrimitiveForcedMovement))));
 }
+export function hasPrimitiveTemporaryHp(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='vitality.temporary-hp'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTemporaryHp(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTemporaryHp))));
+}
+export function hasPrimitiveTimedDefense(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&s.primitive==='effect.damage-defense');
+}
 function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}|undefined{
  if(!isRecord(leaf)||leaf.primitive!=='movement.forced'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||(leaf.input.direction!=='away'&&leaf.input.direction!=='toward')||typeof leaf.input.feet!=='number'||!Number.isSafeInteger(leaf.input.feet)||leaf.input.feet<5||leaf.input.feet>60||leaf.input.feet%5)return;
  return {direction:leaf.input.direction,feet:leaf.input.feet};
@@ -28,16 +34,27 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
  const h=row.targetHeightening;
  return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
 }
+/** Class-granted traditionless cantrips are projected only after the caller
+ * has matched the actor's class acquisition schedule. This is not a picker. */
+export function projectOwnedPsiDefense(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
+ if(!row||!hasPrimitiveTimedDefense((row.profiles as Record<string,unknown>)[String(rank)]))return;
+ const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
+ return projected!==spell&&!projected.manualOnly?projected:undefined;
+}
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 /** Project the same compiled immediate save program into the UI's existing
  * save-table shape. Leave already-reviewed legacy tables intact and refuse
  * unknown leaves rather than quietly advertise a partial legacy cast. */
-export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
+export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number,ownedGrantedCantrip=false):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
+ const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
+ const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
+ if(direct&&(!direct.cantrip||direct.focus||direct.traditions.length>0||ownedGrantedCantrip)&&direct.cantrip===!!spell.isCantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'?'self':'singleAlly',rangeFt:direct.rangeFt};
  if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;
- if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':'')||(hit.tg??'')!==row.targetText:hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText))return spell;
+ if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':'')||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
  const steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!Array.isArray(steps)||steps.length<2)return spell;
  const max=primitiveTargetMaximum(row,rank);
@@ -45,18 +62,47 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  // A complete grouped save with one immediate packet can project every
  // degree, including persistent riders, into the existing casting UI.
  const groupedCheck=steps[0],groupedBranch=steps[1];
- if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===false&&!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&isPrimitiveGroupedAttack(steps)){
+ if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===!!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&isPrimitiveGroupedAttack(steps)){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   const branches=groupedBranch.input.branches;
   for(const degree of degrees){
    const branch=branches[degree];
-   if(!Array.isArray(branch)||branch.length>1)return spell;
+   if(!Array.isArray(branch)||branch.length>3)return spell;
    if(!branch.length)continue;
-   const leaf=branch[0];
+   const before=isRecord(branch[0])&&branch[0].primitive==='condition.apply';
+   const leaf=branch[before?1:0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
    const {packets,multiplier,persistent}=leaf.input;
-   if(!Array.isArray(packets)||packets.length!==1||!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string')))return spell;
-   table[degree]={damageMultiplier:multiplier,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type)}))}:{})};
+   if(!Array.isArray(packets)||packets.length>1||packets.length===1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
+   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
+   const rider=branch[before?0:1],grant=branch.at(-1);
+   const carriesLoss=branch.length===3;
+   if(isRecord(grant)&&grant.primitive==='vitality.temporary-hp'){
+    if(before||!isRecord(grant.input)||grant.input.recipient!=='origin'||typeof leaf.result!=='string')return spell;
+    if(carriesLoss){
+     if(hit.b||!isRecord(rider)||rider.primitive!=='condition.apply'||rider.using!==leaf.result||typeof rider.result!=='string'||grant.using!==rider.result||grant.input.valueBinding!=='prior-total-hp-lost'||!isRecord(rider.input)||rider.input.recipient!=='recipient'||rider.input.valueBinding!=='prior-hp-lost'||typeof rider.input.name!=='string'||typeof rider.input.value!=='number'||!Number.isSafeInteger(rider.input.value)||rider.input.value<=0||rider.input.duration!==undefined||rider.input.lifetimeBinding!==undefined)return spell;
+     table[degree].conditions.push({name:rider.input.name as ConditionName,value:rider.input.value});
+    }else if(branch.length!==2||grant.using!==leaf.result||!['prior-capped-damage','prior-hp-lost','prior-damage'].includes(String(grant.input.valueBinding)))return spell;
+    continue;
+   }
+   if(carriesLoss||hit.b)return spell;
+   const priorLink=leaf.input.lifetimeBinding;
+   if(before!== (priorLink!==undefined))return spell;
+   if(rider!==undefined){
+    if(!isRecord(rider)||rider.primitive!=='condition.apply'||!isRecord(rider.input)||rider.input.recipient!=='recipient'||typeof rider.input.name!=='string'||!(rider.input.value===null||typeof rider.input.value==='number'&&Number.isSafeInteger(rider.input.value)&&rider.input.value>0))return spell;
+    const c=rider.input,d=c.duration,link=c.lifetimeBinding;
+    if(before){
+     if(link!==undefined||rider.using!==undefined||!isRecord(priorLink)||priorLink.kind!=='prior-condition'||priorLink.conditionId!==c.conditionId||priorLink.name!==c.name||typeof rider.result!=='string'||leaf.using!==rider.result||!table[degree].persistent?.length)return spell;
+     table[degree].persistentRequiresCondition=c.name as ConditionName;
+    }
+    if(link!==undefined){
+     if(d!==undefined||!isRecord(link)||link.kind!=='prior-persistent'||typeof link.damageType!=='string'||typeof leaf.result!=='string'||rider.using!==leaf.result||!table[degree].persistent?.some(p=>p.type===link.damageType))return spell;
+     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),expiresWithPersistentType:link.damageType});
+    }else{
+     if(rider.using!==undefined||!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1)return spell;
+     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),durationRounds:Number(d.value),expiresOn:'caster',expiresAt:'start'});
+    }
+   }
   }
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
  }

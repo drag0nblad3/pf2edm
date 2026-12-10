@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Affliction'
   | 'Distracting Feint'
   | 'Off-Guard'
   | 'Frightened'
@@ -129,10 +130,15 @@ export type ConditionName =
   | 'Scamper'
   | 'Chronicle Boon'
   | 'Action Restriction'
-  | 'Deferred Condition';
+  | 'Deferred Condition'
+  | 'Consumable Effect';
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
+  affliction?: import('../../lib/rules/integration/afflictionConditions').PersistentAffliction;
+  /** A condition granted by an exact affliction effect group. */
+  afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   /** Source-owned allowlist; absence means no additional action restriction. */
@@ -158,6 +164,9 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** Exact same-recipient condition occurrence that owns this grant's lifetime.
+   * Both source and application IDs are required; unrelated grants never keep it alive. */
+  expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};
   /** Explicit refresh policy for a repeated application; default keeps the higher value. */
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
@@ -183,6 +192,8 @@ export interface ConditionInstance {
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
   damageFormula?: string;
+  /** Scale each deferred persistent damage roll, not its dice count. */
+  persistentMultiplier?: 0.5;
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
