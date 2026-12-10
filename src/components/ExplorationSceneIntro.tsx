@@ -2,7 +2,7 @@ import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
 import type {ExplorationScene} from '../types/pf2e';
 import type {SessionRunnerViewContext} from './SessionRunner';
 
-type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'|'hazardChoices'|'hazardMessage'|'handleSideOfficeHazard'>;
+type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'|'hazardChoices'|'hazardMessage'|'handleSideOfficeHazard'|'pitEntries'|'handlePit'|'pit'>;
 export function ExplorationSceneIntro({node:currentNode,context}:{node:ExplorationScene;context:IntroContext}){
  const {dmMode,showSceneProse,setShowSceneProse,currentRestRules,setShowRecoveryBar,setShowOutfitter}=context;
  return (<>
@@ -56,6 +56,8 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
                   {pc.counteracts.map(c=><button key={c.key+':'+c.rank} type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('counteract',pc.id,c.key,c.rank)}>{pc.name} · Dispel Magic (rank {c.rank})</button>)}
                 </div>)}
               </div>}
+              {context.pitEntries.length>0&&<div className="space-y-2"><p>Optional salvage sluice. One scout approaches the shaft while the others remain on the dry rim.</p>{context.pitEntries.map(pc=><button key={pc.id} className="rounded border p-2" onClick={()=>{if(window.confirm('Send '+pc.name+' into the optional sluice?'))void context.handlePit({kind:'enter',actorId:pc.id,transactionId:crypto.randomUUID(),grabEdge:pc.grabEdge});}}>{pc.name} · Enter sluice</button>)}</div>}
+              {currentNode.id==='node-s6-reef-cave-entry'&&context.pit?.resolved&&<p>The sluice has been overcome.</p>}
               {context.hazardMessage&&<p role="status">{context.hazardMessage}</p>}
             </div>
           )}

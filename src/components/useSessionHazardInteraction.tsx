@@ -3,6 +3,7 @@ import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
 import {sideOfficeProjection,sideOfficeChoices,supportedSoloHazardScene,soloHazardPlacement,supplyTunnelSceneId} from '../lib/campaigns/sideOfficeHazard';
 import {executeCampaignHazardAttempt,resolvePendingCampaignHazard} from '../lib/campaigns/hazardInteraction';
+import {commitPitAction,pitEntryChoices,pitTurnChoices,type PitAction} from '../lib/campaigns/pitCampaign';
 import {pendingHazardIssue} from '../lib/campaigns/explorationAttempts';
 import {loadSessionProgress,type SavedSessionProgress} from '../lib/campaigns/sessionProgress';
 
@@ -12,6 +13,21 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
  const {partyHp,partyConditions,simpleHazardStates,sessionFlags}=autosavePayload;
   const hazardChoices=currentNode?.type==='exploration'?sideOfficeChoices(currentNode,autosavePayload,party):[];
   const pendingHazard=!!pendingHazardIssue(simpleHazardStates);
+  const pit=autosavePayload.pitEncounter,activePit=!!pit&&!pit.resolved;
+  const pitEntries=currentNode?.type==='exploration'?pitEntryChoices(currentNode,autosavePayload,party):[];
+  const pitActions=pitTurnChoices(autosavePayload,party);
+  const pitTurnName=party.find(p=>p.id===pit?.order[pit.cursor]?.id)?.name;
+  const handlePit=async(action:PitAction)=>{
+   if(hazardLock.current||pendingHazard)return;
+   hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
+   try{
+    const progress=loadSessionProgress(campaignId,session);
+    if(!progress||JSON.stringify(progress.pitEncounter)!==JSON.stringify(pit)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions))throw Error('Pit checkpoint not current');
+    const result=await commitPitAction(campaignId,session,progress,party,action,sides=>Math.floor(Math.random()*sides)+1);
+    adoptHazard(result);setHazardMessage(result.pitEncounter?.message??'');
+   }catch(error){setHazardMessage(String(error));}
+   finally{hazardLock.current=false;setHazardBusy(false);}
+  };
 
   const handleSideOfficeHazard=async(kind:'entry'|'disable'|'counteract'|'resume',actorId?:string,optionKey?:string,rank?:number)=>{
     if(hazardLock.current||currentNode?.type!=='exploration'||!supportedSoloHazardScene(currentNode.id))return;
@@ -53,11 +69,12 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   };
 
 
- return {hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard};
+ return {hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit};
 }
 
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){
   if(context.hazardBusy)return <div role="status" className="p-6">Resolving optional hazard…</div>;
+  if(context.activePit&&context.pit){const p=context.pit;return <section className="p-4 space-y-3"><h2 className="font-bold">Drowning Pit — round {p.round}</h2><p>Water {p.state.routine.meter}/30 ft · Scout height {p.heightFt} ft · Door {p.state.door} · Active spouts {4-p.state.routine.inactiveComponents.length}</p>{p.breath&&<p>Breath: {p.breath.remaining} rounds</p>}<p>{context.pitTurnName} — {p.actions} actions remaining</p><p role="status">{context.hazardMessage||p.message}</p><div className="flex flex-wrap gap-2">{context.pitActions.map(({action,label})=><button key={JSON.stringify(action)} className="rounded border p-2" onClick={()=>void context.handlePit(action)}>{label}</button>)}</div><button className="rounded border p-2" onClick={context.onRestoreRest}>Reload last rest</button></section>;}
   if(context.pendingHazard)return <section className="p-6 space-y-3"><h2>Resolve the reserved hazard</h2><p>{context.hazardMessage||'The trap has triggered. Settle its response before continuing.'}</p><button type="button" onClick={()=>void context.handleSideOfficeHazard('resume')}>Resolve trap</button><button type="button" onClick={context.onRestoreRest}>Reload last rest</button></section>;
   return null;
 }
