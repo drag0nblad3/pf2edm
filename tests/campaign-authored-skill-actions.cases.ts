@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type {CharacterSheet,ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
+import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 
