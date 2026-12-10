@@ -3,6 +3,7 @@ import {bindPublishedHazard,resolveHazardSaveEffect,type PublishedHazardBinding,
 import {resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {spendAction} from '../resolution/resources';
+import {settleCheckProgress,multiSuccessCheckProgress} from '../resolution/checkProgress';
 export interface MovingHazardDefinition extends BoundPublishedHazard{
  actions:number;distancePerAction:number;disableSuccesses:number;triggerCount:number;effect:HazardSaveEffect;
 }
@@ -35,8 +36,10 @@ export function disableMovingHazard(d:MovingHazardDefinition,s:MovingHazardState
  if(!evidence)return;
  const check=resolveHazardCheck(evidence,actor,true,roll);
  if(!check)return;
- const successes=Math.min(d.disableSuccesses,s.successes+Number(check.degree==='success'||check.degree==='criticalSuccess'));
- return {check,state:{...s,successes,actionsRemaining:Math.min(s.actionsRemaining,Math.max(0,d.actions-successes))},disabled:successes===d.disableSuccesses};
+ const progress=settleCheckProgress({required:d.disableSuccesses,completed:s.successes},check.degree,multiSuccessCheckProgress);
+ if(!progress)return;
+ const successes=progress.completed;
+ return {check,state:{...s,successes,actionsRemaining:Math.min(s.actionsRemaining,Math.max(0,d.actions-successes))},disabled:progress.finished};
 }
 export interface MovingPath extends HazardArea{
  turnOwnerId:string;round:number;startPositionId:string;endPositionId:string;distanceFt:number;pathAndCollisionAuthorized:true;
