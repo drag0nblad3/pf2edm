@@ -1,4 +1,4 @@
-import {partyRecoveryToolkit} from './recoveryToolkits';
+import {partyRecoveryToolkit,repairPractitionerEligible} from './recoveryToolkits';
 import {toolkitCheckModifier} from '../equipmentToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
@@ -206,7 +206,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if (!shortRestCheck.allowed) return;
     const practitioner=eligible.find(p=>p.id===crafter.id),patient=party.find(p=>p.id===owner.id);
     const toolkit=partyRecoveryToolkit(liveParty,'repair');
-    if(!practitioner||!patient?.shield||!toolkit)return;
+    if(!practitioner||!patient?.shield||!repairPractitionerEligible(practitioner,toolkit))return;
     const shield=patient.shield;
     const cur=partyShieldHp[patient.id]??shield.currentHp;
     if(cur<=0||cur>=shield.maxHp||!canAttemptSkillAction(practitioner,practitioner.skills?.crafting?.profRank,0))return;
