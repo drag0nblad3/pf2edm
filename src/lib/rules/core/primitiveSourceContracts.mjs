@@ -40,7 +40,7 @@ export const sourceContracts={
    return issue('Expected source-linked condition and reviewed duration');
   const link=i.lifetimeBinding;
   if(link!==undefined&&(!exact(link,['kind','damageType'])||link.kind!=='prior-persistent'||!text(link.damageType)||i.recipient!=='recipient'||i.duration!=null||i.durationBinding!==undefined))return issue('Expected exact prior persistent packet lifetime');
-  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[]),...(link?['prior-condition-ownership']:[])],...(link?{input:{kind:'damage-amount',explicit:true}}:{})};
+  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[]),...(link?['prior-condition-ownership']:[])],...(link?{input:{kind:'damage-amount',explicit:true}}:{}),output:{kind:'condition-grant',aliases:[]}};
  },
  'composition.action-restriction':i=>{
   if(!exact(i,['actor','policy','predicate','durationBinding'])||!actor(i.actor)||i.policy!=='prohibit'||!exact(i.predicate,['actionCost'])||i.predicate.actionCost!=='reaction'||i.durationBinding!=='owning-effect-review')return issue('Expected source-bound reaction prohibition');
