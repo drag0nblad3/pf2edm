@@ -33,7 +33,7 @@ const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):Ru
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
  if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
  if(c.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(s,c,geometry);}
- return applyStrikeChange(s,c,geometry?.regeneration);
+ return applyStrikeChange(s,c,geometry?.regeneration,geometry?.encounter.id);
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
@@ -188,15 +188,17 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const plan=phase.plan;
+ // An already-spent ordinary reaction is not proof of accepting a new shield window.
+ const damageAccepted=reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
  // Keep original packets: settle IWR once, then apply hardness.
- if(!accepted){const a=target(state,plan.attackerId);const mitigated=resolveDamagePackets(t,plan.packets,a?.exploitedVulnerability?.targetId===t.id?a.exploitedVulnerability:undefined,plan.damageSource);
+ if(!damageAccepted){const a=target(state,plan.attackerId);const mitigated=resolveDamagePackets(t,plan.packets,a?.exploitedVulnerability?.targetId===t.id?a.exploitedVulnerability:undefined,plan.damageSource);
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
  const magicPaid=reactionChanges.find(c=>c.type==='strike.magic-shield'&&c.entityId===t.id);
- const magicBlocked=accepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
+ const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
  if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
- const hardness=accepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)):undefined;
+ const hardness=damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  return finishDamageAndSplash(state,phase.input,{...plan,...block},geometry,random);
 }

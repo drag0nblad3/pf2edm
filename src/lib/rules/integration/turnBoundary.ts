@@ -1,3 +1,4 @@
+import {grantGuardianTurnReaction} from './guardianReactionTime';
 import {advanceCombatOwnedEffects} from './liveCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -24,10 +25,11 @@ export interface TurnBoundaryGeometry {
  sizeGeometry?:SizeGeometry;
  auraGeometry?:{encounter:CombatEncounterData;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
  encounterStartSeconds?:number;
+ encounterId?:string;
 }
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
-export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[])=>Combatant[]){
+export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[])=>Combatant[]){
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const logs:Omit<CombatLogEntry,'id'|'round'>[]=[];
@@ -158,7 +160,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const startTick = tickConditionDurations(startInput, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const healedState=settleConditionRecurringHealing(expireHymnTurnGrants(startState,[nextActor.id,...nextLinkedIds]),[nextActor.id,...nextLinkedIds],'after-duration');
-      const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
+      const recoveredState=healedState.map(c=>c.id===nextActor.id?grantGuardianTurnReaction(recoverLiveActorTurn(c),auraGeometry?.encounter.id??encounterId):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});

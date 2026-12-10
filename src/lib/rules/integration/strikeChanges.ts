@@ -10,6 +10,8 @@ import type {StateChange} from '../core/contracts';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {validateStrikePhysicalDefenseReceipt} from './strikePhysicalDefense';
 import type {BoneArmorPlan} from './ruggedTravel';
+import {spendGuardianRestrictedReaction} from './guardianReactionTime';
+import {hasActionGrant} from '../imports/actionGrants';
 import {spendCombatReaction} from './combatReactionDebit';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
@@ -33,16 +35,16 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
  * calls here. Damage reuses the same post-reaction state transition. */
-export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
- const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
+export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string):Combatant[]{
+ const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId));
  assertRegenerationMutation(state,next,change,regeneration);
  return next;
 }
-function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
+function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string):Combatant[]{
  const d=change.data;
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
- if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change);
+ if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change,encounterId);
  if(change.type==='strike.taunt'){
    if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
    const next=settleTauntedHostileAction(state,change.entityId,[d.targetId],true,change.id);
@@ -69,6 +71,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor)throw Error('Missing Cringe actor');
    return state.map(c=>c.id===actor.id?{...c,cringePenaltyAmount:undefined}:c);
+ }
+ if(change.type==='strike.restricted-reaction'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||d.actionId!=='reaction:shield-block'||!encounterId||d.encounterId!==encounterId||!hasActionGrant(a,'reaction:shield-block'))throw Error('Invalid restricted Shield Block debit');
+   return state.map(c=>c.id===a.id?spendGuardianRestrictedReaction(c,{id:'reaction:shield-block',traits:[]},encounterId):c);
  }
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
