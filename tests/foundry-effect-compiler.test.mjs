@@ -61,7 +61,7 @@ test('pinned Heroism source produces complete literal definitions, not a live ex
 });
 
 import {readFileSync} from 'node:fs';
-import {compileSelectedDefenseRules} from '../scripts/foundry-selected-defense.mjs';
+import {compileSelectedDefenseRules,compileSelectedDefenseSpell} from '../scripts/foundry-selected-defense.mjs';
 test('linked typed defense choice compiles fixed alternatives at each reviewed rank',()=>{
  const effects=readFileSync(new URL('../data/pf2e-source/spell-effects-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse);
  const source=effects.find(e=>e.id==='spell-effects:con2Hzt47JjpuUej');
@@ -78,4 +78,23 @@ test('linked typed defense choice compiles fixed alternatives at each reviewed r
  assert.deepEqual(weakness.profiles[1].acid,{defense:'weakness',damageType:'acid',value:3});
  assert.equal(weakness.rankSource,'fixed');
  for(const rules of [[choice,{...defense,type:'fire'}],[choice,{...defense,value:0}],[choice,{...defense,value:'@actor.level'}],[choice,{...defense,predicate:['self:foo']}],[choice,{...defense,key:'Immunity'}],[{...choice,choices:[choice.choices[0],choice.choices[0]]},defense],[{...choice,choices:[...choice.choices,{label:'PF2E.TraitAir',value:'air'}]},defense],[choice,defense,{key:'RollOption'}]])assert.equal(compileSelectedDefenseRules(rules,2),undefined);
+});
+
+test('selected defense spell source uses cumulative exact target layers and existing primitive',()=>{
+ const records=(pack)=>readFileSync(new URL('../data/pf2e-source/'+pack+'-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse);
+ const spell=records('spells').find(s=>s.id==='spells:Fr58LDSrbndgld9n');
+ const effect=records('spell-effects').find(e=>e.id==='spell-effects:con2Hzt47JjpuUej');
+ const plan=compileSelectedDefenseSpell(spell,effect);
+ assert.deepEqual(Object.values(plan.targetRanks),[1,1,2,2,2,5,5,5,5]);
+ assert.deepEqual(plan.profiles[7].fire,[{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'resistance',damageType:'fire',value:15}],duration:{value:10,unit:'minute'}}}]);
+ assert.equal(plan.profiles[7].force,undefined);
+ const change=f=>{const copy=structuredClone(spell);f(copy.system);return copy;};
+ for(const source of [
+  change(s=>s.heightening.levels[4].range={value:'30 feet'}),
+  change(s=>s.heightening.levels[7].target.value='1 creature'),
+  change(s=>s.heightening.levels['04']={target:{value:'2 creatures'}}),
+  change(s=>s.duration.value='1 minute'),
+  change(s=>s.description.value='no effect'),
+  change(s=>s.requirements='Something')
+ ])assert.equal(compileSelectedDefenseSpell(source,effect),undefined);
 });

@@ -1,4 +1,5 @@
 import {compileRankValue} from './foundry-effect-rank-values.mjs';
+import {materializeSourceRank} from './foundry-spell-compiler.mjs';
 
 // Offline source-shape compilation only. The reviewed caller must still
 // bind the exact linked effect, actual cast rank, duration and ownership.
@@ -31,4 +32,61 @@ export function compileSelectedDefenseRules(rules,baseRank){
   profiles[rank]=Object.fromEntries(alternatives.map(c=>[c.key,{defense:kind,damageType:c.key,value}]));
  }
  return {flag:choice.flag,prompt:choice.prompt,rankSource:amount.rankSource??'fixed',alternatives,profiles};
+}
+
+// Restrict source heightening to target-only patches. The existing Foundry
+// materializer owns cumulative rank layers. Never infer extra recipients
+// from descriptive text or silently drop a changed mechanic.
+export function compileDefenseTargetRanks(source){
+ const sys=source?.system,base=sys?.level?.value,h=sys?.heightening;
+ const count=target=>{
+  const m=/^(1 creature|([2-9]|10) creatures)$/.exec(target??'');
+  return m?Number(m[2]??1):undefined;
+ };
+ if(!Number.isSafeInteger(base)||base<1||base>10||!count(sys.target?.value)||
+    Object.keys(sys.overlays??{}).length)return;
+ if(h!=null&&(!exact(h,['type','levels'])||h.type!=='fixed'||!object(h.levels)||
+    !Object.entries(h.levels).every(([rank,patch])=>/^(?:[1-9]|10)$/.test(rank)&&Number(rank)>base&&
+      exact(patch,['target'])&&exact(patch.target,['value'])&&!!count(patch.target.value))))return;
+ const profiles={};
+ try{
+  for(let rank=base;rank<=10;rank++){
+   const {system}=materializeSourceRank(source,rank),max=count(system.target?.value);
+   if(!max||rank>base&&max<profiles[rank-1])return;
+   profiles[rank]=max;
+  }
+ }catch{return;}
+ return profiles;
+}
+
+/** Source-reviewed ordinary finite allied spell subset. Caller must verify
+ * exact source/dependency fingerprints and review the complete description
+ * (including gear, exceptions and target disposition) before admission.
+ * Emit the existing damage-defense primitive, not a new interpreter. */
+export function compileSelectedDefenseSpell(source,effect){
+ const sys=source?.system,d=effect?.system?.duration,base=sys?.level?.value;
+ if(source?.type!=='spell'||source.parentId!==null||!source.publication?.remaster||
+    effect?.type!=='effect'||effect.parentId!==null||!effect.publication?.remaster||
+    typeof effect.name!=='string'||!effect.name.startsWith('Spell Effect: ')||
+    !sys?.description?.value?.includes('@UUID[Compendium.pf2e.spell-effects.Item.'+effect.name+']')||
+    !['1','2','3'].includes(sys.time?.value)||sys.area||sys.defense||sys.requirements||sys.cost?.value||
+    sys.counteraction||sys.ritual||!Array.isArray(sys.rules)||sys.rules.length||
+    !exact(sys.damage,[])||sys.duration?.sustained!==false||
+    !d||d.sustained!==false||d.expiry!=='turn-start'||!['rounds','minutes'].includes(d.unit)||
+    !Number.isSafeInteger(d.value)||d.value<1||d.value*(d.unit==='minutes'?10:1)>600)return;
+ const rangeText=sys.range?.value,m=/^([1-9][0-9]*) feet$/.exec(rangeText??'');
+ const rangeFt=rangeText==='touch'?5:m?Number(m[1]):0;
+ if(!Number.isSafeInteger(rangeFt)||rangeFt<5||rangeFt>10000)return;
+ const unit=d.unit==='rounds'?'round':'minute';
+ if(sys.duration.value!==d.value+' '+unit+(d.value===1?'':'s'))return;
+ const choices=compileSelectedDefenseRules(effect.system.rules,base),targetRanks=compileDefenseTargetRanks(source);
+ if(!choices||!targetRanks)return;
+ const profiles={};
+ for(const [rank,alternatives] of Object.entries(choices.profiles)){
+  profiles[rank]=Object.fromEntries(Object.entries(alternatives).map(([key,defense])=>[key,[
+   {primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[defense],duration:{value:d.value,unit}}}
+  ]]));
+ }
+ return {sourceId:source.id,dependencyId:effect.id,baseRank:base,cost:Number(sys.time.value),rangeText,rangeFt,
+  targetRanks,choice:{flag:choices.flag,prompt:choices.prompt,rankSource:choices.rankSource,alternatives:choices.alternatives},profiles};
 }
