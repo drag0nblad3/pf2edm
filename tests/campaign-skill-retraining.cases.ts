@@ -23,3 +23,6 @@ assert.equal(settleSkillRetraining(next,plan),next);
 assert.equal(prepareSkillRetraining(c,pc.id,selection,6,'2026-12-09'),undefined);
 assert.equal(skillRetrainingChoices({...pc,level:3}).length,0);
 assert.equal(skillRetrainingChoices({...pc,skills:{...pc.skills,acrobatics:{profRank:0,modifier:2}}} as CharacterSheet)[0]?.replacements.some(s=>s.name==='Cat Fall')??false,false);
+
+const dependent={...classifyImportedFeat('Powerful Leap','Skill',2),prerequisites:'Quick Jump',slot:'Another slot'};
+assert.equal(skillRetrainingChoices({...pc,feats:[old,dependent]}).some(r=>r.oldId===old.id),false);

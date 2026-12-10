@@ -20,8 +20,11 @@ function ordinarySkillFeat(f:CompendiumFeat|undefined):f is CompendiumFeat{
 }
 function dependencyFree(pc:CharacterSheet,old:ImportedFeat,stripped:CharacterSheet){
  if((pc.specials??[]).some(s=>normalizeRulesName(s).includes(normalizeRulesName(old.name))))return false;
- const before=contextFromCharacter(pc),after=contextFromCharacter(stripped);
  for(const f of stripped.feats){
+  // Evaluate each remaining acquisition's prerequisites without treating the
+  // acquisition itself as an already-owned duplicate.
+  const before=contextFromCharacter({...pc,feats:pc.feats.filter(v=>v!==f)});
+  const after=contextFromCharacter({...stripped,feats:stripped.feats.filter(v=>v!==f)});
   const published=lookupCompendiumFeat(f.name);
   if((f.prerequisites??published?.pre??'').toLowerCase().includes(old.name.toLowerCase()))return false;
   if(published&&checkFeatEligibility(published,before,{slotLevel:f.level}).status==='ok'&&checkFeatEligibility(published,after,{slotLevel:f.level}).status!=='ok')return false;
