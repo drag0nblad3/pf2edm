@@ -12,7 +12,9 @@ import {applyConditionTransition,CONDITION_TRANSITION} from './conditionTransiti
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
 import {createStrikeWindows} from './strikeWindows';
 import {wieldedParryWeapon,weaponParryIssue,settleWeaponParry,WEAPON_PARRY} from '../traits/weaponParry';
-import {isShieldBroken} from '../../playerRules';
+import {isShieldBroken} from '../../combatEngine';
+import {roundUseIssue,spendRoundUse} from './abilityResources';
+import {grantRestrictedReaction,spendRestrictedReaction,type RestrictedReactionPolicy} from './combatReactionDebit';
 
 export const STRIKE_HARD='actions:73W3mBLXRPfeVl3G';
 export const SHIELDS_UP='actions:LAo3ERyiaHx3E8qg';
@@ -25,7 +27,12 @@ const definitions=[
 ] satisfies ActionDefinition[];
 export const commanderTacticDefinitions:readonly ActionDefinition[]=definitions;
 export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP];
-type Choice={recipientId:string;weaponId?:string};
+type Choice={recipientId:string;weaponId?:string;drilled?:boolean};
+const drilledSource='class-features:A5nOG2HuM8ZhMJ5p';
+function drilledReady(a:Combatant,g:StrikeGeometry){
+ const edge=classLevelFeatureRequirements('Commander',1)?.find(e=>e.sourceId===drilledSource);
+ return !!edge&&a.feats?.some(f=>f.id==='class-edge:'+edge.classId+':'+edge.edge&&f.publishedFeatSourceId===drilledSource&&f.level===1)&&!roundUseIssue(a,drilledSource,{encounterId:g.encounter.id,round:g.round});
+}
 type Selection={commanderId:string;actionId:string;bannerConfirmed:boolean;recipients:Choice[];targetId?:string};
 type Lookup=(id:string)=>ActionDefinition|undefined;
 function owns(a:Combatant,id:string){
@@ -57,22 +64,22 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  if(!g||!a||g.turnOwnerId!==a.id||!owns(a,s.actionId)||!s.bannerConfirmed||g.legacyDynamicStrike||g.reviewedAuras)return 'Requires the prepared tactic and confirmed visible banner on the Commander’s turn';
  const traits=definitions.find(d=>d.id===s.actionId)!.traits.action.map(t=>t.id);
  if(combatActionRestrictions(a,{id:s.actionId,traits}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Commander cannot signal';
- if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||s.actionId===STRIKE_HARD&&s.recipients.length!==1)return 'Select eligible consenting squadmates';
+ if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||s.actionId===STRIKE_HARD&&s.recipients.length!==1||s.recipients.filter(p=>p.drilled).length>1)return 'Select eligible consenting squadmates';
  const allowed=commanderSignalRecipients(state,a,g);
  for(const p of s.recipients){
   const b=allowed.find(row=>row.id===p.recipientId),id=childId(s,p);
-  if(!b||!combatReactionEligible(b,{id,traits:id===STRIKE?['attack']:[]})||b.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Squadmate or reaction unavailable';
+  if(!b||p.drilled&&(b.id===a.id||!drilledReady(a,g))||!combatReactionEligible(b,{id,traits:id===STRIKE?['attack']:[]},p.drilled===true)||b.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Squadmate or reaction unavailable';
   if(s.actionId===STRIKE_HARD){
-   if(!s.targetId||!p.weaponId||strikePilotIssues(state,b.id,s.targetId,p.weaponId,g,'reaction',0).length)return 'Select a legal allied Strike';
+   if(!s.targetId||!p.weaponId||strikePilotIssues(state,b.id,s.targetId,p.weaponId,g,'reaction',0,p.drilled===true).length)return 'Select a legal allied Strike';
   }else if(!readyDefense(b,p))return 'Select a ready shield or wielded Parry weapon';
  }
 }
 export function commanderTacticRequest(id:string,s:Selection):ActionRequest{
- return {id,actorId:s.commanderId,actionId:s.actionId,targetIds:s.actionId===STRIKE_HARD?[s.targetId!]:s.recipients.map(p=>p.recipientId),choices:{bannerConfirmed:s.bannerConfirmed,recipients:s.recipients.map(p=>({recipientId:p.recipientId,...(p.weaponId?{weaponId:p.weaponId}:{})}))}};
+ return {id,actorId:s.commanderId,actionId:s.actionId,targetIds:s.actionId===STRIKE_HARD?[s.targetId!]:s.recipients.map(p=>p.recipientId),choices:{bannerConfirmed:s.bannerConfirmed,recipients:s.recipients.map(p=>({recipientId:p.recipientId,...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{})}))}};
 }
 function select(i:EffectInvocation):Selection{
  const c=i.action.context,raw=c.facts['commander.recipients'];
- if(!Array.isArray(raw)||raw.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||p.weaponId!==undefined&&typeof p.weaponId!=='string'))throw Error('Invalid delegated recipients');
+ if(!Array.isArray(raw)||raw.some(p=>!p||typeof p!=='object'||Array.isArray(p)||typeof p.recipientId!=='string'||p.weaponId!==undefined&&typeof p.weaponId!=='string'||p.drilled!==undefined&&typeof p.drilled!=='boolean'))throw Error('Invalid delegated recipients');
  const recipients=raw.map(p=>p as Choice);
  if(c.actionId===SHIELDS_UP&&(c.targetIds.length!==recipients.length||c.targetIds.some((id,j)=>id!==recipients[j].recipientId)))throw Error('Mismatched recipient selection');
  return {commanderId:c.actorId,actionId:c.actionId,bannerConfirmed:c.facts['commander.bannerConfirmed']===true,recipients,targetId:c.actionId===STRIKE_HARD?c.targetIds[0]:undefined};
@@ -92,6 +99,19 @@ function delegatedInstance(state:readonly Combatant[],s:Selection,p:Choice,paren
 }
 /** A single root pays the tactic. Native Strike windows retain all combat
  * reactions and rolls; shield/parry children reuse their existing effect. */
+/** An immediate source-owned grant and debit share the child window; the
+ * ordinary reaction remains intact, and the once-per-round source is spent. */
+export function applyDrilledReaction(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){
+ const d=change.data,commander=state.find(a=>a.id===d.commanderId),ally=state.find(a=>a.id===change.entityId);
+ if(change.type!=='tactic.drilled-reaction'||change.source.id!==drilledSource||!g||!commander||!ally||typeof d.actionId!=='string'||typeof d.parentId!=='string'||typeof d.childId!=='string'||typeof d.tacticId!=='string'||!drilledReady(commander,g)||commander.id===ally.id||g.turnOwnerId!==commander.id||!owns(commander,d.tacticId)||!commanderSignalRecipients(state,commander,g).some(a=>a.id===ally.id)||change.id!==d.childId+':drilled'||d.childId!==JSON.stringify([d.parentId,ally.id,d.actionId])||!(d.tacticId===STRIKE_HARD?d.actionId===STRIKE:d.actionId===raise||d.actionId===WEAPON_PARRY))throw Error('Invalid Drilled Reactions grant');
+ const policy:RestrictedReactionPolicy={grantorId:commander.id,recipientId:ally.id,sourceId:drilledSource,occurrenceId:d.childId,actionIds:[d.actionId],encounterId:g.encounter.id,scope:{kind:'window',windowId:d.parentId}};
+ const clock={encounterId:g.encounter.id,windowId:d.parentId};
+ const action={id:d.actionId,traits:d.actionId===STRIKE?['attack']:[]};
+ return state.map(a=>a.id===commander.id?spendRoundUse(a,drilledSource,{encounterId:g.encounter.id,round:g.round}):a.id===ally.id?spendRestrictedReaction(grantRestrictedReaction(a,policy,clock),action,policy,clock):a);
+}
+function drilledChange(instance:ActionInstance,s:Selection):StateChange{
+ return {id:instance.id+':drilled',type:'tactic.drilled-reaction',entityId:instance.actorId,source:source(drilledSource,'Drilled Reactions'),data:{commanderId:s.commanderId,actionId:instance.actionId,parentId:instance.parentId!,childId:instance.id,tacticId:s.actionId}};
+}
 export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:Lookup):EffectHandler<Combatant[]>{
  const windows=g&&createStrikeWindows(g);
  const validate=(state:readonly Combatant[],i:EffectInvocation):RuleIssue[]=>{
@@ -103,11 +123,14 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
   const s=select(i),parent=i.action.context.instance;
   if(s.actionId===STRIKE_HARD){
    const p=s.recipients[0],instance=delegatedInstance(state,s,p,parent,lookup,g);
-   return windows.begin(state,i.action,{instance,targetId:s.targetId!,weaponId:p.weaponId!},random);
+   const debit=p.drilled?[drilledChange(instance,s)]:[];
+   const working=debit.length?applyDrilledReaction(state,debit[0],g):[...state];
+   const result=windows.begin(working,i.action,{instance,targetId:s.targetId!,weaponId:p.weaponId!},random,p.drilled===true);
+   return {...result,changes:[...debit,...result.changes]};
   }
   const changes:StateChange[]=s.recipients.map(p=>{
    const instance=delegatedInstance(state,s,p,parent,lookup,g);
-   return {id:instance.id+':defense',type:'tactic.delegated-defense',entityId:p.recipientId,source:i.action.definition.source,data:{parentId:parent.id,commanderId:s.commanderId,bannerConfirmed:true,...(p.weaponId?{weaponId:p.weaponId}:{})}};
+   return {id:instance.id+':defense',type:'tactic.delegated-defense',entityId:p.recipientId,source:i.action.definition.source,data:{parentId:parent.id,commanderId:s.commanderId,bannerConfirmed:true,...(p.weaponId?{weaponId:p.weaponId}:{}),...(p.drilled?{drilled:true}:{})}};
   });
   return {status:'continue',changes,events:[],trace:[]};
  },resume(state,i,continuation,decision,random){
@@ -116,14 +139,15 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
  }};
 }
 export function applyDelegatedTacticDefense(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined,lookup:Lookup){
- const d=change.data,p={recipientId:change.entityId,...(typeof d.weaponId==='string'?{weaponId:d.weaponId}:{})};
+ const d=change.data,p={recipientId:change.entityId,...(typeof d.weaponId==='string'?{weaponId:d.weaponId}:{}),...(d.drilled===true?{drilled:true}:{})};
  if(change.type!=='tactic.delegated-defense'||change.source.id!==SHIELDS_UP||typeof d.parentId!=='string'||typeof d.commanderId!=='string'||d.bannerConfirmed!==true||!g||
   commanderTacticIssue(state,{commanderId:d.commanderId,actionId:SHIELDS_UP,bannerConfirmed:true,recipients:[p]},g))throw Error('Invalid delegated defense');
  const child=childId({commanderId:d.commanderId,actionId:SHIELDS_UP,bannerConfirmed:true,recipients:[p]},p),id=JSON.stringify([d.parentId,p.recipientId,child]);
  if(change.id!==id+':defense')throw Error('Invalid child identity');
- return state.map(a=>{
+ const working=p.drilled?applyDrilledReaction(state,drilledChange({id,rootId:d.parentId,parentId:d.parentId,actorId:p.recipientId,actionId:child,mode:'reaction'},{commanderId:d.commanderId,actionId:SHIELDS_UP,bannerConfirmed:true,recipients:[p]}),g):state;
+ return working.map(a=>{
   if(a.id!==p.recipientId)return a;
-  const paid=spendCombatReaction(a,{id:child,traits:[]});
+  const paid=p.drilled?a:spendCombatReaction(a,{id:child,traits:[]});
   if(p.weaponId)return settleWeaponParry(paid,p.weaponId,{encounterId:g.encounter.id,turnOwnerId:a.id});
   const def=lookup(raise),effect=def?.effects[0];
   if(!def||!effect)throw Error('Missing native Raise a Shield');

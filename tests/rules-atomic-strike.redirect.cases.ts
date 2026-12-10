@@ -166,4 +166,8 @@ import {commanderTacticRequest,STRIKE_HARD} from '../src/lib/rules/integration/c
  assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.reactionAvailable,false);
  assert.equal(result.snapshot.state.find(c=>c.id===ally.id)?.attacksThisTurn,2);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...ally,reactionAvailable:false},enemy]),request,0,g,rng).snapshot.revision,0);
+ const drilled=commanderTacticRequest('drilled-strike',{commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:sword.id,drilled:true}],targetId:enemy.id});
+ const extra=dispatchCombatAction(initialCombatantSnapshot([commander,ally,enemy]),drilled,0,g,rng);
+ assert.ok(extra.route.route==='resolver'&&extra.route.result.status==='completed',JSON.stringify(extra.route));
+ assert.equal(extra.snapshot.state.find(c=>c.id===ally.id)?.reactionAvailable,true);
 }
