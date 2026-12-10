@@ -8,7 +8,7 @@ import {applyCombatDamage} from './combatDamage';
 import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {reconcileCombatMutation} from './basicCombatState';
-import {planBoneArmor} from './ruggedTravel';
+import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -61,7 +61,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
-   const boneArmor=d.type==='bludgeoning'&&d.amount>0?planBoneArmor(victim,working,g.tileMap):undefined;
+   const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
    const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},d.targetId);

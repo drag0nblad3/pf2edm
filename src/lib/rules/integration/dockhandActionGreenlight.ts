@@ -20,7 +20,7 @@ const geometry=(encounter:CombatEncounterData,actor:Combatant)=>{
 };
 
 /** Execute the ordinary, carried-stock branch on the exact projected actor.
- * Unsupported unattended alcohol and nested reaction paths remain explicit. */
+ * Unattended alcohol remains outside the carried-stock branch. */
 function swigIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
  const a=fresh(actor);
  if(!ownsSwig(a))return ['Exact carried Swig source unavailable'];
@@ -39,7 +39,7 @@ function swigIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
   if(fear(after)-fear(a)!==2||ordinary(after)!==ordinary(a)||!combatConditionOptions(after).includes('self:condition:off-guard')||
     !dockhandSwigModifiers(after,'melee-damage').some(m=>m.type==='item'&&m.value===2))
    return ['Swig ordinary effect not projected into native statistics'];
-  return ['Basic carried Swig executed; unattended alcohol pickup and nested Manipulate reactions remain unsupported'];
+  return ['Basic carried Swig executed; unattended alcohol pickup remains unsupported; reaction sequence covered by integration regression'];
  }catch(e){return ['Swig native execution: '+err(e)];}
 }
 
@@ -78,7 +78,7 @@ function crateIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
       terrain.get(tileKey(choice.crateX,choice.crateY))?.objectKind||
       !plan.cells.every(k=>terrain.get(k)?.terrain==='difficult'))
      return ['Heft Crate damage, action debit or terrain settlement mismatch'];
-    return ['Basic authored Heft Crate executed; debris clearing and nested Manipulate reactions remain unsupported'];
+    return ['Basic authored Heft Crate executed; debris clearing remains unsupported; reaction window covered by integration regression'];
    }
   }
   return ['No legal authored crate and ordinary hostile landing combination'];
