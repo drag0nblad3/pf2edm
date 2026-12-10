@@ -8,10 +8,6 @@ import {
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
-
-const escadarSeawallLockMap = FUTURE_SESSION_BATTLEMAPS.escadarSeawallLockMap;
-const escadarSeaCisternMap = FUTURE_SESSION_BATTLEMAPS.escadarSeaCisternMap;
-const escadarCliffSeacaveMap = FUTURE_SESSION_BATTLEMAPS.escadarCliffSeacaveMap;
 const escadarFortressMap = FUTURE_SESSION_BATTLEMAPS.escadarFortressMap;
 const escadarSemaphoreMap = FUTURE_SESSION_BATTLEMAPS.escadarSemaphoreMap;
 
