@@ -84,29 +84,47 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   if(focus){assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.focusPointsCurrent,0);assert.ok(after.conditions.some(c=>c.name==='Prone'));}
  }
 
- // Automatically discovered sources are not present in the reviewed list.
- // A normal acquired spell uses the same geometry, cost, saves and resolver.
- for(const [name,rank,tradition,cantrip,condition,dice] of [['Timber',1,'primal',true,'Dazzled',2],['Arrow Salvo',6,'primal',false,'Prone',8]] as const){
-  const level=rank*2-1;
-  const spell=resolvePrimitiveSpell(name,cantrip?0:rank,tradition,level);
-  const caster:Combatant={...spellHero,level,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:cantrip?{}:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ // Every newly discovered source must exercise the normal acquired-cast
+ // path. This scales with the generated catalog, not a spell-name test list.
+ for(const row of autoPrograms.records){
+  const {name,cantrip,focus}=row,rank=Math.max(1,row.baseRank),level=rank*2-1;
+  const tradition=(focus?'focus':row.traditions[0]) as import('../src/types/pf2e').SpellEntry['tradition'];
+  const casterTradition=(focus?'primal':tradition) as typeof directCaster.tradition;
+  const spell=resolvePrimitiveSpell(name,cantrip?0:rank,tradition,level,focus);
+  const caster:Combatant={...spellHero,level,heroPoints:0,currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:casterTradition,spellDC:30,slotsMax:cantrip||focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
   const foe={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:500,maxHp:500,tempHp:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],resistances:[],weaknesses:[]};
   const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
   assert.ok(option,name);
-  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);
-  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
-  const request=compiledAreaSpellRequest('automatic-area:'+name,selection,{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
+  const cost=row.cost as 1|2|3;
+  const profile=primitiveSpellRow(option.spell,caster,cost);assert.ok(profile?.area,name);
+  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost};
+  const request=compiledAreaSpellRequest('automatic-area:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
   assert.ok(request?.targetIds.includes(foe.id),name);
   assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
   assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
   if(result.status!=='completed')throw Error('Missing automatically compiled spell receipt');
   const after=result.snapshot.state.find(c=>c.id===foe.id)!;
-  assert.equal(after.currentHp,500-2*dice,name);
-  const rider=after.conditions.find(c=>c.name===condition);assert.ok(rider,name);
-  if(cantrip){assert.equal(rider.expiresOnId,foe.id);assert.equal(rider.expiresAt,'end');assert.equal(rider.durationRounds,1);}
-  else assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
-  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  const damage=option.spell.damageFormula?.match(/^(\d+)d\d+$/);assert.ok(damage,name);
+  assert.equal(after.currentHp,500-2*Number(damage[1]),name);
+  for(const expected of option.spell.saveOutcomes?.criticalFailure.conditions??[]){
+   const rider=after.conditions.find(c=>c.name===expected.name);assert.ok(rider,name);
+   if(expected.durationRounds!==undefined){
+    assert.equal(rider.durationRounds,expected.durationRounds,name);
+    assert.equal(rider.expiresOnId,expected.expiresOn==='target'?foe.id:caster.id,name);
+    assert.equal(rider.expiresAt,expected.expiresAt,name);
+   }
+  }
+  if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0,name);
+  else if(!cantrip)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1,name);
+  assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
+ }
+ // Source parity fixtures also check the specific riders from the pinned text.
+ {
+  const timber=resolvePrimitiveSpell('Timber',0,'primal',1);
+  const arrow=resolvePrimitiveSpell('Arrow Salvo',6,'primal',11);
+  assert.deepEqual(timber.saveOutcomes?.criticalFailure.conditions,[{name:'Dazzled',durationRounds:1,expiresOn:'target',expiresAt:'end'}]);
+  assert.deepEqual(arrow.saveOutcomes?.criticalFailure.conditions,[{name:'Prone'}]);
  }
 
  // Test source discovery without maintaining a per-content activation list.
