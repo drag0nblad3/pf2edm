@@ -153,9 +153,6 @@ export function oracleCursePerceptionModifiers(c: CurseHolder): CurseModifier[] 
 export function oracleCurseAttackModifiers(c: CurseHolder, ranged: boolean): CurseModifier[] {
   return ranged && active(c, 'Tempest') >= 2 ? [{ source: 'Curse of Inclement Headwinds', type: 'circumstance', value: -2 }] : [];
 }
-export function oracleCurseSpeedPenaltyFt(c: CurseHolder): number {
-  return active(c, 'Tempest') >= 4 ? 10 : 0;
-}
 
 /** Weaknesses the curse grants, and resistance/immunity types it suppresses. A
  * weakness of type 'spells' applies to damage dealt by a spell. */

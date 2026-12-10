@@ -124,6 +124,7 @@ export type ConditionName =
   | 'Familiar Luck Penalty'
   | 'Familiar Flowing Script'
   | 'Familiar Restored Spirit'
+  | 'Bon Mot'
   | 'Goblin Song'
   | 'Catfolk Dance'
   | 'Scamper'

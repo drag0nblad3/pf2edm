@@ -1,4 +1,4 @@
-import type {CharacterSheet,Combatant,EidolonWeaponLink,WeaponAttack} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,EidolonWeaponLink} from '../../../types/pf2e';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
 import {explicitRuneTier} from './equipmentProvenance';
 

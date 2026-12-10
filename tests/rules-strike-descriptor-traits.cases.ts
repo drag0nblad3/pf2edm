@@ -60,7 +60,7 @@ for(const [session,enemyId,name] of [
  assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],name);
  // The same Strike with a trait that is not a restatement stays closed.
  const altered={...weapon,traits:[...weapon.traits,'Cold']};
- assert.equal(strikeWeaponTraitIssue({...actor,weapons:[altered]},altered,enc),'Unsupported weapon trait',name+' + cold');
+ assert.equal(strikeWeaponTraitIssue({...actor,weapons:[altered]},altered,enc),weapon.equipmentSourceId==='equipment:yd3kEK21YknZLlcT'?'Splash weapon source mismatch':'Unsupported weapon trait',name+' + cold');
 }
 // Real campaign bomb uses published damage and the authored unlimited-stock default.
 {

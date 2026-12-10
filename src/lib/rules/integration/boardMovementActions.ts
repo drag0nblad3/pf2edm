@@ -20,7 +20,7 @@ type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: 
 interface BoardMovementContext {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
-  assuranceChoice?:{actorId:string;mode:'climb'|'tumble'|'quick_jump'}|null;
+  assuranceChoice?:{actorId:string;mode:'climb'|'tumble'|'quick_jump'|'sneak'}|null;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   pushLog: PushLog;
   setMoveMode: (mode: BoardMoveMode) => void;
@@ -62,7 +62,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
     let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
     if(assuranceChoice){
-      const skill=moveMode==='tumble'?'acrobatics':'athletics';
+      const skill=moveMode==='tumble'?'acrobatics':moveMode==='sneak'?'stealth':'athletics';
       if(assuranceChoice.actorId!==activeCombatant.id||assuranceChoice.mode!==moveMode||assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0)===undefined){setMoveMode('none');return;}
       // A Tumble Assurance choice is a check, not an implicit free Stride.
       const passedEnemyId=cellInfo.passedEnemyId;

@@ -20,12 +20,7 @@ import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/ca
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
 import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib/campaigns/sessionDebrief';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
-import { SceneErrorBoundary } from './SceneErrorBoundary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Copy,
-  Shield,
-} from 'lucide-react';
 import {
   CampaignState,
   CharacterSheet,
@@ -35,12 +30,10 @@ import {
   ConversationScene,
   DebriefScene,
   DialogueOption,
-  DowntimeScene,
   ExplorationActivity,
   ExplorationScene,
   HubLead,
   HubScene,
-  PerCharacterSessionDelta,
   SessionCompletionExtras,
   SessionModule,
   SkillKey,
@@ -51,80 +44,42 @@ import {
   ConditionInstance,
 } from '../types/pf2e';
 import {
-  FATIGUE_WARNING_MINUTES,
   RestClock,
-  advanceMinutes,
-  battleMedicineActive,
-  recordForensicMedicine,
-  canTakeDailyRestNow,
-  canTakeShortRestNow,
-  formatClock,
   formatDuration,
-  isFatiguedFromAwakeTime,
-  logTreatWounds,
-  newRestClock,
-  nightlyRestHp,
-  hillockHealingBonus,
-  resolveNodeRestRules,
-  takeDailyRest,
-  takeShortRest,
-  treatWoundsCooldown,
-  wardMedicCapacity,
-  treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
-import { buildCastOptions, slotSummary } from '../lib/spellcasting';
+import { buildCastOptions } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import { explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
-import { familiarFocusAvailable, regainVials } from '../lib/dailyResources';
+import { resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
-import { ArchetypeItemCounters } from './ArchetypeItemCounters';
-import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
-import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
+import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import {
-  applySubtierTemplate,
-  templateForCreature,
-  chooseMedicineTier,
-  creatureXp,
   degreeLabel,
-  formatMod,
-  formatSessionLevelLabel,
-  getLevelDC,
   rollD20,
-  rollFormula,
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { InfluenceSubsystem } from './InfluenceSubsystem';
-import { ChaseSubsystem } from './ChaseSubsystem';
-import { InfiltrationSubsystem } from './InfiltrationSubsystem';
-import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
-import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
-import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { merchantStock, type MerchantOffer } from '../lib/merchantStock';
-import { MerchantShop } from './MerchantShop';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
-import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import { useInspect } from './InspectOverlay';
+import { useDmMode } from '../lib/dmMode';
 import {
   buildChoiceNote,
   buildChoiceRecord,
   choiceFlag,
-  describeFlagGate,
   isChoiceDecided,
   meetsFlagGate,
   selectReflectionQuestion,
 } from '../lib/storyChoices';
-import { DowntimeSceneView, DowntimeProgress } from './DowntimeSceneView';
-import { ChoiceChronicle } from './ChoiceChronicle';
+import { DowntimeProgress } from './DowntimeSceneView';
 
 
 const STARTING_STIPEND_GP = 24;
 
 
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
-import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
+import {type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 
 interface SessionRunnerProps {
   settling?:boolean;
@@ -714,7 +669,7 @@ function useSessionRunnerController({
       if(!hs.isSecret)playSfx('miss');
     }
 
-    advanceExplorationTime(hotspotMinutes(hs),`Investigate: ${hs.label}`);
+    advanceExplorationTime(hotspotMinutes(hs,check?.actor),`Investigate: ${hs.label}`);
 
   };
 
@@ -816,7 +771,7 @@ function useSessionRunnerController({
       if(!secret)playSfx('miss');
     }
 
-    advanceExplorationTime(dialogueMinutes(opt),`Conversation: ${turn.speakerName}`);
+    advanceExplorationTime(dialogueMinutes(opt,actor),`Conversation: ${turn.speakerName}`);
     const attempt=dialogueAttemptKey(opt,actor.id);
     setAskedOptionIds(prev=>prev.includes(attempt)?prev:[...prev,attempt]);
 

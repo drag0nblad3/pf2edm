@@ -51,6 +51,9 @@ on:
       - 'src/lib/rules/integration/reviewedRecurringPrimitive.ts'
       - 'tests/rules-reviewed-lifecycle-effects.cases.ts'
       - 'src/lib/rules/integration/nativePrimitive*.ts'
+      - 'src/lib/rules/integration/primitiveSpellBinding.ts'
+      - 'src/data/compendium/primitive-spell-actions.json'
+      - 'scripts/primitive-spell-program-reviews.json'
       - 'tests/rules-primitive-native-binding.test.ts'
       - 'tests/rules-primitive-predicate.cases.ts'
       - 'src/lib/rules/integration/reviewedConditionalEffects.ts'
@@ -114,6 +117,7 @@ jobs:
       - run: bun tests/primitive-effect-lifecycle-sweep.test.mjs
       - run: bun tests/primitive-conditional-acquisition-sweep.test.mjs
       - run: node tests/primitive-inline-reference-handoff.test.mjs
+      - run: node scripts/primitive-spell-programs.mjs --check
       - run: bun tests/rules-primitive-native-binding.test.ts
       - run: bun tests/rules-primitive-source-bundle.cases.ts
       - run: bun tests/rules-reviewed-lifecycle-effects.cases.ts

@@ -1,105 +1,55 @@
 import {executeBoardShove} from './executeBoardShove';
+import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
+import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureImmunity';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
-import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
+import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
-import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
-import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
-import {planRetch,escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
+import {maneuverDefenseDC,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
+import {escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
 import { repositionOptions, repositionResult, settleRepositionPath } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { createBoardCheckActions, AID_ASSURANCE_SKILLS, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
-import { isBoardWallTile, applyLegacyMovementPlacement, settleRadialForcedMovement, forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
-import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
-import {MONSTER_GRAB,monsterGrabRequest,heldStatisticCandidates} from '../lib/rules/integration/monsterGrab';
-import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
+import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
+import { AID_ASSURANCE_SKILLS } from '../lib/rules/integration/boardCheckActions';
+import { forcedMovementPermission } from '../lib/rules/combat/legacyBoardMovement';
+import { canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare } from '../lib/playerRules';
+import {monsterHunterCandidates,consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
+import {heldStatisticCandidates} from '../lib/rules/integration/monsterGrab';
+import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import { outwitSkillBonus, recordScoundrelFeint, applyDistractingFeint, scoundrelCanStepAfterFeint } from '../lib/playerRules';
-import { planGroundMovement, scoundrelStepOptions, settleScoundrelStep, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
+import { scoundrelStepOptions } from '../lib/rules/integration/groundMovement';
 import {
-  CharacterSheet,
-  Combatant,
-  CombatEncounterData,
-  CombatLogEntry,
-  ConditionInstance,
   SkillKey,
   ConditionName,
-  DarknessZone,
-  DegreeOfSuccess,
-  FloatingText,
-  ImportedFeat,
-  MapLightSource,
-  PendingHeroReroll,
-  CombatObjective,
-  PendingReaction,
-  RecallQuestionKey,
-  SaveKey,
-  SpellEntry,
-  SpellcasterProfile,
-  DailyResources,
-  WeaponAttack,
 } from '../types/pf2e';
 import {
   addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
   cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
   resolveCombatPerceptionDC,
-  getEffectiveSkill,
   resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
   getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
   getEffectiveSave,
   resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
   getTargetVisibilityState,
-  getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
   removeCondition,
   tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine, creatureSizeRank,
 } from '../lib/combatEngine';
 import {
   computeMAP,
-  degreeColorClass,
   degreeLabel,
   evaluateDegreeOfSuccess,
-  extractCritTraitDie,
   formatMod,
-  getLevelDC,
   rollD20,
   rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
+import { bardSkillForAction } from '../lib/rules/integration/bardFeatures';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
-import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import { inheritedActionCheckDegree } from '../lib/rules/imports/inheritedCheckEffects';
+import {guidanceBonus,consumeGuidance,panacheAfterBravado,swashbucklerBravado,stylishBonus,activeSkillStratagem,weaponReady,availableHands} from '../lib/playerRules';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
-import { withMarshalAura, stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
+import { stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"encounterLevel"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"setScoundrelStepDraft"|"repositionDraft"|"setRepositionDraft"|"setMoveMode"|"focusActionAndReturn"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"selectedTarget"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"recordEnemySaveOrPercDeduction"|"applyDamageToCombatant"|"spendActions"|"runChecksWithHeroPoints"|"resolvePreparedAid">;
@@ -373,9 +323,16 @@ export function executeLegacyBoardSkill(ports:Ports,
     const maneuverSkill=bardSkillForAction(activeCombatant,kind,ordinarySkill,choosePerformance);
     const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
+    // Ordinary visible, adjacent physical intimidation is an explicit
+    // qualifying situation. More distant dramatic menace is not guessed.
+    const strikeGeometry=kind==='demoralize'?boardStrikeGeometry().strike:undefined;
+    const physicalMenace=kind==='demoralize'&&distFt<=5&&!checkCreatureLine(target,activeCombatant,tileMap).blocked&&
+      getTargetVisibilityState(target,activeCombatant,encounter,tileMap,strikeGeometry?.lightSources??[],strikeGeometry?.darknessZones??[]).state==='observed';
+    const intimidationContext={action:'demoralize' as const,skill:maneuverSkill,physicalMenace,targetLevel:target.level};
+    const intimidation=kind==='demoralize'?skillActionContributions(activeCombatant,intimidationContext):undefined;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
-      !demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
+      !intimidation?.ignoreLanguagePenalty&&!demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
       !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
@@ -415,6 +372,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
     const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
       ...(weaponItem?[weaponItem]:[]),
+      ...(intimidation?.modifiers??[]),
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
       {source:'aid',type:'circumstance',value:aidCircBonus},
@@ -468,7 +426,10 @@ export function executeLegacyBoardSkill(ports:Ports,
         const val = deg === 'criticalSuccess' ? 2 : 1;
         appliedLabel = `FRIGHTENED ${val}`;
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
-        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val}],origin));
+        const grants=skillActionContributions(activeCombatant,{...intimidationContext,degree:deg}).grants.map(g=>({...g,expiresOnId:target.id}));
+        const immune=explicitEffectTraitImmunities(target,['mental','emotion','fear']).length>0;
+        if(immune){appliedLabel='IMMUNE';extraNote=' Target is immune to the effect.';}
+        else {setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val},...grants],origin));if(grants.length)extraNote=' Terrified Retreat: Fleeing for 1 round.';}
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
