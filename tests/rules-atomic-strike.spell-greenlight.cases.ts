@@ -21,7 +21,7 @@ assert.ok(heal?.testedModes?.length,'Heal must expose actual cast modes');
 assert.equal(heal.route,'compiled-effect');
 for(const mode of heal.testedModes){
  assert.equal(mode.route,'compiled-effect',JSON.stringify(mode));
- assert.deepEqual(mode.issues,mode.cost===3?[]:['bind:vitality-opposite-physiology-and-response-probe-pending'],JSON.stringify(mode));
+ assert.deepEqual(mode.issues,[],JSON.stringify(mode));
 }
 assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);

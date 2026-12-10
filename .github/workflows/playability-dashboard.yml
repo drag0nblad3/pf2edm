@@ -1,0 +1,84 @@
+name: Playability dashboard snapshots
+on:
+  schedule:
+    - cron: '35 10 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/playability-dashboard.mjs'
+      - 'tests/playability-dashboard.test.mjs'
+      - 'docs/playability/**'
+      - '.github/workflows/playability-dashboard.yml'
+permissions:
+  contents: read
+concurrency:
+  group: playability-dashboard-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'history' }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/playability-dashboard.test.mjs
+      - run: node scripts/playability-dashboard.mjs render docs/playability
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playability-baseline-preview
+          path: docs/playability/index.html
+  daily:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Generate existing census and player evidence
+        run: |
+          node scripts/run-session-enemy-audit.mjs --campaign-census "$RUNNER_TEMP/census.json" > "$RUNNER_TEMP/census-summary.json"
+          bun scripts/player-automation-report.ts "$RUNNER_TEMP/player-report" > /dev/null
+      - name: Append dated snapshot to dedicated history branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          history="$RUNNER_TEMP/playability-history"
+          if git ls-remote --exit-code --heads origin playability-snapshots > /dev/null; then
+            git fetch origin refs/heads/playability-snapshots:refs/remotes/origin/playability-snapshots
+            git worktree add -b playability-snapshots "$history" origin/playability-snapshots
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            git worktree add -b playability-snapshots "$history" HEAD
+          fi
+          # Carry new human-reviewed dated estimate files into history, never overwrite.
+          mkdir -p "$history/docs/playability/snapshots"
+          for source in docs/playability/snapshots/*.json; do
+            dest="$history/docs/playability/snapshots/$(basename "$source")"
+            if [ -e "$dest" ]; then cmp "$source" "$dest"; else cp "$source" "$dest"; fi
+          done
+          date=$(TZ=America/New_York date +%F)
+          revision_time=$(git show -s --format=%cI HEAD)
+          node scripts/playability-dashboard.mjs snapshot "$history/docs/playability" "$date" "$RUNNER_TEMP/census.json" "$RUNNER_TEMP/player-report/player-automation-report.json" src/data/compendium/content-dni.json "$revision_time"
+          cp "$history/docs/playability/index.html" "$RUNNER_TEMP/playability-dashboard.html"
+          git -C "$history" config user.name 'github-actions[bot]'
+          git -C "$history" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$history" add docs/playability/snapshots docs/playability/index.html
+          if ! git -C "$history" diff --cached --quiet; then
+            git -C "$history" commit -m "Playability snapshot $date (${GITHUB_SHA:0:12})"
+          fi
+          git -C "$history" push origin HEAD:refs/heads/playability-snapshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playability-dashboard
+          path: ${{ runner.temp }}/playability-dashboard.html

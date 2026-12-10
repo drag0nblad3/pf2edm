@@ -279,31 +279,7 @@ test('Robust Health grants patient-level circumstance healing and shared one-hou
  assert.equal(battleMedicineImmune(recorded,robust.id,603),false);
 });
 
-import {repairMinutes,repairAssurance,repairCheck,repairHpDelta} from '../src/lib/rules/exploration/repairFeats';
-test('Quick Repair and Crafting Assurance use the correct time, degrees and hardness',()=>{
- const crafter={level:3,skills:{crafting:{profRank:2,modifier:8}},feats:[classifyTimingFeat('Quick Repair','Skill',1),{name:'Assurance (Crafting)'}]} as unknown as Parameters<typeof repairMinutes>[0];
- assert.equal(repairMinutes(crafter),1);
- const master={...crafter,level:7,skills:{...crafter.skills,crafting:{profRank:6 as const,modifier:14}}};
- const legendary={...master,level:15,skills:{...master.skills,crafting:{profRank:8 as const,modifier:25}}};
- assert.equal(repairMinutes(master),.1);
- assert.equal(repairMinutes(legendary),.1);
- assert.equal(repairMinutes({...master,feats:[{name:'Quick Repair'}] as typeof master.feats}),10);
- assert.equal(takeShortRest(newRestClock(),'ranked repair',repairMinutes(master)).totalMinutes,.1);
- assert.equal(repairMinutes({...crafter,feats:[]}),10);
- assert.equal(repairAssurance(crafter),15);
- assert.deepEqual(repairCheck(crafter,14,true),{total:15,degree:'success',rank:2});
- assert.equal(repairCheck(crafter,16,true)?.degree,'failure');
- assert.equal(repairCheck({...crafter,feats:[]},14,true),undefined);
- assert.equal(repairCheck(crafter,14,false,20)?.degree,'criticalSuccess');
- assert.equal(repairHpDelta(2,'success',5),10);
- assert.equal(repairHpDelta(4,'criticalSuccess',5),30);
- assert.equal(repairHpDelta(2,'criticalFailure',5,8),-3);
- assert.equal(Math.abs(repairHpDelta(2,'criticalFailure',5,4)),0);
- const clock=takeShortRest(newRestClock(),'quick repair',1);
- assert.equal(clock.totalMinutes,1);
- assert.equal(clock.shortRestsToday,1);
- assert.equal(takeShortRest(clock,'ordinary').totalMinutes,11);
-});
+import './rest-quick-repair.cases';
 
 import {settleNightlyVitality,settleTreatmentVitality,restClearsWounded} from '../src/lib/rules/integration/sessionVitality';
 const patientVital={maxHp:20,level:2};
