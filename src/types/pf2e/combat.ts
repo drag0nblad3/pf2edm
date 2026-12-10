@@ -158,6 +158,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
+  sourceHostilityExpiry?: 'recipient'|'recipient-or-allies';
   /** Explicit refresh policy for a repeated application; default keeps the higher value. */
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
