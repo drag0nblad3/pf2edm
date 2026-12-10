@@ -14,7 +14,7 @@ const alkenstarSlagBridgeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagBridgeMap;
 const alkenstarCrucibleOverlookMap = FUTURE_SESSION_BATTLEMAPS.alkenstarCrucibleOverlookMap;
 const alkenstarGunworksMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGunworksMap;
 
-import { buildSlagFlumeFlipMatTiles, buildLedgerVaultFlipMatTiles, buildSlagBridgeFlipMatTiles, buildCrucibleOverlookFlipMatTiles, buildGunworksFoundryFlipMatTiles } from './sessionNineEncountersTerrain';
+import { buildSlagFlumeFlipMatTiles, buildLedgerVaultFlipMatTiles, buildSlagBridgeFlipMatTiles } from './sessionNineEncountersTerrain';
 
 
 // 1. FIGHT 1: MANA WASTES SLAG-FLUME INTAKE (Moderate 80 XP · 3 Enemies)
