@@ -52,10 +52,12 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
   if(review.linkedDefense){
-   requireThat(review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip&&!attack&&!sys.defense&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&review.dependencies?.length===1,'Unsupported fixed self defense source');
+   const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
+   const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
+   requireThat((self||ally)&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&review.dependencies?.length===1&&!Object.keys(sys.overlays??{}).length,'Unsupported fixed defense source');
    const effect=effects.get(review.dependencies[0].id),profiles={};
    for(let rank=baseRank;rank<=10;rank++){const steps=linkedDefenseProgram(sys,effect,rank,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:'',profiles,rangeText:''});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta)});continue;
   }
   const hp=review.temporaryHp;
   const hpLeaf=rank=>({primitive:'vitality.temporary-hp',input:{recipient:hp.recipient,formula:hp.die?String(hp.base+(rank-baseRank)*hp.increment)+'d'+hp.die:String(hp.base+(rank-baseRank)*hp.increment),duration:hp.duration}});

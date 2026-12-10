@@ -1406,6 +1406,18 @@
           "fingerprint": "4448e8a75e1fec1e19d6b24901a108667b4b8efc34f71a16e1bc81716eb21402"
         }
       ]
+    },
+    {
+      "sourceId": "spells:dhpXpzt7TCm8TbHM",
+      "sourceFingerprint": "d5bb4eb4eb260ca37af3532dccdf136f245a739b4c5a818ca647af6c63d9a940",
+      "target": "ally",
+      "linkedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:Y6aNYnGVXdAMvL7Y",
+          "fingerprint": "2423caa43756b44b647e59284ddf9a31b60ea397cb6805ece572b17114147e31"
+        }
+      ]
     }
   ]
 }

@@ -45,10 +45,10 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat){
  const d=effect?.system.duration,rules=effect?.system.rules;
  requireThat(d&&!d.sustained&&d.expiry==='turn-start'&&['rounds','minutes'].includes(d.unit)&&Number.isSafeInteger(d.value)&&d.value>0&&Array.isArray(rules)&&rules.length>0,'Unsupported defense effect lifetime');
  const unit=d.unit==='rounds'?'round':'minute';
- requireThat(sys.duration?.value===d.value+' '+unit+(d.value===1?'':'s'),'Defense duration mismatch');
+ requireThat(sys.duration?.value===d.value+' '+unit+(d.value===1?'':'s')||d.unit==='rounds'&&d.value===1&&sys.duration?.value==='until the start of your next turn','Defense duration mismatch');
  const defenses=rules.flatMap(rule=>{
   requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
-  const m=typeof rule.value==='string'&&/^@item\.level(?:\*([1-9]))?$/.exec(rule.value);
+  const m=typeof rule.value==='string'&&/^@item\.level(?:\s*\*\s*([1-9]))?$/.exec(rule.value);
   const value=m?rank*Number(m[1]??1):rule.value;
   const types=Array.isArray(rule.type)?rule.type:[rule.type];
   requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');

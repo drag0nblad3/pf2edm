@@ -112,3 +112,28 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
  let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
  assert.equal(resolveDamagePackets(expired,packets).total,30);
 }
+
+import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
+// A class-granted traditionless cantrip uses the same fixed-defense leaf as
+// a focus spell; the cast option, not the UI, supplies acquisition authority.
+{
+ const spell=resolvePsiAcquisition('Thermal Stasis',5)!;
+ assert.ok(spell);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,className:'Psychic',playerSubclass:'The Oscillating Wave',level:5,heroPoints:0,focusPointsCurrent:2,focusPointsMax:2,spellcasters:[{...directCaster,name:'Psychic',tradition:'occult',slotsMax:{},slotsUsed:{},spells:[spell]}],resistances:[],weaknesses:[],immunities:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Thermal Stasis')!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);
+ assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ assert.equal(primitiveSpellRow(option.spell,{...caster,className:'Bard'},1),undefined);
+ const initial=initialCombatantSnapshot([caster,saveEnemy]);
+ const request=compiledEffectSpellRequest('native-thermal-stasis',{actorId:caster.id,optionKey:option.key,rank:option.spell.rank,actionCost:1},caster.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
+ assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed resistance rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Thermal Stasis receipt');
+ const after=result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);assert.equal(after.focusPointsCurrent,2);
+ assert.equal(after.conditions.some(c=>c.name==='Thermal Stasis'),false);
+ const packets=[{type:'fire',amount:10},{type:'cold',amount:10},{type:'force',amount:10}];
+ assert.equal(resolveDamagePackets(after,packets).total,18);
+ assert.equal(resolveDamagePackets(tickLiveCompiledEffects(after,[caster.id],'start'),packets).total,30);
+}

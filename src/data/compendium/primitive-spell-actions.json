@@ -32452,6 +32452,267 @@
         ]
       },
       "rangeText": ""
+    },
+    {
+      "sourceId": "spells:dhpXpzt7TCm8TbHM",
+      "sourceFingerprint": "d5bb4eb4eb260ca37af3532dccdf136f245a739b4c5a818ca647af6c63d9a940",
+      "name": "Thermal Stasis",
+      "publication": "Pathfinder Dark Archive (Remastered)",
+      "baseRank": 0,
+      "cost": 1,
+      "rangeFt": 60,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "psychic"
+      ],
+      "traditions": [],
+      "target": "ally",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 2
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 2
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 4
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 6
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 8
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 10
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 12
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 12
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 14
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 14
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 16
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 16
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 18
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 18
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 20
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 20
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
