@@ -27,3 +27,46 @@ import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBind
  assert.deepEqual(after.temporaryHpTurnDuration,{kind:'turns',actorId:caster.id,boundary:'start',remaining:10});
  assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replayed dice');}}).status,'replayed');
 }
+
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+// Three distinct source shapes share one temporary HP primitive.
+{
+ const spell=resolvePrimitiveSpell('Endure',1,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,tempHp:0,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const ally={...saveEnemy,id:'endure-ally',side:'pc' as const,x:caster.x+1,y:caster.y,tempHp:0,conditions:[]};
+ const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-endure',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:1},ally.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed HP grant rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Endure receipt');
+ const [after,target]=result.snapshot.state;
+ assert.equal(after.actionsRemaining,2);assert.equal(after.spellcasters?.[0].slotsUsed[1],1);assert.equal(after.tempHp,0);assert.equal(target.tempHp,5);
+ assert.deepEqual(target.temporaryHpTurnDuration,{kind:'turns',actorId:caster.id,boundary:'start',remaining:10});
+ assert.equal(advanceCombatTemporaryHp({...target,temporaryHpTurnDuration:{kind:'turns',actorId:caster.id,boundary:'start',remaining:1}},new Set([caster.id]),'start').tempHp,0);
+}
+{
+ const spell=resolvePrimitiveSpell("Glutton's Jaws",1,'focus',1,true);
+ const caster={...spellHero,level:1,heroPoints:0,tempHp:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,ac:17,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-gluttons-jaws',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?.6:.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Glutton grant');
+ assert.equal(draws,4);assert.equal(result.snapshot.state[0].tempHp,3);assert.equal(result.snapshot.state[1].currentHp,92);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].temporaryHpTurnDuration?.remaining,1);
+ const miss=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});assert.equal(miss.status,'completed');if(miss.status==='completed')assert.equal(miss.snapshot.state[0].tempHp,0);
+}
+{
+ const spell=resolvePrimitiveSpell('Vampiric Feast',3,'arcane',5);
+ const caster={...spellHero,level:5,heroPoints:0,tempHp:0,spellcasters:[{...directCaster,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[{type:'void',value:3}],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-vampiric-feast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?.475:.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Vampiric Feast receipt');
+ assert.equal(draws,7);assert.equal(result.snapshot.state[1].currentHp,79);assert.equal(result.snapshot.state[0].tempHp,10);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+}
