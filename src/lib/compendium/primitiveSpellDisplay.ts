@@ -45,15 +45,19 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  // A complete grouped save with one immediate packet can project every
  // degree, including persistent riders, into the existing casting UI.
  const groupedCheck=steps[0],groupedBranch=steps[1];
- if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===false&&!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&isPrimitiveGroupedAttack(steps)){
+ if(steps.length===2&&isRecord(groupedCheck)&&groupedCheck.primitive==='check.roll'&&isRecord(groupedCheck.input)&&groupedCheck.input.kind==='save'&&groupedCheck.input.statistic===hit.sv&&groupedCheck.input.basic===!!hit.b&&isRecord(groupedBranch)&&groupedBranch.primitive==='composition.branch'&&isRecord(groupedBranch.input)&&groupedBranch.input.on==='save-degree'&&isRecord(groupedBranch.input.branches)&&isPrimitiveGroupedAttack(steps)){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   const branches=groupedBranch.input.branches;
   for(const degree of degrees){
    const branch=branches[degree];
-   if(!Array.isArray(branch)||branch.length>1)return spell;
+   if(!Array.isArray(branch)||branch.length>2)return spell;
    if(!branch.length)continue;
    const leaf=branch[0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
+   if(branch.length===2){
+    const grant=branch[1];
+    if(!isRecord(grant)||grant.primitive!=='vitality.temporary-hp'||grant.using!==leaf.result||!isRecord(grant.input)||grant.input.recipient!=='origin'||!['prior-capped-damage','prior-hp-lost','prior-damage'].includes(String(grant.input.valueBinding)))return spell;
+   }else if(hit.b)return spell;
    const {packets,multiplier,persistent}=leaf.input;
    if(!Array.isArray(packets)||packets.length!==1||!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string')))return spell;
    table[degree]={damageMultiplier:multiplier,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type)}))}:{})};

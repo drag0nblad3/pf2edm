@@ -1079,6 +1079,18 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:cqdmSmQnM0q6wbWG",
+      "sourceFingerprint": "84581408fbc793b8289bc2e1b201c31edd11bc0e340fe1aa24ea44598ec8a300",
+      "target": "enemy",
+      "receiptTemporaryHp": {
+        "valueBinding": "prior-capped-damage",
+        "duration": {
+          "value": 1,
+          "unit": "minute"
+        }
+      }
     }
   ]
 }
