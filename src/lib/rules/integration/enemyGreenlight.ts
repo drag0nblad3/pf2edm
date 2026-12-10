@@ -8,6 +8,7 @@ import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint
 import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
+import {ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
 import {publishedMonsterSaveCandidates,AUTHORED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {enemyPickupGeometry} from './enemyPhysicalPickup';
 export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
@@ -109,7 +110,7 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
     const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
     // The live enemy turn tries native save abilities before ordinary tactical
     // actions. Exercise the newly admitted authored family via the same route.
-    const authored=[...publishedMonsterSaveCandidates(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike)].find(r=>r.actionId.startsWith(AUTHORED_MONSTER_SAVE_PREFIX));
+    const authored=[...publishedMonsterSaveCandidates(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike)].find(r=>r.actionId.startsWith(AUTHORED_MONSTER_SAVE_PREFIX)||r.actionId.startsWith(ENEMY_SAVE_CANTRIP_PREFIX));
     if(authored){
      sequence++;
      try{

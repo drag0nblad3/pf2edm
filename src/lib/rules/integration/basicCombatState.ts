@@ -53,7 +53,7 @@ import { planCombatActionDebit } from './combatActionDebit';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
-import type { Combatant } from '../../../types/pf2e';
+import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, isShieldBroken, addOrUpdateCondition, removeCondition } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { RuleSnapshot } from '../core/transactions';
@@ -139,8 +139,8 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileWeaponParry);
 }
-export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry));
+export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles));
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -157,7 +157,7 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
-function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
@@ -190,7 +190,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
-  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration);
+  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;

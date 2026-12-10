@@ -95,3 +95,16 @@ assert.equal(advanceAdditionalLores(lorePc,3,0).find(l=>l.name==='Sailing Lore')
 assert.equal(advanceAdditionalLores(lorePc,3,0).find(l=>l.name==='Sailing Lore')?.modifier,sailing.modifier+3);
 assert.equal(buildCharacterSheetFromDraft({...loreDraft,level:3}).lores.find(l=>l.name==='Sailing Lore')?.profRank,4);
 console.log('Parameterized Skill Training and Additional Lore acquisition, duplicate rejection and native Lore progression passed.');
+
+import {fitsRestrictedSkill} from '../src/lib/generalFeatSlots';
+import {lookupCompendiumFeat as lookupSkillAssociation} from '../src/lib/pf2eRulesCompendium';
+const recognize=lookupSkillAssociation('Recognize Spell')!;
+assert.ok(recognize);
+const investigatorSlot=skillFeatSlots({...ordinary,className:'Investigator'}).find(s=>s.allowedSkills)!;
+assert.ok(fitsRestrictedSkill(recognize,investigatorSlot,'Recognize Spell'));
+const crossSlot={level:3,label:'Stylish Tricks 3',allowedSkills:['acrobatics','athletics']};
+const mixedSkill={...recognize,pre:'expert in Athletics or Medicine'};
+assert.ok(fitsRestrictedSkill(mixedSkill,crossSlot,mixedSkill.n,{athletics:4,medicine:2}));
+assert.equal(fitsRestrictedSkill(mixedSkill,crossSlot,mixedSkill.n,{athletics:2,medicine:4}),false);
+assert.equal(fitsRestrictedSkill({...mixedSkill,pre:'expert in Athletics and Medicine'},crossSlot,mixedSkill.n,{athletics:4,medicine:4}),false);
+assert.equal(fitsRestrictedSkill({...mixedSkill,pre:'expert in Athletics, Medicine'},crossSlot,mixedSkill.n,{athletics:4,medicine:4}),false);
