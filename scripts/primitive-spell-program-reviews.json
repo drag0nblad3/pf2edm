@@ -1091,6 +1091,59 @@
           "unit": "minute"
         }
       }
+    },
+    {
+      "sourceId": "spells:4c1c6eNzU1PFGkAy",
+      "sourceFingerprint": "85d177ab28a6580df04deef52975b5aae7e49c6ffa849f0781a7a58b1e58d7de",
+      "target": "ally",
+      "temporaryHp": {
+        "recipient": "recipient",
+        "base": 5,
+        "increment": 5,
+        "duration": {
+          "value": 1,
+          "unit": "minute"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:SdXFiQ4Py8761sNO",
+      "sourceFingerprint": "44df38e8a19e6ccb906d50e001faaf71ec432f8c5ada8d145b752612add02e6c",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged",
+          "reduceCircumstanceAC": 2
+        }
+      },
+      "temporaryHp": {
+        "recipient": "origin",
+        "base": 1,
+        "increment": 1,
+        "die": 4,
+        "duration": {
+          "value": 1,
+          "unit": "round"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:N1Z1oLPdBxaSgrEE",
+      "sourceFingerprint": "c388d2c1757576aa362913528a0721f0b7f05acbe2bfac4f2e61a2c8a0a801ae",
+      "target": "enemy",
+      "receiptTemporaryHp": {
+        "valueBinding": "prior-damage",
+        "multiplier": 0.5,
+        "duration": {
+          "value": 1,
+          "unit": "minute"
+        }
+      }
     }
   ]
 }
