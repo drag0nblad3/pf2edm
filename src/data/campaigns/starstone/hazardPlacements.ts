@@ -1,6 +1,7 @@
 import type { ExplorationScene, SceneHazardPlacement, SessionNode } from '../../../types/pf2e';
 import type { SimpleHazardBinding } from '../../../lib/rules/exploration/hazardState';
 import type {BasicSaveHazardBinding} from '../../../lib/rules/exploration/hazardBasicSave';
+import type {PublishedHazardBinding} from '../../../lib/rules/exploration/hazardSaveEffects';
 import type {PitRoutineBinding} from '../../../lib/rules/exploration/pitHazardRoutine';
 
 /** Reviewed composition evidence. Admission is not execution: the placement
@@ -37,6 +38,37 @@ export const STARSTONE_PIT_ROUTINE_BINDINGS:Readonly<Record<string,PitRoutineBin
   "disableClause": "@Check[thievery|dc:18] (trained) to seal each water spout, @Check[thievery|dc:22] (trained) to open the trapdoor, or @Check[athletics|dc:22] to @UUID[Compendium.pf2e.action-macros.Macro.Force Open: Athletics] the trapdoor",
   "triggerDescription": "<p><strong>Trigger</strong> A creature walks onto the trapdoor</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature falls in and takes damage from the fall, reduced by 5 feet for falling into the water (typically @Damage[12[bludgeoning]|options:fall-damage] damage). A creature can @UUID[Compendium.pf2e.actionspf2e.Item.Grab an Edge] to avoid falling. The trapdoor then slams shut, and the hazard rolls initiative.</p>"
 },
+};
+
+/** Pinned later hazard clauses; ordinary rules-engine composition. */
+export const STARSTONE_LATER_HAZARD_BINDINGS:Readonly<Record<string,PublishedHazardBinding>>={
+  "hazard-s14-royal-flensing-blades": {
+    "sourceId": "hazards:g9HovYB4pfHgIML9",
+    "triggerId": "hazards:g9HovYB4pfHgIML9/item:jSBfyDGUXAPbIJTT",
+    "triggerDescription": "<p><strong>Trigger</strong> Three or more creatures enter the area of the haunt</p>\n<hr />\n<p><strong>Effect</strong> Sharp fragments lift up from the ground and begin to spin in rapid circles taking up one 5-foot square. The haunt rolls initiative.</p>",
+    "routine": "<p>(3 actions) The tornado of blades uses 3 actions to move, traveling up to 30 feet with each action and dealing @Damage[(2d10+10)[slashing]] damage. Each creature in its path must attempt a @Check[reflex|dc:33].</p>\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes half damage.</p>\n<p><strong>Failure</strong> The creature takes full damage plus @Damage[1d10[bleed]].</p>\n<p><strong>Critical Failure</strong> The creature takes double damage and @Damage[1d10[bleed]]. It also becomes @UUID[Compendium.pf2e.conditionitems.Item.Wounded]{Wounded 1} (or increases its wounded value by 1, if it is already wounded).</p>\n<p>Each successful check to disable this hazard reduces the haunt's movement by 30 feet, and the fourth success disables it completely.</p>",
+    "disableClause": "@Check[thievery|dc:35|name:Adjust Blades|traits:action:disable-a-device] (master) to precisely adjust the blades so that they destroy each other, or @Check[religion|dc:38|name:Weaken the Haunt] (expert) to weaken the haunt; four successes are required to disable it",
+    "reset": "<p>The haunt draws jagged shards back into its area over the course of an hour, after which it can trigger again.</p>",
+    "complex": true
+  },
+  "hazard-s18-frozen-moment": {
+    "sourceId": "hazards:8gAoSgBJN8QqzP1R",
+    "triggerId": "hazards:8gAoSgBJN8QqzP1R/item:SoObyOgEreU0KLDs",
+    "triggerDescription": "<p><strong>Trigger</strong> A creature touches the warded object or area.</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature and all creatures within 30 feet are trapped in a disrupted time flow (@Check[fortitude|dc:38] negates). The creatures' minds move so quickly that each round seems to last a century, but their bodies and magical energies move so slowly that they can't use any actions except Recall Knowledge. An affected creature must attempt a @Check[will|dc:36] saving throw against a <em>warp mind</em> spell immediately and again for every minute of real time that passes while the creature is trapped in the frozen moment. This effect has an unlimited duration but can be counteracted.</p>",
+    "routine": "",
+    "disableClause": "@Check[thievery|dc:38|name:Disassemble Spell Components|traits:action:disable-a-device] (legendary) to rapidly disassemble the spell's myriad components in a single blink of an eye; or @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic] (9th rank; counteract DC 36) to counteract the trap before it triggers or to counteract the effect on one creature after the trap is triggered",
+    "reset": "",
+    "complex": false
+  },
+  "hazard-s22-memorial-symphony": {
+    "sourceId": "hazards:mMXHyWdmmAN0GPvG",
+    "triggerId": "hazards:mMXHyWdmmAN0GPvG/item:nqcgUfOiRWy6Kti7",
+    "triggerDescription": "<p><strong>Trigger</strong> Three or more living creatures remain within 100 feet of the trap for 6 seconds or longer.</p>\n<hr />\n<p><strong>Effect</strong> The trap releases an arcane <em>wail of the banshee</em> (DC 40) with a 100-foot-radius emanation instead of 40 feet, targeting all living creatures in the area, and rolls initiative.</p>",
+    "routine": "<p>(1 action) The trap uses its action to force one random creature that failed its save against <em>wail of the banshee</em> last turn to emit a <em>wail of the banshee</em> with the same statistics as the initial one. The creature wails even if it is dead or unable to speak, no matter how far away from the trap it is. Unlike a casting of the spell, the drained condition from this trap's <em>wail of the banshee</em> spells increases the targets' drained condition values. A creature that critically succeeds at any of its saves can still be affected by the trap on future rounds, but can't be forced to wail by the trap.</p>",
+    "disableClause": "@Check[thievery|dc:42|name:Pierce Larynx|traits:action:disable-a-device] (master) to pierce the invisible larynx so precisely that the magic releases in a trickle before the trap activates, @Check[thievery|dc:44|name:Deconstruct Larynx|traits:action:disable-a-device] (legendary) three times to deconstruct the larynx while the trap is active in such a way that it tears the spell apart, or spell DC 38 (9th level) to counteract the <em>wail of the banshee</em> before the trap activates",
+    "reset": "<p>The trap ends when the trap is unable to make a creature scream (usually because no creature failed its save on the previous turn or because all creatures have critically succeeded in the past). It then resets over 24 hours, as a new scream builds up in the mummified larynx.</p>",
+    "complex": true
+  }
 };
 
 /**
