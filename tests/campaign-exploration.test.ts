@@ -242,3 +242,20 @@ assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
 const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
+
+// Actual dialogue and authored identification use the same action choices.
+const performer={...lockActor,skills:{...lockActor.skills,diplomacy:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Impressive Performance','Skill',1)]};
+const impression:DialogueOption={id:'impression',label:'Introduce yourself',skill:'diplomacy',checkAction:'make-impression',dc:15,outcomes:{success:'Impressed',failure:'Not impressed'}};
+assert.equal(resolveDialogueCheck(impression,[performer],'auto')?.label,'Performance · Make an Impression');
+assert.equal(resolveDialogueAttempt(impression,[performer],'auto',()=>10)?.succeeded,true);
+assert.equal(resolveDialogueCheck({...impression,checkAction:'request'},[performer],'auto')?.label,'Diplomacy · Request');
+const appraiser={...lockActor,level:2,skills:{...lockActor.skills,arcana:{profRank:0 as const,modifier:1},crafting:{profRank:2 as const,modifier:9}},feats:[classifyImportedFeat("Crafter's Appraisal",'Skill',1)]};
+const identify:ExplorationHotspot={id:'identify',label:'Identify magic',description:'Examine a magic item',checkAction:'identify-magic-item',skill:'arcana',dc:15,isSecret:true,outcomes:{success:'Identified',failure:'Unclear',criticalFailure:'Misidentified'}};
+assert.equal(resolveExplorationCheck(identify,[appraiser],'auto')?.label,'Crafting · Identify Magic');
+assert.equal(resolveExplorationCheck({...identify,checkAction:'identify-magic'},[appraiser],'auto'),undefined);
+const identifier={...appraiser,skills:{...appraiser.skills,arcana:{profRank:4 as const,modifier:5}},feats:[classifyImportedFeat('Assured Identification','Skill',2)]};
+assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify,[identifier],'auto'),()=>1)?.narrative,'Unclear');
+assert.equal(resolveExplorationAttempt(identify,resolveExplorationCheck(identify,[{...identifier,feats:[]}],'auto'),()=>1)?.narrative,'Misidentified');
+const decipher:ExplorationHotspot={...identify,checkAction:'decipher-writing',skill:'arcana'};
+assert.equal(resolveExplorationCheck(decipher,[appraiser],'auto'),undefined);
+assert.equal(resolveExplorationCheck(decipher,[identifier],'auto')?.label,'Arcana · Decipher Writing');
