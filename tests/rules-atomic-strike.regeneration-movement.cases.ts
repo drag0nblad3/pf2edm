@@ -240,7 +240,9 @@ import {applyMovementEntryDamage} from '../src/lib/rules/integration/movementEnt
   const landed=initial.state.map(c=>c.id===actor.id?{...c,y:1}:c);
   const replay=applyMovementEntryDamage(landed,JSON.parse(JSON.stringify(damage)),undefined,tileMap);
   assert.equal(replay.find(c=>c.id===target.id)?.currentHp,t.currentHp);
-  assert.throws(()=>applyMovementEntryDamage(landed,{...damage,data:{...damage.data,boneArmor:undefined} as typeof damage.data},undefined,tileMap),/retaliation plan differs/);
+  const {boneArmor:omittedPlan,...withoutPlan}=damage.data;
+  assert.ok(omittedPlan);
+  assert.throws(()=>applyMovementEntryDamage(landed,{...damage,data:withoutPlan},undefined,tileMap),/retaliation plan differs/);
  }
 }
 console.log('Bone Armor shared damage-triggered retaliation from movement entry and mitigation passed.');
