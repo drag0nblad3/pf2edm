@@ -1,3 +1,4 @@
+import {scrollCastOptions,type ScrollHands} from './scrollCasting';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
@@ -15,7 +16,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll';
 
 export interface CastRankChoice {
   rank: number;
@@ -45,10 +46,11 @@ export interface CastOption {
   psiAmp?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
+  scrollItemId?: string;
   usable: boolean;
 }
 
-export interface CasterLike {
+export interface CasterLike extends ScrollHands {
   id?: string;
   sourceCharacterId?: string;
   className?: string;
@@ -240,7 +242,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return out;
+  return [...out,...scrollCastOptions(pc)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
