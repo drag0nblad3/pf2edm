@@ -16,6 +16,7 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
+import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding} from './socialSkillActions';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 
@@ -146,6 +147,8 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
 }
 
 const defenseBindings=new Map<string,DefenseBinding>([
+  [BON_MOT,bonMotBinding],
+  [FASCINATING_PERFORMANCE,fascinatingPerformanceBinding],
   [GOBLIN_SONG,{definition:goblinSongDefinition,
     admit:(state,c,g)=>goblinSongIssues(state,c.actorId,c.targetIds,g),
     onCriticalFailure:(id,actorId,targetId,g)=>sourceImmunityChange(id,goblinSongSource,actorId,targetId,combatImmunityClock(g))}],
@@ -236,6 +239,10 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   const d = change.data;
   if (change.type === 'ancestry.consume-guidance') {
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
+  }
+  if(change.type==='ancestry.remove-self-condition'){
+    if(typeof d.name!=='string')throw Error('Missing self condition identity');
+    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id))}:c);
   }
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;

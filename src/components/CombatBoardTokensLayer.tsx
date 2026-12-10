@@ -50,9 +50,10 @@ import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
 import { CombatAvatarThumb, CombatantStandeeToken } from './CombatBoardTokens';
+import type { MapLightSource } from '../types/pf2e';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewContext}) {
+export function CombatBoardTokensLayer({context,visualLights}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[]}) {
   const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
   // A pending transaction owns its tentative position; no action input reads
   // this display projection. Keep the committed state untouched until receipt.
@@ -60,7 +61,7 @@ export function CombatBoardTokensLayer({context}: {context:TacticalBoardViewCont
   const motions=useReceiptMovement(context.combatantSnapshot);
   return (<>
               {/* Localized Light Sources */}
-              {lightSources.map((ls) => (
+              {(visualLights??lightSources).map((ls) => (
                 <div
                   key={ls.id}
                   style={{
