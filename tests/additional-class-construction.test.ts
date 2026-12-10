@@ -216,3 +216,16 @@ const exemplarOwner={id:'exemplar7',side:'pc' as const,className:'Exemplar',leve
 assert.deepEqual(collectClassStrikeFlats(exemplarOwner,strikingWeapon),[{source:'Spirit Striking',amount:2,type:'spirit'}]);
 assert.equal(collectClassStrikeFlats(exemplarOwner,{...strikingWeapon,weaponCategory:'advanced'}).length,0);
 assert.equal(collectClassStrikeFlats({...exemplarOwner,level:6},strikingWeapon).length,0);
+
+import {acquiredClassChoiceRanks} from '../src/lib/sourceClassProgression';
+import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+const reaperDraft=createRecommendedDraft('Necromancer',1);
+reaperDraft.taggedClassChoices=reaperDraft.taggedClassChoices!.map(c=>c.flag==='fatalMethod'?{...c,value:'Reaper'}:c);
+const reaper=buildCharacterSheetFromDraft(reaperDraft);
+assert.ok(reaper.feats.some(f=>f.publishedFeatSourceId==='class-features:u9U4ySRgjX77gwsq'));
+assert.deepEqual(acquiredClassChoiceRanks('Necromancer',1,reaper.feats),{martial:2,medium:2});
+assert.deepEqual(acquiredClassChoiceRanks('Necromancer',1,necromancer.feats),{});
+assert.equal(reaper.sheetDetails?.proficiencies?.armor?.medium,2);
+assert.equal(nativeAncestryWeaponRank('Necromancer',1,{name:'Longsword',category:'martial',group:'sword',traits:[]},reaper.feats),2);
+assert.equal(acquiredClassChoiceRanks('Necromancer',11,reaper.feats).martial,4);
+assert.equal(acquiredClassChoiceRanks('Necromancer',13,reaper.feats).medium,4);
