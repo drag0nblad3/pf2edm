@@ -1,19 +1,19 @@
 import {verifySaveDamageReaction} from './rules-atomic-strike.damage-protection.cases';
-import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
+import { decodeEncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
 import assert from 'node:assert/strict';
-import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import type { Combatant } from '../src/types/pf2e';
+import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
 import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
 import {validateExplicitSaveOutcomes,resolveExplicitSaveOutcome} from '../src/lib/rules/integration/spellSaveOutcomes';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import {composeSaveBatch,type SaveBatchPorts} from '../src/lib/rules/integration/saveOutcomeBatch';
-import type {DegreeOfSuccess,DamagePacket} from '../src/types/pf2e';
+import type {DegreeOfSuccess} from '../src/types/pf2e';
 import {reviewedSaveAbilityIssue,reviewedSaveAbilityRequest,previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
 import {abilityResourceIssue,spendAbilityResource,validateAbilityResourceState,type AbilityFrequency} from '../src/lib/rules/integration/abilityResources';
 import {planRecipientEffects,replayRecipientEffects,recipientEffectCompositionIssue,type RecipientEffectStep} from '../src/lib/rules/integration/recipientEffectComposition';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
-import { encounter, attack, unsupported, debit, scope, identity, checkpoint } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { spellGeometry, liveHero, liveEnemy, forged } from './rules-atomic-strike.spell-transactions.cases';
+import { identity, checkpoint } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { spellGeometry, liveHero, liveEnemy } from './rules-atomic-strike.spell-transactions.cases';
 
 
 

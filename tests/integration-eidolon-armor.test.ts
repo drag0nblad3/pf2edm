@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {acquireNativeEidolon,EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
+import {EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {projectEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
 import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';

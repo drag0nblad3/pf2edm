@@ -7,8 +7,7 @@ import { resolveCastVariant, availableCastCosts } from '../src/lib/rules/integra
 import { resolveSpellSaveOutcome, validateSpellSaveOutcomes } from '../src/lib/rules/integration/spellSaveOutcomes';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import { rank, encounter, packets } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
-import { fire } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
+import { encounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Druid initial order acquisition: source-backed options, no extra class slot,
 // fixed companion ownership and separate Voice of Nature selection.

@@ -116,8 +116,3 @@ export function bottleRangedWindowUnsupported(actor:Combatant,state:readonly Com
 }
 export const dockhandBottleDrawDefinition:ActionDefinition={id:DOCKHAND_DRAW_BOTTLE,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:DOCKHAND_DRAW_BOTTLE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[weaponReadyEffect(DOCKHAND_DRAW_BOTTLE+':effect')]};
 export function dockhandBottleDrawRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:DOCKHAND_DRAW_BOTTLE,targetIds:[]};}
-/** Consume once, before the attack roll or visibility flat check. */
-export function spendDockhandBottle(actor:Combatant,clock:AbilityClock):Combatant{
- if(reviewedDockhandBottle(actor)?.loaded!==true||bottleStockIssue(actor,clock))throw Error('No drawn Bottle to throw');
- return spendCarriedThrow(actor,clock,DOCKHAND_BOTTLE_ID);
-}

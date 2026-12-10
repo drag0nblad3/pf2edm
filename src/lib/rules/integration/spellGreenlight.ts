@@ -5,7 +5,8 @@ import {initialCombatantSnapshot} from './basicCombatActions';
 import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell} from './atomicSpellEffect';
+import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
+import {compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from './atomicSpellEffect';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {createDamageWindows,NativeDamageWindow,type DamageDecision} from './nativeDamageWindows';
@@ -62,7 +63,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
   const spell=option.spell as SpellEntry;
   const rank=option.defaultRank??spell.rank;
   const base={key:option.key,name:spell.name,sourceId:spell.publishedSpellSourceId,rank,casterIndex:option.casterIndex,kind:option.kind};
-  if(spell.manualOnly){results.push({...base,issues:['bind:manual-only-spell']});continue;}
+  if(spell.manualOnly&&!([1,2,3] as const).some(cost=>primitiveSpellRow(spell,caster,cost))){results.push({...base,issues:['bind:manual-only-spell']});continue;}
   const ranks=option.kind==='prepared'||option.kind==='spontaneous'?option.ranks.filter(r=>r.free>0).map(r=>r.rank):[rank];
   const issues=new Set<string>(),testedModes:NonNullable<SpellProbe['testedModes']>=[],routes=new Set<NonNullable<SpellProbe['route']>>();
   for(const actualRank of [...new Set(ranks)]){
@@ -123,6 +124,24 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
          if(recast.status==='rejected'&&recast.snapshot.revision!==retry.revision)modeIssues.add('probe:magic-shield-rejected-recast-mutated');
         }
         modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
+        continue;
+       }
+       const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
+       const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
+       const second={...foe,id:'greenlight-foe-2',x:3};
+       const vital=primitiveProfile?.vitality;
+       const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
+       const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
+       const primitiveSnapshot=vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
+       const primitiveRequest=primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
+        route='compiled-effect';
+        const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
+        if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
+        else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        if(vital&&!primitiveProfile?.emanation)modeIssues.add('bind:vitality-opposite-physiology-and-response-probe-pending');
+        if(resolved.traits?.includes('attack'))modeIssues.add('bind:spell-attack-fortune-and-response-windows-unmigrated');
         continue;
        }
        if(resolved.compiledEffect!==undefined){
