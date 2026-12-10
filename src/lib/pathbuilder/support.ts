@@ -36,7 +36,7 @@ import {
   getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
-import { resolveEquipmentReference, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
+import { resolveEquipmentReference, resolveConsumableReference, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
 
 export const reviewedWeaponClasses = new Set(['fighter','cleric','rogue','wizard','ranger','barbarian','bard','champion','druid','monk','sorcerer','summoner','magus','swashbuckler','investigator','thaumaturge','witch','kineticist']);
 export function weaponCategory(value: unknown): WeaponProficiencyCategory | undefined {
@@ -247,13 +247,13 @@ export function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
     const record=entry&&typeof entry==='object'&&!Array.isArray(entry)?entry as Record<string,unknown>:undefined;
     const name=Array.isArray(entry)?String(entry[0]??''):String(record?.name??entry??'');
     const qty=Array.isArray(entry)?entry[1]:record?.quantity;
-    const source=resolveEquipmentReference(record?.equipmentSourceId,[name]);
+    const source=resolveConsumableReference(record?.equipmentSourceId,name);
     if(source?.type!=='consumable')return [];
     const category=source.category;
     const damage=source.stats.damage as {formula?:unknown;kind?:unknown}|undefined;
     const healFormula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:undefined;
     return [{
-      id:'cons-'+idx+'-'+source.id,name,quantity:typeof qty==='number'&&Number.isFinite(qty)?Math.max(1,Math.floor(qty)):1,
+      id:'cons-'+idx+'-'+source.id,name:name.trim()?name:source.n,quantity:typeof qty==='number'&&Number.isFinite(qty)?Math.max(1,Math.floor(qty)):1,
       usedThisSession:0,equipmentSourceId:source.id,
       category:category==='potion'||category==='elixir'||category==='scroll'||category==='bomb'||category==='talisman'?category:'other',
       priceGp:equipmentUnitPrice(source),healFormula,
