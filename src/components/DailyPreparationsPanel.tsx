@@ -21,7 +21,7 @@ import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspen
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import {commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
+import {commanderDrillAvailable,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
 import { advancedAlchemyLimit, advancedAlchemyPicks } from '../lib/alchemistClass';
@@ -666,7 +666,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           onClick={() => {
             if(mode!=='daily')return onSave(drafts);
             const next={...drafts};
-            for(const owner of characters.filter(c=>c.source==='builder'&&isCommander(c))){
+            for(const owner of characters.filter(commanderDrillAvailable)){
               const patch=drafts[owner.id],d=patch.daily??{};
               const ids=commanderSquadmates(owner,characters,d);
               if(!validCommanderDrill(owner,characters,d.preparedTactics??[],ids))return;
