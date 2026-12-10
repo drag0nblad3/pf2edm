@@ -110,3 +110,7 @@ Added the source-owned action to the native sequential activity resolver: subord
 ## Main reconciliation
 
 Reconciled original head 298beb45 (30 unique commits, 67 changed paths, 589 commits behind) against pinned main cb3ad4e50383c9f4c73c59d03c0fbc0963892854 in separate staging branch character/remaining-class-reconcile. Verified all 67 paths present with identical per-file change counts against the respective base, preserving nonoverlapping main changes and merging conflicting imports/registry additions by context. Staging head 796232d87230d13ccd6e80a9cba7fc29fe70df57. Merge commit retains original head and reconciliation history. No changes pushed to main. This is a source reconciliation, not a verified build; fresh installable web build, character regression, source budget and census results required before readiness.
+
+## Reconciled transaction verification
+
+Main moved ten commits after the first reconciliation; the seven changed paths were disjoint from this class branch and synchronized in eef58ee2. Added an end-to-end native Reloading Strike regression using the existing Strike fixture, actual acquired Drifter choice and two occupied hands, covering one paid action, subordinate MAP, reload after either attack outcome, and unowned rejection. Test authored, not executed; CI was queued on inspection. Do not claim a green transaction or merge before evidence.
