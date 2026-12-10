@@ -6,7 +6,7 @@ import type {NumericModifier} from './rules/resolution/modifiers';
 
 export interface ArmorCheckProfile {
  sourceId:string; strength:number; checkPenalty:number; speedPenalty:number;
- flexible:boolean; noisy:boolean;
+ flexible:boolean; noisy:boolean; bulwark?:true;
 }
 /** Native builder and fresh iconic sheets store unpenalized skill and ancestry
  * Speed baselines. Imported totals can already contain armor penalties. */
@@ -23,7 +23,7 @@ export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|und
  if(typeof checkPenalty!=='number'||!Number.isSafeInteger(checkPenalty)||checkPenalty>0||
     typeof speedPenalty!=='number'||!Number.isSafeInteger(speedPenalty)||speedPenalty>0||
     typeof strength!=='number'||!Number.isSafeInteger(strength))return;
- return {sourceId:source.id,strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy')};
+ return {sourceId:source.id,strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(source.t.includes('bulwark')?{bulwark:true as const}:{})};
 }
 export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore'):NumericModifier[]{
  if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
@@ -39,4 +39,11 @@ export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfi
  const iron=lookupCompendiumFeat('Unburdened Iron');
  const owns=!!iron?.sourceId&&pc.feats?.some(f=>f.publishedFeatSourceId===iron.sourceId&&f.name===iron.n&&f.category==='Ancestry'&&f.level<=pc.level);
  return Math.max(0,pc.speedFt+(owns?0:penalty));
+}
+
+/** Bulwark substitutes +3 for Dexterity, not an additional +3 bonus.
+ * Only a rolled Reflex save against an explicitly damaging effect qualifies. */
+export function armorSaveCandidates(profile:ArmorCheckProfile|undefined,dex:number|undefined,save:string,damaging:boolean):NumericModifier[]{
+ if(!profile?.bulwark||save!=='reflex'||!damaging||dex===undefined||!Number.isFinite(dex))return [];
+ return [{source:profile.sourceId+':bulwark',type:'untyped',value:3-dex}];
 }

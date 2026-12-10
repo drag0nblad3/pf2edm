@@ -146,7 +146,7 @@ assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership
 assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
 console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
 
-import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../src/lib/armorCheckRules';
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates,armorSaveCandidates} from '../src/lib/armorCheckRules';
 import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
 {
  const fighter=createStarterRoster(1).find(p=>p.id==='iconic-valeros')!;
@@ -166,4 +166,12 @@ import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
  const inventory=ensureCharacterInventory(weak).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i);
  assert.equal(nativeArmorSpeed({...weak,inventory}),weak.speedFt);
  assert.equal(nativeArmorCheckProfile({...weak,source:'pathbuilder'}),undefined);
+}
+
+{
+ const profile={sourceId:'equipment:Gq1cZWSKOtJhKd2p',strength:4,checkPenalty:-3,speedPenalty:-10,flexible:false,noisy:false,bulwark:true as const};
+ assert.equal(armorSaveCandidates(profile,1,'reflex',true)[0].value,2);
+ assert.equal(armorSaveCandidates(profile,4,'reflex',true)[0].value,-1);
+ assert.deepEqual(armorSaveCandidates(profile,1,'reflex',false),[]);
+ assert.deepEqual(armorSaveCandidates(profile,1,'fortitude',true),[]);
 }
