@@ -22,7 +22,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,itemId:string,g:Strike
  const a=state.find(x=>x.id===r.actorId),t=state.find(x=>x.id===r.targetIds[0]);
  if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||!t||t.side!=='enemy'||t.defeated||r.targetIds.length!==1||new Set(state.map(x=>x.id)).size!==state.length)return 'Invalid consumable actor or target';
  const item=itemFor(a,itemId);
- if(!item?.damageFormula||item.category==='bomb'||item.appliesConditionToSelf||item.healFormula||item.partyBuffCondition||item.removesConditions?.length||item.autoHit&&(item.persistentDamage||item.appliesConditionToTarget||item.splashDamage))return 'Unsupported authored damage item';
+ if(!item?.damageFormula||item.scrollSpell||item.category==='bomb'||item.appliesConditionToSelf||item.healFormula||item.partyBuffCondition||item.removesConditions?.length||item.autoHit&&(item.persistentDamage||item.appliesConditionToTarget||item.splashDamage))return 'Unsupported authored damage item';
  if(cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!planCombatActionDebit(state,a.id,1,item.autoHit?0:1)||!item.autoHit&&a.finisherUsed||combatActionRestrictions(a,{id:r.actionId,traits:item.autoHit?['manipulate']:['attack','manipulate']}).length)return 'Consumable action unavailable';
  if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(item.autoHit?60:25)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Consumable target out of reach';
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
