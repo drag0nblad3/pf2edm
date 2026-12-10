@@ -4,7 +4,7 @@ import {normalizeTraits} from '../traits/traitRegistry';
 
 /** Positive owner-bound capability. No effect on unrelated packets, aliases
  * with unresolved parameters, property-rune damage or on-hit riders. The
- * current admission work is limited to ordinary NPC Strikes. */
+ * current admission covers ordinary NPC Strikes and individually settled subordinate Strikes. */
 export function strikePhysicalDefenseAlternative(w:WeaponAttack):'piercing'|'bludgeoning'|undefined{
  const traits=normalizeTraits(w.traits,'weapon');
  if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='concussive'&&t.status==='recognized')||
@@ -24,13 +24,13 @@ export function concussiveAdmissionTraits(a:Combatant,w:WeaponAttack):readonly s
  if(!ownedAlternative(a,w,[]))return w.traits;
  return w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='concussive'&&t.status==='recognized'));
 }
-export function concussiveContextIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{legacyDynamicStrike?:boolean;reviewedStrikeRiders?:unknown;reviewedAuras?:unknown}):string|undefined{
+export function concussiveContextIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{legacyDynamicStrike?:boolean;reviewedStrikeRiders?:unknown;reviewedAuras?:unknown},individualDamageWindow=false):string|undefined{
  if(!normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='concussive'))return;
- if(!ownedAlternative(a,w,[])||mode!=='ordinary'||actionId!=='basic:strike'||g.legacyDynamicStrike||g.reviewedStrikeRiders||g.reviewedAuras)
+ if(!ownedAlternative(a,w,[])||(mode!=='ordinary'&&!(mode==='subordinate'&&individualDamageWindow))||actionId!=='basic:strike'||g.legacyDynamicStrike||g.reviewedStrikeRiders||g.reviewedAuras)
   return 'Concussive requires an owned ordinary physical Strike';
 }
 export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[],context:DamageSourceContext|undefined,mode:string,actionId:string):DamageSourceContext|undefined{
- if(mode!=='ordinary'||actionId!=='basic:strike')return context;
+ if((mode!=='ordinary'&&mode!=='subordinate')||actionId!=='basic:strike')return context;
  const alternate=ownedAlternative(actor,w,packets);
  return alternate?{...context,physicalDefenseAlternative:alternate,physicalDefenseWeaponId:w.id}:context;
 }
