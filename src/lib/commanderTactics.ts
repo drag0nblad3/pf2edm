@@ -1,4 +1,4 @@
-import type {CharacterSheet,ImportedFeat,ProficiencyRank} from '../types/pf2e';
+import type {CharacterSheet,DailyResources,ImportedFeat,InventoryItemEntry,ProficiencyRank} from '../types/pf2e';
 import {classLevelFeatureRequirements} from './characterSourceFacts';
 import {lookupTactic} from './pf2eRulesCompendium';
 
@@ -78,4 +78,26 @@ export function withCommanderWarfareLore(lores:CharacterSheet['lores'],level:num
  const existing=lores.find(l=>l.name.trim().toLowerCase()==='warfare lore');
  const profRank=Math.max(existing?.profRank??0,warfareLoreRank(level)) as ProficiencyRank;
  return [...lores.filter(l=>l!==existing),{name:'Warfare Lore',profRank,modifier:existing?existing.modifier+profRank-existing.profRank:level+intelligence+profRank}];
+}
+
+export const COMMANDER_BANNER='class-features:8NtRuNYGiU2iTwgL';
+export const BANNER_ITEM_ID='class-grant:'+COMMANDER_BANNER;
+export const WORN_BANNER_OPTION=COMMANDER_BANNER+':worn-banner';
+export function startingCommanderBanner():InventoryItemEntry{
+ return {id:BANNER_ITEM_ID,name:"Commander's Banner",category:'worn',carryState:'worn',wornSlot:'worn',quantity:1,hands:0,bulk:0.1,bulkVerified:true,priceGp:0,notes:'Class-granted custom banner worn on a backpack pole.'};
+}
+export function hasWornCommanderBanner(pc:CharacterSheet):boolean{
+ return pc.className==='Commander'&&pc.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===COMMANDER_BANNER)&&
+ !!pc.inventory?.some(i=>i.id===BANNER_ITEM_ID&&i.quantity===1&&i.carryState==='worn'&&!i.containerId);
+}
+export function commanderSquadLimit(pc:Pick<CharacterSheet,'attributes'>){return Math.max(0,2+pc.attributes.int);}
+export function commanderSquadmates(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources):string[]{
+ const legal=party.filter(a=>a.id!==pc.id).map(a=>a.id),limit=commanderSquadLimit(pc);
+ return [...new Set(daily.squadmateIds??legal.slice(0,limit))].filter(id=>legal.includes(id)).slice(0,limit);
+}
+export function toggleCommanderSquadmate(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources,id:string):DailyResources{
+ if(pc.className!=='Commander'||!party.some(a=>a.id===id&&a.id!==pc.id))return daily;
+ const selected=commanderSquadmates(pc,party,daily);
+ if(selected.includes(id))return {...daily,squadmateIds:selected.filter(x=>x!==id)};
+ return selected.length<commanderSquadLimit(pc)?{...daily,squadmateIds:[...selected,id]}:daily;
 }
