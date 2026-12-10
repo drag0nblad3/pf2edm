@@ -78,7 +78,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
  }
- if(spell.saveOutcomes)return spell;
+ if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps))return spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
  }

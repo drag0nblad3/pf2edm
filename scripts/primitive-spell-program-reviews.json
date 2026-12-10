@@ -972,6 +972,113 @@
         ],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:myC2EIrsjmB8xosi",
+      "sourceFingerprint": "00337d817c0bb5edd41ef6a3c1ea2b648f08000c03f287f9ef3d7cbca168e6cf",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          },
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:dDiOnjcsBFbAvP6t",
+      "sourceFingerprint": "88807c6a925dcee5df28316337fb05099ae708661a05d104748ec83895392ad2",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:Rn2LkoSq1XhLsODV",
+      "sourceFingerprint": "d292d2c16ffa1c50aa566e9eb511590588ce45669fe4753997edf0a3cc3e401d",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
     }
   ]
 }
