@@ -314,3 +314,17 @@ import {applyCombatDamage as applyRegenerationDamage} from '../src/lib/rules/int
   }
  }
 }
+
+// The healing kernel supports a source-declared recovery that preserves the
+// existing Wounded value, including zero; ordinary healing remains unchanged.
+import {applyCombatHealing as applyRecoveryHealing} from '../src/lib/rules/integration/combatHealing';
+{
+ for(const wounded of [0,2]){
+  const actor:import('../src/types/pf2e').Combatant={...spellHero,currentHp:0,maxHp:30,conditions:[{name:'Dying',value:1},{name:'Unconscious'},...(wounded?[{name:'Wounded' as const,value:wounded}]:[])]};
+  const result=applyRecoveryHealing([actor],actor.id,7,{magical:true,preserveWoundedOnRecovery:true});
+  assert.equal(result.restored,7);assert.equal(result.recoveredFromDying,true);
+  assert.equal(result.state[0].conditions.some(c=>c.name==='Dying'||c.name==='Unconscious'),false);
+  assert.equal(result.state[0].conditions.find(c=>c.name==='Wounded')?.value??0,wounded);
+  assert.equal(applyRecoveryHealing([actor],actor.id,7).state[0].conditions.find(c=>c.name==='Wounded')?.value,wounded+1);
+ }
+}
