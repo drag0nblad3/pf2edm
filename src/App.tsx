@@ -6,7 +6,7 @@ import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
@@ -29,13 +29,10 @@ import {
   CampaignState,
   CharacterSheet,
   CompletedSessionRecord,
-  ConsumableItem,
   DebriefScene,
-  DowntimeActivityRecord,
   ExplorationActivity,
   SessionCompletionExtras,
   SessionModule,
-  SkillKey,
 } from './types/pf2e';
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
