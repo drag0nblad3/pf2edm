@@ -1,3 +1,4 @@
+import {compiledRegenerationPreventsDeath} from './compiledRegeneration';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
@@ -59,7 +60,7 @@ export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regen
  const old=getConditionValue(actor,'Dying');
  if(!hasCondition(actor,'Dying')||actor.defeated)return {actor,value:old};
  const limit=deathThreshold(actor);
- const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating);
+ const recovered=resolveRecovery(combatVitality(actor),degree,dyingMaximum(actor),regenerating||compiledRegenerationPreventsDeath(actor));
  const value=Math.min(limit,recovered.dying);
  const without=removeCondition(actor.conditions,'Dying');
  let conditions=value===0
