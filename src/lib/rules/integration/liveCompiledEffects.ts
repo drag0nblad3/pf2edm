@@ -1,13 +1,14 @@
+import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
+import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
 import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set(['ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set(['land-speed','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item, untyped or proficiency changes until base provenance is known;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
@@ -58,9 +59,14 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(ids.size!==actors.length||!ids.has(application.originId)||!ids.has(application.recipientId))throw Error('Invalid actor identity');
  const origin=actors.find(a=>a.id===application.originId)!,recipient=actors.find(a=>a.id===application.recipientId)!;
  if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId)throw Error('Unsupported activation recipient or origin');
- const state=recipient.compiledEffects??emptyCompiledEffects();
+ let state=recipient.compiledEffects??emptyCompiledEffects();
  const invalid=validateLiveCompiledEffects(state,recipient.id,ids);
  if(invalid)throw Error(invalid);
+ // Recasting a reviewed simple timed buff replaces its prior application
+ // rather than stacking it or rejecting a valid fresh cast.
+ if(isBasicTimedBuffSource(definition.source.id)){
+  for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
+ }
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  return actors.map(a=>a.id===recipient.id?{...a,compiledEffects:next}:a);
 }
@@ -102,4 +108,14 @@ export function settleLiveCompiledLifecycle(state:readonly Combatant[],recipient
  const result=settleCompiledEffectAction(target.compiledEffects,request,binding);
  if(!result.ok||result.specialSustain)return null;
  return state.map(a=>a.id===recipientId?{...a,compiledEffects:result.state.groups.length?result.state:undefined}:a);
+}
+
+/** Source-owned active compiled marker, not a feat-name or stale group test. */
+export function hasActiveCompiledSource(actor:{id?:string;compiledEffects?:CompiledEffectState},sourceId:string,selector:string):boolean{
+ if(!actor.id||!actor.compiledEffects)return false;
+ const active=compiledEffectModifiers(actor.compiledEffects,actor.id,selector).filter(m=>m.applicable!==false&&m.value>0);
+ return actor.compiledEffects.modifiers.some(m=>m.source.id===sourceId&&active.some(a=>a.source===m.id));
+}
+export function thicketUntrainedDeception(actor:{id?:string;compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>}):boolean{
+ return actor.skillRanks?.deception===0&&hasActiveCompiledSource(actor,THICKET_SOURCE,'deception');
 }
