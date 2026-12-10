@@ -1,3 +1,4 @@
+import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets} from './primitiveSpellBinding';
@@ -174,6 +175,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   },
   mutate:(state,change)=>{
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
+    if(change.type==='spell.composition-replace'){
+     if(!primitive||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');
+     return clearBardComposition(state,change.entityId);
+    }
     if(change.type==='spell.hex-patron'){
      if(!primitive||!spell||!witchHex(spell)||change.id!==request.id+':hex-patron'||change.entityId!==request.actorId||change.data.round!==g.round||change.source.id!==actualSource.id)throw Error('Unbound hex patron receipt');
      return openWitchPatronTrigger(state,change.entityId,g.round);
@@ -192,7 +197,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   onStart:(state,_action,_event,random)=>{
    if(!spell)throw Error('Effect spell unavailable');
    const interruption=rollSpellDisruption(getActors(state).caster!,castingSpell??spell,dieRollerFromRandom(random));
-   return {status:interruption.success?'continue':'disrupted',changes:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
+   return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
   },
   resolve:()=>{throw Error('Registered recipient effect runner required');}
  };
