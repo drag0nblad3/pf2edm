@@ -18,6 +18,9 @@ export const NEXT_SUCCESSFUL_STRIKE='next-successful-strike';
 const parentId='class-features:GtxSH6TudkQoKToW';
 export const scarId='class-features:9mYcuun58wYNL1Ci';
 export const gazeId='class-features:hfn5w8ZuI22vfimn';
+export const skinId='class-features:GyvVXuL0fDaNsa93';
+export const skinAttunements=['bludgeoning','piercing','slashing'] as const;
+export const ownsSkinIkon=(actor:ScopedClassOwner)=>ownedBodyIkons(actor).some(f=>f.publishedFeatSourceId===skinId);
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const bodyIds=new Set([scarId,'class-features:hfn5w8ZuI22vfimn','class-features:Em5gwwyVHql9cSW2','class-features:GyvVXuL0fDaNsa93']);
 function prefix(actor:ScopedClassOwner){
@@ -112,4 +115,13 @@ export function scopedIncomingAttackModifiers(attacker:Combatant,target:Combatan
   source:{id:'basic:strike',kind:'basic',name:'Strike'},traits:{},facts:{},options:[],
   roll:{id:'incoming:'+target.id,selector,kind:'attack',subjectId:attacker.id,opposingId:target.id}})
   .modifiers.map(m=>({source:m.source.id,type:m.type,value:m.value}));
+}
+
+/** The event owner supplies critical-hit evidence; no resistance on a
+ * critical hit, even if immunity prevented the damage multiplier. */
+export function scopedSkinResistance(actor:ScopedClassOwner&Pick<Combatant,'daily'>,criticalHit:boolean):{type:string;value:number}|undefined{
+ const type=actor.daily?.exemplarSkinDamageType;
+ if(criticalHit||!type||!skinAttunements.includes(type)||empoweredBodyIkon(actor)!==skinId)return;
+ const value=Math.floor((actor.level??0)/2);
+ return value>0?{type,value}:undefined;
 }

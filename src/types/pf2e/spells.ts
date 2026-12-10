@@ -204,6 +204,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Skin Hard as Horn attunement selected during daily preparation. */
+  exemplarSkinDamageType?: 'bludgeoning'|'piercing'|'slashing';
   /** Exact acquisition-owned persistent pools; never refreshed on encounter entry. */
   ownedPools?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
   /** Investments spent today, including items no longer invested. Reset only at daily preparation. */

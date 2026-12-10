@@ -1,3 +1,4 @@
+import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
@@ -206,7 +207,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     !!daily.advancedAlchemy ||
     hasOracularWarning ||
     !!daily.archetypeItems?.length ||
-    commander;
+    commander||ownsSkinIkon({...pc,side:'pc'});
   const mainCantripMax = cantripLimit({ companions: draft.companions, ...((draft.spellcasters.length===1||pc.className==='Animist')?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
   return (

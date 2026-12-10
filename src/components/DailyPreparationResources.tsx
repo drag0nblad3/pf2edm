@@ -1,3 +1,4 @@
+import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
 import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
 import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
@@ -20,6 +21,11 @@ interface DailyResourcePorts {
 }
 export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,onAnimistPrimary}:DailyResourcePorts) {
  return <>
+      {ownsSkinIkon({...pc,side:'pc'})&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Skin Hard as Horn · attuned damage type
+        <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={daily.exemplarSkinDamageType??''} onChange={e=>{const selected=skinAttunements.find(t=>t===e.target.value);updateDaily(d=>({...d,exemplarSkinDamageType:selected}));}}>
+          <option value="">Choose attunement</option>{skinAttunements.map(type=><option key={type} value={type}>{type}</option>)}
+        </select><span className="block mt-1 text-[#9CA3AF]">Resistance while this ikon is empowered, except against critical hits.</span>
+      </label>}
       {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
         <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
           Primary apparition · daily preparation

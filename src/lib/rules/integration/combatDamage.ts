@@ -1,3 +1,4 @@
+import {scopedSkinResistance} from '../imports/scopedClassRules';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
 import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
@@ -63,6 +64,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
+  const skin=scopedSkinResistance(target,extra?.criticalAttack===true||input.isCrit===true);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target);
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
@@ -76,6 +78,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
     resistances:[...kept(target.resistances),
     ...(dragonResistance?[dragonResistance]:[]),
+    ...(skin?[skin]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
