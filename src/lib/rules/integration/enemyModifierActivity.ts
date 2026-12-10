@@ -75,7 +75,7 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
   const a=find(state,actor.id)!;
   const disruption=actionDisruption(projectCombatConditions(a),{id:b.source.id,traits});
   if(disruption&&!resolveFlatCheck(disruption.dc,dieRollerFromRandom(random)).success)return {status:'disrupted',changes:[],events:[],trace:[]};
-  return {status:'continue',changes:request.targetIds.map(changeFor),events:[{id:request.id+':benefit',transactionId:request.id,actorId:a.id,actionId:b.source.id,targetIds:request.targetIds,type:'effect.outcome',data:{effectName:b.source.name,status:'completed'}}],trace:[]};
+  return {status:'continue',changes:request.targetIds.map(changeFor),events:[],trace:[{phase:'effect',ruleId:b.source.id,outcome:'applied',detail:b.source.name,source:b.source}]};
  }});
  const mutate=(state:Readonly<Combatant[]>,change:StateChange)=>{
   let updated:Combatant[];
