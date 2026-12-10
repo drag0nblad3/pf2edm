@@ -13,3 +13,14 @@ export function combinedVitalityDefenseRow(s,effects,review,checkProgram,require
  }
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,cantrip:false,focus:true,traits,traditions:sys.traits.traditions,target:review.target,targetText:'',profiles,rangeText:'',manualFollowups:review.manualFollowups};
 }
+
+/** A variable number of selected recipients inside an origin-centered range.
+ * The cast mode owns cardinality; the same source healing leaf fans out. */
+export function actionTargetHealingRow(s,review,checkProgram,requireThat,formulaParts){
+ const sys=s.system,traits=sys.traits.value,baseRank=sys.level.value,packets=Object.entries(sys.damage??{}),[id,p]=packets[0]??[],height=sys.heightening,overlays=Object.values(sys.overlays??{}).map(o=>o.system);
+ requireThat(review.target==='ally'&&review.actionTargetHealing?.recoveryPolicy==='preserve-wounded'&&traits.includes('focus')&&traits.includes('healing')&&traits.includes('vitality')&&!traits.includes('attack')&&!traits.includes('cantrip')&&sys.time.value==='1 to 3'&&sys.area?.type==='emanation'&&Number.isSafeInteger(sys.area.value)&&sys.area.value>0&&!sys.area.details&&sys.range.value===''&&sys.target.value==='1 living creature per action spent to Cast this Spell'&&!sys.defense&&!sys.duration.value&&!sys.duration.sustained&&!sys.requirements&&packets.length===1&&p.kinds.length===1&&p.kinds[0]==='healing'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&height.interval===1&&Object.keys(height.damage??{}).length===1&&overlays.length===3&&[1,2,3].every(n=>overlays.some(o=>Object.keys(o).length===2&&o.time?.value===String(n)&&o.target?.value===n+' living creature'+(n===1?'':'s'))),'Unsupported action-count healing source');
+ const [dice,die,flat]=formulaParts(p.formula),[delta,deltaDie,deltaFlat]=formulaParts(height.damage[id]);requireThat(die===deltaDie,'Unsupported action-count healing heightening');
+ const profiles={};
+ for(let rank=baseRank;rank<=10;rank++){const f=flat+(rank-baseRank)*deltaFlat,formula=(dice+(rank-baseRank)*delta)+'d'+die+(f?'+'+f:'');const steps=[{primitive:'vitality.healing',input:{recipient:'recipient',formula,recoveryPolicy:review.actionTargetHealing.recoveryPolicy}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt:sys.area.value,cantrip:false,focus:true,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,rangeText:'',actionTargets:true};
+}
