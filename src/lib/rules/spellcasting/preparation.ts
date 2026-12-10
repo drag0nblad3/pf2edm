@@ -1,7 +1,7 @@
 import { fontChoiceShapeValid } from '../integration/fontChoice';
-import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
-import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
+import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
+import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
+import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
