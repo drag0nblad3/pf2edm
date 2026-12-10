@@ -1,4 +1,5 @@
 import {isPublishedMonsterTerrainRoot} from '../integration/monsterTerrain';
+import {isPublishedRadialFollowupRoot} from '../integration/radialStrikeFollowup';
 import {isPublishedEnemyEphemeralRoot} from './enemyEphemeralOffGuard';
 import {standaloneThrownProfile} from '../integration/standaloneThrownProfiles';
 import {isPublishedRangedPrecisionRoot} from '../../monsterRules';
@@ -44,7 +45,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id)||isPublishedMonsterTerrainRoot(id);
+const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
