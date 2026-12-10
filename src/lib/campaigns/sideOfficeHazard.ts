@@ -62,7 +62,7 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
  const blockReady=raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
  return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true,
-  ...(blockReady&&choose?{shieldBlock:{raised:true,choose}}:{})}};
+  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})}};
 };
 export const ordinarySideOfficeProjection=sideOfficeProjection();
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
