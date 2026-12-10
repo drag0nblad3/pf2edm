@@ -1,11 +1,5 @@
 import type { SessionNode } from '../../../types/pf2e';
-import {
-  FUTURE_SESSION_BATTLEMAPS,
-} from '../../tokenAssets';
 import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-
-const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
-const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s3-downtime': {
