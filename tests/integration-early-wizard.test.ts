@@ -191,7 +191,9 @@ assert.equal(spellshapeRange(breatheFire,2,true),spellshapeRange(breatheFire,2,f
 assert.equal(spellshapeRange(lightning,2,true),spellshapeRange(lightning,2,false));
 assert.equal(spellshapeRange(fireball,2,true),fireball.rangeFt+30);
 const claw=resolveSpellEntry('Gouging Claw',0,'arcane',1);
-assert.equal(spellshapeRange(claw,2,true),30);
+assert.equal(spellshapeRange(claw,2,true),claw.manualOnly?claw.rangeFt:30);
+// Reach converts an independently reviewed touch range into 30 feet.
+assert.equal(spellshapeRange({...claw,manualOnly:false,ruleStatus:'automated'},2,true),30);
 assert.equal(spellshapeRange({...fireball,publishedSpellSourceId:'spells:wrong'},2,true),fireball.rangeFt);
 assert.strictEqual(applyWidenSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).areaRadiusFt,fireball.areaRadiusFt);
 console.log('Reach/Widen spellshaping: owned action, shared preview and execution geometry, no false range on line or cone, conflicting source rejected');
