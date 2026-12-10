@@ -1,3 +1,4 @@
+import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
@@ -42,7 +43,8 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
     const m=matches[0];
     if(m.member.kind!==link.kind||m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
     const remaining=g.duration.kind==='turns'?g.duration.remaining:1;
-    if(liveCompiledEffectIssue({source:m.source,duration:g.duration.kind==='turns'&&g.duration.boundary==='end'?{kind:'next-turn-boundary',subject:'origin',boundary:'end'}:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
+    if(m.member.kind==='recurring-healing'&&m.member.temporaryHpOnSustain!==undefined&&g.duration.kind!=='sustained-turn')return 'Invalid sustained temporary HP owner';
+    if(liveCompiledEffectIssue({source:m.source,duration:g.duration.kind==='sustained-turn'?{kind:'sustained',maximumSeconds:g.duration.maximumStartsRemaining*6}:g.duration.kind==='turns'&&g.duration.boundary==='end'?{kind:'next-turn-boundary',subject:'origin',boundary:'end'}:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
     seen.add(m.id);
    }
   }
@@ -68,7 +70,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
- return actors.map(a=>a.id===recipient.id?{...a,compiledEffects:next}:a);
+ return actors.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next}),application.id):a);
 }
 export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
  return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock):[];
@@ -76,7 +78,7 @@ export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects
 function advanceLiveCompiledEvent(actor:Combatant,event:DurationEvent):Combatant{
  if(!actor.compiledEffects)return actor;
  const next=advanceCompiledEffects(actor.compiledEffects,event);
- return {...actor,compiledEffects:next.state.groups.length?next.state:undefined};
+ return reconcileCompiledSustainTemporaryHp({...actor,compiledEffects:next.state.groups.length?next.state:undefined});
 }
 export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
  return [...new Set(ownerIds)].reduce((state,actorId)=>advanceLiveCompiledEvent(state,{kind:'turn',actorId,boundary}),actor);
@@ -107,7 +109,14 @@ export function settleLiveCompiledLifecycle(state:readonly Combatant[],recipient
  if(!group||group.ownerId!==binding.ownerId||group.sourceId!==sourceId)return null;
  const result=settleCompiledEffectAction(target.compiledEffects,request,binding);
  if(!result.ok||result.specialSustain)return null;
- return state.map(a=>a.id===recipientId?{...a,compiledEffects:result.state.groups.length?result.state:undefined}:a);
+ return state.map(a=>{
+  if(a.id!==recipientId)return a;
+  const next=reconcileCompiledSustainTemporaryHp({...a,compiledEffects:result.state.groups.length?result.state:undefined});
+  // remainingEnds=1 is the existing once-per-owner-turn renewal gate.
+  // Repeated calls during an already renewed turn cannot refresh the pool.
+  return request.action==='sustain'&&request.outcome==='completed'&&group.duration.kind==='sustained-turn'&&group.duration.remainingEnds===1?
+   grantCompiledSustainTemporaryHp(next,group.id):next;
+ });
 }
 
 /** Source-owned active compiled marker, not a feat-name or stale group test. */
