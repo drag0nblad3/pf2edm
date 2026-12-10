@@ -6,6 +6,7 @@ import {scaleDamage} from '../resolution/damage';
 import {rollReviewedFormula,isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
 import {settleSaveOutcome} from '../integration/saveOutcomeSettlement';
 import {spellEffectImmunity} from '../integration/spellDisruption';
+import {bindEnvironmentalSaveProfile} from '../integration/environmentalSaveBinding';
 
 export interface PublishedHazardBinding{
  sourceId:string;triggerId:string;triggerDescription:string;routine:string;disableClause:string;reset:string;complex:boolean;
@@ -37,8 +38,12 @@ export function validHazardArea(state:readonly Combatant[],area:HazardArea){
 /** Shared native saves, damage and condition grants; outcomes need not use
  * basic-save multipliers. Geometry, response windows and commit belong to
  * the caller. All recipients are validated before any dice are consumed. */
-export function resolveHazardSaveEffect(d:HazardSaveEffect,state:readonly Combatant[],area:HazardArea,applicationId:string,roll:DieRoller){
- if(!applicationId||!d.sourceId||!validHazardArea(state,area)||!Number.isSafeInteger(d.dc)||d.dc<=0||!isReviewedAmountFormula(d.formula)||
+export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly Combatant[],area:HazardArea,applicationId:string,roll:DieRoller){
+ // Source/trigger admission and transaction ownership remain with the
+ // existing hazard caller. Bind the compiler's normalized group before
+ // any dice or mutation, then use the same atomic native settlement.
+ const d=bindEnvironmentalSaveProfile(review);
+ if(!d||!applicationId||!d.sourceId||!validHazardArea(state,area)||!Number.isSafeInteger(d.dc)||d.dc<=0||!isReviewedAmountFormula(d.formula)||
     Object.values(d.rows).some(r=>![0,.5,1,2].includes(r.multiplier)||r.persistent&&!isReviewedAmountFormula(r.persistent.formula)||r.increase&&(typeof r.increase.amount==='string'?!isReviewedAmountFormula(r.increase.amount):!Number.isSafeInteger(r.increase.amount)||r.increase.amount<=0)))return;
  const base=area.recipients.length?rollReviewedFormula(d.formula,roll):0;
  let actors=structuredClone([...state]);
