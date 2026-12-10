@@ -8,6 +8,11 @@ export function sourceClassRankFloor(className:string,level:number,subclass?:str
  if(!source||!floor||staticRanks.revision!==characterSourceRevision)return;
  for(const r of staticRanks.records)if(r.classId===source.id&&r.level<=level)
   floor[r.selector]=Math.max(floor[r.selector]??0,r.rank);
+ // Reaper's Edge grants martial weapons and medium armor from the selected fatal method.
+ if(source.name==='Necromancer'&&['Bone','Blood','Flesh','Spirit'].some(f=>subclass==='Reaper — '+f)){
+  floor.martial=Math.max(floor.martial??0,level>=11?4:2);
+  floor.medium=Math.max(floor.medium??0,level>=13?4:2);
+ }
  // Class DC is separate from spellcasting; direct class DC subfeatures use the class slug.
  floor.classDC=Math.max(2,floor[source.name.toLowerCase().replace(/\s+/g,'-')]??0);
  return floor;
