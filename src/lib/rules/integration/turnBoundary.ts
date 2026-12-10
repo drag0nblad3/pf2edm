@@ -7,6 +7,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
+import {settleCompiledRecurringHealing} from './compiledRecurringHealing';
 import {settleConditionRecurringHealing} from './conditionRecurringHealing';
 import {advanceSummonSustain} from './combatSustain';
 import {advanceInactiveTurnDurations} from './combatTurnSettlement';
@@ -155,7 +156,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       // crossed inactive slots. Regeneration therefore sees the HP cap after
       // those expirations, but before its own start-duration expiration.
       const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds):timedState;
-      const startTick = tickConditionDurations(startInput, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
+      const startHealed=settleCompiledRecurringHealing(startInput,[nextActor.id,...nextLinkedIds]);
+      const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const healedState=settleConditionRecurringHealing(expireHymnTurnGrants(startState,[nextActor.id,...nextLinkedIds]),[nextActor.id,...nextLinkedIds],'after-duration');
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);

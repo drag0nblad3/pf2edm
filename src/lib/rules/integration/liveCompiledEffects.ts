@@ -15,7 +15,7 @@ export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|und
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
  if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6)))return 'Only finite origin-start or encounter-round sustained durations are migrated';
- if(def.members.some(m=>m.kind!=='damage-defense'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
+ if(def.members.some(m=>m.kind!=='damage-defense'&&m.kind!=='recurring-healing'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
  * The recipient owns persistence, the origin owns expiration. */
@@ -28,7 +28,7 @@ export function validateCompiledActionState(state:CompiledEffectState,recipientI
 }
 function validateCompiledModifierState(state:CompiledEffectState,recipientId:string,actorIds:ReadonlySet<string>,allowSustained:boolean):string|undefined{
  try{
-  if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length||state.damageDefenses!==undefined&&!Array.isArray(state.damageDefenses))return 'Unsupported compiled effect state';
+  if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length||state.damageDefenses!==undefined&&!Array.isArray(state.damageDefenses)||state.recurringHealing!==undefined&&!Array.isArray(state.recurringHealing))return 'Unsupported compiled effect state';
   const issue=validateEffectGroups(state.groups);
   if(issue)return issue;
   const seen=new Set<string>(),sources=new Set<string>();
@@ -36,17 +36,17 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
    if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
    sources.add(g.sourceId);
    for(const link of g.members){
-    if(!['modifier','damage-defense'].includes(link.kind)||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
-    const matches=(link.kind==='modifier'?state.modifiers:state.damageDefenses??[]).filter(m=>m.id===link.occurrenceId);
+    if(!['modifier','damage-defense','recurring-healing'].includes(link.kind)||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
+    const matches=(link.kind==='modifier'?state.modifiers:link.kind==='damage-defense'?state.damageDefenses??[]:state.recurringHealing??[]).filter(m=>m.id===link.occurrenceId);
     if(matches.length!==1)return 'Missing or duplicate modifier';
     const m=matches[0];
-    if(m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
+    if(m.member.kind!==link.kind||m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
     const remaining=g.duration.kind==='turns'?g.duration.remaining:1;
     if(liveCompiledEffectIssue({source:m.source,duration:g.duration.kind==='turns'&&g.duration.boundary==='end'?{kind:'next-turn-boundary',subject:'origin',boundary:'end'}:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
     seen.add(m.id);
    }
   }
-  if(seen.size!==state.modifiers.length+(state.damageDefenses?.length??0))return 'Orphan compiled member';
+  if(seen.size!==state.modifiers.length+(state.damageDefenses?.length??0)+(state.recurringHealing?.length??0))return 'Orphan compiled member';
  }catch{return 'Malformed compiled effect state';}
 }
 /** Pure private transition for an authorized spell/effect application. The
