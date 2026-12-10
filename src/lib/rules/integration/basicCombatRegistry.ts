@@ -5,6 +5,7 @@ import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from 
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
+import {createDiversionDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
@@ -166,6 +167,7 @@ registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
 registry.registerAction(bonMotDefinition);
+registry.registerAction(createDiversionDefinition);
 registry.registerAction(fascinatingPerformanceDefinition);
 registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
