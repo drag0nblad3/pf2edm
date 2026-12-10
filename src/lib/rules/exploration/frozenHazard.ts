@@ -1,0 +1,54 @@
+import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
+import {bindPublishedHazard,validHazardArea,type BoundPublishedHazard,type PublishedHazardBinding,type HazardArea} from './hazardSaveEffects';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {spellEffectImmunity} from '../integration/spellDisruption';
+import {resolveSpellSave} from '../integration/spellChecks';
+import {checkedDie,type DieRoller} from '../resolution/checks';
+import {counteract} from '../effects/counteract';
+export interface FrozenHazardDefinition extends BoundPublishedHazard{
+ radiusFt:number;fortitudeDc:number;willDc:number;intervalSeconds:number;counteract:{rank:number;dc:number};
+}
+export function bindFrozenHazard(p:SceneHazardPlacement,record:unknown,b:PublishedHazardBinding):FrozenHazardDefinition|undefined{
+ const bound=bindPublishedHazard(p,record,b),s=b.triggerDescription;
+ if(!bound||b.complex||!s.includes('all creatures within 30 feet')||!s.includes('@Check[fortitude|dc:38] negates')||!s.includes('@Check[will|dc:36]')||
+ !s.includes('except Recall Knowledge')||!s.includes('every minute of real time')||!s.includes('unlimited duration')||!b.disableClause.includes('(9th rank; counteract DC 36)'))return;
+ return {...bound,radiusFt:30,fortitudeDc:38,willDc:36,intervalSeconds:60,counteract:{rank:9,dc:36}};
+}
+export interface FrozenHazardState{placementId:string;transactionId:string;targets:readonly {actorId:string;nextSaveSeconds:number}[]}
+export type WarpOutcome={actorId:string;degree:'criticalSuccess'|'success'|'failure'|'criticalFailure'|'immune';confusion:'none'|'next-action'|'one-minute'|'permanent'};
+const traits=['emotion','incapacitation','mental'];
+/** The hazard explicitly requires each minute's save. Return independent
+ * Warp Mind outcomes, not a condition that vanishes with the time lock. */
+function warp(d:FrozenHazardDefinition,actor:Combatant,roll:DieRoller):WarpOutcome{
+ if(spellEffectImmunity(actor,{id:'spells:8kJbiBEjMWG4VUjs',publishedSpellSourceId:'spells:8kJbiBEjMWG4VUjs',traits,isSpellAttack:false}).length)return {actorId:actor.id,degree:'immune',confusion:'none'};
+ const degree=resolveSpellSave({level:d.level},actor,{rank:7,isCantrip:false,isFocus:false,traits},'will',checkedDie(roll,20),d.willDc).degree;
+ return {actorId:actor.id,degree,confusion:degree==='criticalSuccess'?'none':degree==='success'?'next-action':degree==='failure'?'one-minute':'permanent'};
+}
+export function triggerFrozenHazard(d:FrozenHazardDefinition,actors:readonly Combatant[],tx:string,nowSeconds:number,area:HazardArea,roll:DieRoller){
+ if(!tx||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!validHazardArea(actors,area))return;
+ const targets:FrozenHazardState['targets'][number][]=[],outcomes:WarpOutcome[]=[],saves:{actorId:string;degree:string}[]=[];
+ for(const row of area.recipients){
+  const a=actors.find(c=>c.id===row.actorId)!,check=resolveRolledEffectSave(a,'fortitude',checkedDie(roll,20),d.fortitudeDc,['occult','magical','trap']);
+  saves.push({actorId:a.id,degree:check.degree});
+  if(check.degree==='success'||check.degree==='criticalSuccess')continue;
+  targets.push({actorId:a.id,nextSaveSeconds:nowSeconds+d.intervalSeconds});outcomes.push(warp(d,a,roll));
+ }
+ return {routine:{placementId:d.placementId,transactionId:tx,targets},saves,outcomes};
+}
+export function frozenActionAllowed(s:FrozenHazardState,actorId:string,actionId:string){
+ return !s.targets.some(t=>t.actorId===actorId)||actionId==='recall-knowledge';
+}
+/** Process the earliest outstanding save boundary per target; call again to
+ * catch up missed minutes. The owner commits independent confusion grants. */
+export function advanceFrozenHazard(d:FrozenHazardDefinition,s:FrozenHazardState,actors:readonly Combatant[],nowSeconds:number,roll:DieRoller){
+ if(s.placementId!==d.placementId||!Number.isSafeInteger(nowSeconds)||nowSeconds<0)return;
+ const due=s.targets.filter(t=>t.nextSaveSeconds<=nowSeconds);
+ if(due.some(t=>!actors.some(a=>a.id===t.actorId)))return;
+ const outcomes=due.map(t=>warp(d,actors.find(a=>a.id===t.actorId)!,roll));
+ return {routine:{...s,targets:s.targets.map(t=>due.includes(t)?{...t,nextSaveSeconds:t.nextSaveSeconds+d.intervalSeconds}:t)},outcomes};
+}
+export function counteractFrozenTarget(d:FrozenHazardDefinition,s:FrozenHazardState,actorId:string,rank:number,degree:Parameters<typeof counteract>[2]){
+ if(s.placementId!==d.placementId||!s.targets.some(t=>t.actorId===actorId))return;
+ const result=counteract(rank,{kind:'spell',...d.counteract},degree);
+ return {...result,routine:result.counteracted?{...s,targets:s.targets.filter(t=>t.actorId!==actorId)}:s};
+}
