@@ -1,3 +1,4 @@
+import {ownsPeerless} from '../imports/exemplarEpithet';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import type { CharacterSheet, ProficiencyRank } from '../../../types/pf2e';
@@ -21,6 +22,6 @@ export function attackProfRankFor(className: string, level: number): Proficiency
 
 /** Availability of direct acquired source rules, not unconditional permission
  * to apply an effect to any weapon or target. */
-export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
-  return classCriticalRules(pc.className,pc.level).length>0;
+export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'id' | 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
+  return classCriticalRules(pc.className,pc.level).length>0||ownsPeerless(pc);
 }

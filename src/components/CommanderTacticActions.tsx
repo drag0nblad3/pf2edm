@@ -1,11 +1,12 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
-import {commanderPrepared,commanderSignalRecipients,commanderTacticIssue,commanderTacticRequest,STRIKE_HARD,SHIELDS_UP} from '../lib/rules/integration/commanderTactics';
+import {commanderPrepared,commanderSignalRecipients,commanderTacticIssue,commanderTacticRequest,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC} from '../lib/rules/integration/commanderTactics';
 import {wieldedParryWeapon} from '../lib/rules/traits/weaponParry';
 export function CommanderTacticActions({context}: {context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,selectedTarget,canPay,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence}=context;
  const [responses,setResponses]=useState<Record<string,string>>({});
  const [drilled,setDrilled]=useState('');
+ const [reloads,setReloads]=useState<Record<string,string>>({});
  if(!a||a.className!=='Commander')return null;
  const geometry=boardStrikeGeometry(),g=geometry.strike;
  if(!g||g.turnOwnerId!==a.id)return null;
@@ -14,6 +15,7 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
   const value=responses[b.id];
   return value?[{recipientId:b.id,...(value==='shield'?{}:{weaponId:value}),...(drilled===b.id?{drilled:true}:{})}]:[];
  });
+ const reloadChoices=allies.flatMap(b=>reloads[b.id]?[{recipientId:b.id,weaponId:reloads[b.id],...(drilled===b.id?{drilled:true}:{})}]:[]);
  const run=(actionId:string,recipients:{recipientId:string;weaponId?:string;drilled?:boolean}[],targetId?:string)=>{
   const selection={commanderId:a.id,actionId,recipients,targetId,bannerConfirmed:true};
   if(commanderTacticIssue(storedCombatants,selection,g))return;
@@ -29,6 +31,8 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
   }))}</div>}
   {commanderPrepared(a,SHIELDS_UP)&&<div className="space-y-1"><p>Shields Up! (1◆) · select willing defenders</p>{allies.map(b=><label key={b.id} className="block">{b.name}<select className="ml-2 rounded bg-[#11141B] p-1" value={responses[b.id]??''} onChange={e=>setResponses(old=>({...old,[b.id]:e.target.value}))}><option value="">Decline</option>{b.shieldHeld&&b.shield&&<option value="shield">Raise Shield</option>}{b.weapons.filter(w=>wieldedParryWeapon(b,w.id)).map(w=><option key={w.id} value={w.id}>Parry: {w.name}</option>)}</select></label>)}
   <button className="border rounded p-2 disabled:opacity-40" type="button" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:SHIELDS_UP,bannerConfirmed:true,recipients:choices},g)} onClick={()=>run(SHIELDS_UP,choices)}>Signal selected squadmates</button></div>}
+  {commanderPrepared(a,RELOAD_TACTIC)&&<div className="space-y-1"><p>Reload! (1◆) · choose willing squadmates and unloaded weapons</p>{allies.map(b=><label key={b.id} className="block">{b.name}<select className="ml-2 rounded bg-[#11141B] p-1" value={reloads[b.id]??''} onChange={e=>setReloads(old=>({...old,[b.id]:e.target.value}))}><option value="">Decline</option>{b.weapons.filter(w=>w.isRanged&&w.reload===1&&w.loaded===false).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>)}
+  <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:RELOAD_TACTIC,bannerConfirmed:true,recipients:reloadChoices},g)} onClick={()=>run(RELOAD_TACTIC,reloadChoices)}>Signal reload</button></div>}
   <p className="text-[#9CA3AF]">Banner positioning is confirmed manually. Shield cantrip responses remain manual.</p>
  </div>;
 }
