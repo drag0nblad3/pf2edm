@@ -1,6 +1,6 @@
 import {projectSessionVitality,sessionVitality} from '../rules/integration/sessionVitality';
 import type {CampaignState,CharacterSheet,Combatant,ConditionInstance} from '../../types/pf2e';
-import {campaignElapsedEvent} from './campaignElapsedTime';
+import {campaignElapsedEvent,campaignElapsedSeconds} from './campaignElapsedTime';
 import type {RestClock} from '../restTracking';
 import {advancePersistentAfflictions,persistentAfflictionIssue} from '../rules/integration/afflictionConditions';
 import {resolveRolledEffectSave} from '../rules/combat/statistics';
@@ -58,4 +58,19 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
   }
  }
  return {nowSeconds,conditions:next,hp:nextHp,deadIds,settled};
+}
+
+/** Apply to the final accepted lodge transaction, after its reviewed resource
+ * and roster changes. Parallel activities only advance the shared maximum.
+ * Legacy missing clocks cannot authorize a disease save. */
+export function settleDowntimeAfflictions(before:CampaignState,after:CampaignState,roll:DieRoller):CampaignState{
+ if(before===after||before.id!==after.id||before.activeSessionId||after.activeSessionId)return after;
+ const previous=campaignElapsedSeconds(before),now=campaignElapsedSeconds(after);
+ if(previous===undefined||now===undefined||now<=previous)return after;
+ const conditions=Object.fromEntries(after.roster.map(pc=>[pc.id,pc.persistentConditions??[]]));
+ if(!campaignAfflictionDue(conditions,now))return after;
+ const hp=Object.fromEntries(after.roster.map(pc=>[pc.id,pc.currentHp]));
+ const plan=planCampaignAfflictionAdvance(after,undefined,previous,after.roster,hp,conditions,roll);
+ if(!plan?.settled)return after;
+ return {...after,roster:after.roster.map(pc=>plan.conditions[pc.id]===conditions[pc.id]&&plan.hp[pc.id]===pc.currentHp?pc:{...pc,currentHp:plan.hp[pc.id],persistentConditions:plan.conditions[pc.id]})};
 }
