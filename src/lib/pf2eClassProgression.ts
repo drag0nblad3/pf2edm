@@ -74,7 +74,7 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
-  if (lower === 'gunslinger') {
+  if (lower === 'gunslinger'||lower === 'inventor') {
     const profile=sourceNoncasterProfile(className);
     if(profile)return profile;
   }
@@ -495,7 +495,7 @@ export function getClassWeaponRank(
     return computeProfAtLevel(startingRank, bumps, level);
   }
   // Known new classes have direct source category ranks rather than a caster fallback.
-  if(source&&['commander','guardian','exemplar','runesmith'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
+  if(source&&['commander','guardian','exemplar','runesmith','inventor','animist','necromancer'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
   return 0;
 }
 
