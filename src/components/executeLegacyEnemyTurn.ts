@@ -374,6 +374,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         if(castingIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:castingIssue});handleEndTurn();return;}
         const index=decision.abilityIndex;
         if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
+        if(ab.type==='heal'&&ab.healingTarget){handleEndTurn();return;}
         const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;
         if(ab.type==='heal'&&!mendTarget){handleEndTurn();return;}
         const abilityOrigin={sourceId:activeCombatant.id,applicationId:'legacy:ability:'+(++pilotSequence.current)};
