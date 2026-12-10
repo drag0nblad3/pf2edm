@@ -1,3 +1,4 @@
+import {publishedBombItem} from '../alchemistClass';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
 import {resolveEquipmentReference,resolveConsumableReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
 import {baseWeaponName,weaponPotency,weaponStriking} from '../rules/imports/equipmentProvenance';
@@ -46,6 +47,12 @@ export function linkAuthoredShield(shield:ShieldProfile):ShieldProfile{
  * Resolve only exact healing consumable names/categories with matching base
  * formulas. Scroll payloads and custom effects still require explicit links. */
 export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
+ if(item.category==='bomb'){
+  const source=resolveConsumableReference(item.equipmentSourceId,item.name);
+  const payload=source&&publishedBombItem(source);
+  if(!payload||payload.riderManual||item.damageFormula!==payload.damageFormula||item.damageType!==payload.damageType||item.splashDamage!==payload.splashDamage||JSON.stringify(item.persistentDamage)!==JSON.stringify(payload.persistentDamage)||JSON.stringify(item.appliesConditionToTarget)!==JSON.stringify(payload.appliesConditionToTarget))return item;
+  return {...item,...payload,name:item.name};
+ }
  if(item.equipmentSourceId||!['potion','elixir'].includes(item.category)||!item.healFormula)return item;
  const source=resolveConsumableReference(undefined,item.name);
  if(!source||!['ORC','OGL'].includes(source.license)||source.category!==item.category)return item;
