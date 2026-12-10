@@ -23,6 +23,7 @@ const conditionLinks=(s:string)=>s.replace(/@UUID\[Compendium\.pf2e\.conditionit
 /** Full single-clause passive source admission. Mixed mechanics, toggle
  * ownership and unimplemented initiative substitutions stay manual. */
 function familyFor(text:string,predicate:unknown):Family|undefined{
+ if(!Array.isArray(predicate))return undefined;
  const s=conditionLinks(text);
  if(same(predicate,[frightened])&&/^Frightened creatures are Off-Guard to (?:the )?[\w '’-]+\.$/i.test(s))return 'frightened';
  if(same(predicate,[bleeding])&&/^Bleeding creatures are Off-Guard to (?:the )?[\w '’-]+\.$/i.test(s))return 'bleeding';
