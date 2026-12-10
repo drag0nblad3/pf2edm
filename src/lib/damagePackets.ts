@@ -1,3 +1,4 @@
+import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
 import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
@@ -27,7 +28,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'compiledEffects'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -43,6 +44,7 @@ const defenseSelector=(type:string)=>type==='all'?'all-damage':type;
 export function projectPacketDefenses(target:Defenses){
  const psychic=temporaryPsychicDefenses(target.conditions,target);
  const owned=ownedDamageDefenses(target);
+ const timed=compiledDamageDefenses(target.compiledEffects,target.id);
  // The actor's curse takes precedence over any newly projected resistance.
  // No second mitigation pass or mutation of saved base defenses.
  const suppressed=target.level!==undefined&&target.conditions!==undefined
@@ -55,9 +57,9 @@ export function projectPacketDefenses(target:Defenses){
   return [...byType].map(([type,value])=>({type,value}));
  };
  const immunities=[...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
- const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
- const resistances=strongest([...(target.resistances??[]),...ownedResistances,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const resistances=strongest([...(target.resistances??[]),...ownedResistances,...timed.resistances.filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
  return {immunities,weaknesses,resistances};
 }
