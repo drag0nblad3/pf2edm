@@ -30,3 +30,24 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  }
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
 }
+
+// A lethal shared damage packet does not roll back the paid spell or other
+// recipients merely because its following condition has no living recipient.
+{
+ const spell=resolvePrimitiveSpell('Vomit Swarm',2,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},spellcasters:[{...directCaster,spellDC:30,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,currentHp:1,maxHp:100,tempHp:0,immunities:[],resistances:[],weaknesses:[],conditions:[]};
+ const ally={...foe,id:'area-survivor',side:'pc' as const,x:1,y:1,currentHp:100};
+ const initial=initialCombatantSnapshot([caster,foe,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledAreaSpellRequest('lethal-shared-condition',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2}, {x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
+ assert.ok(request?.targetIds.includes(foe.id));
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const killed=result.snapshot.state.find(a=>a.id===foe.id)!;
+ assert.equal(killed.defeated,true);
+ assert.equal(killed.conditions.some(c=>c.name==='Sickened'),false);
+ assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.actionsRemaining,1);
+ assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.spellcasters?.[0].slotsUsed[2],1);
+ if(request.targetIds.includes(ally.id))assert.ok(result.snapshot.state.find(a=>a.id===ally.id)?.conditions.some(c=>c.name==='Sickened'));
+}
