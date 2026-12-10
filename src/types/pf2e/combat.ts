@@ -283,6 +283,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** Short, player-visible encounter flavor; never hidden mechanics or private lore. */
+  description?: string;
   /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */
   campaignCreatureId?: string;
   size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
