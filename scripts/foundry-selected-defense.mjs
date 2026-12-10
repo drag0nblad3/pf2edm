@@ -90,3 +90,18 @@ export function compileSelectedDefenseSpell(source,effect){
  return {sourceId:source.id,dependencyId:effect.id,baseRank:base,cost:Number(sys.time.value),rangeText,rangeFt,
   targetRanks,choice:{flag:choices.flag,prompt:choices.prompt,rankSource:choices.rankSource,alternatives:choices.alternatives},profiles};
 }
+
+// Every alternative must compile through the existing registry. The resulting
+// profile contains no executable default and no live expression.
+export function selectedDefenseProgramRow(plan,compilePrimitiveSteps){
+ if(!plan||typeof compilePrimitiveSteps!=='function')return;
+ const profiles={};
+ for(const [rank,alternatives] of Object.entries(plan.profiles)){
+  for(const steps of Object.values(alternatives)){
+   const compiled=compilePrimitiveSteps(steps);
+   if(compiled.status!=='compiled-unbound'||compiled.issues.length)return;
+  }
+  profiles[rank]={alternatives};
+ }
+ return {baseRank:plan.baseRank,castChoice:plan.choice,targetRanks:plan.targetRanks,profiles};
+}

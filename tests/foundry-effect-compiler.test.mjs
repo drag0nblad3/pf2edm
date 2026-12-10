@@ -61,7 +61,7 @@ test('pinned Heroism source produces complete literal definitions, not a live ex
 });
 
 import {readFileSync} from 'node:fs';
-import {compileSelectedDefenseRules,compileSelectedDefenseSpell} from '../scripts/foundry-selected-defense.mjs';
+import {compileSelectedDefenseRules,compileSelectedDefenseSpell,selectedDefenseProgramRow} from '../scripts/foundry-selected-defense.mjs';
 test('linked typed defense choice compiles fixed alternatives at each reviewed rank',()=>{
  const effects=readFileSync(new URL('../data/pf2e-source/spell-effects-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse);
  const source=effects.find(e=>e.id==='spell-effects:con2Hzt47JjpuUej');
@@ -97,4 +97,28 @@ test('selected defense spell source uses cumulative exact target layers and exis
   change(s=>s.description.value='no effect'),
   change(s=>s.requirements='Something')
  ])assert.equal(compileSelectedDefenseSpell(source,effect),undefined);
+});
+
+import {primitiveProgramChoices,selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../src/lib/rules/core/primitiveSpellProgramChoice.mjs';
+import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
+test('selected defense profiles require an explicit cast choice before native compilation',()=>{
+ const records=pack=>readFileSync(new URL('../data/pf2e-source/'+pack+'-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(JSON.parse);
+ const spell=records('spells').find(s=>s.id==='spells:Fr58LDSrbndgld9n');
+ const effect=records('spell-effects').find(e=>e.id==='spell-effects:con2Hzt47JjpuUej');
+ const row=selectedDefenseProgramRow(compileSelectedDefenseSpell(spell,effect),compilePrimitiveSteps);
+ assert.ok(row);
+ assert.deepEqual(primitiveProgramChoices(row,7).map(x=>x.key),['acid','cold','electricity','fire','sonic']);
+ assert.equal(primitiveRankTargetMaximum(row,7),5);
+ const steps=selectPrimitiveSpellProgram(row,7,'fire'),compiled=compilePrimitiveSteps(steps);
+ assert.equal(compiled.status,'compiled-unbound');
+ assert.equal(compiled.operations[0].type,'defense.timed');
+ assert.deepEqual(compiled.operations[0].data.defenses,[{defense:'resistance',damageType:'fire',value:15}]);
+ assert.equal(compiled.operations[0].data.rounds,100);
+ for(const key of [undefined,'force','constructor','__proto__'])assert.equal(selectPrimitiveSpellProgram(row,7,key),undefined);
+ assert.equal(selectPrimitiveSpellProgram(row,1,'fire'),undefined);
+ const fixed={profiles:{'7':steps}};
+ assert.deepEqual(selectPrimitiveSpellProgram(fixed,7,undefined),steps);
+ assert.equal(selectPrimitiveSpellProgram(fixed,7,'fire'),undefined);
+ const malformed=structuredClone(row);malformed.targetRanks['7']=0;
+ assert.equal(primitiveRankTargetMaximum(malformed,7),undefined);
 });
