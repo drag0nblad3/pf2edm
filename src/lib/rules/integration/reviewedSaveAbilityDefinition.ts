@@ -39,7 +39,9 @@ const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeIntege
 const str=(s:unknown):s is string=>typeof s==='string'&&s.trim()===s&&s.length>0;
 const traits=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic']);
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
-const formula=(s:unknown)=>typeof s==='string'&&/^(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})(?:\+(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})){0,3}$/.test(s.replace(/\s/g,''));
+// A final signed flat adjustment is also used for acquired Weak/Elite
+// offensive abilities. The same rollFormula parser settles it before DoS.
+const formula=(s:unknown)=>typeof s==='string'&&/^(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})(?:\+(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})){0,3}(?:[+-]\d{1,3})?$/.test(s.replace(/\s/g,''));
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
