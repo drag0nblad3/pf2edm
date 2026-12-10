@@ -12,7 +12,6 @@ export const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchr
 export const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;
 export const bonekeepRaiderCampMap = FUTURE_SESSION_BATTLEMAPS.bonekeepRaiderCampMap;
 export const cairnlandsWatchfortBreachMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchfortBreachMap;
-const cairnlandsWagonCampMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap;
 
 function buildBonekeepRaiderCampFlipMatTiles(): GridTile[] {
   const tiles: GridTile[] = [];
