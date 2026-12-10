@@ -1,5 +1,6 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 import { classSourceFacts } from './characterSourceFacts';
+import {isAdditionalClass} from '../data/characterBuilder/additionalClasses';
 import {sourceClassRankFloor,sourceNoncasterProfile} from './sourceClassProgression';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
@@ -74,6 +75,10 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
+  if (isAdditionalClass(className)) {
+    const sourced=sourceNoncasterProfile(className);
+    if(sourced)return sourced;
+  }
   if (lower === 'fighter') {
     return {
       weaponBumpLevels: [5, 13],
@@ -482,7 +487,13 @@ export function getClassWeaponRank(
     return computeProfAtLevel(startingRank, bumps, level);
   }
   // Known new classes have direct source category ranks rather than a caster fallback.
-  if(source&&['commander','guardian','exemplar','runesmith'].includes(name))return clampProfRank(sourceClassRankFloor(className,level,subclass)?.[category]??0);
+  if(source&&isAdditionalClass(className)){
+    const rank=sourceClassRankFloor(className,level,subclass)?.[category]??0;
+    // Crossbows use the ordinary source category rank; the pinned special
+    // firearm proficiency applies only to simple/martial firearms.
+    if(name==='gunslinger'&&group==='firearm'&&(category==='simple'||category==='martial'))return clampProfRank(rank+2);
+    return clampProfRank(rank);
+  }
   return 0;
 }
 

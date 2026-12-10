@@ -1,0 +1,16 @@
+# Remaining class construction (draft)
+
+The pinned archive contains 29 classes; native construction previously exposed 21. This slice adds eight source-backed construction baselines, uses exact category rank floors for weapons/armor and source rank floors for saves/perception/class DC. It is deliberately **not release-ready**: mandatory class-specific starting choices and features are not yet settled, and Animist/Necromancer spell pools are not implemented here. Do not merge until initial acquisition and normal level advancement are working.
+
+| Class | Remaining basic functionality |
+| --- | --- |
+| Guardian | Taunt and Intercept Attack execution, armor-specific benefits |
+| Commander | five initial tactics, banner and drilled reactions |
+| Exemplar | three ikons, immanence and epithets |
+| Runesmith | rune repertoire, trace and invoke effects |
+| Inventor | innovation choices, Overdrive and Explode |
+| Gunslinger | way choice, initial deed, reload activity and precision |
+| Animist | practice, apparition choices and separate spell pools |
+| Necromancer | fatal method, grim fascination, grave spells and thralls |
+
+Next: shared source-owned initial feature grant settlement (literal actions/feats and explicit choices); implement ordinary class mechanics through reusable primitives and exact spell pools. Fill actual class feat picks, then create and advance each class from 1 to 8 via the existing validated transaction rather than direct high-level construction. This test probes construction only and is not end-to-end advancement evidence.
