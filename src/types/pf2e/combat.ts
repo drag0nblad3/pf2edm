@@ -85,6 +85,7 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Illumination'
   | 'Shield Spell Immunity'
   | 'Bane Aura'
   | 'Baned'
@@ -130,6 +131,7 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
