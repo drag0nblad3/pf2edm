@@ -160,3 +160,14 @@ Pinned source scan: 197 records in `data/pf2e-source/actions-001.jsonl` with `ac
 | Conditional per-actor/cross-actor effect expiry and granted equipment/summon lifecycle | Captivating Charm hostile-action expiry, Exemplar spark, Animist attunement, Necromancer thralls, Inventor innovations | Reuse scoped effects, condition ownership, duration and equipment/linked entity primitives. Hostility target history and authoritative non-initiative entity actions still require native integration. |
 
 The first two are parameterized primitives, not complete class action implementations. Focused native resolver/class-save leaf and restricted-reaction cases are included in existing suites. No class census promotion or claim of complete class automation.
+
+### Shared primitive implementation follow-up
+
+- Delegated child preparation now accepts explicit cross-actor grants, consent/authorization and named action-cost conversion to free or reaction payment. The caller must still integrate the grant and pay the recipient's reaction; this does not implement Commander tactics.
+- A native Strike can redirect its ordinary physical packets through an exclusive pre-IWR reaction window. Adjacent Guardian Intercept Attack is the first bounded consumer; movement, compound packets, persistent riders, other damage owners and restricted extra reactions remain out of scope.
+- Source/application-owned condition expiry accepts recipient-only or recipient-and-allies hostile-action policy; native Strike is the first action producer. Other hostile action owners and actual class condition declarations remain to be wired.
+- Owned encounter entity placement and lifetime now back thrall creation and expiry, preserving range, line, footprint, collision and source ownership. Non-initiative entities still need authoritative board targeting and command execution.
+- Physical weapon source binding uses exact sheet item and live weapon identity and wielding evidence. This is not a finished innovation, ikon or rune selection system.
+- Character-owned persistent resource pools reuse existing resource reconciliation, debit and daily recovery; the Guardian's Tough To Kill daily capacity is the first admitted definition. The prevention reaction itself and further sources still need effect binding.
+
+Focused test cases accompany these contracts. The concept registry marks the bounded primitives implemented, not the entire class abilities automated. No new census credit is claimed pending verified source/action coverage.
