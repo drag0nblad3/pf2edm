@@ -61,7 +61,7 @@ for(const [school] of schools)for(const level of [1,2,3]){
 }
 console.log('Wizard school focus grants, ordinary slots and spellbook progression.');
 
-import { selectArcaneBond } from '../src/lib/rules/spellcasting/wizardArcaneBond';
+import { selectArcaneBond,arcaneBondChoices } from '../src/lib/rules/spellcasting/wizardArcaneBond';
 import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
 import { refreshDailyResources } from '../src/lib/dailyResources';
 
@@ -203,3 +203,26 @@ assert.equal(spellCastingObservable(subtleFire),false);
 assert.equal(spellEffectPrivate(subtleFire),false);
 assert.equal(spellCastingObservable(breatheFire),true);
 assert.strictEqual(applyConcealSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).traits,fireball.traits);
+
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {classHasGrantedSource} from '../src/lib/rules/imports/classGrantInventory';
+assert.equal(classHasGrantedSource('Wizard',1,'actions:v82XtjAVN4ffgVVR'),true);
+assert.equal(classHasGrantedSource('Witch',1,'actions:v82XtjAVN4ffgVVR'),false);
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',3),subclassName:'School of Unified Magical Theory'});
+ const item=ensureCharacterInventory(pc).find(i=>i.quantity>0&&i.carryState!=='dropped'&&!i.linkedConsumableId)!;
+ assert.ok(item);
+ const daily=selectArcaneBond(pc,{},item.name);
+ assert.equal(daily.arcaneBond?.itemId,item.id);
+ const sc=ensurePreparedSlots(pc.spellcasters[0]);
+ const ready={...pc,daily,spellcasters:[sc]};
+ const option=buildCastOptions(ready).find(o=>o.kind==='prepared'&&o.usable)!;
+ const cast=planCastResources(ready,{actorId:pc.id,optionKey:option.key,rank:option.defaultRank!});
+ assert.ok(cast.ok&&cast.resources.spellcasters);
+ const used={...ready,spellcasters:cast.resources.spellcasters};
+ assert.ok(buildCastOptions(used).some(o=>o.bondedRecall));
+ const dropped={...used,inventory:ensureCharacterInventory(pc).map(i=>i.id===item.id?{...i,carryState:'dropped' as const}:i)};
+ assert.equal(buildCastOptions(dropped).some(o=>o.bondedRecall),false);
+ assert.equal(arcaneBondChoices(dropped).includes(item.name),false);
+ assert.equal(selectArcaneBond(dropped,{},item.name).arcaneBond,undefined);
+}

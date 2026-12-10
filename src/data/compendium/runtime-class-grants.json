@@ -266,6 +266,59 @@
           "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
         }
       ]
+    },
+    {
+      "id": "classes:RwjIZzIxzPpUglnK",
+      "name": "Wizard",
+      "kind": "class",
+      "source": {
+        "id": "classes:RwjIZzIxzPpUglnK",
+        "kind": "class",
+        "name": "Wizard",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/wizard.json"
+      },
+      "grants": [
+        {
+          "id": "classes:RwjIZzIxzPpUglnK/item:45yt7",
+          "targetId": "class-features:au0lwQ1nAcNQwcGh",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Arcane Bond"
+        }
+      ]
+    },
+    {
+      "id": "class-features:au0lwQ1nAcNQwcGh",
+      "name": "Arcane Bond",
+      "kind": "feat",
+      "source": {
+        "id": "class-features:au0lwQ1nAcNQwcGh",
+        "kind": "feat",
+        "name": "Arcane Bond",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:class-features/arcane-bond.json"
+      },
+      "grants": [
+        {
+          "id": "class-features:au0lwQ1nAcNQwcGh/rule:0",
+          "targetId": "actions:v82XtjAVN4ffgVVR",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.actionspf2e.Item.Drain Bonded Item"
+        }
+      ]
+    },
+    {
+      "id": "actions:v82XtjAVN4ffgVVR",
+      "name": "Drain Bonded Item",
+      "kind": "action",
+      "source": {
+        "id": "actions:v82XtjAVN4ffgVVR",
+        "kind": "action",
+        "name": "Drain Bonded Item",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:actions/class/wizard/drain-bonded-item.json"
+      },
+      "grants": []
     }
   ]
 }
