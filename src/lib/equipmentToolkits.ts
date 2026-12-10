@@ -13,6 +13,10 @@ const sources:Record<ToolkitKind,readonly string[]>={
  repair:['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'],
  thievery:['equipment:zvLyCVD8g2PdHJAc','equipment:6nrCxNQFycUVFOV2'],
 };
+export function toolkitItemIdentity(item:InventoryItemEntry,kind:ToolkitKind){
+ const id=item.equipmentSourceId,source=id?lookupEquipment(id):undefined;
+ return id&&sources[kind].includes(id)&&source?.type==='equipment'&&normItemName(source.n)===normItemName(item.name)?{sourceId:id,bonus:Number(id===sources[kind][1])}:undefined;
+}
 function accessible(items:readonly InventoryItemEntry[],item:InventoryItemEntry):boolean{
  if(item.carryState==='dropped'||!Number.isSafeInteger(item.quantity)||item.quantity<1)return false;
  const visited=new Set([item.id]);
@@ -35,11 +39,9 @@ export function ownedToolkit(party:readonly CharacterSheet[],kind:ToolkitKind):O
   if(!Array.isArray(owner.weapons)||!Array.isArray(owner.consumables)||!Array.isArray(owner.equipment))continue;
   const items=ensureCharacterInventory(owner);
   for(const item of items){
-   const id=item.equipmentSourceId,source=id?lookupEquipment(id):undefined;
-   if(!id||!sources[kind].includes(id)||source?.type!=='equipment'||normItemName(source.n)!==normItemName(item.name)||
-      !accessible(items,item)||items.filter(i=>i.id===item.id).length!==1)continue;
-   const bonus=Number(id===sources[kind][1]);
-   if(!best||bonus>best.bonus)best={ownerId:owner.id,itemId:item.id,sourceId:id,bonus};
+   const identity=toolkitItemIdentity(item,kind);
+   if(!identity||!accessible(items,item)||items.filter(i=>i.id===item.id).length!==1)continue;
+   if(!best||identity.bonus>best.bonus)best={ownerId:owner.id,itemId:item.id,...identity};
   }
  }
  return best;

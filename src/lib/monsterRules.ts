@@ -64,6 +64,21 @@ export function publishedBravery(abilities:readonly EnemyAbility[],source:{name:
  return normalize(p.text)===normalize('When the '+source.name+' rolls a success on a Will save against a fear effect, they get a critical success instead. In addition, any time they gain the Frightened condition, reduce its value by 1.');
 }
 
+/** Bind the complete standard reaction reference to the actual published
+ * creature occurrence. Tail-only and other custom variants retain their
+ * existing specialized weapon and trigger restrictions. */
+export function publishedStandardReactiveStrike(abilities:readonly EnemyAbility[],source:{abilities:readonly {name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[]}|undefined):boolean{
+ if(!source)return false;
+ const owned=abilities.filter(a=>monsterAbilityRuleKey(a)==='reactive-strike');
+ const records=source.abilities.filter(a=>monsterAbilityRuleKey({name:a.name,ruleSlug:a.slug})==='reactive-strike');
+ if(owned.length!==1||records.length!==1)return false;
+ const a=owned[0],p=records[0];
+ return a.type==='manual'&&a.actions==='reaction'&&p.action==='reaction'&&
+  a.name===p.name&&a.description==='Published rule (manual unless separately automated): '+p.text&&
+  /^\[Reference: (?:ReactiveStrike|AttackOfOpportunity)\]$/.test(p.text)&&
+  (a.traits??[]).length===p.traits.length&&p.traits.every(t=>a.traits?.includes(t));
+}
+
 export function publishedMonsterFeatures(abilities:readonly EnemyAbility[]){
  const find=(name:string)=>abilities.find(a=>monsterAbilityRuleKey(a)===name)?.description??'';
  const sneak=abilities.find(a=>monsterAbilityRuleKey(a)==='sneak-attack'),pack=abilities.find(a=>monsterAbilityRuleKey(a)==='pack-attack');
