@@ -11,6 +11,7 @@ import { ancestrySourceFacts } from './characterSourceFacts';
 import {selectedCommanderFolio,withCommanderWarfareLore,startingCommanderBanner} from './commanderTactics';
 import {ensureDailyResources} from './dailyResources';
 import {sourceClassRankFloor} from './sourceClassProgression';
+import {gunslingerWayFeatures} from './gunslingerWays';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
@@ -194,6 +195,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(cls.name==='Gunslinger'){
+    feats.push(...gunslingerWayFeatures(cls.name,draft.subclassName));
+    if(lvl>=3)addFeat('Stubborn','Feature',3);
+    if(lvl>=5)addFeat('Gunslinger Weapon Mastery','Feature',5);
+    if(lvl>=7){addFeat('Perception Mastery','Feature',7);addFeat('Weapon Specialization','Feature',7);}
+  }
   if(cls.name==='Commander'){
     if(lvl>=3)addFeat('Warfare Expertise','Feature',3);
     if(lvl>=5)addFeat('Military Expertise','Feature',5);
@@ -321,7 +328,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
-    if(cls.name==='Guardian'||cls.name==='Commander')return Math.max(sourceClassRankFloor(cls.name,lvl)?.[category]??0,dedicationRank) as ProficiencyRank;
+    if(['Guardian','Commander','Gunslinger'].includes(cls.name))return Math.max(sourceClassRankFloor(cls.name,lvl)?.[category]??0,dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
   };
