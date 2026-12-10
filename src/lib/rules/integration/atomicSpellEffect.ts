@@ -1,3 +1,5 @@
+import {witchHex} from './witchPatrons';
+import {openWitchPatronTrigger} from './witchPatronEffects';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets} from './primitiveSpellBinding';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
@@ -164,9 +166,18 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid effect cast payment');
    return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
   },
-  finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
+  finalize:(initial,state,request,action,status)=>{
+   const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
+   if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger(state,request.actorId,g.round)!==state)
+    changes.push({id:request.id+':hex-patron',type:'spell.hex-patron',entityId:request.actorId,source:actualSource,data:{round:g.round}});
+   return changes;
+  },
   mutate:(state,change)=>{
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
+    if(change.type==='spell.hex-patron'){
+     if(!primitive||!spell||!witchHex(spell)||change.id!==request.id+':hex-patron'||change.entityId!==request.actorId||change.data.round!==g.round||change.source.id!==actualSource.id)throw Error('Unbound hex patron receipt');
+     return openWitchPatronTrigger(state,change.entityId,g.round);
+    }
    if(!selection||!spell||(!definition&&!marker&&!primitive))throw Error('Effect definition unavailable');
    if(change.type==='spell.debit'){
     const result=planSpellCastDebit(state,selection,spell);
