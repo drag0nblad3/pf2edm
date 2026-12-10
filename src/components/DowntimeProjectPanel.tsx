@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from 'react';
+import {useMemo,useState} from 'react';
 import type {CharacterSheet} from '../types/pf2e';
 import {DOWNTIME_PROJECTS,type DowntimeProject} from '../lib/campaignDowntime';
 import {craftingChoices,craftSetupDays} from '../lib/campaigns/crafting';

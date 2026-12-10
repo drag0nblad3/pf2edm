@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {cantripExpansionBonus,cantripLimit,buildCastOptions} from '../src/lib/spellcasting';
+import {buildCastOptions} from '../src/lib/spellcasting';
 import {SPELL_POOL_BY_TRADITION} from '../src/lib/pf2eBuilderData';
 import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
@@ -9,8 +9,7 @@ import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
 import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
-import { rank, encounter, speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
-import { staff, fire } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
+import { speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Bloodline grants occupy a real repertoire entry, not an additional slot.
 assert.equal(sorcererBloodline('Wizard','Imperial Bloodline'),undefined);
