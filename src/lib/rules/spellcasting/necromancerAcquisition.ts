@@ -31,7 +31,8 @@ export function necromancerInitialDirge(cantrips:readonly string[],ranked:readon
  const harm=lookupCompendiumSpell('Harm');
  return [...necromancerDirgeChoices(cantrips,0).map(n=>resolveSpellEntry(n,0,'occult',level)),
   ...necromancerDirgeChoices(ranked,1).map(n=>resolveSpellEntry(n,1,'occult',level)),
-  ...(harm?.sourceId==='spells:wdA52JJnsuQWeyqz'?[resolveSpellEntry(harm.n,1,'occult',level)]:[])];
+  // Harm is an explicit class grant, not an ordinary occult-list selection.
+  ...(harm?.sourceId==='spells:wdA52JJnsuQWeyqz'&&harm.r===1&&!harm.fo?[{...resolveSpellEntry(harm.n,1,'occult',level),publishedSpellSourceId:harm.sourceId,sourceBook:harm.src}]:[])];
 }
 export function necromancerGraveSpells(label:string,level:number):SpellEntry[]{
  const selected=necromancerSelection(label);if(!selected)return [];
