@@ -2,6 +2,29 @@
 
 Status: user-directed plan (2026-12-08). Implements the "automate the wiring" direction behind the [coverage plan](COVERAGE_PLAN.md) and [AGENTS.md](../AGENTS.md) rules 1–3. Progress is measured by the [campaign census](CAMPAIGN_CENSUS.md).
 
+## Automatic combination activation (user-directed 2026-12-10)
+
+The new workstream joins the existing source compiler to production primitive programs. Primitive development continues in parallel; this workstream owns the shared compiler/admission path, not additional source-named runtime handlers.
+
+**Policy:** compile all eligible pinned content whenever a reusable mechanical contract or source-family grammar expands. An eligible complete program is generated without an individual source approval. DNI and unresolved mechanics remain excluded; unrecognized prose is a blocker, not permission to ignore a rider. Normal ownership, targeting, costs and production registry binding remain mandatory. Compilation is not census automation evidence; probe actual casts/actions before claiming that. Use the existing ActionResolver, EffectRegistry and PrimitiveNativeRegistry.
+
+First vertical slice:
+- `scripts/primitive-area-source-family.mjs` recognizes a narrow whole-source grammar for fixed area basic saves, scalable shared damage, and supported critical-failure riders, with exact canonical condition identity and turn-boundary duration. It scans the pinned spell roots and the DNI/integrability catalogs. Narrative/condition forms not matched in their entirety are rejected.
+- `scripts/primitive-spell-programs.mjs` runs the discovery before generating programs, compiling each new candidate with the same existing generator. An incomplete candidate produces a blocker without poisoning unrelated candidates. Existing reviewed declarations retain precedence. Auto output is a separate generated data shard, not a new execution route.
+- `src/lib/compendium/primitiveSpellPrograms.ts` is the unified lookup for both shards; display and normal spell binding use it. No spell-name runtime switch. The current area probe suite iterates all newly discovered sources and uses normal acquisition, targeting, payment and execution.
+- Initial archive scan (base b2ac3300c15205613e2b77a715137511f7ce47a0): 2,036 spell roots; 8 whole-source family matches, of which 6 already had reviewed declarations and 2 new (Timber and Arrow Salvo; 15 effective-rank profiles). 190 exact spell-root DNI exclusions. Source scan and compiler syntax were run; production tests and integration CI are pending, so the new rows are not credited as measured automation.
+- `bun run primitive:compile` rebuilds both shards and emits `primitive-activation-report.json` with dispositions, blocker counts and exact source IDs. `bun run primitive:check` checks both generated shards; the build also checks them. Out-of-family entries are not treated as missing primitives. The report is diagnostic, not a replacement for the campaign census.
+
+### Next implementation sequence
+
+1. Expand the bounded complete-program translator to single-target basic saves, spell attacks, direct damage/healing and linked effects, using source-independent grammar with explicit mechanical clauses and canonical identities. Replace redundant explicit review entries only after reproducibility and native probes.
+2. Share the same candidate/admission contract with creature actions, owned feat/feature/item activations and hazards. Connect existing compiler metadata to executable bindings instead of creating per-content executors.
+3. Make native capability contracts the common authority for preflight and blocker reports; include action/target/cost authority, branches, durations, linked sources, all rank profiles and dependency digests. Do not promote partially understood sources.
+4. Run ordinary probes for newly generated programs, rank remaining blockers by campaign occurrences and unique eligible roots unlocked, then surface generation/binding/execution separately in the playability dashboard. Keep source-scope and DNI denominators explicit.
+5. Use AI only offline for prose-to-declaration drafting when the deterministic translator cannot match a clause; retain exact provenance and the same admission path.
+
+Do not add a second engine or require exhaustive permutations before ordinary content works. Report exact head CI and census changes. Existing integration/merge policy remains in force.
+
 ## Problem
 
 The repository already compiles most published content into candidates: `scripts/foundry-unified-compiler.mjs`, `foundry-spell-compiler.mjs`, `foundry-effect-compiler.mjs`, the primitive content database and about twenty `primitive-*` wiring scripts. Their output is deliberately **review-only / compiled-unbound**. It runs only after an item lands in a hand-maintained approval list, and those lists hold 20 entries (`primitive-basic-save-approvals.json` 14, `primitive-affliction-stage-approvals.json` 6). So compiling is largely automated, while turning content on is per-item and manual. Throughput is set by that last step.
