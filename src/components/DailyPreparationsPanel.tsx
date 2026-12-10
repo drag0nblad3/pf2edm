@@ -110,6 +110,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleSignature = (casterIndex: number, name: string) =>
     updateCaster(casterIndex, (sc) => {
+      if(pc.className==='Animist'&&sc.castingSource==='class'&&sc.name==='Apparition (Divine)')return sc;
       if(sc.castingSource==='archetype')return toggleArchetypeSignature({...pc,feats:draft.feats},sc,name);
       const list = sc.signatureSpells ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
@@ -153,6 +154,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleFolio = (name: string, max: number) =>
     updateDaily((d) => {
+      if(pc.source==='builder'&&isCommander(pc))return d;
       const folio = d.folio ?? [];
       if (folio.includes(name)) return { ...d, folio: folio.filter((n) => n !== name), preparedTactics: (d.preparedTactics ?? []).filter((n) => n !== name) };
       return folio.length >= max ? d : { ...d, folio: [...folio, name] };
@@ -161,6 +163,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const togglePrepared = (name: string, max: number) =>
     updateDaily((d) => {
       const list = d.preparedTactics ?? [];
+      if (!(d.folio ?? []).includes(name)) return d;
       if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };
       return list.length >= max ? d : { ...d, preparedTactics: [...list, name] };
     });
@@ -548,6 +551,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const sigs = new Set((sc.signatureSpells ?? []).map(normalizeRulesName));
         const repertoire = rankedSpells(sc).sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
         const bard=pc.className.toLowerCase()==='bard'&&sc.castingSource!=='archetype';
+        const apparition=pc.className==='Animist'&&sc.castingSource==='class'&&sc.name==='Apparition (Divine)';
         const signatureLimit=archetypeCasterEntitlement({...pc,feats:draft.feats},sc)?.signatureLimit??0;
         const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
         const poly=hasEsotericPolymath(owner,sc);
@@ -571,9 +575,9 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                   <button
                     key={s.id}
                     type="button"
-                    disabled={bard||sc.castingSource==='archetype'&&(mode!=='manage'||!on&&sigs.size>=signatureLimit)}
+                    disabled={bard||apparition||sc.castingSource==='archetype'&&(mode!=='manage'||!on&&sigs.size>=signatureLimit)}
                     onClick={() => toggleSignature(ci, s.name)}
-                    title={bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
+                    title={apparition?'All apparition ranked spells are signature spells.':bard?'Permanent signature choice; set during creation or advancement.':on ? 'Signature spell — tap to unmark' : 'Mark as signature spell'}
                     className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
                       on ? 'border-[#E5B85C] text-[#F3F4F6] bg-[#D4A24C]/15' : 'border-white/15 text-[#B4BAC6]'
                     }`}

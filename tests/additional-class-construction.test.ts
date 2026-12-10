@@ -150,3 +150,14 @@ assert.equal(commander.lores.find(l=>l.name==='Warfare Lore')?.profRank,2);
 assert.equal(necromancer.lores.find(l=>l.name==='Undead Lore')?.profRank,2);
 
 assert.equal(advanceAnimistPools(six,7,seven,six.attributes.wis)?.focusPointsMax,2);
+
+import {ensureDailyResources,nativeCommanderFolio} from '../src/lib/dailyResources';
+const knownTactics=nativeCommanderFolio(commander)!;
+assert.equal(knownTactics.length,5);
+assert.equal(ensureDailyResources(commander).preparedTactics?.length,3);
+const forgedTactics=ensureDailyResources({...commander,daily:{folio:['not-owned'],preparedTactics:[knownTactics[0],'not-owned']}});
+assert.deepEqual(forgedTactics.folio,knownTactics);
+assert.deepEqual(forgedTactics.preparedTactics,[knownTactics[0]]);
+const advancedFolio=ensureDailyResources({...commanderStage.character,daily:forgedTactics});
+assert.equal(advancedFolio.folio?.length,7);
+assert.deepEqual(advancedFolio.preparedTactics,[knownTactics[0]]);
