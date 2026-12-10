@@ -33,6 +33,8 @@ export interface Combatant {
   versatileChoices?: import('../../lib/versatileHeritageChoices').VersatileChoices;
   heritageDiehard?: import('../../lib/rules/integration/ancestryAuthority').HeritageDiehardAcquisition;
   sourceEnemyId?: string;
+  /** Player-visible enemy description, persisted with the combatant. */
+  description?: string;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
   monsterHunterCreatureKey?: string;
   monsterSaveRoot?: MonsterSaveRoot;
