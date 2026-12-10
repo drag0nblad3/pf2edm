@@ -7,7 +7,6 @@ import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower
 import { CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounters';
 
 const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
-const cairnlandsWatchfortBreachMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchfortBreachMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s4-hound-chase': {
