@@ -26,7 +26,7 @@ const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frighten
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
  * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
-export const ordinarySideOfficeProjection:HazardActorProjector=(progress,hazard,pc)=>{
+export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean):HazardActorProjector=>(progress,hazard,pc)=>{
  if(progress.currentNodeId!==sideOfficeSceneId||hazard.placementId!==placementId||!progress.restClock)return;
  const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
@@ -60,8 +60,11 @@ export const ordinarySideOfficeProjection:HazardActorProjector=(progress,hazard,
  const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
  const effectiveAc=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true}).ac;
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
- return {actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true}};
+ const blockReady=raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
+ return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true,
+  ...(blockReady&&choose?{shieldBlock:{raised:true,choose}}:{})}};
 };
+export const ordinarySideOfficeProjection=sideOfficeProjection();
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
  const area=hazardSearchArea(scene);
  if(scene.id!==sideOfficeSceneId||area?.placementId!==placementId||Object.values(progress.squeezeProgress??{}).some(s=>s.stuck))return [];
