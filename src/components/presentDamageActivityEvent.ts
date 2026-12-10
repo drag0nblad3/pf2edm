@@ -1,3 +1,4 @@
+import {STRIKE_SAVE_PREFIX} from '../lib/rules/integration/strikeSaveActivity';
 import {USE_AUTHORED_DAMAGE_ITEM} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {ELEMENTAL_BLAST} from '../lib/rules/integration/nativeElementalBlast';
 import {THROW_BOMB,QUICK_BOMBER} from '../lib/rules/integration/nativeBomb';
@@ -12,6 +13,10 @@ export function presentDamageActivityEvent(event:RuleEvent,a:Combatant|undefined
     if(event.type==='damage.after'){const amount=Number(event.data.amount);spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:t.name+' takes '+amount+' '+event.data.damageType+' damage.'});}
     if(event.type==='check.after')pushLog({actorName:a.name,side:a.side,action:String(event.data.itemName),detail:String(event.data.reason)});
     if(event.type==='condition.apply')pushLog({actorName:a.name,side:a.side,action:'Bomb rider',detail:t.name+' gains '+event.data.condition+'.'});
+  }
+  if(event.actionId.startsWith(STRIKE_SAVE_PREFIX)&&a&&t){
+    if(event.type==='check.degree')pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:t.name+' '+String(event.data.saveType)+' save — '+degreeLabel(event.data.degree as DegreeOfSuccess),degree:event.data.degree as DegreeOfSuccess});
+    if(event.type==='condition.apply'){spawnFloat(t.x,t.y,String(event.data.condition)+' '+String(event.data.value),'condition');pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:t.name+' gains '+String(event.data.condition)+' '+String(event.data.value)+'.'});}
   }
   if(event.actionId===END_TURN&&a){
     if(event.type==='damage.after'){
