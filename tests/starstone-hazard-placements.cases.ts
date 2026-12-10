@@ -1,3 +1,4 @@
+import './campaign-hazard-compilation.cases';
 import './campaign-spatial-occupancy.cases';
 import './campaign-complex-hazard-live.cases';
 import './campaign-frozen-hazard.cases';
