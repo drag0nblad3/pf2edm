@@ -28,7 +28,7 @@ export function gatherStrideOptions(state:readonly Combatant[],commanderId:strin
  if(!commander||!a||a.defeated)return [];
  const cells=computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride');
  const reachable=[...cells].map(([key,cell])=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,g.tileMap),path:cell.path};});
- const distance=(p:{x:number;y:number;zFt:number})=>creatureDistanceFt(commander,{...a,...p});
+ const distance=(p:{x:number;y:number;zFt:number})=>commander.id===a.id?0:creatureDistanceFt(commander,{...a,...p});
  // Do not replace "as close as possible" with merely "closer". Calculate
  // the minimum across all reachable endpoints, including unsupported routes.
  const best=Math.min(creatureDistanceFt(commander,a),...reachable.map(distance));
