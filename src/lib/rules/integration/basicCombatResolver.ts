@@ -1,3 +1,4 @@
+import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
 import {planFirstActionExpiry} from '../effects/firstActionCondition';
 import {createWeaponParryHandler} from './weaponParryAction';
@@ -92,6 +93,7 @@ if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
+ localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
  localEffects.register(createRadialFollowupHandler(geometry.strike));
@@ -166,6 +168,12 @@ const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(ordinaryAthleticsIds.includes(d.id)){
+      facts['athletics.assured']=r.choices?.assured===true;
+      facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
+      facts['trait.affectedByMAP']=true;
+      facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId;
+    }
     if(d.id===WEAPON_PARRY&&typeof r.choices?.weaponId==='string')facts['parry.weaponId']=r.choices.weaponId;
     if(combatStanceActionIds.includes(d.id)){
       const a=actorFor(state,r.actorId);
