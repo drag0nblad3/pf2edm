@@ -1,3 +1,4 @@
+import {validDirgeDraft} from '../lib/reducedPreparedCasting';
 import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {resolveVersatileChoices} from '../lib/versatileHeritageChoices';
@@ -361,6 +362,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   };
 
   const handleFinish = () => {
+    if(!validDirgeDraft(draft)){setFeatError('Choose all distinct occult spells for your dirge. Harm is granted separately.');setStep(4);return;}
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
     const identityIssue = validateBuilderIdentityAndBoosts(draft);
     if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }

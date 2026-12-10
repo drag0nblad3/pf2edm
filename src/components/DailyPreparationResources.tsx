@@ -1,3 +1,4 @@
+import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
@@ -13,10 +14,20 @@ interface DailyResourcePorts {
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
+ onAnimistPrimary:(id:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,onAnimistPrimary}:DailyResourcePorts) {
  return <>
+      {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
+        <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
+          Primary apparition · daily preparation
+          <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={draft.animistPrimaryId??pc.animistApparitions[0]} onChange={e=>onAnimistPrimary(e.target.value)}>
+            {pc.animistApparitions.map(id=>{const a=animistApparitions.find(row=>row.id===id);return a&&<option key={id} value={id}>{a.name} · {a.vessel.name}</option>;})}
+          </select>
+          <span className="block mt-1 text-[#9CA3AF]">Choose the vessel spell from your attuned apparitions. Your spell slots and other focus spells do not change.</span>
+        </label>
+      )}
       {/* Familiar abilities */}
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];
@@ -221,6 +232,7 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
       {commander && (() => {
         const folio = daily.folio ?? [];
         const prepared = daily.preparedTactics ?? [];
+        const nativeFolio = pc.source === 'builder';
         const maxFolio = folioSize(pc.level);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
@@ -235,7 +247,7 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
               tactics show on the commander’s Feats tab in combat.
             </p>
             {folio.length === 0 ? (
-              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty. Add the tactics you know below.</p>
+              <p className="text-[11px] text-[#9CA3AF] italic">{nativeFolio ? 'No source-owned tactics. Select tactics during character construction or advancement.' : 'Your folio is empty. Add the tactics you know below.'}</p>
             ) : (
               <div className="flex flex-wrap gap-1">
                 {folio.map((n) => {
@@ -253,20 +265,20 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
                       >
                         {n}
                       </button>
-                      <button
+                      {!nativeFolio && <button
                         type="button"
                         title="Remove from folio"
                         onClick={() => toggleFolio(n, maxFolio)}
                         className="px-1.5 py-1 min-h-[30px] rounded-r-full border border-l-0 border-white/15 text-[11px] text-[#6B7280] hover:text-white"
                       >
                         ×
-                      </button>
+                      </button>}
                     </span>
                   );
                 })}
               </div>
             )}
-            {folio.length < maxFolio && (
+            {!nativeFolio && folio.length < maxFolio && (
               <details className="text-[11px]">
                 <summary className="cursor-pointer text-[#B4BAC6]">Add tactics to the folio</summary>
                 <input
