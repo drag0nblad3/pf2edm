@@ -11,15 +11,17 @@ export interface CompiledRecurringHealingMember {
  eligibility:'any'|'living'|'void-healing'|'undead';
  /** Independent temporary HP pool granted on application and the first successful Sustain each turn. */
  temporaryHpOnSustain?:number;
+ /** Explicitly declared action trait, used for source-owned composition replacement. */
+ composition?:true;
 }
 export interface AppliedRecurringHealing {
  id:string;groupId:string;recipientId:string;source:RuleSource;member:CompiledRecurringHealingMember;
 }
 export function validCompiledRecurringHealing(v:unknown):v is CompiledRecurringHealingMember{
- return isRecord(v)&&Object.keys(v).every(k=>['id','kind','family','amount','eligibility','temporaryHpOnSustain'].includes(k))&&typeof v.id==='string'&&v.id.length>0&&
+ return isRecord(v)&&Object.keys(v).every(k=>['id','kind','family','amount','eligibility','temporaryHpOnSustain','composition'].includes(k))&&typeof v.id==='string'&&v.id.length>0&&
   v.kind==='recurring-healing'&&v.family==='fast-healing'&&typeof v.amount==='number'&&Number.isSafeInteger(v.amount)&&v.amount>0&&v.amount<=100&&
   ['any','living','void-healing','undead'].includes(String(v.eligibility))&&
-  (v.temporaryHpOnSustain===undefined||typeof v.temporaryHpOnSustain==='number'&&Number.isSafeInteger(v.temporaryHpOnSustain)&&v.temporaryHpOnSustain>0&&v.temporaryHpOnSustain<=100);
+  (v.temporaryHpOnSustain===undefined||typeof v.temporaryHpOnSustain==='number'&&Number.isSafeInteger(v.temporaryHpOnSustain)&&v.temporaryHpOnSustain>0&&v.temporaryHpOnSustain<=100)&&(v.composition===undefined||v.composition===true);
 }
 export function compiledRecurringHealing(state:CompiledEffectState|undefined,recipientId:string,clock?:DurationClockContext):AppliedRecurringHealing[]{
  if(!state||!Array.isArray(state.recurringHealing)||validateEffectGroups(state.groups))return [];
