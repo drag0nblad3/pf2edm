@@ -158,3 +158,28 @@ for(const className of ['Wizard','Witch','Magus'] as const){
 import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
 
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+
+import {advancementParameterOptions,validateAdvancementParameter} from '../src/lib/advancementFeatParameters';
+import {advancementFeatCandidates,advancementFeatSlots,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {classifyImportedFeat as acquireKnowledgeFeat} from '../src/lib/pf2eCompendium';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const feat=lookupCompendiumFeat('Automatic Knowledge')!;
+ const actor={...base,feats:[acquireKnowledgeFeat('Assurance','Skill',1,'society'),acquireKnowledgeFeat('Assurance','Skill',1,'athletics')],skills:{...base.skills,society:{...base.skills.society,profRank:4 as const},athletics:{...base.skills.athletics,profRank:4 as const}}};
+ assert.deepEqual(advancementParameterOptions(actor,feat)?.options,['society']);
+ assert.equal(validateAdvancementParameter(actor,feat,'society').ok,true);
+ assert.equal(validateAdvancementParameter(actor,feat,'athletics').ok,false);
+ assert.equal(validateAdvancementParameter({...actor,feats:[]},feat,'society').ok,false);
+ const slot=advancementFeatSlots(actor.className,actor.level)!.findIndex(s=>s.kind==='skill');
+ assert.equal(advancementFeatCandidates(actor,slot,[feat])[0]?.status,'choice-required');
+ const classSlot=advancementFeatSlots(actor.className,actor.level)!.findIndex(s=>s.kind==='class');
+ const settled=settleAdvancementFeatChoices(actor,[{slotIndex:classSlot,sourceId:lookupCompendiumFeat('Sudden Charge')!.sourceId!},{slotIndex:slot,sourceId:feat.sourceId!,extra:'society'}]);
+ assert.ok(settled.ok);
+ const acquired=settled.acquired.find(f=>f.publishedFeatSourceId===feat.sourceId);
+ assert.ok(acquired);
+ assert.equal(acquired.extra?.toLowerCase(),'society');
+ assert.ok(acquired.slot);
+ const owned={...actor,feats:[...actor.feats,acquireKnowledgeFeat('Automatic Knowledge','Skill',2,'society')]};
+ assert.equal(validateAdvancementParameter(owned,feat,'society').ok,false);
+}

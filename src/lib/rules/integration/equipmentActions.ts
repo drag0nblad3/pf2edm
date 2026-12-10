@@ -9,19 +9,19 @@ import { equipImplement } from './thaumaturge';
 import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { applyChanges, type MutationPort } from '../core/transactions';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
-import { STRIKE, strikePilotIssues } from './atomicStrike';
+import { strikePilotIssues } from './atomicStrike';
 import type { EffectInvocation } from '../core/effectRegistry';
 import type { EventResolution, Json, RandomSource, ReactionDecision, RuleEvent } from '../core/contracts';
 import type { Combatant } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, RuleIssue, StateChange } from '../core/contracts';
+import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
-import { availableHands, isShieldAttachment, everstandGrip, weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, withoutLapsedParries } from '../../playerRules';
-import { checkLineAndCover, hasCondition, removeCondition, addOrUpdateCondition, getEffectiveAC } from '../../combatEngine';
+import { weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, withoutLapsedParries } from '../../playerRules';
+import { hasCondition, removeCondition, addOrUpdateCondition, getEffectiveAC } from '../../combatEngine';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import {occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
-import {spokenDiversionEligible,rollSpokenDiversion} from './createDiversion';
+import {spokenDiversionEligible,rollSpokenDiversion,diversionHistoryCondition} from './createDiversion';
 import type { GroundGeometry } from './groundMovement';
 import {ENEMY_RELOAD_TWO,ENEMY_REGRIP,ordinaryEnemyReload,enemyReloadRequest,enemyRegripWeapon,applyEnemyRegrip} from './enemyEquipmentRecovery';
 export {enemyReloadRequest} from './enemyEquipmentRecovery';
@@ -135,7 +135,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(change.type==='equipment.diversion'){
    const sourceId=change.data.sourceId;
    if(typeof sourceId!=='string'||!state.some(c=>c.id===sourceId))throw Error('Invalid diversion source');
-   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Diversion Alert',vsId:sourceId,sourceId,durationRounds:10,expiresOnId:sourceId,expiresAt:'start'})}:c);
+   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,diversionHistoryCondition(sourceId))}:c);
  }
  if(change.type==='equipment.cover')return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
  const id=change.data.actionId as EquipmentActionId;

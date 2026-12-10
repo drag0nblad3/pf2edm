@@ -6,8 +6,6 @@ import {
   S9_LEDGER_VAULT_ENCOUNTER,
   S9_SLAG_FLUME_ENCOUNTER,
 } from './sessionNineEncounters';
-
-const alkenstarSlagFlumeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagFlumeMap;
 const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
 const alkenstarGunworksMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGunworksMap;
 

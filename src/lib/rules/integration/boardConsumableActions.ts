@@ -88,6 +88,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item) return;
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
+    if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 
     const distBetween = (a: Combatant, b: Combatant) =>
       getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);

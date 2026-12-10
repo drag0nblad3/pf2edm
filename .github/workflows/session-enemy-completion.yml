@@ -15,6 +15,7 @@ on:
       - 'scripts/integrability-scan.mjs'
       - 'scripts/owned-text-coverage.mjs'
       - 'tests/integrability-scan.test.mjs'
+      - 'tests/dni-rechoice.test.ts'
       - 'package.json'
       - 'bun.lock'
       - 'tests/session-enemy-inventory.test.mjs'
@@ -67,6 +68,8 @@ jobs:
       - name: Owned whole-root runtime and vitality regressions
         run: bun tests/owned-rule-admission.test.ts
       - run: node --test tests/integrability-scan.test.mjs
+      - name: DNI selections excluded and rechosen before adventuring
+        run: bun tests/dni-rechoice.test.ts
       - name: Integrability scan is current
         run: node scripts/integrability-scan.mjs --check
       - name: Generate campaign census

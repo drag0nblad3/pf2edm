@@ -3,7 +3,6 @@ import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,cannotAct,removeCondition} from '../../combatEngine';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {explicitConditionImmunity} from './creatureImmunity';
 import {witchPatron} from './witchPatrons';
 import {hasConditionSustainClock} from '../effects/durations';
 
