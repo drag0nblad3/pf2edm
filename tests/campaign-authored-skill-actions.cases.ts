@@ -72,3 +72,22 @@ const investigator={...performer,level:7,feats:[entourageSource]};
 assert.deepEqual(defaultOwnedRuleDisposition('feats:6vwLzzrFfeiR9pm0'),[]);
 assert.equal(resolveDialogueCheck(gathering,[investigator],'auto')?.modifier,resolveDialogueCheck(gathering,[{...investigator,feats:[]}],'auto')!.modifier+1);
 assert.equal(resolveDialogueCheck(impression,[investigator],'auto')?.modifier,resolveDialogueCheck(impression,[{...investigator,feats:[]}],'auto')?.modifier);
+
+// Quick Identification reuses the actual selected check statistic and clock.
+import {hotspotMinutes,dialogueMinutes} from '../src/lib/campaigns/explorationTime';
+import {resolveDialogueNarration} from '../src/lib/campaignExploration';
+const quickIdentifier={...identifier,feats:[classifyImportedFeat('Quick Identification','Skill',1)]};
+assert.equal(hotspotMinutes(identify,identifier,'arcana'),10);
+const idCheck=resolveExplorationCheck(identify,[quickIdentifier],'auto')!;
+assert.equal(hotspotMinutes(identify,idCheck.actor,idCheck.actionSkill),1);
+const masterIdentifier={...quickIdentifier,level:7,skills:{...quickIdentifier.skills,arcana:{profRank:6 as const,modifier:15}}};
+assert.equal(hotspotMinutes(identify,masterIdentifier,'arcana'),.1);
+assert.equal(hotspotMinutes({...identify,timeMinutes:.1},quickIdentifier,'arcana'),.1);
+const quickAppraiser={...appraiser,feats:[...appraiser.feats,...quickIdentifier.feats]};
+const appraisal=resolveExplorationCheck(identify,[quickAppraiser],'auto')!;
+assert.equal(appraisal.actionSkill,'crafting');
+assert.equal(hotspotMinutes(identify,appraisal.actor,appraisal.actionSkill),10);
+const inquiry:DialogueOption={id:'identify-dialogue',label:'Identify the item',skill:'arcana',checkAction:'identify-magic-item',dc:15,outcomes:{success:'Identified',failure:'Unclear'}};
+const outcome=resolveDialogueNarration(inquiry,masterIdentifier,[masterIdentifier],masterIdentifier.id,()=>10)!;
+assert.equal(outcome.actionSkill,'arcana');
+assert.equal(dialogueMinutes(inquiry,masterIdentifier,outcome.actionSkill),.1);
