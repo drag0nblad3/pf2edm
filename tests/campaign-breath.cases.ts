@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {startHoldingBreath,settleBreathLoss,endBreathTurn,restoreBreathing} from '../src/lib/rules/effects/breath';
+
+const entered=startHoldingBreath('scout','pit:breath',2,0,true)!;
+assert.equal(entered.state.remaining,7);
+const never=()=>{throw Error('Unexpected breath roll');};
+const facts={actorId:'scout',turn:1,attackedOrCast:true,mustHoldBreath:true as const,fortitude:{baseModifier:10}};
+const first=endBreathTurn(entered.state,facts,never)!;
+assert.equal(first.state.remaining,5);
+assert.equal(endBreathTurn(first.state,facts,never),undefined);
+const critical=settleBreathLoss(first.state,'scout','hit-1','critical-hit')!;
+assert.equal(critical.state.remaining,4);
+assert.equal(settleBreathLoss(critical.state,'scout','hit-1','critical-hit'),undefined);
+const spoken=settleBreathLoss(critical.state,'scout','speech-1','speech')!;
+assert.equal(spoken.state.remaining,0);
+assert.deepEqual(spoken.effects,[{kind:'suffocation-unconscious',sourceId:'pit:breath'}]);
+let dice=0;
+const firstSave=endBreathTurn(spoken.state,{...facts,turn:2},sides=>{if(sides===20)return 5;assert.equal(sides,10);dice++;return 4;})!;
+assert.equal(firstSave.check?.dc,20);assert.deepEqual(firstSave.effects,[{kind:'suffocation-damage',amount:4}]);
+const secondSave=endBreathTurn(firstSave.state,{...facts,turn:3},sides=>{if(sides===20)return 10;assert.equal(sides,10);dice++;return 4;})!;
+assert.equal(secondSave.check?.dc,25);assert.deepEqual(secondSave.effects,[{kind:'suffocation-damage',amount:8}]);assert.equal(dice,3);
+const dead=endBreathTurn(secondSave.state,{...facts,turn:4},()=>1)!;
+assert.deepEqual(dead.effects,[{kind:'suffocation-death'}]);assert.equal(restoreBreathing(dead.state,'scout',true),undefined);
+assert.deepEqual(restoreBreathing(secondSave.state,'scout',true)?.effects,[{kind:'remove-suffocation-unconscious',sourceId:'pit:breath',remainUnconsciousAtZeroHp:true}]);
+assert.equal(startHoldingBreath('scout','pit:breath',2,0,false),undefined);
+console.log('Breathing: turn expenditure, immediate air-loss events, cumulative suffocation saves and scoped recovery.');

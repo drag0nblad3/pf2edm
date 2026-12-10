@@ -20,6 +20,7 @@ import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
+import {isDniCompendiumFeat,isDniCompendiumSpell,isDniFamiliarAbility} from './compendium/contentDni';
 
 export interface CompendiumFeat {
   sourceId?:string; // explicit or unique exact pinned display projection
@@ -130,8 +131,10 @@ export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
 }
 
 /** All compendium feats, for builder pickers. */
-export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
-  const all = Object.values(FEATS);
+/** Selection pools exclude Do Not Implement content unless a reference view
+ * opts in. Name lookups still resolve DNI rows so legacy sheets stay readable. */
+export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean, opts: { includeDni?: boolean } = {}): CompendiumFeat[] {
+  const all = Object.values(FEATS).filter((f) => opts.includeDni || !isDniCompendiumFeat(f));
   return filter ? all.filter(filter) : all;
 }
 
@@ -144,9 +147,9 @@ export interface CompendiumFamiliarAbility {
   rm: number;
 }
 
-/** General familiar and master abilities (familiar-specific ones are left out). */
+/** General familiar and master abilities (familiar-specific and DNI ones are left out). */
 export function listFamiliarAbilities(): CompendiumFamiliarAbility[] {
-  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).sort((a, b) =>
+  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).filter((a) => !isDniFamiliarAbility(a.n)).sort((a, b) =>
     a.n.localeCompare(b.n)
   );
 }
@@ -188,8 +191,8 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
 }
 
 /** All compendium spells, for spell browsers. */
-export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): CompendiumSpell[] {
-  const all = Object.values(SPELLS);
+export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: { includeDni?: boolean } = {}): CompendiumSpell[] {
+  const all = Object.values(SPELLS).filter((s) => opts.includeDni || !isDniCompendiumSpell(s));
   return filter ? all.filter(filter) : all;
 }
 

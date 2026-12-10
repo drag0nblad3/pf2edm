@@ -234,3 +234,25 @@ import {bindStrikeSave,chooseStrikeSave} from '../src/lib/rules/integration/stri
  assert.equal(bindStrikeSave({...actor,abilities:actor.abilities!.filter(a=>a.name!=='Concussive Shot')},request.actionId,g),undefined);
 }
 console.log('Published Strike followed by save: exact source, one action debit, one MAP advance, hit gate, reload, and Hero Point response.');
+
+import {chooseEnemyModifier} from '../src/lib/rules/integration/enemyModifierActivity';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {statusBonus} from '../src/lib/combatEngine';
+{
+ const captain='pathfinder-npc-core:bMKM6SKTBN8M4I8K',pirate='pathfinder-npc-core:55Hb1FTqRGtoGuJt';
+ const encounter={...geometry.encounter,id:'allied-modifiers',enemies:[instantiateCreature({compendiumId:captain,id:'captain',spawnX:1,spawnY:1}),instantiateCreature({compendiumId:pirate,id:'pirate',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='captain'?-1:b.sourceEnemyId==='captain'?1:0).map(c=>({...c,actionsRemaining:3,attacksThisTurn:0,conditions:[]}));
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+ const initial=initialCombatantSnapshot([actor,ally]),request=chooseEnemyModifier(initial,actor.id,'timed-modifier',g);
+ assert.ok(request,'Published No Quarter native candidate');assert.deepEqual(request.targetIds,[ally.id]);
+ const result=routeNativeDamageRequest(initial,request,g,{next:()=>0.5});
+ assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+ const after=result.route.result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,2);assert.equal(after[1].actionsRemaining,3);
+ assert.equal(liveCompiledModifiers(after[1],'attack')[0]?.value,1);
+ assert.equal(statusBonus(after[1],'damage'),1);
+ const next=tickLiveCompiledEffects(after[1],[actor.id],'end');
+ assert.equal(statusBonus(next,'damage'),1);
+ assert.equal(statusBonus(tickLiveCompiledEffects(next,[actor.id],'end'),'damage'),0);
+}
+console.log('No Quarter: one action, allied status modifiers and shared origin-next-turn expiry.');
