@@ -11,7 +11,7 @@ const party=createStarterRoster(2).filter(pc=>['iconic-valeros','iconic-kyra','i
 const arena={id:'spell-greenlight-test',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3}]} as unknown as CombatEncounterData;
 const probes=initializeCombatants(party,arena,[]).filter(c=>c.side==='pc').flatMap(c=>probeCasterSpells(c));
 const byName=(n:string)=>probes.find(p=>p.name===n);
-for(const [name,route] of [['Fear','compiled-effect'],['Fireball','area-save'],['Lightning Bolt','area-save']] as const){
+for(const [name,route] of [['Fear','compiled-effect'],['Fireball','compiled-effect'],['Lightning Bolt','compiled-effect']] as const){
  assert.deepEqual(byName(name)?.issues,[],name);
  assert.equal(byName(name)?.route,route,name);
 }

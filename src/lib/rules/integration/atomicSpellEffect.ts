@@ -17,6 +17,8 @@ import {spellActionTraits,spellEffectImmunity,rollSpellDisruption,spellCastingIs
 import {planProjectileAllocation} from './spellAllocation';
 import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint} from './spellTargeting';
+import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
+import {isRecord} from '../core/predicates';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
@@ -39,9 +41,17 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
  const request=compiledEffectSpellRequest(id,selection,[...new Set(projectileTargets)]);
  return {...request,choices:{...request.choices,projectileTargets:[...projectileTargets]}};
 }
+/** Area selections use the same authoritative geometry plan as native area
+ * saves. Client coordinates are a choice, never a supplied recipient list. */
+export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
+ const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
+ if(!plan.ok||!plan.plan.targets.length)return;
+ const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
+ return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null}};
+}
 function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'))return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'))return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost};
 }
 function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
@@ -62,21 +72,33 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   return new Map(allocation.allocations.map(a=>[a.target.id,a.count]));
  };
  const allocatedCounts=allocationFor(snapshot.state);
+ const aim=request.choices?.areaAim;
+ const areaPlanFor=(state:readonly Combatant[])=>{
+  if(!profile?.area||!spell||aim===undefined||aim!==null&&(!isRecord(aim)||Object.keys(aim).length!==2||!Number.isSafeInteger(aim.x)||!Number.isSafeInteger(aim.y)))return;
+  const point=aim===null?undefined:{x:Number(aim.x),y:Number(aim.y)};
+  const p=planAtomicSaveTargets(state,request.actorId,spell,{kind:'area',aim:point},g.encounter,g.tileMap);
+  if(!p.ok||JSON.stringify(p.plan.targets.map(t=>t.id))!==JSON.stringify(request.targetIds))return;
+  return p.plan;
+ };
+ const areaPlan=areaPlanFor(snapshot.state);
+ const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
- const primitive=profile&&plan?.ok?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,g,allocatedCounts):undefined;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
  const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
+  if(aim!==undefined&&!profile?.area)return 'Unexpected area aim';
   if(request.targetIds.length<1||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||target.masterCombatantId||caster.companionKind||target.companionKind)return 'Unsupported recipient or caster';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
    if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
-   if(profile.emanation){
+   if(profile.area){if(!areaPlanFor(state))return 'Invalid area recipients or geometry';}
+   else if(profile.emanation){
     const ids=primitiveEmanationTargets(state,caster,profile,g);
     if(!ids||JSON.stringify(ids)!==JSON.stringify(request.targetIds))return 'Invalid emanation recipients';
    }else if(!profile.allocation&&profile.maxTargets>1){
@@ -87,7 +109,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     const recipient=state.find(c=>c.id===id);
     if(!recipient||recipient.defeated||recipient.masterCombatantId||recipient.companionKind)return 'Unsupported recipient';
     const issue=primitiveSpellIssue(state,caster,recipient,spell,plan,profile,g);if(issue)return issue;
-    if(!profile.emanation&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+    if(!profile.emanation&&!profile.area&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
    }
   }else if(spell.targetType==='self'){
    if(caster.id!==target.id||spell.rangeFt!==0)return 'Self target required';
@@ -97,7 +119,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(castingSpell&&spellCastingIssue(caster,castingSpell))return 'Casting traits restricted';
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
-  if(!profile?.emanation&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+  if(!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
   if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':undefined;
@@ -125,7 +147,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
    if(!caster||!target||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
    if(spellEffectImmunity(target,spell).length)return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
-   if(!profile?.emanation&&caster.id!==target.id){
+   if(!profile?.emanation&&!profile?.area&&caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
      const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
