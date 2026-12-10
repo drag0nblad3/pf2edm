@@ -1,5 +1,6 @@
-import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
+import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
@@ -25,7 +26,7 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy } from './encounterPartyFacts';
 import { wornArmorCategories } from '../../inventoryArmor';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
@@ -40,7 +41,6 @@ import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySi
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
-import { ensureDailyResources } from '../../dailyResources';
 import { applyOracularWarning } from '../integration/oracleActions';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
@@ -71,8 +71,7 @@ export function initializeEncounterWithExploration(
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
-  // Initialize alchemy resources when daily preparations are absent.
-  party=party.map(pc=>pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)});
+  party=party.map(initializeDailyAlchemy);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
   let combatants: Combatant[] = [];
@@ -224,7 +223,7 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    // Exploration casting.
+    // Repeat a Spell: automatically sustain a cantrip/ward entering combat!
     if (activity === 'Repeat a Spell') {
       const allKnownSpells = [
         ...pc.spellcasters.flatMap((sc) => sc.spells),
@@ -233,6 +232,7 @@ export function initializeEncounterWithExploration(
       const hasSpell = (key: string) =>
         allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
 
+      // RAW: you repeatedly cast one cantrip. Only cantrips whose effect is still running when combat starts matter.
       if (hasSpell('shield')) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
@@ -288,6 +288,7 @@ export function initializeEncounterWithExploration(
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
     const occupied=Object.values(held.heldItemHands??{}).reduce((n,h)=>n+h,0);
+    // Reserve implement hands without overwriting explicit nonweapon occupancy.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
       held.shieldHeld=false;
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
@@ -358,6 +359,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
+      arcaneBondItem:projectArcaneBondItem(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
       formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,
@@ -492,6 +494,7 @@ export function initializeEncounterWithExploration(
     }
   });
 
+  // Apply party-wide Repeat a Spell buffs (Courageous Anthem / Bless) to all PCs
   if (repeatSpellPartyBuffs.length > 0) {
     combatants = combatants.map((c) => {
       if (c.side !== 'pc') return c;

@@ -17,7 +17,7 @@ export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|und
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
  if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6)))return 'Only finite origin-start or encounter-round sustained durations are migrated';
- if(def.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s))))return 'Unsupported live effect member';
+ if(def.members.some(m=>m.kind!=='damage-defense'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
  * The recipient owns persistence, the origin owns expiration. */
@@ -30,7 +30,7 @@ export function validateCompiledActionState(state:CompiledEffectState,recipientI
 }
 function validateCompiledModifierState(state:CompiledEffectState,recipientId:string,actorIds:ReadonlySet<string>,allowSustained:boolean):string|undefined{
  try{
-  if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length)return 'Unsupported compiled effect state';
+  if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length||state.damageDefenses!==undefined&&!Array.isArray(state.damageDefenses))return 'Unsupported compiled effect state';
   const issue=validateEffectGroups(state.groups);
   if(issue)return issue;
   const seen=new Set<string>(),sources=new Set<string>();
@@ -38,8 +38,8 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
    if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
    sources.add(g.sourceId);
    for(const link of g.members){
-    if(link.kind!=='modifier'||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
-    const matches=state.modifiers.filter(m=>m.id===link.occurrenceId);
+    if(!['modifier','damage-defense'].includes(link.kind)||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
+    const matches=(link.kind==='modifier'?state.modifiers:state.damageDefenses??[]).filter(m=>m.id===link.occurrenceId);
     if(matches.length!==1)return 'Missing or duplicate modifier';
     const m=matches[0];
     if(m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
@@ -48,7 +48,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
     seen.add(m.id);
    }
   }
-  if(seen.size!==state.modifiers.length)return 'Orphan compiled modifier';
+  if(seen.size!==state.modifiers.length+(state.damageDefenses?.length??0))return 'Orphan compiled member';
  }catch{return 'Malformed compiled effect state';}
 }
 /** Pure private transition for an authorized spell/effect application. The

@@ -1,5 +1,4 @@
-import { expandGrantGraph, type GrantSource } from './grantGraph';
-import classCatalog from '../../../data/compendium/runtime-class-grants.json';
+import {classGrantInventory,classHasGrantedSource} from './classGrantInventory';
 import type { Combatant } from '../../../types/pf2e';
 import type { RuleSource } from '../core/contracts';
 import {sourceRecords} from './runtimeModifiers';
@@ -30,20 +29,12 @@ const classTargets:Partial<Record<GrantedActionId,string>>={
  'reaction:shield-block':'feats:jM72TjJ965jocBV8',
  'reaction:reactive-strike':'actions:KAVf7AmRnbCAHrkT',
 };
-// A source action is represented by a basic executable action, not a new
-// SourceKind in the engine-neutral contract.
-const classNodes:GrantSource[]=classCatalog.nodes.map(n=>({...n,kind:n.kind as GrantSource['kind'],source:{...n.source,kind:n.kind==='action'?'basic':n.kind as 'class'|'feat',edition:n.source.edition as 'remaster'|'legacy'}}));
-function classGrantInventory(ownerId:string,className:string|undefined,level:number|undefined){
- const root=className&&classNodes.find(n=>n.kind==='class'&&canonical(n.name)===canonical(className));
- return expandGrantGraph(ownerId,root&&typeof level==='number'?[{sourceId:root.id,level}]:[],classNodes);
-}
 export function inheritedClassGrants(actor:GrantOwner){
  return classGrantInventory(actor.id,actor.side==='pc'?actor.className:undefined,actor.level);
 }
 /** Source-backed direct class ownership, independent of worn gear. */
 export function classGrantsShieldBlock(className:string,level:number):boolean{
- const result=classGrantInventory('class-progression-preview',className,level);
- return !result.issues.length&&result.grants.some(g=>g.sourceId===classTargets['reaction:shield-block']);
+ return classHasGrantedSource(className,level,classTargets['reaction:shield-block']!);
 }
 const scopedGrantSources:Partial<Record<GrantedActionId,string>>={
  'activity:double-slice':'feats:onde0SxLoxLBTnvm',

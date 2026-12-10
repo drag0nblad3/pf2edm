@@ -1,5 +1,7 @@
 import type {SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import {psychicPsiNames} from './psychicAcquisition';
+import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {projectOwnedPsiDefense} from '../../compendium/primitiveSpellDisplay';
 type Owner={className?:string;subclass?:string;playerSubclass?:string;level?:number};
 const norm=(s:string)=>s.trim().toLowerCase();
 export function isPsychicMainCaster(owner:Owner,sc:SpellcasterProfile):boolean{
@@ -34,6 +36,10 @@ function thermalStasis(spell:SpellEntry,level:number,amp:boolean):SpellEntry{
  return {...spell,actions:1,targetType:'singleAlly',rangeFt:60,traits:['cantrip','concentrate','psychic'],manualOnly:false,ruleStatus:'automated',compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined,damageFormula:undefined,damageComponents:undefined,damageType:undefined,saveType:undefined,saveOutcomes:undefined,isSpellAttack:undefined,conditionApplied:{name:'Thermal Stasis',value:2*rank,durationRounds:amp?10:1,expiresAt:'start'},description:'Resistance '+(2*rank)+' to fire and cold for '+(amp?'1 minute':'until your next turn')+'.'};
 }
 export function psiBaseSpell(spell:SpellEntry,level=1):SpellEntry{
+ const hit=lookupCompendiumSpell(spell.name);
+ const native=hit&&projectOwnedPsiDefense(spell,hit,Math.max(1,Math.ceil(level/2)));
+ if(native)return native;
+ // Retain the old base route only when an imported printing cannot bind.
  if(norm(spell.name)==='thermal stasis'&&level<=3)return thermalStasis(spell,level,false);
  const range=ranges[norm(spell.name)];
  // Only reuse a known, executable base spell whose sole psi modification is range.
