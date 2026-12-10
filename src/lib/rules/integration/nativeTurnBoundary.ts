@@ -10,7 +10,7 @@ import {applyCombatDamage,type CombatDamageInput,type RegenerationDamageAuthorit
 import {oracleCurseFireDamage} from '../../oracleClass';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
-import {planBoneArmor} from './ruggedTravel';
+import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import {settleTurnBoundary,type TurnBoundaryGeometry} from './turnBoundary';
 import {reconcileCombatMutation} from './basicCombatState';
 import {settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC} from './dyingState';
@@ -63,7 +63,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   if(!target||target.defeated)return;
   const protection=windows.protect(working,targetId,false,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],label,roll);
   working=protection.state;
-  const boneArmor=g.sizeGeometry&&(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}]).some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(target,working,g.sizeGeometry.tileMap):undefined;
+  const boneArmor=planDamageTriggeredRetaliation(working,targetId,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],g.sizeGeometry?.tileMap);
   const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance}},r.actorId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
   working=result.state;
   event('damage.after',targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
