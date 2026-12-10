@@ -1,3 +1,4 @@
+import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
@@ -148,6 +149,7 @@ registry.registerAction(astralBlinkDefinition);
 registry.registerAction(astralPounceDefinition);
 registry.registerAction(wolfKnockdownDefinition);
 registry.registerAction(monsterGrabDefinition);
+for(const d of radialFollowupDefinitions)registry.registerAction(d);
 registry.registerAction(improvedGrabDefinition);
 registry.registerAction(mistConstrictDefinition);
 registry.registerAction(wolfWorryDefinition);
