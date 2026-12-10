@@ -1,3 +1,5 @@
+import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
+import {getEffectiveAC} from '../combat/statistics';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
@@ -158,7 +160,26 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  return [...new Set(issues)];
 }
 
+/** Verify the target-local contribution at the shared attack statistic
+ * boundary, then exercise the ordinary native Strike with that contribution. */
+function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const attacker={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]} as Combatant;
+ const control={...attacker,abilities:attacker.abilities?.filter(a=>a!==ability)};
+ const target={...probeTarget(attacker,2,false),saves:{fortitude:0,reflex:0,will:0},skills:{},conditions:[{name:'Frightened' as const,value:1}]};
+ const g=arena(encounter),ac=(a:Combatant,t:Combatant)=>getEffectiveAC(t,a,[a,t],g.tileMap,{ranged:false});
+ if(ac(attacker,target).ac!==ac(control,target).ac-2||!ac(attacker,target).isOffGuard||ac(control,target).isOffGuard||
+    ac(attacker,{...target,conditions:[]}).isOffGuard)return ['Conditional Off-Guard did not resolve in the shared attack statistic'];
+ const weapon=attacker.weapons.find(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
+ if(!weapon)return ['No ordinary native Strike to verify the contribution'];
+ const calibrated={...target,ac:weapon.attackBonus+22};
+ const without=strikeDamage(control,weapon,[],calibrated,encounter),withRule=strikeDamage(attacker,weapon,[],calibrated,encounter);
+ if(typeof without!=='number'||typeof withRule!=='number')return ['Conditional attack probe: '+(typeof without==='string'?without:withRule)];
+ if(withRule<=without)return ['Conditional Off-Guard did not improve native Strike outcome'];
+ return [];
+}
+
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(enemyEphemeralAbilityFamily(actor,ability)==='frightened')return ephemeralAttackIssues(actor,ability,encounter);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
