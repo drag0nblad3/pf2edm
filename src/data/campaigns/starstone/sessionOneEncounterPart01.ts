@@ -1,9 +1,6 @@
 import {
-  CampaignState,
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import sparringYardMap from '../../../assets/images/sparring_yard_battlemap_1796062570728.jpg';
