@@ -1,7 +1,6 @@
 import { isSizeSpell } from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
-import {getPf2eDistanceFt3D} from '../../combatEngine';
 import {validateSpellPoint} from './spellTargeting';
 
 type TargetRuleSource=Pick<SpellEntry,'name'|'targetType'|'targetCount'|'isSpellAttack'>;
