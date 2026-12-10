@@ -55,6 +55,9 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
  for(const r of receipts){
   const changes=r.changes.filter(c=>c.type===CRATE_TERRAIN_CHANGE);
   if(r.request.actionId!==HEFT_CRATE){if(changes.length)throw Error('Foreign battlefield terrain change');continue;}
+  // A critically disrupted throw has paid its action cost but has not lifted
+  // or broken the crate. Never project terrain or crate damage from it.
+  if(r.status==='disrupted'&&!changes.length&&!r.changes.some(c=>c.type==='dockhand.crate-damage'))continue;
   if(r.status!=='completed'||changes.length!==1)throw Error('Invalid committed Heft Crate receipt');
   const c=changes[0],choice=validateCrateTerrainChange(c),req=readCrateThrow(r.request.choices);
   const actor=actors.find(a=>a.id===r.request.actorId),root=actor?.monsterSaveRoot;
