@@ -18,6 +18,13 @@ export function compileStandaloneThrown(roots,paired=[]){
    const strike=items.find(i=>i.type==='melee'&&i.sourceId===p.id),s=strike?.system;
    if(!s||strike.parentId!==root.id||items.filter(i=>i.type==='melee'&&i.name===strike.name).length!==1||s.rules?.length||s.attackEffects?.value?.length||s.attackEffects?.custom||s.description?.value||p.damageComponents.length!==1||p.damageComponents[0].category||!p.traits.every(t=>/^(agile|finesse|nonlethal|thrown-[1-9][0-9]*|versatile-[bps])$/.test(t)))continue;
    const physical=items.filter(i=>i.type==='weapon'&&i.name===strike.name);
+   if(physical.length===0){
+    // An absent quantity is unlimited only when the complete archived inventory has no plausible physical stock match. Preserve ambiguous aliases and quantities for later compilation.
+    const tokens=strike.name.toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>2&&t!=='or');
+    const potential=items.some(i=>!['melee','action','feat','spell','spellcastingEntry','lore','effect','condition'].includes(i.type)&&tokens.some(t=>i.name.toLowerCase().includes(t)));
+    if(!potential)candidates.push({parentId:root.id,itemId:null,weaponId:p.id,name:strike.name,quantity:null,initiallyReady:true,profile:{...p,handsRequired:1,attackHands:1,traits:p.traits.map(t=>t.replace(/^(thrown|versatile)-/,'$1 '))}});
+    continue;
+   }
    if(physical.length!==1)continue;
    const item=physical[0],v=item.system??{},held=v.equipped?.handsHeld;
    if(item.parentId!==root.id||!Number.isSafeInteger(v.quantity)||v.quantity<1||v.quantity>100||v.containerId!==null||v.usage?.value!=='held-in-one-hand'||!((held===1&&v.equipped?.carryType==='held')||(held===0&&v.equipped?.carryType==='worn'))||v.rules?.length||v.runes?.property?.length||v.material?.type||!v.traits?.value?.includes('thrown')||v.range!==null&&v.range!==p.rangeIncrementFt)continue;
