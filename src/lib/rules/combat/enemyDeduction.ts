@@ -1,4 +1,4 @@
-import type { Combatant, DegreeOfSuccess, EnemyKnowledge, NumericBound, SaveKey } from '../../../types/pf2e';
+import type { Combatant, DegreeOfSuccess, EnemyKnowledge, NumericBound } from '../../../types/pf2e';
 import { formatMod } from '../../pf2eRules';
 
 export function createInitialEnemyKnowledge(): EnemyKnowledge {

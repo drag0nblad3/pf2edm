@@ -2,82 +2,55 @@ import {necromancerDirgeChoices,necromancerSelection} from '../lib/rules/spellca
 import {selectedCommanderFolio} from '../lib/commanderTactics';
 import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
-import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
-import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
-import {recommendedWitchBook} from '../lib/pf2eBuilderData';
+import {resolveVersatileChoices} from '../lib/versatileHeritageChoices';
+import {witchPatron,witchBasicLesson} from '../lib/rules/integration/witchPatrons';
 import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
-  Plus,
-  Sparkles,
   UserCheck,
-  Wand2,
-  X,
 } from 'lucide-react';
 import {
   AttributeKey,
   CharacterSheet,
-  CompanionKind,
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
-import { PSYCHIC_SUBCONSCIOUS, psychicSubconscious, psychicMind, type PsychicSubconscious } from '../data/characterBuilder/classes';
-import { cantripExpansionBonus } from '../lib/spellcasting';
-import { WIZARD_THESES, EXPERIMENTAL_SPELLSHAPE_FEATS, wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
-import type {WizardThesis} from '../types/pf2e';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
-import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
-import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
-import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
+import { wizardThesisFeatGrant } from '../lib/rules/spellcasting/wizardTheses';
 import {
-  ARMOR_CATALOG,
   BUILDER_ANCESTRIES,
   BUILDER_BACKGROUNDS,
   BUILDER_CLASSES,
   CharacterBuilderDraft,
-  SHIELD_CATALOG,
-  SPELL_POOL_BY_TRADITION,
-  WEAPON_CATALOG,
   buildCharacterSheetFromDraft,
   computeDraftAttributes,
   createRecommendedDraft,
   resolveClassTradition,
-  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
-  INITIAL_WARDEN_SPELLS,
-  rangerWardenChoiceCount,
+  builderLockedSkills, builderFreeSkillBudget, rangerWardenChoiceCount,
   selectedRangerWardenSpells,
-  rangerAnimalCompanionGranted,
   rangerFavoredTerrainGranted,
   auditDraftArchetypes,
 } from '../lib/pf2eBuilderData';
-import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
-import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
-import { sorcererBloodline, sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
-import { ORACLE_MYSTERIES, oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
-import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from '../lib/alchemistClass';
+import {validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
+import { sorcererBloodline } from '../lib/rules/spellcasting/sorcererAcquisition';
 import type { DedicationResult } from '../lib/archetypeDedications';
-import { DedicationChoicesPanel } from './DedicationChoicesPanel';
 import { elementalEvolutionOptions } from '../lib/playerRules';
-import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from '../lib/rulesFilter';
 import { auditClassFeatSlots, druidOrder, druidExploration, DRUID_ORDERS } from '../lib/classFeatSlots';
-import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
-import { fixedHeritageSkills, fixedHeritageFeats, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
+import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, generalTrainingOptions } from '../lib/ancestryFeatEffects';
+import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan } from '../lib/ancestryFeatSlots';
-import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
+import { auditGeneralFeatSlots, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
-import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
-import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
 import {clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
 import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';

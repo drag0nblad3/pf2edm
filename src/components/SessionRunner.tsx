@@ -1,6 +1,8 @@
+import {useSessionAfflictionBoundary} from './useSessionAfflictionBoundary';
 import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {companionVitality,type CompanionHpByOwner} from '../lib/campaigns/companionVitality';
 import {useRestAutosave} from './useRestAutosave';
+import {useSessionHazardInteraction,SessionHazardGate} from './useSessionHazardInteraction';
 import {sessionResumeIssue} from '../lib/campaigns/sessionResume';
 import {resolveSceneRoute,sceneExitIssue,combatCompletionFlag,combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../lib/campaigns/hubProgress';
@@ -20,12 +22,7 @@ import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/ca
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
 import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib/campaigns/sessionDebrief';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
-import { SceneErrorBoundary } from './SceneErrorBoundary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Copy,
-  Shield,
-} from 'lucide-react';
 import {
   CampaignState,
   CharacterSheet,
@@ -35,12 +32,10 @@ import {
   ConversationScene,
   DebriefScene,
   DialogueOption,
-  DowntimeScene,
   ExplorationActivity,
   ExplorationScene,
   HubLead,
   HubScene,
-  PerCharacterSessionDelta,
   SessionCompletionExtras,
   SessionModule,
   SkillKey,
@@ -51,80 +46,42 @@ import {
   ConditionInstance,
 } from '../types/pf2e';
 import {
-  FATIGUE_WARNING_MINUTES,
   RestClock,
-  advanceMinutes,
-  battleMedicineActive,
-  recordForensicMedicine,
-  canTakeDailyRestNow,
-  canTakeShortRestNow,
-  formatClock,
   formatDuration,
-  isFatiguedFromAwakeTime,
-  logTreatWounds,
-  newRestClock,
-  nightlyRestHp,
-  hillockHealingBonus,
-  resolveNodeRestRules,
-  takeDailyRest,
-  takeShortRest,
-  treatWoundsCooldown,
-  wardMedicCapacity,
-  treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
-import { buildCastOptions, slotSummary } from '../lib/spellcasting';
+import { buildCastOptions } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import { explorationLock, resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, requiresExplorationCheck, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
-import { familiarFocusAvailable, regainVials } from '../lib/dailyResources';
+import { resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
-import { ArchetypeItemCounters } from './ArchetypeItemCounters';
-import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
-import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
+import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import {
-  applySubtierTemplate,
-  templateForCreature,
-  chooseMedicineTier,
-  creatureXp,
   degreeLabel,
-  formatMod,
-  formatSessionLevelLabel,
-  getLevelDC,
   rollD20,
-  rollFormula,
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { InfluenceSubsystem } from './InfluenceSubsystem';
-import { ChaseSubsystem } from './ChaseSubsystem';
-import { InfiltrationSubsystem } from './InfiltrationSubsystem';
-import { OptionalPuzzlePanel } from './OptionalPuzzlePanel';
-import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
-import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { merchantStock, type MerchantOffer } from '../lib/merchantStock';
-import { MerchantShop } from './MerchantShop';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
-import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import { useInspect } from './InspectOverlay';
+import { useDmMode } from '../lib/dmMode';
 import {
   buildChoiceNote,
   buildChoiceRecord,
   choiceFlag,
-  describeFlagGate,
   isChoiceDecided,
   meetsFlagGate,
   selectReflectionQuestion,
 } from '../lib/storyChoices';
-import { DowntimeSceneView, DowntimeProgress } from './DowntimeSceneView';
-import { ChoiceChronicle } from './ChoiceChronicle';
+import { DowntimeProgress } from './DowntimeSceneView';
 
 
 const STARTING_STIPEND_GP = 24;
 
 
 import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
-import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
+import {type EnemyDifficulty} from '../lib/rules/combat/enemyCognition';
 
 interface SessionRunnerProps {
   settling?:boolean;
@@ -302,8 +259,7 @@ function useSessionRunnerController({
 
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
   const {hotspotResults,squeezeProgress,resultsNow,squeezeNow,claimHotspot,publishSqueeze,resetExplorationAttempts}=useExplorationAttempts(savedProgress);
-  const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,hazardSearchRef,resetHazards}=useSessionHazardProgress(savedProgress);
-  // Secret check details are not saved.
+  const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards,pitEncounter,frozenEncounter,complexHazardEncounter,adoptEncounters}=useSessionHazardProgress(savedProgress);
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>(()=>savedProgress?.hotspotGmDetails??{});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
@@ -393,7 +349,7 @@ function useSessionRunnerController({
   const [copiedHandoff, setCopiedHandoff] = useState(false);
   const [inlineDialogueResults,setInlineDialogueResults]=useState<NonNullable<SavedSessionProgress['inlineDialogueResults']>>(()=>savedProgress?.inlineDialogueResults??{});
 
-  const {reset:resetRestAutosave,warning:restAutosaveWarning}=useRestAutosave(campaign,session,party,savedProgress,{
+  const autosavePayload:SavedSessionProgress={
         schemaVersion: session.schemaVersion ?? 0,partyIds:party.map(p=>p.id),dailyPrep,showRecoveryBar,
         trialActiveMs,
         trialTimingPartial,
@@ -422,7 +378,7 @@ function useSessionRunnerController({
         shortRestsAtNode,
         hotspotResults,hotspotGmDetails,
         squeezeProgress,
-        simpleHazardStates,simpleHazardReceipts,
+        simpleHazardStates,simpleHazardReceipts,pitEncounter,frozenEncounter,complexHazardEncounter,
         inlineDialogueResults,convTurnId,
         convTranscript,
         convCompleted,
@@ -435,7 +391,15 @@ function useSessionRunnerController({
         sessionNotes,
         reflectionAnswers,
         downtimeProgress,
-      },!!settling||!restrictedAuthority.ok);
+      };
+  const hazard=useSessionHazardInteraction(campaign.id,session,party,session.nodes[currentNodeId],autosavePayload,progress=>{
+    setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});
+    adoptEncounters(progress);setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
+    flagsNow.current=progress.sessionFlags;setSessionFlags(progress.sessionFlags);
+    setPartyShieldHp(progress.partyShieldHp??{});if(progress.partyHeroPoints)setPartyHeroPoints(progress.partyHeroPoints);if(progress.partyCasters)setPartyCasters(progress.partyCasters);setXpLedger(progress.xpLedger??[]);if(progress.restClock)setRestClock(progress.restClock);
+  });
+  const afflictionBoundary=useSessionAfflictionBoundary(campaign,session.id,party,restClock,partyHp,partyConditions,setPartyHp,setPartyConditions,!!settling||hazard.hazardBusy||!restrictedAuthority.ok);
+  const {reset:resetRestAutosave,warning:restAutosaveWarning}=useRestAutosave(campaign,session,party,savedProgress,autosavePayload,!!settling||hazard.hazardBusy||!restrictedAuthority.ok||afflictionBoundary.pending||!!afflictionBoundary.error);
 
   const handleRestartSession = () => {
     clearSessionProgress(campaign.id, session.id);
@@ -714,7 +678,7 @@ function useSessionRunnerController({
       if(!hs.isSecret)playSfx('miss');
     }
 
-    advanceExplorationTime(hotspotMinutes(hs),`Investigate: ${hs.label}`);
+    advanceExplorationTime(hotspotMinutes(hs,check?.actor,check?.actionSkill),`Investigate: ${hs.label}`);
 
   };
 
@@ -816,7 +780,7 @@ function useSessionRunnerController({
       if(!secret)playSfx('miss');
     }
 
-    advanceExplorationTime(dialogueMinutes(opt),`Conversation: ${turn.speakerName}`);
+    advanceExplorationTime(dialogueMinutes(opt,actor,outcome.actionSkill),`Conversation: ${turn.speakerName}`);
     const attempt=dialogueAttemptKey(opt,actor.id);
     setAskedOptionIds(prev=>prev.includes(attempt)?prev:[...prev,attempt]);
 
@@ -857,6 +821,8 @@ function useSessionRunnerController({
 
   const buildCompletedRecord = (debrief: DebriefScene) => buildCompletedSessionRecord({ campaign, session, party, visitedLeadIds, noticedSeeds, totalEarnedXp, lootFound, purchasedConsumablesByPc, consumablesUsedByPc, sessionFlags, trialActiveMs, trialTimingPartial, xpLedger, visitedNodes, adjudicationNotes, storyChoices, reflection }, debrief);
 
+  if(afflictionBoundary.error)return {ok:false as const,element:<div role="alert" className="p-6 space-y-3"><p>Disease settlement failed: {afflictionBoundary.error}. Progress was not overwritten.</p><button type="button" onClick={onExitToLodge}>Return to Grand Lodge</button></div>};
+  if(afflictionBoundary.pending)return {ok:false as const,element:<div role="status" className="p-6">Resolving elapsed disease stages…</div>};
   if (!restrictedAuthority.ok) return {ok:false as const,element:<div role="alert" className="p-6 space-y-3"><p>Restricted spell resources are invalid: {restrictedAuthority.reason}. Session progress was not overwritten.</p><button type="button" onClick={onExitToLodge}>Return to Grand Lodge</button></div>};
 
   if (!currentNode) {
@@ -874,7 +840,7 @@ function useSessionRunnerController({
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
   const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
-  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, showSceneProse, setShowSceneProse, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,currentRestRules, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, advanceExplorationTime, previewTravel, waitInScene, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
+  return {ok:true as const,context:{ campaign, session, party, liveParty, onUpdateCharacter, onUpdateExplorationActivity, onCompleteSession, onExitToLodge, onRestoreRest, restAutosaveWarning, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, trialActiveMs, trialTimingPartial, visitedLeadIds, timeSegmentsUsed, activeLeadTime, sessionFlags, noticedSeeds, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, dailyPrep, setDailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, confirmRestart, setConfirmRestart, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hazardSearch, handleHazardSearch, ...hazard, hotspotGmDetails, discoveredMarkerIds, xpLedger, goldPurseGp, setGoldPurseGp, purchasedConsumablesByPc, showOutfitter, setShowOutfitter, outfitterPcId, setOutfitterPcId, showXpDrawer, setShowXpDrawer, awardXp, totalEarnedXp, handleDiscoverMarker, handleBuySupply, handleRefundSupply, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, storyChoices, sessionNotes, setSessionNotes, reflectionAnswers, setReflectionAnswers, downtimeProgress, setDowntimeProgress, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showDebriefDeltas, setShowDebriefDeltas, showHubLeadCards, setShowHubLeadCards, showSceneProse, setShowSceneProse, copiedHandoff, setCopiedHandoff, handleRestartSession, currentNode, isAutoBest, activePc, resolveSkillActor, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, avgLevel, subtierTemplate, routeFor, navigateToNode, addFlagsAndSeeds, claimChallengeCompletion, claimCombatVictory, allKnownChoices, recordStoryChoice, optionAvailability, handleGrantExplorationExtras, inlineDialogueResults,setInlineDialogueResults,currentRestRules, shortRestCheck, dailyRestCheck, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, advanceExplorationTime, previewTravel, waitInScene, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, handleSelectLead, handleDialogueOption, reflection, buildReflectionNotes, buildCompletedRecord, isCombatScene, highestPartyLevel, canAccessOutfitter }};
 }
 
 export type SessionRunnerViewContext = Extract<ReturnType<typeof useSessionRunnerController>,{ok:true}>['context'];
@@ -898,6 +864,7 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
   const context=result.context;
   const { isCombatScene } = context;
   if(props.settling)return <div role="status" className="p-6">Saving expedition state…</div>;
+  if(context.hazardBusy||context.pendingHazard||context.activeHazard)return <SessionHazardGate context={context}/>;
   if(needsSessionVitalityGate(context))return <SessionVitalityGate context={context}/>;
   if(context.dailyPrep)return <>{context.restAutosaveWarning&&<p role="alert">{context.restAutosaveWarning}</p>}<DailyPreparationsPanel characters={context.party.map(p=>({...p,spellcasters:context.partyCasters[p.id]??p.spellcasters,daily:context.partyDaily[p.id]??p.daily}))} mode="daily" restSummary={context.dailyPrep.summary} onSave={context.handleSaveDailyPrep} onClose={()=>context.setDailyPrep(null)}/></>;
   return (

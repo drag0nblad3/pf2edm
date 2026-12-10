@@ -1,11 +1,15 @@
+import {settleDowntimeAfflictions} from './lib/campaigns/campaignAfflictions';
+import {SeededRandom} from './lib/rules/core/transactionSupport';
+import {dieRollerFromRandom} from './lib/rules/resolution/checks';
 import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {sessionLaunchIssue,partyForSessionLaunch,advanceCustomSessionCharacter,syncCampaignBlueprintToLevel} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
 import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
-import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
-import React, { useRef, useState } from 'react';
+import {DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
+import {planDowntimeProject} from './lib/campaigns/downtimeProjects';
+import { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {persistCampaignStore,SLOT_KEY} from './lib/campaigns/storageKeys';
@@ -27,13 +31,10 @@ import {
   CampaignState,
   CharacterSheet,
   CompletedSessionRecord,
-  ConsumableItem,
   DebriefScene,
-  DowntimeActivityRecord,
   ExplorationActivity,
   SessionCompletionExtras,
   SessionModule,
-  SkillKey,
 } from './types/pf2e';
 import { createCampaignState } from './data/campaigns/factory';
 import { supportsGeneratedSessions } from './data/campaigns/definitions';
@@ -583,14 +584,16 @@ export default function App() {
     if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !incomeSkillData(pc,skill)?.eligible) return null;
 
     const result = runEarnIncomeCheck(pc,skill,taskLevel,days,afterSessionNumber,useAssurance);
-    updateActiveCampaign(prev=>settleDowntimeActivity(prev,result.record,used));
+    const diseaseSeed=Math.floor(Math.random()*0x100000000);
+    updateActiveCampaign(prev=>settleDowntimeAfflictions(prev,settleDowntimeActivity(prev,result.record,used),dieRollerFromRandom(new SeededRandom(diseaseSeed))));
     return result;
   };
 
   const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
-    const plan=prepareDowntimeProject(campaign,pcId,kind,days,description);
-    if(!plan)return false;
-    updateActiveCampaign(prev=>settleDowntimeActivity(prev,plan.entry,plan.expectedUsed));
+    const settle=planDowntimeProject(campaign,pcId,kind,days,description,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
+    if(!settle)return false;
+    const diseaseSeed=Math.floor(Math.random()*0x100000000);
+    updateActiveCampaign(prev=>settleDowntimeAfflictions(prev,settle(prev),dieRollerFromRandom(new SeededRandom(diseaseSeed))));
     return true;
   };
 

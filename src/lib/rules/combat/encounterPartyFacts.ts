@@ -1,3 +1,4 @@
+import { ensureDailyResources } from '../../dailyResources';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import type { CharacterSheet, ProficiencyRank } from '../../../types/pf2e';
@@ -25,6 +26,11 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 
   return classCriticalRules(pc.className,pc.level).length>0;
 }
 
+/** Initialize alchemy resources only when daily preparations are absent. */
+export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
+ return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
+}
+
 import {wornArmorCategories} from '../../inventoryArmor';
 export function encounterArmorFacts(pc:CharacterSheet){
  const categories=wornArmorCategories(pc);
@@ -32,13 +38,12 @@ export function encounterArmorFacts(pc:CharacterSheet){
 }
 
 import {commanderSquadmates,hasWornCommanderBanner,WORN_BANNER_OPTION} from '../../commanderTactics';
-import {ensureDailyResources} from '../../dailyResources';
 export function encounterPartyDailyResources(pc:CharacterSheet,party:readonly CharacterSheet[]):CharacterSheet{
  if(pc.className==='Commander'){
   const d=ensureDailyResources(pc);
   return {...pc,daily:{...d,squadmateIds:commanderSquadmates(pc,party,d)}};
  }
- return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
+ return initializeDailyAlchemy(pc);
 }
 export function encounterPlayerSpecials(pc:CharacterSheet){
  return [...(pc.specials??[]).filter(s=>s!==WORN_BANNER_OPTION),...(hasWornCommanderBanner(pc)?[WORN_BANNER_OPTION]:[])];

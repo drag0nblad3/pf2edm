@@ -1,0 +1,1435 @@
+{
+  "schemaVersion": 1,
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "sourceId": "spells:5gophZ4AOKW4VW27",
+      "sourceFingerprint": "6c351fbace41e20cac6d28f5507a553b2ed78c3fd6bf0adb95e1d4a786c120a5",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged",
+          "reduceCircumstanceAC": 2
+        }
+      },
+      "onSuccess": [],
+      "onCriticalSuccess": [],
+      "dependencies": [
+        {
+          "id": "spell-effects:ZVPlFsk5Zimd8Mc9",
+          "fingerprint": "7cc9ab1053aff86a5cf8684b3fb9cc2af1060754e139c1ded3658750403871e0"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:Hu38hoAUSYeFpkVa",
+      "sourceFingerprint": "9111d6e687d5626db25b2b57907b803b8ccebd91822884d2cbaf1ca2aa0c711e",
+      "target": "enemy",
+      "after": []
+    },
+    {
+      "sourceId": "spells:KT0AR9yfSV3Cq8A4",
+      "sourceFingerprint": "dc2d375f526cd9adca060b034423d4e5f3ec36cad0a024c484cac01c7b3a0450",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "onSuccess": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+            "name": "Dazzled",
+            "value": null,
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            }
+          }
+        }
+      ],
+      "onCriticalSuccess": [
+        {
+          "primitive": "condition.apply",
+          "input": {
+            "recipient": "recipient",
+            "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+            "name": "Blinded",
+            "value": null,
+            "duration": {
+              "value": 1,
+              "unit": "round"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:qwZBXN6zBoB9BHXE",
+      "sourceFingerprint": "771cf006ce9f8b29d8d32d56818e4e84a8ed8a66fcdd22ce4ed2c80c2a550ca1",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "onSuccess": [],
+      "onCriticalSuccess": []
+    },
+    {
+      "sourceId": "spells:szIyEsvihc5e1w8n",
+      "sourceFingerprint": "5ffd1553c29476c976441f3ef5e5bf4a78cecfad90c59566f57ad50717c4aace",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:nkk4O5fyzrC0057i",
+          "fingerprint": "5295120cc6752e054b54e71b373c3c0d0b03afaf82baf72a2235c1b988774f68"
+        }
+      ],
+      "linkedModifiers": true
+    },
+    {
+      "sourceId": "spells:J7Y7tl0bbdz7TcCc",
+      "sourceFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 3,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:CQb8HtQ1BPeZmu9h",
+      "sourceFingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:4koZzrnMXhhosn0D",
+      "sourceFingerprint": "f04d64e715e0fa96b04d4e6ef5514f268f959d817972c32f4080382424915cfa",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 3
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+              "name": "Fleeing",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 3,
+        "max": 5
+      }
+    },
+    {
+      "sourceId": "spells:WsUwpfmhKrKwoIe3",
+      "sourceFingerprint": "eeb6f970fc375e5768475f54d6a8f1665eabce7a82968d120e00071858d23677",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 6,
+        "max": 10
+      }
+    },
+    {
+      "sourceId": "spells:pBevG6bSQOiyflev",
+      "sourceFingerprint": "73ee6ee454d327239ba77900c889075827f6d66646d7dc389c120974467e36a5",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 3,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+              "name": "Confused",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:PHVHBbdHeQRfjLmE",
+      "sourceFingerprint": "fe8bd902a0c0f398f455255bdb8652ae01f152ec2a00a23ab820eaf471e546e5",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:QozxgBbcmktLKdBs",
+      "sourceFingerprint": "c7a85af8b62dec539e3277994587fb5c265f94099f1bfa139b2fa26f014d3d0e",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:ho1jSoYKrHUNnM90",
+      "sourceFingerprint": "bdb13c1565b6b14c841dae347f8242e1ff65235206bce8122e6d1bd542fabf01",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:4gBIw4IDrSfFHik4",
+      "sourceFingerprint": "14a318f718a2a9cd102730a05c8cccc18c9ed6a9e45d371102de0714941cb3ba",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:kcelf6IHl3L9VXXg",
+      "sourceFingerprint": "e596dcaa3b1662563355b23d8aa2a83d364b9a7a417802b799e9b4402cb5abb6",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:O1ZLfeOJpHbG9G6B",
+      "sourceFingerprint": "675728e2ca0119283b7df9eb4ea8262d358beb9c62217871179f806859f2c9d7",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+              "name": "Confused",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 6,
+        "max": 5
+      }
+    },
+    {
+      "sourceId": "spells:Vbj8bTQ1nwrOBbYF",
+      "sourceFingerprint": "2566ccfee94000dd071ef9d61501c555422fa6f11cb19fd8d44c72c7848087b1",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": {
+          "packets": [
+            "u8FtIoasOdjfSdy4"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "6jB29A0HYmZ5Sndk",
+            "u8FtIoasOdjfSdy4"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "6jB29A0HYmZ5Sndk",
+            "u8FtIoasOdjfSdy4"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "electricity",
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:gKKqvLohtrSJj3BM",
+      "sourceFingerprint": "9ce5f7c6b77cfcc1aac4fda4a6127c5948612467a74bc3387fe77f7fef3b1716",
+      "target": "enemy",
+      "allocation": {
+        "baseCount": 1,
+        "interval": 2,
+        "increment": 1
+      }
+    },
+    {
+      "sourceId": "spells:rfZpqmj0AIIdkVIs",
+      "sourceFingerprint": "2fd7c7960301c1da7c9402d8eef56e2c578a08049fb88587e69a3d6139234d5c",
+      "target": "physiology",
+      "vitality": {
+        "energy": "vitality",
+        "rangedBonus": 8
+      }
+    },
+    {
+      "sourceId": "spells:wdA52JJnsuQWeyqz",
+      "sourceFingerprint": "960ca95651344e9504bb07783336983a7daff1b8342d1786b931a27abe212c40",
+      "target": "physiology",
+      "vitality": {
+        "energy": "void",
+        "rangedBonus": 8
+      }
+    },
+    {
+      "sourceId": "spells:kBhaPuzLUSwS6vVf",
+      "sourceFingerprint": "b2b5c88fd1ca2f92936dc5b623174f4a85b1e332286fdd3c77d15c50a118b1a2",
+      "target": "enemy",
+      "sharedTargets": 2
+    },
+    {
+      "sourceId": "spells:D7ZEhTNIDWDLC2J4",
+      "sourceFingerprint": "415add414d9a9bf3d9bf2198f4d11fc3a082b89d8347720a9be3a8b40246fe30",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "poison",
+              "baseDice": 2,
+              "die": 4,
+              "incrementDice": 2,
+              "interval": 2
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "type": "poison",
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 2
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:Z3kJty995FkrsZRb",
+      "sourceFingerprint": "291f31c6a72d89b5720ea5f1e107da194edbae062946a3ca96a7502a8da44cbe",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "fire",
+              "baseDice": 4,
+              "die": 6,
+              "incrementDice": 2,
+              "interval": 1
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "type": "fire",
+              "baseDice": 2,
+              "die": 6,
+              "incrementDice": 1,
+              "interval": 1
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:mAMEt4FFbdqoRnkN",
+      "sourceFingerprint": "17c8d6b9fbf38d30cc05076798723c495c1f0801d91a6c4772dee47adb47ce43",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:Aap7nGpC7neTWm78",
+      "sourceFingerprint": "f659ac33d70e683bd0bd6ce10ae76762f32cc8c4b236023736d3958ab74568bf",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:rnNGALRtsjspFTws",
+      "sourceFingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:9AAkVUCwF6WVNNY2",
+      "sourceFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:E80SrXuBdZViPGiH",
+      "sourceFingerprint": "3636ac499256e5d61319255e6eb59bfc2012b49884ecb085e6c5bded08c44a87",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:y6rAdMK6EFlV6U0t",
+      "sourceFingerprint": "ba7cad55354853ba8e1fff8c98ee7f0ee43200e684ef8f0b1e71d34a2334e742",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:sxQZ6yqTn0czJxVd",
+      "sourceFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:cB17yFc9456Pyfec",
+      "sourceFingerprint": "c06c6796ef20eac89aa76fc8be7655f8a229b74cc44aed4149cb077bbac2d76e",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:Llx0xKvtu8S4z6TI",
+      "sourceFingerprint": "b3c9f5ca90055ce7ff34ada156184660f8169cf2a0a996b758d70e34e26a97b0",
+      "target": "enemy",
+      "lastRank": 5,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:myC2EIrsjmB8xosi",
+      "sourceFingerprint": "00337d817c0bb5edd41ef6a3c1ea2b648f08000c03f287f9ef3d7cbca168e6cf",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          },
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:dDiOnjcsBFbAvP6t",
+      "sourceFingerprint": "88807c6a925dcee5df28316337fb05099ae708661a05d104748ec83895392ad2",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:Rn2LkoSq1XhLsODV",
+      "sourceFingerprint": "d292d2c16ffa1c50aa566e9eb511590588ce45669fe4753997edf0a3cc3e401d",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:cqdmSmQnM0q6wbWG",
+      "sourceFingerprint": "84581408fbc793b8289bc2e1b201c31edd11bc0e340fe1aa24ea44598ec8a300",
+      "target": "enemy",
+      "receiptTemporaryHp": {
+        "valueBinding": "prior-capped-damage",
+        "duration": {
+          "value": 1,
+          "unit": "minute"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:4c1c6eNzU1PFGkAy",
+      "sourceFingerprint": "85d177ab28a6580df04deef52975b5aae7e49c6ffa849f0781a7a58b1e58d7de",
+      "target": "ally",
+      "temporaryHp": {
+        "recipient": "recipient",
+        "base": 5,
+        "increment": 5,
+        "duration": {
+          "value": 1,
+          "unit": "minute"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:SdXFiQ4Py8761sNO",
+      "sourceFingerprint": "44df38e8a19e6ccb906d50e001faaf71ec432f8c5ada8d145b752612add02e6c",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "temporaryHp": {
+        "recipient": "origin",
+        "base": 1,
+        "increment": 1,
+        "die": 4,
+        "duration": {
+          "value": 1,
+          "unit": "round"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:N1Z1oLPdBxaSgrEE",
+      "sourceFingerprint": "c388d2c1757576aa362913528a0721f0b7f05acbe2bfac4f2e61a2c8a0a801ae",
+      "target": "enemy",
+      "receiptTemporaryHp": {
+        "valueBinding": "prior-damage",
+        "multiplier": 0.5,
+        "duration": {
+          "value": 1,
+          "unit": "minute"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:Vseo7VIy8mzINUES",
+      "sourceFingerprint": "18de2af2f52f0a125097b0de4b2f609cfa0a3daddcb6134fe860e07c3f6566e3",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "Y4V4JBiCLTGoazyp"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "iCnezETP96bUMaKq",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "fire"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "Y4V4JBiCLTGoazyp"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "iCnezETP96bUMaKq",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "fire"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:Oj36W4SwlVBMMdiX",
+      "sourceFingerprint": "5b2c3540deb3e185c2f11dcaa9910fcb77725c8c700d95fac25128b5d15db358",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "cold"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 0.5
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:R8bqnYiThB6MYTxD",
+      "sourceFingerprint": "30e2dfa6c379395f1245648b09e6f427476d928659f9e55af0727c60d75f2ddb",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1,
+              "type": "mental"
+            }
+          ],
+          "before": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 2,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "persistentLifetime": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:fesd1n5eVhpCSS18",
+            "name": "Sickened"
+          }
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1,
+              "type": "mental"
+            }
+          ],
+          "before": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "persistentLifetime": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:fesd1n5eVhpCSS18",
+            "name": "Sickened"
+          }
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:D6T17BdazhNy3KPm",
+      "sourceFingerprint": "8db7ac4127ee111e7ce302467f48a53ba7813da27d578019e719fe5d4f2825d9",
+      "target": "enemy",
+      "receiptTemporaryHp": {
+        "valueBinding": "prior-hp-lost",
+        "duration": null,
+        "conditionByDegree": {
+          "criticalFailure": {
+            "conditionId": "conditions:4D2KBtexWXa6oUMR",
+            "name": "Drained",
+            "value": 2
+          },
+          "failure": {
+            "conditionId": "conditions:4D2KBtexWXa6oUMR",
+            "name": "Drained",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "sourceId": "spells:pSNLufPPsReKQtJR",
+      "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
+      "target": "self",
+      "linkedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:6BjslHgY01cNbKp5",
+          "fingerprint": "4448e8a75e1fec1e19d6b24901a108667b4b8efc34f71a16e1bc81716eb21402"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:dhpXpzt7TCm8TbHM",
+      "sourceFingerprint": "d5bb4eb4eb260ca37af3532dccdf136f245a739b4c5a818ca647af6c63d9a940",
+      "target": "ally",
+      "linkedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:Y6aNYnGVXdAMvL7Y",
+          "fingerprint": "2423caa43756b44b647e59284ddf9a31b60ea397cb6805ece572b17114147e31"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:Fr58LDSrbndgld9n",
+      "sourceFingerprint": "af8a7a58525ff8a17128bd957a6ea85c559b46e9c12ec3051ccb3b9ba158e9b5",
+      "target": "ally",
+      "selectedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:con2Hzt47JjpuUej",
+          "fingerprint": "260b82c03eef9d0544ee02bb8f3bdda0645e2841be8357958c5dc090c0ca447c"
+        }
+      ]
+    }
+  ]
+}

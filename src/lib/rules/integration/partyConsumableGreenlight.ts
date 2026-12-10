@@ -5,6 +5,9 @@ import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {isOrdinaryHealingConsumable,routeNativeHealingConsumable} from './nativeHealingConsumable';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
+import {timedConsumableGrant,healingDoseEffect} from './timedConsumableEffects';
+import {combatConditionCandidates} from './combatConditionModifiers';
+import {advanceElapsedConditions} from './elapsedConditions';
 import {lookupEquipment} from '../../equipmentCompendium';
 
 export interface ConsumableProbe {itemId:string;sourceId?:string;route:string;activationVerified:boolean;issues:string[]}
@@ -18,7 +21,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
  const target={id:'consumable-probe-target',name:'Probe target',side:'enemy',x:2,y:0,zFt:0,level:actor.level,
   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
   reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
- const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
  return (actor.consumables??[]).filter(i=>!i.infused&&!i.quickAlchemyExpiry).map(item=>{
   const issues:string[]=[];
   const healing=isOrdinaryHealingConsumable(item),bomb=item.category==='bomb',result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
@@ -90,6 +93,16 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    const stock=a.consumables?.find(i=>i.id===item.id),before=start.state.find(c=>c.id===damaged.id)!;
    if(stock?.usedThisSession!==item.usedThisSession+1||stock.quantity!==item.quantity||a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn)issues.push('probe:healing-consumable-debit');
    if(t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
+   const expected=timedConsumableGrant(item,g.nowSeconds,recipient.id);
+   if(expected){
+    const bonus=healingDoseEffect(item)!.bonus;
+    if(!t.conditions.some(c=>c.name===expected.name&&c.sourceId===expected.sourceId&&c.expiresAtSeconds===expected.expiresAtSeconds))issues.push('probe:healing-dose-timed-effect');
+    for(const save of ['fortitude','reflex','will'] as const){
+     const count=(traits?:readonly string[])=>combatConditionCandidates(t,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect'&&m.type==='item').map(m=>m.value);
+     if(count(['poison'])[0]!==bonus||count(['disease'])[0]!==bonus||count(['fear']).length||count().length)issues.push('probe:healing-dose-save-predicate');
+    }
+    if(advanceElapsedConditions(t.conditions,expected.expiresAtSeconds!-1).every(c=>c.sourceId!==expected.sourceId)||advanceElapsedConditions(t.conditions,expected.expiresAtSeconds).some(c=>c.sourceId===expected.sourceId))issues.push('probe:healing-dose-expiry');
+   }
    if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
    const withoutRedraw=routeNativeHealingConsumable(after,'healing-probe:no-redraw',damaged.id,item.id,g,rng,undefined,recipient.id);
    if(withoutRedraw.kind==='native'&&withoutRedraw.result.status==='completed')issues.push('probe:healing-consumable-redraw-bypass');

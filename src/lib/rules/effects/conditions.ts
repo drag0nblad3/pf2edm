@@ -18,6 +18,8 @@ export interface ConditionEffect {
   recoveryDC?: number;
   /** Source-owned check contributions; expire with this application. */
   checkModifiers?: readonly EffectCheckModifier[];
+  /** A source may permit only these canonical actions; independent grants intersect. */
+  allowedActionIds?: readonly string[];
   damage?: { type: string; formula: string; min: number; max: number };
 }
 
@@ -89,19 +91,21 @@ export interface ConditionCheck {
   visionOnlyPrecise?: boolean;
   unrelatedToFascination?: boolean;
   againstActorId?: string;
+  effectTraits?: readonly string[];
 }
-export interface ConditionModifier { source: string; type: 'status' | 'circumstance'; value: number }
+export interface ConditionModifier { source: string; type: 'status' | 'circumstance' | 'item'; value: number }
 export interface EffectCheckModifier {
   kind: ConditionCheck['kind'];
   selector: NonNullable<ConditionCheck['selector']>;
   attribute?: ConditionCheck['attribute'];
   type: ConditionModifier['type'];
   value: number;
+  anyEffectTraits?: readonly string[];
 }
 export function effectCheckModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
   return effects.flatMap(effect => {
     if (effect.againstActorId !== undefined && effect.againstActorId !== check.againstActorId) return [];
-    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.attribute === undefined || m.attribute === check.attribute)).map(m => ({source:effect.name,type:m.type,value:m.value}));
+    return (effect.checkModifiers ?? []).filter(m => m.kind === check.kind && m.selector === check.selector && (m.attribute === undefined || m.attribute === check.attribute) && (m.anyEffectTraits===undefined || m.anyEffectTraits.some(t=>check.effectTraits?.some(v=>v.trim().toLowerCase()===t)))).map(m => ({source:effect.name,type:m.type,value:m.value}));
   });
 }
 
@@ -152,6 +156,7 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   const id=action.id.trim().toLowerCase().replace(/^basic:/,'');
   const traits=new Set(action.traits.map(t=>t.trim().toLowerCase()));
   const trait = (name: string) => traits.has(name);
+  for(const e of effects)if(e.againstActorId===undefined&&e.allowedActionIds!==undefined&&!e.allowedActionIds.includes(id))block(e.name,'Action not permitted by '+e.sourceId);
   for (const name of ['dead','unconscious','dying','petrified','stunned']) if (names.has(name)) block(name, 'Cannot act');
   if (names.has('paralyzed') && id !== 'recall-knowledge' && !action.mentalOnly) block('paralyzed', 'Only mental actions');
   if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(id)) block('restrained', 'Attack or manipulate prohibited');

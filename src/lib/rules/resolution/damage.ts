@@ -139,6 +139,8 @@ export function scaleDamageRoll(components: readonly DamageComponent[], multipli
     trace: scaled.map((part, i) => ({ source: part.source, type: part.type, original: components[i].amount, scaled: part.amount })) };
 }
 
+import {resolveObjectDamage} from './objectDurability';
+
 export interface ShieldBlockInput {
   /** Post-IWR damage which the approved reaction is allowed to affect. */
   blockableDamage: number;
@@ -166,11 +168,12 @@ export function resolveShieldBlock(input: ShieldBlockInput) {
   const prevented = Math.min(input.blockableDamage, input.hardness + extra);
   const remaining = input.blockableDamage - prevented;
   const shieldDamage = input.shield ? input.shieldDamageOverride ?? remaining : 0;
-  const shieldHP = input.shield ? Math.max(0, input.shield.hp - shieldDamage) : null;
+  const settled=input.shield?resolveObjectDamage({hp:input.shield.hp,maxHp:Math.max(input.shield.hp,input.shield.brokenThreshold),hardness:input.hardness,brokenThreshold:input.shield.brokenThreshold},input.blockableDamage,{postHardnessDamage:shieldDamage}):undefined;
+  const shieldHP=settled?.object.hp??null;
   return { prevented, creatureDamage: otherDamage + remaining, shieldDamage, shieldHP,
-    shieldHPLost: input.shield ? input.shield.hp - shieldHP! : 0,
-    broken: input.shield !== undefined && shieldHP! <= input.shield.brokenThreshold,
-    destroyed: shieldHP === 0 };
+    shieldHPLost: settled?.hpLost??0,
+    broken: settled?.broken??false,
+    destroyed: settled?.destroyed??false };
 }
 
 

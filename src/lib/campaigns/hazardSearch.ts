@@ -3,8 +3,9 @@ import {projectCombatConditions} from '../rules/integration/combatConditionProje
 import {stackModifiers} from '../rules/resolution/modifiers';
 import type {CharacterSheet,ExplorationScene,ConditionInstance} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
-import {STARSTONE_SIMPLE_HAZARD_BINDINGS,legacyHazardSearchArea} from '../../data/campaigns/starstone/hazardPlacements';
+import {STARSTONE_SIMPLE_HAZARD_BINDINGS,STARSTONE_BASIC_SAVE_HAZARD_BINDINGS,legacyHazardSearchArea} from '../../data/campaigns/starstone/hazardPlacements';
 import {bindSimpleStrikeHazard,detectSimpleHazard,disableSimpleHazard,initialSimpleHazardState,restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
+import {bindBasicSaveHazard} from '../rules/exploration/hazardBasicSave';
 import {hazardPerceptionRank,readHazardCheckEvidence} from '../rules/exploration/hazardChecks';
 import type {DieRoller} from '../rules/resolution/checks';
 import {EXPLORATION_TIME} from './explorationTime';
@@ -29,6 +30,16 @@ export function hazardSearchArea(scene:ExplorationScene){
  const binding=STARSTONE_SIMPLE_HAZARD_BINDINGS[placement.id];
  const source=(archive.records as Record<string,unknown>)[placement.sourceId];
  const hazard=bindSimpleStrikeHazard(placement,source,binding);
+ return hazard?{placementId:placement.id,label:searchArea(scene,placement)!.label,hazard,placement}:undefined;
+}
+/** Ordinary published hazard families share detection and disable admission.
+ * Keep the original Strike-specific lookup for its existing callers. */
+export function campaignHazardArea(scene:ExplorationScene){
+ const strike=hazardSearchArea(scene);
+ if(strike)return strike;
+ const placement=scene.hazardPlacements?.find(h=>searchArea(scene,h)?.sceneId===scene.id&&STARSTONE_BASIC_SAVE_HAZARD_BINDINGS[h.id]);
+ if(!placement)return;
+ const hazard=bindBasicSaveHazard(placement,(archive.records as Record<string,unknown>)[placement.sourceId],STARSTONE_BASIC_SAVE_HAZARD_BINDINGS[placement.id]);
  return hazard?{placementId:placement.id,label:searchArea(scene,placement)!.label,hazard,placement}:undefined;
 }
 /** Detection requires an authored search location and source-backed check,
@@ -105,7 +116,7 @@ export function createHazardSearchActions(i:SearchActionsInput){
 }
 
 import {resolveEquipmentReference} from '../equipmentCompendium';
-import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 const ordinaryToolkit='equipment:zvLyCVD8g2PdHJAc';
 const infiltratorToolkit='equipment:6nrCxNQFycUVFOV2';
 /** Equipment strings are the existing inventory owner. Resolve the full
@@ -124,14 +135,15 @@ type DisableAuthority={
  triggerSettlementReady:boolean;
 };
 export function prepareHazardDisable(scene:ExplorationScene,state:SearchState,pc:CharacterSheet,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,authority:DisableAuthority){
- const area=hazardSearchArea(scene);
+ const area=campaignHazardArea(scene);
  if(!area||!authority.accessAndToolkitReady||!authority.triggerSettlementReady||pc.currentHp<=0)return;
  const effects=hazardEffects(pc,conditions),names=effectiveConditions(effects);
  if(['blinded','deafened','fascinated','confused','fleeing','controlled','grabbed','immobilized'].some(name=>names.has(name))||conditionRestrictions(effects,{id:'disable-a-device',traits:['manipulate']}).length)return;
  const current=stateFor(area,state),stat=pc.skills?.thievery;
  if(current?.phase!=='discovered'||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<area.hazard.disable.minimumRank||
-  area.hazard.disable.statistic!=='thievery'||hazardToolkitAvailability(pc)!=='ordinary')return;
- const modifier=explorationSkillModifier(pc,'thievery')+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'})).total;
+  area.hazard.disable.statistic!=='thievery')return;
+ const toolkit=ownedToolkit([pc],'thievery');if(!toolkit)return;
+ const modifier=toolkitCheckModifier({...pc,persistentConditions:[...(conditions[pc.id]??pc.persistentConditions??[])]},'thievery',toolkit);
  if(!Number.isSafeInteger(modifier))return;
  return {area,current,actor:{id:pc.id,currentHp:pc.currentHp,statistic:'thievery' as const,rank:stat.profRank,modifier}};
 }
@@ -157,7 +169,11 @@ export function sessionHazardProgress(saved?:SavedSessionProgress|null){
 export function useSessionHazardProgress(saved?:SavedSessionProgress|null){
  const [simpleHazardStates,setSimpleHazardStates]=useState<Record<string,SimpleHazardState>>(()=>sessionHazardProgress(saved).simpleHazardStates);
  const [simpleHazardReceipts,setSimpleHazardReceipts]=useState<Record<string,TransactionReceipt>>(()=>sessionHazardProgress(saved).simpleHazardReceipts);
+ const [pitEncounter,setPitEncounter]=useState(()=>saved?.pitEncounter);
+ const [frozenEncounter,setFrozenEncounter]=useState(()=>saved?.frozenEncounter);
+ const [complexHazardEncounter,setComplexHazardEncounter]=useState(()=>saved?.complexHazardEncounter);
+ const adoptEncounters=(p:SavedSessionProgress)=>{setPitEncounter(p.pitEncounter);setFrozenEncounter(p.frozenEncounter);setComplexHazardEncounter(p.complexHazardEncounter);};
  const hazardSearchRef=useRef(new Set<string>());
- const resetHazards=()=>{setSimpleHazardStates({});setSimpleHazardReceipts({});hazardSearchRef.current.clear();};
- return {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards};
+ const resetHazards=()=>{setSimpleHazardStates({});setSimpleHazardReceipts({});hazardSearchRef.current.clear();setPitEncounter(undefined);setFrozenEncounter(undefined);setComplexHazardEncounter(undefined);};
+ return {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards,pitEncounter,frozenEncounter,complexHazardEncounter,adoptEncounters};
 }

@@ -2,6 +2,7 @@ import {kroothRoot} from './rules/integration/krooth';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
+import {standaloneThrownProfile} from './rules/integration/standaloneThrownProfiles';
 import physicalModes from '../data/compendium/runtime-monster-physical-modes.json';
 import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
 import {creatureSourceFacts,type CreatureSourceFacts} from '../data/compendium/creature-facts';
@@ -21,7 +22,10 @@ export interface CreatureRecord extends Partial<CreatureSourceFacts> {
 }
 const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const reviewed=physicalModes.records.find(p=>p.parentId===c.id&&reloadCatalog.revision===physicalModes.revision&&(('initialHands' in p&&[0,1].includes(p.initialHands??-1))||reloadCatalog.records.some(r=>r.parentId===p.parentId)));
- return {...c,...creatureSourceFacts[c.id],strikes:reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:c.strikes};
+ const thrown=standaloneThrownProfile(c.id);
+ const strikes=reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:[...c.strikes];
+ if(thrown&&!strikes.some(w=>w.id===thrown.id))strikes.push(thrown as Strike);
+ return {...c,...creatureSourceFacts[c.id],strikes,notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}

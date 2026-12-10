@@ -1,25 +1,9 @@
 import {hubLeadVisible,hubLeadAvailable} from '../lib/campaigns/hubProgress';
 import {
-  AlertTriangle,
   ArrowRight,
-  Award,
-  Check,
   ChevronDown,
   ChevronRight,
-  BookOpen,
   Clock,
-  Coins,
-  Feather,
-  Compass,
-  Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
-  Shield,
-  ShoppingBag,
-  Sparkles,
   Swords,
 } from 'lucide-react';
 import { ExplorationMapBoard } from './ExplorationMapBoard';

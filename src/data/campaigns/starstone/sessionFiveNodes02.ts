@@ -1,10 +1,8 @@
 import type { SessionNode } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import { S5_WHARF_SHAKEDOWN_ENCOUNTER, S5_CUSTOMS_LOCKUP_ENCOUNTER, S5_COVE_AMBUSH_ENCOUNTER, S5_COVE_PICKET_ENCOUNTER, S5_GILDED_BARNACLE_ENCOUNTER } from './sessionFiveEncounters';
+import { S5_WHARF_SHAKEDOWN_ENCOUNTER, S5_CUSTOMS_LOCKUP_ENCOUNTER, S5_COVE_AMBUSH_ENCOUNTER } from './sessionFiveEncounters';
 
 const diobelDocksMap = FUTURE_SESSION_BATTLEMAPS.diobelDocksMap;
 const diobelCoveMap = FUTURE_SESSION_BATTLEMAPS.diobelCoveMap;
@@ -71,7 +69,8 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-cantina-bluff',
           label: 'Pick the Back-Room Watch-Slate Locker & Swap the Shift Order (Thievery)',
-          description: 'Slip behind the rum-bar, pop the brass padlock on the Aspis watch-board, and alter the Pier Four shift rotation.',
+          description: 'Slip behind the rum-bar, pick the simple brass padlock on the Aspis watch-board, and alter the Pier Four shift rotation. Alternatively, exploit knowledge of dockside rosters to redirect the shift without opening the locker.',
+          checkAction: 'pick-a-lock',
           skill: 'thievery',
           dc: 20,
           alternateLore: { names: ['Mercantile', 'Underworld'], dc: 18 },

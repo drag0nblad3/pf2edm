@@ -1,3 +1,4 @@
+import {persistentAfflictionCondition} from './afflictionConditions';
 import {nativeDiehardAcquisition} from './dyingState';
 import {projectHeritageDiehard} from './ancestryAuthority';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
@@ -25,6 +26,7 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  const rested=finishRest(before,pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
+  if(persistentAfflictionCondition(c))return [c];
   if(c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
@@ -46,7 +48,7 @@ export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly
 export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
  const hp=actor.defeated?0:Math.max(0,actor.currentHp);
  const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
- const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)).map(c=>({name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})}));
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)||persistentAfflictionCondition(c)||c.persistsAcrossEncounters===true).map(c=>persistentAfflictionCondition(c)?structuredClone(c):c.persistsAcrossEncounters===true?{...c}:{name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})});
  if(actor.defeated)conditions.push({name:'Dead'});
  else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
  return {hp,conditions};
@@ -54,10 +56,10 @@ export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:
 
 /** Project only lifecycle changes; preserve unrelated source-owned effects. */
 export function projectSessionVitality(conditions:readonly ConditionInstance[],v:Vitality):ConditionInstance[]{
- const next=conditions.filter(c=>c.name!=='Dying'&&c.name!=='Dead'&&c.name!=='Unconscious'&&c.name!=='Wounded');
+ const next=conditions.filter(c=>persistentAfflictionCondition(c)||c.name!=='Dying'&&c.name!=='Dead'&&c.name!=='Unconscious'&&c.name!=='Wounded');
  if(v.wounded>0)next.push({name:'Wounded',value:v.wounded});
  if(v.dead)next.push({name:'Dead'});
- else if(v.hp===0){if(v.dying>0)next.push({name:'Dying',value:v.dying});next.push({name:'Unconscious'});}
+ else if(v.hp===0){if(v.dying>0)next.push({name:'Dying',value:v.dying});if(!next.some(c=>c.name==='Unconscious'))next.push({name:'Unconscious'});}
  return next;
 }
 export function sessionRecoveryDc(pc:CharacterSheet,dying:number):number{

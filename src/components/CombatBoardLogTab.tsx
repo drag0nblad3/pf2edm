@@ -1,18 +1,7 @@
 import {
-  computeMAP,
   degreeColorClass,
-  degreeLabel,
-  evaluateDegreeOfSuccess,
-  extractCritTraitDie,
-  formatMod,
-  getLevelDC,
-  rollD20,
-  rollDie,
-  rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
-import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
+import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardLogTab({context}: {context:TacticalBoardViewContext}) {

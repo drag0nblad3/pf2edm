@@ -1,3 +1,5 @@
+import {RADIAL_FOLLOWUP,isRadialFollowup,applyRadialFollowup} from './radialStrikeFollowup';
+import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstActionCondition';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
@@ -19,6 +21,12 @@ import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaum
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
 import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
 import { applyAncestryActionChange } from './ancestryActions';
+import {isActionBoundDetection,actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
+import type {PreparedAction} from '../core/actionResolver';
+import type {GroundGeometry} from './groundMovement';
+import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
+import {isFreeStrikeFollowup} from './strikeFollowupDefinitions';
+import {STRIKE} from './atomicStrike';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { applyEquipmentChange } from './equipmentActions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
@@ -32,6 +40,8 @@ import {applyHeldTargetDamage} from './monsterConstrict';
 import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
 import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
 import {applyStrikeFollowup} from './strikeFollowup';
+import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInteract';
+import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
@@ -54,8 +64,8 @@ import { planCombatActionDebit } from './combatActionDebit';
 import { canStandInFootprint } from '../../combatEngine';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
-import type { Combatant } from '../../../types/pf2e';
-import { hasCondition, isShieldBroken, addOrUpdateCondition, removeCondition } from '../../combatEngine';
+import type { Combatant, GridTile } from '../../../types/pf2e';
+import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { RuleSnapshot } from '../core/transactions';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -140,8 +150,8 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
   return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileWeaponParry);
 }
-export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry));
+export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles));
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -158,7 +168,7 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
-function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry): Combatant[] {
+function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
@@ -167,11 +177,15 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
+  if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===RECOVER_PENALTY)return applyPenaltyRecoveryChange(state,change,geometry);
+  if(change.type===ORDINARY_ATHLETICS)return applyOrdinaryAthleticsChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
+  if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
@@ -182,6 +196,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
+   if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:breakBoundDetection(c.conditions,c.id)}:c);
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
     return applyTargetConditionTransition(state,change,id=>registry.action(id),
       (s,id,origin,target)=>id===GUARDIAN_TAUNT?guardianTauntReady(actorFor(s,origin),actorFor(s,target),geometry?.tileMap):id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
@@ -191,7 +206,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration);
-  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration);
+  if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
@@ -211,7 +226,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0 || amount > c.actionsRemaining) throw Error('Invalid action debit');
         return { ...c, actionsRemaining: amount };
       }
-      case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB?{lastStrikeHit:undefined}:{}) };
+      case 'action.spent': return { ...c, lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {
         const actionId=change.data.actionId;
@@ -225,4 +240,29 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       default: throw Error('Unsupported pilot mutation ' + change.type);
     }
   });
+}
+
+export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,geometry?:GroundGeometry):RuleIssue[]{
+    const actor = actorFor(state, action.context.actorId);
+    const errors = actionIssues(state, action.definition.id, action.context.actorId);
+    const regen=geometry?.strike?.regeneration;
+    const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
+    if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
+    if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
+    if (actor && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    return errors;
+}
+export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
+    if((action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
+    const actor = actorFor(state, action.context.actorId);
+    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
+    if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
+      throw Error('Invalid pilot cost');
+    const id = action.context.instance!.id;
+    const source = action.definition.source;
+    return [
+      { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
+      { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
+      ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
+    ];
 }

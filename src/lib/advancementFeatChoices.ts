@@ -73,7 +73,7 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     level:pc.level,className:pc.className,subclassName:pc.subclass,ancestryName:pc.ancestry,
     heritageName:pc.heritage,selectedFeats:[],
   }).find(s=>s.level===pc.level&&s.allowedSkills);
-  return !!restricted&&fitsRestrictedSkill(feat,restricted,extra?feat.n+' ('+extra+')':feat.n);
+  return !!restricted&&fitsRestrictedSkill(feat,restricted,extra?feat.n+' ('+extra+')':feat.n,Object.fromEntries(Object.entries(pc.skills).map(([skill,entry])=>[skill,entry.profRank])));
 }
 
 /** Candidate projection takes the staged target-level sheet, after mandatory
@@ -94,7 +94,10 @@ export function advancementFeatCandidates(
       allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;
     const fits=parameter?parameter.options.length>0||parameter.allowNewLore:fitsSlot(pc,slot,feat);
     if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n)))return [];
-    const result=checkFeatEligibility(feat,ctx,{slotLevel:pc.level});
+    // The exact published Automatic Knowledge prerequisite is resolved by the
+    // parameter options above (actual expert rank plus the same Assurance).
+    const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill';
+    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,ctx,{slotLevel:pc.level});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':

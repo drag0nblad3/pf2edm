@@ -1,4 +1,4 @@
-import {advanceEffects,isValidEffectDuration,type EffectDuration,type DurationEvent,type TimedEffect} from './durations';
+import {advanceEffects,isValidEffectDuration,type DurationEvent,type TimedEffect} from './durations';
 import {settleEffectAction,type EffectActionRequest,type EffectActionBinding} from './effectActions';
 
 /** Each member is an already-created runtime occurrence, never a condition
@@ -6,7 +6,7 @@ import {settleEffectAction,type EffectActionRequest,type EffectActionBinding} fr
  * belong to only one group. The transaction adapter owns actual application
  * and exact removal of each occurrence in its subsystem. */
 export interface EffectMember {
- kind:'condition'|'modifier'|'roll-option'|'summon'|'aura'|'temporary-hp'|'other';
+ kind:'condition'|'modifier'|'roll-option'|'summon'|'aura'|'temporary-hp'|'damage-defense'|'other';
  entityId:string;
  occurrenceId:string;
 }
@@ -23,7 +23,7 @@ export interface GroupCleanup {
  members:readonly EffectMember[];
 }
 const nonempty=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
-const kinds=['condition','modifier','roll-option','summon','aura','temporary-hp','other'];
+const kinds=['condition','modifier','roll-option','summon','aura','temporary-hp','damage-defense','other'];
 const memberKey=(m:EffectMember)=>JSON.stringify([m.kind,m.entityId,m.occurrenceId]);
 const validMember=(m:EffectMember)=>!!m&&kinds.includes(m.kind)&&nonempty(m.entityId)&&nonempty(m.occurrenceId);
 export function validEffectGroup(g:EffectGroup):boolean{

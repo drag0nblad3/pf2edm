@@ -1,17 +1,14 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
-import { cairnlandsWatchroadMap, cairnlandsWolfGullyMap, RAW_RAIDER_CAMP_ENCOUNTER, RAW_CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounterPart01';
+import { cairnlandsWolfGullyMap, RAW_RAIDER_CAMP_ENCOUNTER, RAW_CARAVAN_AMBUSH_ENCOUNTER } from './sessionFourEncounterPart01';
 import { RAW_WATCHFORT_BREACH_ENCOUNTER } from './sessionFourEncounterPart02';
 
 const surveyStakeMap = FUTURE_SESSION_BATTLEMAPS.surveyStakeMap;
@@ -360,6 +357,7 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
           type: 'heal',
           rangeFt: 30,
           damageFormula: '3d8+10',
+          healingTarget: { kind: 'other-ally', trait: 'construct', magical: true },
         },
       ],
       recallKnowledgeDC: 22,

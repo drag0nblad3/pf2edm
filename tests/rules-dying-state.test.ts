@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type {Combatant,DegreeOfSuccess,ConditionInstance} from '../src/types/pf2e';
+import type {Combatant,ConditionInstance} from '../src/types/pf2e';
 import {getConditionValue} from '../src/lib/combatEngine';
 import {dyingMaximum,deathThreshold,dyingAfterDamage,settleDyingRecovery} from '../src/lib/rules/integration/dyingState';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';

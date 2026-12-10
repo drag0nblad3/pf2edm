@@ -1,4 +1,4 @@
-import React,{useMemo} from 'react';
+import {useMemo} from 'react';
 import type {CharacterSheet} from '../types/pf2e';
 import type {LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';
 import {preparedBookRequirements,type PreparedBookChoices} from '../lib/campaigns/preparedBookAdvancement';

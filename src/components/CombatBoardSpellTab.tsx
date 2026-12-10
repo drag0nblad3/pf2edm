@@ -1,20 +1,18 @@
-import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
-import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
-import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
+import {useState} from 'react';
+import {primitiveCastChoices,requiresPrimitiveCastChoice} from '../lib/compendium/primitiveSpellDisplay';
+import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
+import {eligibleSpellstrike} from '../lib/playerRules';
+import { heightenSpell, slotSummary } from '../lib/spellcasting';
+import {availableCastCosts} from '../lib/rules/integration/spellCastVariants';
+import { CombatActionFilter, PinButton } from './CombatActionFilter';
 import {
-  buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
   buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
 } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
   const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, canPay, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  const [programChoices,setProgramChoices]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
@@ -64,6 +62,9 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                               visibleCasts.filter(opt=>!spellstrikeTarget||eligibleSpellstrike(opt)).map((opt) => {
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
+                                const choiceOptions=primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
+                                const programChoice=programChoices[choiceKey];
+                                const choiceReady=!requiresPrimitiveCastChoice(sp)||!!choiceOptions?.some(c=>c.key===programChoice);
                                 const isVar=sp.actions==='variable';
                                 const castCosts=availableCastCosts(sp,activeCombatant.level);
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
@@ -77,6 +78,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ? 'Focus'
                                     : opt.kind === 'innate'
                                     ? (opt.remaining===Infinity?'Innate · manual uses':`Innate · ${opt.remaining} left`)
+                                    : opt.kind === 'scroll'
+                                    ? `Scroll · ${opt.remaining} left${opt.usable?'':' · Draw first'}`
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
@@ -119,6 +122,9 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
+                                    {choiceOptions&&<select aria-label="Spell effect choice" value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
+                                      <option value="">Choose type</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
+                                    </select>}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
                                         {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
@@ -126,8 +132,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                           <button
                                             key={a}
                                             type="button"
-                                            disabled={!canPay(activeCombatant,a) || !canCast}
-                                            onClick={() => initiateSpellCast(opt, a, chosenRank)}
+                                            disabled={!canPay(activeCombatant,a) || !canCast||!choiceReady}
+                                            onClick={() => initiateSpellCast(opt, a, chosenRank,programChoice||undefined)}
                                             className={`px-2 py-1.5 min-h-[34px] rounded text-[11px] font-semibold disabled:opacity-35 cursor-pointer ${
                                               isPending && pendingSpellCast?.actionCost === a
                                                 ? 'bg-[#F5C563] text-[#11141B]'
@@ -141,8 +147,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ) : (
                                       <button
                                         type="button"
-                                        disabled={!canPay(activeCombatant,spellstrikeTarget?2:typeof sp.actions === 'number'?sp.actions:sp.actions==='reaction'||sp.actions==='free'?0:2) || !canCast}
-                                        onClick={() => initiateSpellCast(opt, undefined, chosenRank)}
+                                        disabled={!canPay(activeCombatant,spellstrikeTarget?2:typeof sp.actions === 'number'?sp.actions:sp.actions==='reaction'||sp.actions==='free'?0:2) || !canCast||!choiceReady}
+                                        onClick={() => initiateSpellCast(opt, undefined, chosenRank,programChoice||undefined)}
                                         className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-35 cursor-pointer ${
                                           isPending
                                             ? 'bg-[#F5C563] text-[#11141B]'

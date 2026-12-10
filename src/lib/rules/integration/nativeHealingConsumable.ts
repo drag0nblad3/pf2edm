@@ -6,6 +6,8 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect} from './timedConsumableEffects';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -39,7 +41,7 @@ registry.registerAction(definition);
 export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
  return !!item&&(item.category==='potion'||item.category==='elixir')&&isReviewedAmountFormula(item.healFormula)&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
-  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
+  !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual&&(!hasReviewedHealingDoseEffectSource(item)||!!healingDoseEffect(item));
 }
 /** Infused healing elixir provenance is installed by native alchemy, not
  * guessed from the name of the drinker or an imported infusion flag. */
@@ -108,8 +110,10 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
   const healed=applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'});
+  const grant=timedConsumableGrant(item,g.nowSeconds,recipientId);
+  const effected=grant?settleCombatConditionGrants(healed.state,recipientId,[grant]):healed.state;
   const temporary=chirurgeonDiscoveryTempHp(state,item);
-  const withTemporary=temporary>0?healed.state.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):healed.state;
+  const withTemporary=temporary>0?effected.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):effected;
   const next=reconcileCombatMutation(state,withTemporary);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored};

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import type {RuleSource,Json} from '../src/lib/rules/core/contracts';
+import type {RuleSource} from '../src/lib/rules/core/contracts';
 import {PrimitiveNativeRegistry} from '../src/lib/rules/core/primitiveNativeBinding';
 import {bindReviewedSourceBundle,type SourceBundleCandidate,type ReviewedSourceBundle} from '../src/lib/rules/core/primitiveSourceBundle';
 import {projectReviewedGrantInventory} from '../src/lib/rules/core/reviewedGrantInventory';

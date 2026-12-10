@@ -1,5 +1,4 @@
 import {commanderSquadLimit,commanderSquadmates} from '../lib/commanderTactics';
-import React from 'react';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';

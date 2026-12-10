@@ -1,4 +1,5 @@
 import {painFrenzyActive} from './krooth';
+import {liveCompiledModifiers} from './liveCompiledEffects';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
@@ -25,10 +26,10 @@ const profiles = {
  skill:{kind:'check',selector:'skill'},
 } as const satisfies Record<string,ConditionCheck>;
 export type CombatPenaltyTag=keyof typeof profiles;
-type Owner=Pick<Combatant,'conditions'>;
-export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string):NumericModifier[]{
+type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'>>;
+export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);
- const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId};
+ const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId,effectTraits};
  const candidates:NumericModifier[]=conditionModifiers(effects,profile);
  // Existing spell/aura projection is separate from core conditions.
  if(tag.startsWith('attack-')){
@@ -42,7 +43,7 @@ export function combatStatusPenalty(actor:Owner,tag:CombatPenaltyTag,attribute?:
 }
 export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear'):NumericModifier[]{
  const names=effectiveConditions(projectCombatConditions(actor));
- const result:NumericModifier[]=[];
+ const result:NumericModifier[]=tag==='damage'&&actor.id?liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},'damage'):[];
  if((tag==='attack'||tag==='damage')&&painFrenzyActive(actor))result.push({source:'krooth-pain-frenzy',type:'status',value:2});
  if(tag==='attack'&&names.has('bosun-command-attack'))result.push({source:'bosun-command',type:'status',value:2});
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});

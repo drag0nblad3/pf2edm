@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
+import { isActiveMapObjective } from '../lib/battleMapSpriteResolver';
 import { tileKey } from '../lib/combatEngine';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContext}) {
   const { encounter, longPressProps, visibleTileMap:tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, movementAim, movementPreview, drawnPath, abilityAimDraft, abilityAimPreview, abilityAimReady, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
+  const completedObjectives = useMemo(() => new Set(completedObjectiveIds), [completedObjectiveIds]);
   return (<>
               {/* Grid Tiles (24x30) with Functional Terrain Recognition & Long-Press Inspect */}
               <div
@@ -149,7 +151,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                           <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md">{chargeWaypoint}</span>
                         </span>}
                         {encounter.objectives?.some(
-                          (o) => !completedObjectiveIds.includes(o.id) && o.x === x && o.y === y
+                          (o) => isActiveMapObjective(o, completedObjectives, context.round) && o.x === x && o.y === y
                         ) && (
                           <span className="absolute inset-0.5 z-[3] rounded-md border border-[#F5C563]/75 bg-[#D4A24C]/12 shadow-[inset_0_0_8px_rgba(245,197,99,0.28)] pointer-events-none" />
                         )}

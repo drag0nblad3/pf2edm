@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
   collectBattleMapSpritePlacements,
   resolveDroppedItemSpriteId,
+  resolveLightSourceSpriteId,
   resolveEffectAreaSpritePlacement,
   resolveHazardSpriteId,
   resolveObjectiveSpriteId,
+  isActiveMapObjective,
   resolveTerrainPatchSpriteId,
   resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
+import { spriteCellClipPath } from '../src/lib/rules/integration/mapOverlayGeometry';
 import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
 
 test('hazard sprite resolver maps real campaign hazards and disarmed markers', () => {
@@ -186,4 +190,89 @@ test('summon sigils follow only current projected summons and respect effects to
   assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: [{id:'s1', x:6, y:5}]}).find(p => p.key === 'summon:s1')?.x, 6);
   assert.equal(collectBattleMapSpritePlacements({...input, summonedUnits: []}).length, 0);
   assert.equal(collectBattleMapSpritePlacements({...input, showEffectAreas: false}).length, 0);
+});
+
+
+test('objective markers expire with the live deadline and neutral banners use neutral art', () => {
+ const objective: CombatObjective = {id:'flag',title:'Unclaimed flag',description:'Capture the flag',kind:'interact_check',x:2,y:3,maxRound:3,completionText:'Captured'};
+ assert.equal(resolveObjectiveSpriteId(objective),'obj_banner_neutral');
+ assert.equal(isActiveMapObjective(objective,new Set(),3),true);
+ assert.equal(isActiveMapObjective(objective,new Set(),4),false);
+ const input = {encounter:{gridWidth:8,gridHeight:8,objectives:[objective]}, visibleTiles:[],lightSources:[],areas:[],showEffectAreas:true,completedObjectiveIds:[],hazardsDisabled:false,mapLayerMode:'art_rules' as const};
+ assert.equal(collectBattleMapSpritePlacements({...input,round:3}).length,1);
+ assert.equal(collectBattleMapSpritePlacements({...input,round:4}).length,0);
+});
+
+test('broad effect sprites only paint rules-projected cells, including irregular and empty areas', () => {
+ const area = {id:'d',kind:'darkness' as const,label:'Darkness',origin:{x:2,y:2},cells:['2,2','3,2'],radiusFt:20};
+ const p=resolveEffectAreaSpritePlacement(area)!;
+ assert.deepEqual(p.clipCells,area.cells);
+ assert.equal(spriteCellClipPath(['2,2','3,2','2,2'],40,40,20),'path("M0 0h20v20h-20z M20 0h20v20h-20z")');
+ assert.equal(spriteCellClipPath([],0,0,20),'path("M0 0z")');
+ assert.deepEqual(resolveEffectAreaSpritePlacement({...area,kind:'aura',label:'Obscuring Mist'})?.clipCells,area.cells);
+});
+
+
+test('atlas metadata has exactly one sprite per cell and safe defaults for invalid legacy IDs', () => {
+ const occupied = new Set<string>();
+ for (const [id,ref] of Object.entries(BATTLE_MAP_SPRITES)) {
+  assert.ok(isBattleMapSpriteId(id));
+  const sheet = BATTLE_MAP_SHEET_METADATA[ref.sheetId];
+  assert.ok(ref.col >= 0 && ref.col < sheet.cols && ref.row >= 0 && ref.row < sheet.rows);
+  const key = ref.sheetId+':'+ref.col+','+ref.row;
+  assert.ok(!occupied.has(key),key);
+  occupied.add(key);
+ }
+ assert.equal(occupied.size,80);
+ assert.equal(getSpriteLayer('wall_fire_segment'),'emissive');
+ assert.equal(getSpriteBlendMode('patch_darkness_void'),'multiply');
+ assert.equal(getSpriteLayer('light_lantern'),'object');
+ assert.equal(getSpriteBlendMode('vfx_light_orb'),'screen');
+ for (const invalid of ['obsolete','__proto__','constructor']) {
+  assert.equal(isBattleMapSpriteId(invalid),false);
+  assert.equal(getSpriteBlendMode(invalid as BattleMapSpriteId),'cutout');
+  assert.equal(getSpriteLayer(invalid as BattleMapSpriteId),'object');
+  assert.equal(resolveHazardSpriteId({x:1,y:1,terrain:'hazard',label:'Molten lava',spriteId:invalid as BattleMapSpriteId},false),'patch_lava_embers');
+ }
+});
+
+
+test('carried lantern implement retains its physical fixture art despite magical illumination', () => {
+ const source={id:'thaumaturge-lantern:pc',x:2,y:2,magical:true as const,brightRadiusFt:20,dimRadiusFt:40,label:'Lantern implement',attachedToCombatantId:'pc'};
+ assert.equal(resolveLightSourceSpriteId(source),'light_lantern');
+ assert.equal(resolveLightSourceSpriteId({...source,id:'spell-light',label:'Light Orb'}),'vfx_light_orb');
+});
+
+
+test('explicit loot classifications take precedence over ambiguous names', () => {
+ assert.equal(resolveDroppedItemSpriteId({name:'Alchemist’s Fire Bomb',category:'consumable'}),'loot_consumable');
+ assert.equal(resolveDroppedItemSpriteId({name:'Alchemist’s Fire Bomb'}),'loot_consumable');
+ assert.equal(resolveDroppedItemSpriteId({name:'Potion Staff',kind:'weapon'}),'loot_weapon');
+ assert.equal(resolveDroppedItemSpriteId({name:'Shield Elixir',kind:'consumable'}),'loot_consumable');
+});
+
+
+test('authored hazard visuals prefer actual features over incidental damage type', () => {
+ const hazard=(label:string,hazardDamage:string):GridTile=>({x:2,y:2,terrain:'hazard',label,hazardDamage});
+ assert.equal(resolveHazardSpriteId(hazard('Superheated Hydrothermal Vent','4d12 fire'),false),'trap_gas_vent');
+ assert.equal(resolveHazardSpriteId(hazard('Starstone Mirror Feedback Rift','8d8 spirit'),false),'patch_planar_rift');
+ assert.equal(resolveHazardSpriteId(hazard('Swinging Brass Pendulum Arc & Starry Pit','5d8 slashing'),false),'trap_scythe_blades');
+ assert.equal(resolveHazardSpriteId(hazard('Abyssal Mind-Siphon Pool','9d8 mental'),false),'trap_arcane_glyph');
+ assert.equal(resolveHazardSpriteId(hazard('Harmonic Standing-Wave Floor Grate','6d8 sonic'),false),'trap_arcane_glyph');
+ assert.equal(resolveHazardSpriteId(hazard('Storm-Lashed Gunwale & Deep Arcadian Surf','4d8 bludgeoning'),false),'patch_flood_whirlpool');
+ assert.equal(resolveHazardSpriteId(hazard('Unknown hazard','2d6 bludgeoning'),false),'patch_stone_rubble');
+ assert.equal(resolveHazardSpriteId({...hazard('Unknown mechanism','2d6 piercing'),hazardKind:'trap'},false),'trap_pressure_plate');
+ assert.equal(resolveHazardSpriteId(hazard('Pressure Plate','2d6 piercing'),false),'trap_pressure_plate');
+ assert.equal(resolveTerrainPatchSpriteId({x:0,y:0,terrain:'difficult',label:'Surging Flooded Airlock Spillway'},true),'patch_flood_whirlpool');
+ assert.equal(resolveTerrainPatchSpriteId({x:0,y:0,terrain:'difficult',label:'Warping Gravity Fracture'},true),'patch_planar_rift');
+});
+
+
+test('large summons receive a full footprint sigil, not a single-tile marker', () => {
+ const p=collectBattleMapSpritePlacements({
+  encounter:{gridWidth:10,gridHeight:10},visibleTiles:[],lightSources:[],areas:[],
+  showEffectAreas:true,completedObjectiveIds:[],hazardsDisabled:false,mapLayerMode:'art_rules',
+  summonedUnits:[{id:'large',x:3,y:4,span:2}],
+ }).find(p=>p.key==='summon:large');
+ assert.deepEqual([p?.x,p?.y,p?.spanCols,p?.spanRows,p?.renderBand],[3,4,2,2,'underlay']);
 });

@@ -1,29 +1,19 @@
-import {resolveVersatileChoices,elfAtavismHeritage,type VersatileChoices} from './versatileHeritageChoices';
+import {type VersatileChoices} from './versatileHeritageChoices';
 import {
   AttributeKey,
   CharacterSheet,
-  ChampionBlessing,
   CompanionKind,
-  CompanionProfile,
-  ConsumableItem,
-  ImportedFeat,
   PfsFaction,
-  ProficiencyRank,
   RangerTerrain,
-  SaveKey,
-  ShieldProfile,
   SkillKey,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
-import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
+import { type WitchArmament } from './rules/integration/witchPatrons';
 import type { WizardThesis } from '../types/pf2e';
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, resolveGnomeObsession, ancestryFeatInnateCasters, versatileFeatLanguages, type AncestryMagicChoices } from './ancestryFeatEffects';
-import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
-import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationChoices, type DedicationResult } from './archetypeDedications';
-import { BUILDER_CLASSES, psychicMind, psychicSubconscious, PSYCHIC_SUBCONSCIOUS, type PsychicSubconscious } from '../data/characterBuilder/classes';
+import { type AncestryMagicChoices } from './ancestryFeatEffects';
+import { type HeritageMagicChoice } from './ancestryHeritageRules';
+import { type DedicationChoices } from './archetypeDedications';
+import { type PsychicSubconscious } from '../data/characterBuilder/classes';
 
 export interface CharacterBuilderDraft {
   name: string;
@@ -85,8 +75,9 @@ export interface CharacterBuilderDraft {
   fighterWeaponGroup?: WeaponGroup;
   championBlessingChoice?: 'shield'|'armament'|'swiftness';
   championArmamentSlot?: 'primary'|'secondary';
-  /** Voice of Nature grants one of these feats, outside class feat slots. */
-  druidVoiceOfNature?: 'Animal Empathy' | 'Plant Empathy';
+  /** Voice of Nature grant, outside class feat slots. Animal/Plant Empathy are
+   * DNI, so this is one of druidVoiceOfNatureOptions(); older drafts may hold either. */
+  druidVoiceOfNature?: string;
   druidExploredOrder?: string;
   /** Name of a second companion when Animal and Leaf orders are combined. */
   druidSecondCompanionName?: string;

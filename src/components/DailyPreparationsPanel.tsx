@@ -2,7 +2,7 @@ import {commanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTact
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
-import { selectArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
+import { selectArcaneBond,arcaneBondChoices,hasArcaneBond } from '../lib/rules/spellcasting/wizardArcaneBond';
 
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
@@ -262,7 +262,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         <p className="text-xs text-[#9CA3AF]">{pc.name} has no prepared spells or daily choices to change.</p>
       )}
 
-      {pc.className==='Wizard'&&pc.subclass&&draft.spellcasters.some(sc=>sc.name==='Wizard (Arcane)')&&(
+      {hasArcaneBond({...pc,spellcasters:draft.spellcasters})&&(
         <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
           {pc.wizardThesis==='Improved Familiar Attunement'?<p className="text-xs text-[#E5B85C]">Drain Familiar · {daily.arcaneBond?.itemName??'Familiar unavailable'}</p>:<label className="block text-xs font-semibold text-[#E5B85C]">Arcane Bond
             <select value={daily.arcaneBond?.itemName??''}
@@ -270,7 +270,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               onChange={e=>updateDaily(d=>selectArcaneBond(pc,d,e.target.value))}
               className="block w-full mt-1 rounded bg-[#1A1F2B] border border-white/15 p-2 text-xs text-[#F3F4F6]">
               <option value="">Select a bonded item you possess</option>
-              {[...new Set(pc.equipment)].filter(n=>n.trim()).map(n=><option key={n} value={n}>{n}</option>)}
+              {arcaneBondChoices(pc).map(n=><option key={n} value={n}>{n}</option>)}
             </select>
           </label>}
           <p className="text-[11px] text-[#9CA3AF]">{pc.wizardThesis==='Improved Familiar Attunement'?'Drain Familiar':'Drain Bonded Item'} recasts a spell already cast today. Confirm your bonded item or familiar is available before use. {pc.subclass==='School of Unified Magical Theory'?'One use per spell rank each day.':'One use each day.'} Used ranks: {daily.arcaneBond?.usedRanks.join(', ')||'none'}.</p>

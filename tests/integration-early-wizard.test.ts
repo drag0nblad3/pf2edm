@@ -61,7 +61,7 @@ for(const [school] of schools)for(const level of [1,2,3]){
 }
 console.log('Wizard school focus grants, ordinary slots and spellbook progression.');
 
-import { selectArcaneBond } from '../src/lib/rules/spellcasting/wizardArcaneBond';
+import { selectArcaneBond,arcaneBondChoices,projectArcaneBondItem } from '../src/lib/rules/spellcasting/wizardArcaneBond';
 import { planCastResources } from '../src/lib/rules/integration/spellCastResources';
 import { refreshDailyResources } from '../src/lib/dailyResources';
 
@@ -147,7 +147,7 @@ assert.equal(invalidLevel1.feats.some(f=>f.name==='Familiar'),false);
 assert.equal(invalidLevel1.companions?.length??0,0);
 console.log('Wizard thesis selections, grants, familiar ability budget and invalid feat gating.');
 
-import {applyWidenSpell} from '../src/lib/rules/spellcasting/wizardSpellshape';
+import {applyWidenSpell,spellshapeRange,ownsSpellshape,applyConcealSpell,spellCastingObservable,spellEffectPrivate} from '../src/lib/rules/spellcasting/wizardSpellshape';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 const breatheFire=resolveSpellEntry('Breathe Fire',1,'arcane',1);
 assert.equal(applyWidenSpell(breatheFire).areaRadiusFt,20);
@@ -183,3 +183,77 @@ assert.equal(substituted[0].preparedSlots?.[subSlot.rank][subSlot.slotIndex].spe
 const expired={...subActor,spellcasters:[{...subCaster,preparedSlots:{...subCaster.preparedSlots,[subSlot.rank]:subCaster.preparedSlots![subSlot.rank].map((s,i)=>i===subSlot.slotIndex?{...s,expended:true}:s)},slotsUsed:{...subCaster.slotsUsed,[subSlot.rank]:1}}]};
 assert.equal(planWizardSubstitution(expired,subSelection,true),undefined);
 console.log('Spell Substitution enforces unspent exact slots, known spells, interruption and thesis choice.');
+
+assert.equal(ownsSpellshape(experimental,'Reach Spell'),true);
+assert.equal(ownsSpellshape({...experimental,feats:[]},'Reach Spell'),false);
+assert.equal(ownsSpellshape(wider,'Widen Spell'),true);
+assert.equal(spellshapeRange(breatheFire,2,true),spellshapeRange(breatheFire,2,false));
+assert.equal(spellshapeRange(lightning,2,true),spellshapeRange(lightning,2,false));
+assert.equal(spellshapeRange(fireball,2,true),fireball.rangeFt+30);
+const claw=resolveSpellEntry('Gouging Claw',0,'arcane',1);
+assert.equal(spellshapeRange(claw,2,true),claw.manualOnly?claw.rangeFt:30);
+// Reach converts an independently reviewed touch range into 30 feet.
+assert.equal(spellshapeRange({...claw,manualOnly:false,ruleStatus:'automated'},2,true),30);
+assert.equal(spellshapeRange({...fireball,publishedSpellSourceId:'spells:wrong'},2,true),fireball.rangeFt);
+assert.strictEqual(applyWidenSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).areaRadiusFt,fireball.areaRadiusFt);
+console.log('Reach/Widen spellshaping: owned action, shared preview and execution geometry, no false range on line or cone, conflicting source rejected');
+
+const subtleFire=applyConcealSpell(breatheFire);
+assert.equal(spellCastingObservable(subtleFire),false);
+assert.equal(spellEffectPrivate(subtleFire),false);
+assert.equal(spellCastingObservable(breatheFire),true);
+assert.strictEqual(applyConcealSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).traits,fireball.traits);
+
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {classHasGrantedSource} from '../src/lib/rules/imports/classGrantInventory';
+assert.equal(classHasGrantedSource('Wizard',1,'actions:v82XtjAVN4ffgVVR'),true);
+assert.equal(classHasGrantedSource('Witch',1,'actions:v82XtjAVN4ffgVVR'),false);
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',3),subclassName:'School of Unified Magical Theory'});
+ const item=ensureCharacterInventory(pc).find(i=>i.quantity>0&&i.carryState!=='dropped'&&!i.linkedConsumableId)!;
+ assert.ok(item);
+ const daily=selectArcaneBond(pc,{},item.name);
+ assert.equal(daily.arcaneBond?.itemId,item.id);
+ const sc=ensurePreparedSlots(pc.spellcasters[0]);
+ const ready={...pc,daily,spellcasters:[sc]};
+ const option=buildCastOptions(ready).find(o=>o.kind==='prepared'&&o.usable)!;
+ const cast=planCastResources(ready,{actorId:pc.id,optionKey:option.key,rank:option.defaultRank!});
+ assert.ok(cast.ok&&cast.resources.spellcasters);
+ const used={...ready,spellcasters:cast.resources.spellcasters};
+ assert.ok(buildCastOptions(used).some(o=>o.bondedRecall));
+ const dropped={...used,inventory:ensureCharacterInventory(pc).map(i=>i.id===item.id?{...i,carryState:'dropped' as const}:i)};
+ assert.equal(buildCastOptions(dropped).some(o=>o.bondedRecall),false);
+ assert.equal(arcaneBondChoices(dropped).includes(item.name),false);
+ assert.equal(selectArcaneBond(dropped,{},item.name).arcaneBond,undefined);
+ const projected=projectArcaneBondItem(used);
+ assert.equal(projected?.itemId,item.id);
+ assert.equal(projectArcaneBondItem(dropped),null);
+ const {equipment,inventory,weapons,...combat}=used;
+ const actor={...combat,id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,arcaneBondItem:projected};
+ assert.ok(buildCastOptions(actor).some(o=>o.bondedRecall));
+ assert.equal(buildCastOptions({...actor,arcaneBondItem:null}).some(o=>o.bondedRecall),false);
+}
+
+import {createStarterRoster as starterRosterForBond} from '../src/data/characterBuilder/iconics/roster/starter';
+{
+ const ezren=starterRosterForBond(1).find(p=>p.id==='iconic-ezren')!;
+ const sc=ensurePreparedSlots(ezren.spellcasters[0]);
+ const pc={...ezren,spellcasters:[sc]};
+ // The published level-one pregen carries a Staff; the legacy level-two
+ // iconic carries a Bonded Cane. Do not invent a missing physical item.
+ assert.equal(selectArcaneBond(pc,{},'Bonded Cane').arcaneBond,undefined);
+ const daily=selectArcaneBond(pc,{},'Staff');
+ assert.equal(daily.arcaneBond?.itemId,ensureCharacterInventory(pc).find(i=>i.name==='Staff')?.id);
+ assert.ok(daily.arcaneBond,'level-one iconic wizard must have its actual bond');
+ const legacy=starterRosterForBond(2).find(p=>p.id==='iconic-ezren')!;
+ assert.ok(selectArcaneBond(legacy,{},'Bonded Cane').arcaneBond,'legacy level-two iconic can bond its carried cane');
+ const option=buildCastOptions({...pc,daily}).find(o=>o.kind==='prepared'&&o.usable)!;
+ assert.ok(option);
+ const cast=planCastResources({...pc,daily},{actorId:pc.id,optionKey:option.key,rank:option.defaultRank!});
+ assert.ok(cast.ok);
+ if(cast.ok){
+  const spent={...pc,daily,spellcasters:cast.resources.spellcasters!};
+  assert.ok(buildCastOptions(spent).some(o=>o.bondedRecall));
+  assert.equal(buildCastOptions({...spent,spellcasters:[...spent.spellcasters,...spent.spellcasters]}).some(o=>o.bondedRecall),false);
+ }
+}

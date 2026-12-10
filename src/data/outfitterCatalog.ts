@@ -1,3 +1,4 @@
+import {bindAuthoredScroll} from '../lib/rules/spellcasting/scrollCasting';
 import { ConsumableItem } from '../types/pf2e';
 
 export interface OutfitterSupplyItem {
@@ -35,15 +36,15 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     priceGp: 3,
     category: 'elixir',
     shortTag: 'Heal · 1d6 HP',
-    description: 'Alchemical restorative (1◆): heals 1d6 HP and clears Sickened.',
-    tacticalTip: 'Affordable backup healing that also settles alchemical nausea.',
+    description: 'Alchemical restorative (1◆): heals 1d6 HP and grants +1 item bonus to saves against disease and poison for 10 minutes.',
+    tacticalTip: 'Affordable backup healing with temporary protection against disease and poison.',
     template: {
       name: 'Minor Elixir of Life',
       category: 'elixir',
       priceGp: 3,
       healFormula: '1d6',
-      removesConditions: ['Sickened'],
-      effectNote: 'Restores 1d6 HP and clears Sickened (1◆).',
+      equipmentSourceId: 'equipment:hDLbR56Id2OtU318',
+      effectNote: 'Restores 1d6 HP; +1 item bonus against disease and poison for 10 minutes.'
     },
   },
   {
@@ -156,8 +157,8 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     name: 'Scroll of Heal (Rank 1)',
     priceGp: 4,
     category: 'scroll',
-    shortTag: 'Scroll · 1d8+8 HP',
-    description: 'Invoke (1◆) to restore 1d8+8 HP to yourself.',
+    shortTag: 'Scroll · Rank 1 Heal',
+    description: 'Draw and cast Heal with its normal one-, two-, or three-action options.',
     tacticalTip: 'High-efficiency healing at a fraction of a Lesser Potion’s cost.',
     template: {
       name: 'Scroll of Heal (Rank 1)',
@@ -172,8 +173,8 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     name: 'Scroll of Force Barrage (Rank 1)',
     priceGp: 4,
     category: 'scroll',
-    shortTag: 'Scroll · Auto 2d4+2 Force',
-    description: 'Unleash (1◆) two unerring force darts dealing 2d4+2 automatic force damage to a foe within 60 ft.',
+    shortTag: 'Scroll · Rank 1 Force Barrage',
+    description: 'Draw and cast Force Barrage with its normal action-dependent projectile count.',
     tacticalTip: 'Never misses — ideal for finishing high-AC bosses or constructs.',
     template: {
       name: 'Scroll of Force Barrage',
@@ -191,7 +192,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     priceGp: 4,
     category: 'scroll',
     shortTag: 'Scroll · Party +1 Atk',
-    description: 'Read (1◆) to grant Blessed (+1 status bonus to attack rolls) to every ally for 3 rounds.',
+    description: 'Draw and cast Bless with its normal two-action aura.',
     tacticalTip: 'Huge party-wide accuracy boost for multi-enemy fights.',
     template: {
       name: 'Scroll of Bless',
@@ -283,7 +284,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     minLevel: 2,
     category: 'scroll',
     shortTag: 'Scroll · 2d8+16 HP',
-    description: 'Invoke (1◆) a heightened healing scroll restoring 2d8+16 HP immediately.',
+    description: 'Draw and cast rank 2 Heal using its normal casting options.',
     tacticalTip: 'Massive swing heal for Level 2–4 bosses.',
     template: {
       name: 'Scroll of Heal (Rank 2)',
@@ -347,5 +348,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   // A bare or ambiguous name must not silently choose a scroll rank or potion tier.
   if(matches.length!==1)return null;
   const entry=matches[0];
-  return {id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
+  const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
+  const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
+  return inscription?bindAuthoredScroll(item,inscription[1],Number(inscription[2])):item;
 }

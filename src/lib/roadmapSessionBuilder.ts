@@ -1,7 +1,6 @@
 import {
   CampaignChapterSlot,
   CampaignState,
-  CombatEncounterData,
   ForeshadowingSeed,
   SessionModule,
   SessionNode,

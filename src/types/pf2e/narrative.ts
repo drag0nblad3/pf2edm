@@ -252,6 +252,7 @@ export interface HubScene extends NodeRestRules {
 
 export interface DialogueOption extends FlagGate {
   timeMinutes?:number;
+  checkAction?: ExplorationHotspot['checkAction'];
   id: string;
   /** Records a role-play decision; options sharing a choice id are mutually exclusive. */
   choice?: StoryChoiceSpec;
@@ -312,7 +313,7 @@ export interface SqueezePassage {
 export interface ExplorationHotspot {
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'climb';
+  checkAction?: 'climb' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'gather-information' | 'request' | 'coerce' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement';
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
@@ -473,6 +474,7 @@ export interface ChaseObstacle {
     skill: SkillKey;
     dc: number;
     flavor: string;
+    checkAction?: ExplorationHotspot['checkAction'];
   }>;
 }
 
@@ -542,6 +544,7 @@ export interface InfiltrationObstacle {
     skill: SkillKey;
     dc: number;
     flavor: string;
+    checkAction?: ExplorationHotspot['checkAction'];
     awarenessDeltaOnCrit?: number;
   }>;
   setsFlagOnClear?: string;
