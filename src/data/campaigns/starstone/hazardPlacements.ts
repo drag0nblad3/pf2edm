@@ -57,7 +57,7 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
     searchArea:{sceneId:'node-s6-reef-cave-entry',label:'Search the disused salvage sluice'},
     id: 'hazard-s6-salvage-drowning-pit', sourceId: 'hazards:OekigjNLNp9XENjx',
     name: 'Drowning Pit', level: 3, complex: true, resolution: 'manual',
-    location: 'A disused salvage sluice behind the dry ledge, separate from Corin’s refuge. The rough shaft walls can be climbed (DC 15), and the still water uses Swim DC 10. Companions on the dry rim can work on the trapdoor; its spouts are reachable near the top of the shaft.',
+    location: 'A disused salvage sluice behind the dry ledge, separate from Corin’s refuge. The rough shaft walls can be climbed (DC 15), and the still water uses Swim DC 10. Companions on the dry rim can work on the trapdoor; its spouts are reachable near the top of the shaft. With the door open, a rescuer with both hands free can haul a scout within 5 feet of the rim onto the ledge (two actions, Athletics DC 15).',
     gmGuidance: 'An old salvage crew left a disguised trapdoor over a water-fed shaft. The published trigger, spouts, initiative routine, Force Open and disabling options apply. Use the ordinary route to Corin if the party avoids the sluice. Finish or bypass the hazard before the sea-devil encounter.',
   }],
   'node-s8-corin-cliff-run': [{

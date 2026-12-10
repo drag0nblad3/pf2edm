@@ -65,10 +65,10 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
 
           {dmMode && currentNode.hazardPlacements?.map(h => (
             <details key={h.id} className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3 text-xs space-y-2">
-              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · Manual</summary>
+              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · {['hazard-s2-vaelen-spear','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune'].includes(h.id)?'Ordinary interaction':'Manual'}</summary>
               <p className="text-[#D1D5DB]">{h.location}</p>
               <p className="text-[#D1D5DB]">{h.gmGuidance}</p>
-              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. Resolve manually; the app does not yet execute or award XP for this hazard.</p>
+              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. {['hazard-s2-vaelen-spear','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune'].includes(h.id)?'Use the available ordinary interaction; unsupported special responses remain manual.':'Resolve manually; the app does not yet execute or award XP for this hazard.'}</p>
             </details>
           ))}
 
