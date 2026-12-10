@@ -1,3 +1,4 @@
+import {necromancerDirgeChoices,necromancerSelection} from '../lib/rules/spellcasting/necromancerAcquisition';
 import {selectedCommanderFolio} from '../lib/commanderTactics';
 import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
@@ -390,6 +391,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
 
   const handleFinish = () => {
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
+    if(draft.className==='Necromancer'&&(!necromancerSelection(draft.subclassName)||necromancerDirgeChoices(draft.selectedCantrips,0).length!==8||necromancerDirgeChoices(draft.selectedRank1Spells,1).length!==4)){setFeatError('Choose a fatal method, grim fascination, eight occult cantrips and four rank-one dirge spells.');setStep(4);return;}
     if(draft.className==='Commander'&&!selectedCommanderFolio(draft.level,draft.commanderTacticIds)){setFeatError('Choose distinct eligible tactics for the folio.');setStep(2);return;}
     const identityIssue = validateBuilderIdentityAndBoosts(draft);
     if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
