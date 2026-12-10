@@ -5,6 +5,7 @@ import {spellEffectImmunity} from '../integration/spellDisruption';
 import {resolveSpellSave} from '../integration/spellChecks';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {counteract} from '../effects/counteract';
+import {settleCombatConditionGrants} from '../integration/combatConditionGrants';
 export interface FrozenHazardDefinition extends BoundPublishedHazard{
  radiusFt:number;fortitudeDc:number;willDc:number;intervalSeconds:number;counteract:{rank:number;dc:number};
 }
@@ -24,6 +25,19 @@ function warp(d:FrozenHazardDefinition,actor:Combatant,roll:DieRoller):WarpOutco
  const degree=resolveSpellSave({level:d.level},actor,{rank:7,isCantrip:false,isFocus:false,traits},'will',checkedDie(roll,20),d.willDc).degree;
  return {actorId:actor.id,degree,confusion:degree==='criticalSuccess'?'none':degree==='success'?'next-action':degree==='failure'?'one-minute':'permanent'};
 }
+/** Native action gates and ordinary timed/permanent condition grants are
+ * owned by the exact hazard application. The one-action confusion outcome
+ * is returned separately for the turn/action lifecycle owner. */
+function applyWarpOutcomes(actors:readonly Combatant[],s:FrozenHazardState,outcomes:readonly WarpOutcome[],nowSeconds:number){
+ let state=[...actors];
+ for(const row of outcomes){
+  if(row.confusion==='one-minute'||row.confusion==='permanent'){
+   const grant={name:'Confused' as const,...(row.confusion==='one-minute'?{expiresAtSeconds:nowSeconds+60}:{})};
+   state=settleCombatConditionGrants(state,row.actorId,[grant],{sourceId:'spells:8kJbiBEjMWG4VUjs',applicationId:s.transactionId+':warp:'+nowSeconds});
+  }
+ }
+ return state;
+}
 export function triggerFrozenHazard(d:FrozenHazardDefinition,actors:readonly Combatant[],tx:string,nowSeconds:number,area:HazardArea,roll:DieRoller){
  if(!tx||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!validHazardArea(actors,area))return;
  const targets:FrozenHazardState['targets'][number][]=[],outcomes:WarpOutcome[]=[],saves:{actorId:string;degree:string}[]=[];
@@ -33,7 +47,12 @@ export function triggerFrozenHazard(d:FrozenHazardDefinition,actors:readonly Com
   if(check.degree==='success'||check.degree==='criticalSuccess')continue;
   targets.push({actorId:a.id,nextSaveSeconds:nowSeconds+d.intervalSeconds});outcomes.push(warp(d,a,roll));
  }
- return {routine:{placementId:d.placementId,transactionId:tx,targets},saves,outcomes};
+ const routine={placementId:d.placementId,transactionId:tx,targets};
+ let state=[...actors];
+ for(const target of targets)state=settleCombatConditionGrants(state,target.actorId,[{name:'Action Restriction',allowedActionIds:['recall-knowledge']}],
+  {sourceId:d.sourceId,applicationId:tx});
+ state=applyWarpOutcomes(state,routine,outcomes,nowSeconds);
+ return {routine,saves,outcomes,state};
 }
 export function frozenActionAllowed(s:FrozenHazardState,actorId:string,actionId:string){
  return !s.targets.some(t=>t.actorId===actorId)||actionId==='recall-knowledge';
@@ -45,10 +64,21 @@ export function advanceFrozenHazard(d:FrozenHazardDefinition,s:FrozenHazardState
  const due=s.targets.filter(t=>t.nextSaveSeconds<=nowSeconds);
  if(due.some(t=>!actors.some(a=>a.id===t.actorId)))return;
  const outcomes=due.map(t=>warp(d,actors.find(a=>a.id===t.actorId)!,roll));
- return {routine:{...s,targets:s.targets.map(t=>due.includes(t)?{...t,nextSaveSeconds:t.nextSaveSeconds+d.intervalSeconds}:t)},outcomes};
+ let state=[...actors];
+ for(let i=0;i<due.length;i++)state=applyWarpOutcomes(state,s,[outcomes[i]],due[i].nextSaveSeconds);
+ return {routine:{...s,targets:s.targets.map(t=>due.includes(t)?{...t,nextSaveSeconds:t.nextSaveSeconds+d.intervalSeconds}:t)},outcomes,state};
 }
 export function counteractFrozenTarget(d:FrozenHazardDefinition,s:FrozenHazardState,actorId:string,rank:number,degree:Parameters<typeof counteract>[2]){
  if(s.placementId!==d.placementId||!s.targets.some(t=>t.actorId===actorId))return;
  const result=counteract(rank,{kind:'spell',...d.counteract},degree);
  return {...result,routine:result.counteracted?{...s,targets:s.targets.filter(t=>t.actorId!==actorId)}:s};
+}
+
+/** Counteracting the time flow removes only the exact recipient's action
+ * restriction. Instantaneous Warp Mind effects are deliberately untouched. */
+export function settleFrozenCounteract(d:FrozenHazardDefinition,s:FrozenHazardState,actors:readonly Combatant[],actorId:string,rank:number,degree:Parameters<typeof counteract>[2]){
+ if(!actors.some(a=>a.id===actorId&&a.conditions.some(c=>c.name==='Action Restriction'&&c.sourceId===d.sourceId&&c.applicationId===s.transactionId)))return;
+ const result=counteractFrozenTarget(d,s,actorId,rank,degree);
+ if(!result)return;
+ return {...result,state:actors.map(a=>a.id===actorId&&result.counteracted?{...a,conditions:a.conditions.filter(c=>!(c.name==='Action Restriction'&&c.sourceId===d.sourceId&&c.applicationId===s.transactionId))}:a)};
 }
