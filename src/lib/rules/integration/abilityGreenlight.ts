@@ -1,4 +1,4 @@
-import {ownsPublishedAttackEphemeral} from '../imports/monsterAttackEphemeral';
+import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
 import {getEffectiveAC} from '../combat/statistics';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
@@ -178,7 +178,7 @@ function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:Co
 }
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
- if(ownsPublishedAttackEphemeral(actor,ability))return ephemeralAttackIssues(actor,ability,encounter);
+ if(enemyEphemeralAbilityFamily(actor,ability)==='frightened')return ephemeralAttackIssues(actor,ability,encounter);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);

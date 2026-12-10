@@ -201,20 +201,31 @@ const nativeReactionIssues=enemyReactiveStrikeIssues(enemyReactor,reactionAbilit
 assert.ok(nativeReactionIssues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'),JSON.stringify(nativeReactionIssues));
 console.log('Published standard enemy Reactive Strike acquisition and shared native probe passed');
 
-import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
-import {ownsPublishedAttackEphemeral} from '../src/lib/rules/imports/monsterAttackEphemeral';
-{
- const placed=instantiateCreature({compendiumId:'pathfinder-npc-core:FBq4bqtKUBpJUCMU',id:'bandit-ephemeral',spawnX:1,spawnY:1});
- const encounter={...vault,id:'bandit-ephemeral',enemies:[placed],terrainTiles:[],pcSpawns:[],flagEffects:[]};
- const actor=spawn(encounter)[0];
- const ability=actor.abilities!.find(a=>a.name==='Dread Striker')!;
- assert.ok(ownsPublishedAttackEphemeral(actor,ability));
- const control={...actor,abilities:actor.abilities!.filter(a=>a!==ability)};
- const frightened={...hero,x:2,y:1,conditions:[{name:'Frightened' as const,value:1}]};
- const ac=(a:Combatant,t:Combatant)=>getEffectiveAC(t,a,[a,t],new Map(),{ranged:false});
- assert.equal(ac(actor,frightened).ac,ac(control,frightened).ac-2);
- assert.equal(ac(actor,{...frightened,conditions:[]}).isOffGuard,false);
- assert.equal(ac({...actor,monsterSaveRoot:undefined},frightened).isOffGuard,false);
- assert.deepEqual(abilityGreenlightIssues(actor,ability,encounter),[]);
+import {getEffectiveAC} from '../src/lib/combatEngine';
+import {enemyEphemeralAbilityFamily,publishedEnemyOffGuard} from '../src/lib/rules/imports/enemyEphemeralOffGuard';
+for(const [rootId,label,family] of [
+ ['pathfinder-npc-core:FBq4bqtKUBpJUCMU','Dread Striker','frightened'],
+ ['pathfinder-npc-core:liMzj39g48s8ZtIf','Surprise Attack','opening'],
+ ['pathfinder-monster-core:wNkS1ArFjS6ZsrPS',"Predator's Advantage",'bleeding'],
+] as const){
+ const placement=instantiateCreature({compendiumId:rootId,id:'ephemeral-'+family,spawnX:1,spawnY:1});
+ const enc={...vault,enemies:[placement]};
+ const owner:Combatant={...spawn(enc)[0],x:1,y:1,zFt:0,firstRoundActive:true,firstTurnStarted:true,conditions:[]};
+ const ability=owner.abilities!.find(a=>a.name===label)!;
+ assert.ok(ability,label);
+ assert.equal(enemyEphemeralAbilityFamily(owner,ability),family,label);
+ if(family==='frightened')assert.deepEqual(abilityGreenlightIssues(owner,ability,enc),[],label+' native Strike census');
+ const target:Combatant={...hero,x:2,y:1,zFt:0,ac:20,firstRoundActive:true,firstTurnStarted:false,conditions:family==='frightened'?[{name:'Frightened',value:1}]:family==='bleeding'?[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'}]:[]};
+ const unowned={...owner,abilities:owner.abilities!.filter(a=>a!==ability)};
+ const active=getEffectiveAC(target,owner,[owner,target],new Map(),{ranged:true});
+ const control=getEffectiveAC(target,unowned,[unowned,target],new Map(),{ranged:true});
+ assert.equal(active.isOffGuard,true,label);
+ assert.equal(control.isOffGuard,false,label);
+ assert.equal(active.ac,control.ac-2,label);
+ const options=new Set(family==='frightened'?['frightened']:[]);
+ assert.equal(publishedEnemyOffGuard({...owner,monsterSaveRoot:undefined},target,[owner,target],options),false);
+ assert.equal(publishedEnemyOffGuard({...owner,abilities:[...owner.abilities!,ability]},target,[owner,target],options),false);
+ const inactive={...target,firstTurnStarted:true,conditions:[]};
+ assert.equal(getEffectiveAC(inactive,owner,[owner,inactive],new Map(),{ranged:true}).isOffGuard,false,label);
 }
-console.log('Published Bandit conditional Off-Guard uses the shared registry and native Strike.');
+console.log('Published enemy ephemeral Off-Guard: fear, opening and bleeding share attacker-relative AC; exact ownership and inactive predicates checked');
