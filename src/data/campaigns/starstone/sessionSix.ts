@@ -5,13 +5,6 @@ import {
   ForeshadowingSeed,
   SessionModule,
 } from '../../../types/pf2e';
-import {
-  FUTURE_SESSION_BATTLEMAPS,
-} from '../../tokenAssets';
-
-
-const fogfenMarshMap = FUTURE_SESSION_BATTLEMAPS.fogfenMarshMap;
-const otariReefMap = FUTURE_SESSION_BATTLEMAPS.otariReefMap;
 
 const S6_SEEDS: ForeshadowingSeed[] = [
   {
