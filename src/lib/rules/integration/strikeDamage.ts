@@ -1,3 +1,4 @@
+import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectWeaponGroupPrecision,collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
@@ -82,7 +83,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost,weapon.isRanged?0:sizeMeleeDamageBonus(attacker));
     const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
+    const overdrive=overdriveStrikeDamage(attacker);
     const damageModifiers=stackModifiers([
+      {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
@@ -163,6 +166,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
+    if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
