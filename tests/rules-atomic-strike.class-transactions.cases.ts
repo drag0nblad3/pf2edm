@@ -107,7 +107,7 @@ import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
 {
  const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
  const banner:Combatant={...hero,id:'aura-commander',className:'Commander',level:1,feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),x:0,y:0};
- const ally:Combatant={...hero,id:'aura-ally',x:1,y:0,conditions:[]};
+ const ally:Combatant={...hero,id:'aura-ally',x:1,y:0,conditions:[],saves:{fortitude:5,reflex:5,will:5}};
  const g=defensiveGeometry.strike, state=[banner,ally];
  const candidates=commanderBannerFearModifiers(state,ally,'will',['fear','mental'],g);
  assert.equal(candidates.length,1);
@@ -120,4 +120,26 @@ import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
  assert.deepEqual(commanderBannerFearModifiers(state,{...ally,conditions:[{name:'Blinded'}]},'will',['fear'],g),[]);
  assert.deepEqual(commanderBannerFearModifiers([{...banner,commanderBanner:undefined},ally],ally,'will',['fear'],g),[]);
  assert.deepEqual(commanderBannerFearModifiers(state,{...ally,immunities:['mental']},'will',['fear'],g),[]);
+}
+
+import {DEFENSIVE_RETREAT,defensiveRetreatOptions} from '../src/lib/rules/integration/commanderTactics';
+import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='fifthTactic'?{...c,value:'Defensive Retreat'}:c)});
+ const held={...sheet,inventory:sheet.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};
+ const commander:Combatant={...hero,id:'retreat-commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(held),carriedItems:ordinaryCombatItems(held),heldItemHands:{[COMMANDER_BANNER_ITEM]:1},daily:{preparedTactics:['Defensive Retreat'],commanderSquadmateIds:['retreat-ally-sheet']},x:0,y:0};
+ const ally:Combatant={...hero,id:'retreat-ally',sourceCharacterId:'retreat-ally-sheet',x:4,y:1,actionsRemaining:0,reactionAvailable:false};
+ const foe:Combatant={...hero,id:'retreat-foe',side:'enemy',x:5,y:1};
+ const encounter={...defensiveGeometry.encounter,id:'retreat-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id}};
+ const state=[commander,ally,foe],options=defensiveRetreatOptions(state,ally.id,g.strike);
+ assert.ok(options.some(p=>p.x===1&&p.y===1&&p.steps.length===3));
+ assert.ok(!options.some(p=>p.x===5&&p.y===0));
+ const selection={commanderId:commander.id,actionId:DEFENSIVE_RETREAT,bannerConfirmed:true,recipients:[{recipientId:ally.id,x:1,y:1}]};
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('retreat-native',selection),0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[1].x,1);
+ assert.equal(result.snapshot.state[1].reactionAvailable,false);assert.equal(result.snapshot.state[1].actionsRemaining,0);
 }
