@@ -1,5 +1,4 @@
 import {sourceContracts} from './primitiveSourceContracts.mjs';
-// Shared offline/runtime syntax lowering, independent of authority, payment, handlers and gameplay state.
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,required,optional=[])=>record(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -53,12 +52,14 @@ const leafContracts={
   const prior=['prior-damage','prior-hp-lost','prior-shared-roll'].includes(value.kind);
   return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
- // A target-scoped receipt may grant the origin a pool exactly once. Keep
- // target scope so a save/attack branch can own the complete settlement.
  'vitality.temporary-hp':i=>{
-  const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
-  if(!exact(i,['recipient','valueBinding','duration'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage'].includes(i.valueBinding)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)return problem('unsupported-input','Expected bounded temporary HP from an exact damage receipt');
-  return {scope:'target',operation:'vitality.temporary-hp',data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage':i.valueBinding==='prior-capped-damage'?'capped-damage':'hp-lost'},requires:['prior-native-amount','temporary-hp-policy','duration-policy','owning-application'],input:{kind:'damage-amount',explicit:true}};
+  const d=i.duration,rounds=d?.unit==='round'||d?.unit==='rounds'?d.value:d?.unit==='minute'||d?.unit==='minutes'?d.value*10:0;
+  const fail=()=>problem('unsupported-input','Expected reviewed temporary HP amount and duration');
+  if(!exact(d,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)return fail();
+  const base={scope:'target',operation:'vitality.temporary-hp',requires:['temporary-hp-policy','duration-policy','owning-application']};
+  if(exact(i,['recipient','formula','duration'])&&['origin','recipient'].includes(i.recipient)&&formula(i.formula))return {...base,data:{recipient:i.recipient,rounds,formula:i.formula}};
+  if(!exact(i,['recipient','valueBinding','duration'],['multiplier'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage'].includes(i.valueBinding)||i.multiplier!==undefined&&i.multiplier!==.5)return fail();
+  return {...base,data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage':i.valueBinding==='prior-capped-damage'?'capped-damage':'hp-lost',...(i.multiplier?{multiplier:i.multiplier}:{})},requires:['prior-native-amount',...base.requires],input:{kind:'damage-amount',explicit:true}};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
@@ -81,8 +82,6 @@ export function primitiveCompilationRegistry(additions={}){
  }
  return registry;
 }
-// Shape check only. Native binding owns the authoritative predicate
-// lowering and evaluation; do not introduce a second predicate evaluator.
 function recipientPredicateShape(raw){
  if(exact(raw,['not']))raw=raw.not;
  return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
@@ -111,8 +110,6 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
  let count=0;
  const reservedResults=new Set(['retry-save-degree','defender-degree','recipient-save-degree']);
  const tests=gate=>gate?[{effectId:gate.effectId,outcomes:gate.outcomes},...(gate.and??[])]:[];
- // Same producer => intersection; independent producers => conjunction.
- // A conditional producer that implies the entire outer gate can stand alone.
  function combineGate(outer,producer,values){
   const inner={effectId:producer.id,outcomes:values};
   if(!outer)return inner;
@@ -121,7 +118,6 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
   const prior=outerTests.find(t=>t.effectId===inner.effectId);
   if(prior)prior.outcomes=prior.outcomes.filter(v=>values.includes(v));
   else outerTests.push(inner);
-  // Empty intersection is explicitly unreachable, never a dropped condition.
   if(outerTests.some(t=>!t.outcomes.length))return {...inner,outcomes:[]};
   const [first,...and]=outerTests;
   return {...first,...(and.length?{and}:{})};
@@ -156,8 +152,6 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
      const effectId=namespace+':'+p+':predicate';
      out.push({id:effectId,type:'context.predicate',scope:'target',requirements:['recipient-predicate-authority','recipient-identity','target-eligibility'],data:{predicate:i.when},...(gate?{when:gate}:{})});
      need(['recipient-predicate-authority','recipient-identity','target-eligibility']);
-     // This producer is only reached under the outer gate. Its match/no-match
-     // outcomes can gate either branch without repeating the parent test.
      compile(i.then,p+'.then',new Map(env),out,{effectId,outcomes:['match']},depth+1,inEvent,optionalEvent);
      if(Object.hasOwn(i,'otherwise')){
       if(!Array.isArray(i.otherwise))fail(p,id,'invalid-sequence','Expected optional predicate alternative');
