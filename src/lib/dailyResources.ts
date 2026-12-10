@@ -1,3 +1,4 @@
+import {reconcileDailyOwnedResources,recoverDailyOwnedResources} from './rules/integration/dailyOwnedResources';
 import {companionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 /**
@@ -201,7 +202,7 @@ export function setPreparedInWilderness(pc: CharacterSheet, daily: DailyResource
   const d: DailyResources = { ...(daily ?? {}), preparedInWilderness: inWilderness };
   const items = syncArchetypeItems(pc, d, false);
   if (items) d.archetypeItems = items; else delete d.archetypeItems;
-  return d;
+  return reconcileDailyOwnedResources(pc,d);
 }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +297,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.monsterHunterDailyGrants;
   delete d.monsterHunterPending;
   if(pc.className.toLowerCase()==='psychic')d.psychicNonClassFocusSpent=false;
-  return d;
+  return recoverDailyOwnedResources(pc,d);
 }
 
 /** Spends staff charges for casting a spell of `rank` (cantrips cost nothing). */
