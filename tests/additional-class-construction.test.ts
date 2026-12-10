@@ -310,3 +310,20 @@ const expiring={...bloodCreated,thralls:bloodCreated.thralls.map(t=>({...t,durat
 const expiredBlood=settleThrallBoundary(expiring,{kind:'turn',actorId:bloodOwner.id,boundary:'start'},'test-enc');
 assert.equal(expiredBlood?.combatants[0].currentHp,7);
 assert.equal(expiredBlood?.thralls.length,0);
+
+import {OVERDRIVE,planOverdrive,overdriveStrikeDamage} from '../src/lib/rules/integration/inventorOverdrive';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+const overdriveActor={...thrallOwner,id:'inventor-overdrive',className:'Inventor',level:7,feats:inventor7.feats,skills:{crafting:inventor7.skills.crafting.modifier},playerAttributes:inventor7.attributes,maxHp:100,currentHp:100,tempHp:0,conditions:[],actionsRemaining:3} as Combatant;
+assert.ok(overdriveActor.feats?.some(f=>f.publishedFeatSourceId===OVERDRIVE));
+const overdriveClock={encounterId:'inventor-test',round:1};
+const firstOverdrive=planOverdrive([overdriveActor],overdriveActor.id,overdriveActor.id,overdriveClock,thrallTiles,()=>20);
+assert.ok(firstOverdrive.ok);
+assert.equal(firstOverdrive.state[0].actionsRemaining,2);
+assert.equal(overdriveStrikeDamage(firstOverdrive.state[0]).base,inventor7.attributes.int+2);
+assert.equal(planOverdrive(firstOverdrive.state,overdriveActor.id,overdriveActor.id,overdriveClock,thrallTiles,()=>20).ok,false);
+let cooldownActor=firstOverdrive.state[0];
+for(let i=0;i<10;i++)cooldownActor=advanceCombatOwnedEffects(cooldownActor,{kind:'turn',actorId:cooldownActor.id,boundary:'start'});
+assert.equal(overdriveStrikeDamage(cooldownActor).base,0);
+assert.equal(planOverdrive([cooldownActor],cooldownActor.id,cooldownActor.id,{...overdriveClock,round:11},thrallTiles,()=>20).ok,false);
+for(let i=0;i<10;i++)cooldownActor=advanceCombatOwnedEffects(cooldownActor,{kind:'turn',actorId:cooldownActor.id,boundary:'start'});
+assert.equal(planOverdrive([cooldownActor],cooldownActor.id,cooldownActor.id,{...overdriveClock,round:21},thrallTiles,()=>20).ok,true);

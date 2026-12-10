@@ -1,3 +1,4 @@
+import {OVERDRIVE,planOverdrive,overdriveIssue} from './inventorOverdrive';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
@@ -131,6 +132,22 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(feat.publishedFeatSourceId===OVERDRIVE){
+      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
+      const clock={encounterId:encounter.id,round};
+      const issue=overdriveIssue(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap);
+      if(issue){pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:issue});return;}
+      const dice:number[]=[];
+      const plan=planOverdrive(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap,sides=>{const n=rollFormula('1d'+sides);dice.push(n);return n;});
+      if(!plan.ok)return;
+      setCombatants(prev=>{
+        let i=0;
+        const replay=planOverdrive(prev,activeCombatant.id,turnOwnerId,clock,tileMap,()=>dice[i++]);
+        return replay.ok?replay.state:prev;
+      });
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:degreeLabel(plan.check.degree)+(plan.recharge?'; '+plan.damage+' HP lost; '+plan.recharge+' round cooldown.':'.')});
+      return;
+    }
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
       const suppressed=!activeCombatant.championAuraSuppressed;
