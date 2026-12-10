@@ -3,7 +3,7 @@ import type {ImportedFeat,SkillKey} from '../types/pf2e';
 
 export interface TaggedClassChoice {sourceId:string;flag:string;value:string}
 export interface TaggedClassChoiceOption {sourceId:string;flag:string;label:string;options:string[]}
-type Option={id:string;name:string;actions:ImportedFeat['actions'];traits:string[];book:string;children?:Option[];skill?:SkillKey};
+type Option={id:string;name:string;actions:ImportedFeat['actions'];traits:string[];book:string;children?:Option[];skill?:SkillKey;selectionLabel?:string;extra?:string};
 type Row=[string,string,1|2|'passive',string[]?];
 const tactic=(rows:Row[]):Option[]=>rows.map(([id,name,actions,extra])=>({id:'actions:'+id,name,actions,traits:['commander','tactic',...(extra??[])],book:'Pathfinder Battlecry!'}));
 const basic=tactic([
@@ -16,11 +16,13 @@ const expert=tactic([
 const passive=(cls:string,book:string,rows:[string,string][]):Option[]=>rows.map(([id,name])=>({id:'class-features:'+id,name,actions:'passive',traits:[cls],book}));
 type Group={className:string;level:number;parentId:string;name:string;flags:string[];options:Option[]};
 // Each way's two child grants are conditioned only on class:gunslinger in
-// the pinned source. Spellshot is an archetype; Pistolero needs a nested
-// Deception/Intimidation selection and remains outside this ordinary slice.
+// the pinned source. Spellshot is a class archetype; Pistolero's nested
+// skill choice is encoded as two distinct selections of the same published feature.
 const gunAction=(id:string,name:string,actions:ImportedFeat['actions']):Option=>({id:'actions:'+id,name,actions,traits:['gunslinger'],book:'Pathfinder Guns & Gears'});
 const gunWay=(id:string,name:string,skill:SkillKey,children:Option[]):Option=>({id:'class-features:'+id,name,actions:'passive',traits:['gunslinger'],book:'Pathfinder Guns & Gears',skill,children});
+const pistoleroChildren=[gunAction('RADNqsvAt4gP9FOX',"Raconteur's Reload",1),gunAction('EeM0Czaep7G5ZSh5','Ten Paces','free')];
 const gunWays=[
+ ...(['deception','intimidation'] as const).map(skill=>({...gunWay('qRLRrHf0kzaJ7xt0','Way of the Pistolero',skill,pistoleroChildren),selectionLabel:'Way of the Pistolero — '+skill,extra:skill})),
  gunWay('QWXvksGJhOjXbBqi','Way of the Sniper','stealth',[gunAction('gBhWEy3ToxQeCLQm','Covered Reload',1),gunAction('Tlrde2xh7AhesXNB','One Shot, One Kill','free')]),
  gunWay('a3pSIKkDVTvvNSRO','Way of the Drifter','acrobatics',[gunAction('jSC5AYEfliOPpO3H','Reloading Strike',1),gunAction('Uq2qy9aGNQ5JcPI1','Into the Fray','free')]),
  gunWay('YryaWAGcHeaRnXzS','Way of the Triggerbrand','thievery',[gunAction('WpCs3QmPVn8SRbXy','Touch and Go',1),gunAction('DFRLID6lIRw7CzOT','Spring the Trap','free')]),
@@ -29,7 +31,16 @@ const gunWays=[
 /** Reviewed projection of pinned ChoiceSet filters and unconditional/matching
  * class predicates. Nested ChoiceSet/GrantItem children are excluded. Ownership
  * is not proof of runtime execution or of prepared-tactic availability. */
+const animistFeat=(id:string,name:string,actions:ImportedFeat['actions'],traits:string[]):Option=>({id:'feats:'+id,name,actions,traits,book:'Pathfinder War of Immortals'});
+const animistPractice=(id:string,name:string,child:Option):Option=>({...passive('animist','Pathfinder War of Immortals',[[id,name]])[0],children:[child]});
 const groups:Group[]=[
+ {className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',name:'Animistic Practice',flags:['animisticPractice'],options:[
+   animistPractice('NRQOorKeZ310FXuk','Seer',animistFeat('0CjMvMLW6kL1TO6e','Apparition Sense','passive',['animist','divine'])),
+   animistPractice('Zz7FPvmAaOpebHbu','Liturgist',animistFeat('M8jbV0il124Ve5oV','Circle of Spirits',1,['animist','apparition','concentrate'])),
+ ]},
+ {className:'Necromancer',level:1,parentId:'class-features:lM2qUPIKrxDGp5HQ',name:'Fatal Method',flags:['fatalMethod'],options:[
+   {...passive('necromancer','Pathfinder Impossible Magic',[['vt0idZAV9EDD1UN1','Puppeteer']])[0],children:[{id:'actions:HW8FAK8Gp9GBrFUo',name:'Consume Thrall',actions:'free',traits:['concentrate','necromancer','occult'],book:'Pathfinder Impossible Magic'}]},
+ ]},
  {className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',name:"Gunslinger's Way",flags:['way'],options:gunWays},
  {className:'Commander',level:1,parentId:'class-features:2IysodKQuf62jmd7',name:'Tactics',flags:['firstTactic','secondTactic','thirdTactic','fourthTactic','fifthTactic'],options:basic},
  {className:'Commander',level:7,parentId:'class-features:ZvsiPWL9mVZk5Tz1',name:'Expert Tactician',flags:['firstTactic','secondTactic'],options:[...basic,...expert]},
@@ -46,7 +57,7 @@ const groupAt=(className:string,level:number)=>characterSourceRevision==='7d3884
 const ownedIds=(records:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[])=>new Set(records.map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId));
 export function taggedClassChoiceOptions(className:string,level:number,owned:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[]=[]):TaggedClassChoiceOption[]{
  const ids=ownedIds(owned);
- return groupAt(className,level).flatMap(g=>g.flags.map((flag,i)=>({sourceId:g.parentId,flag,label:g.name+(g.flags.length>1?' '+(i+1):''),options:g.options.filter(o=>!ids.has(o.id)).map(o=>o.name)})));
+ return groupAt(className,level).flatMap(g=>g.flags.map((flag,i)=>({sourceId:g.parentId,flag,label:g.name+(g.flags.length>1?' '+(i+1):''),options:g.options.filter(o=>!ids.has(o.id)).map(o=>o.selectionLabel??o.name)})));
 }
 export function resolveTaggedClassChoices(className:string,level:number,choices:readonly TaggedClassChoice[],owned:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[]=[]){
  const available=groupAt(className,level), ids=ownedIds(owned);
@@ -57,12 +68,12 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
   const records:ImportedFeat[]=[];
   for(const flag of group.flags){
    const picked=choices.filter(c=>c.sourceId===group.parentId&&c.flag===flag);
-   const option=picked.length===1?group.options.find(o=>o.name===picked[0].value):undefined;
+   const option=picked.length===1?group.options.find(o=>(o.selectionLabel??o.name)===picked[0].value):undefined;
    if(!option||ids.has(option.id))return;
    ids.add(option.id);
    for(const item of [option,...(option.children??[])]){
     if(item!==option){if(ids.has(item.id))return;ids.add(item.id);}
-    records.push({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+item.id,name:item.name,category:'Feature',level,actions:item.actions,traits:[...item.traits],ruleStatus:'resolved',publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+    records.push({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+item.id,name:item.name,category:'Feature',level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved',publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
    }
   }
   result.set(group.parentId,records);
@@ -72,7 +83,7 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
 export function defaultTaggedClassChoices(className:string,level:number):TaggedClassChoice[]{
  const picks:TaggedClassChoice[]=[];
  const known:ImportedFeat[]=[];
- const preferred=['Strike Hard!','Shields Up!','Gather to Me!','Reload!','Pincer Attack','Take the High Ground','Seek and Destroy','The Brave','Peerless under Heaven','Bone'];
+ const preferred=['Strike Hard!','Shields Up!','Gather to Me!','Reload!','Pincer Attack','Take the High Ground','Seek and Destroy','The Brave','Peerless under Heaven','Bone','Way of the Sniper','Seer','Puppeteer'];
  for(let at=1;at<=level;at++){
   const chosen=new Set<string>();
   const batch=taggedClassChoiceOptions(className,at,known).map(o=>{
@@ -105,6 +116,6 @@ export function validTaggedConstructionChoices(className:string,level:number,cho
 export function taggedStartingSkills(className:string,choices:readonly TaggedClassChoice[]=[]):SkillKey[]{
  const resolved=resolveTaggedClassChoices(className,1,choices.filter(c=>taggedClassChoiceOptions(className,1).some(o=>o.sourceId===c.sourceId&&o.flag===c.flag)));
  if(!resolved)return [];
- const ids=new Set([...resolved.values()].flat().map(f=>f.publishedFeatSourceId));
- return groupAt(className,1).flatMap(g=>g.options.filter(o=>ids.has(o.id)&&o.skill).map(o=>o.skill!));
+ const owned=[...resolved.values()].flat();
+ return groupAt(className,1).flatMap(g=>g.options.filter(o=>o.skill&&owned.some(f=>f.publishedFeatSourceId===o.id&&f.extra===o.extra)).map(o=>o.skill!));
 }

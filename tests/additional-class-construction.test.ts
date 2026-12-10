@@ -93,3 +93,14 @@ assert.equal(resolveDamagePackets({...protectedGuardian,wearingArmor:false},stri
 assert.equal(resolveDamagePackets({...protectedGuardian,armorCheck:undefined},strike).total,10);
 assert.equal(resolveDamagePackets({...protectedGuardian,feats:[]},strike).total,10);
 assert.equal(resolveDamagePackets(protectedGuardian,[{type:'fire',amount:10}]).total,10);
+
+const pistoleroDraft=createRecommendedDraft('Gunslinger',1);
+pistoleroDraft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Pistolero — intimidation'}];
+const pistolero=buildCharacterSheetFromDraft(pistoleroDraft);
+assert.equal(pistolero.skills.intimidation.profRank,2);
+assert.ok(pistolero.feats.some(f=>f.publishedFeatSourceId==='class-features:qRLRrHf0kzaJ7xt0'&&f.extra==='intimidation'));
+assert.ok(pistolero.feats.some(f=>f.publishedFeatSourceId==='actions:RADNqsvAt4gP9FOX'));
+const animist=buildCharacterSheetFromDraft(createRecommendedDraft('Animist',1));
+assert.ok(animist.feats.some(f=>f.publishedFeatSourceId==='feats:0CjMvMLW6kL1TO6e'));
+const necromancer=buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',1));
+assert.ok(necromancer.feats.some(f=>f.publishedFeatSourceId==='actions:HW8FAK8Gp9GBrFUo'));
