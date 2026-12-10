@@ -67,11 +67,12 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
+ const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
  const nativeOnly=isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,linkedRecipient,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
@@ -94,13 +95,19 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
  const ids=spellAreaTargets(area,state,caster.id,true).filter(target=>vitalityRecipientMode(energy,target,target.side===caster.side,true)!=='none').map(target=>target.id);
  return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
 }
+/** Exact owned linked recipient; a cast cannot nominate a different creature. */
+export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:string,profile:Pick<BoundPlan,'linkedRecipient'>):Combatant|undefined{
+ const matches=profile.linkedRecipient?state.filter(a=>a.masterCombatantId===casterId&&a.companionKind===profile.linkedRecipient&&!a.defeated&&a.side==='pc'):[];
+ return matches.length===1?matches[0]:undefined;
+}
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
+ if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
- if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.emanation&&!profile.area&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 willing undead creature'&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires willing undead recipient';
  if(profile.row.targetText==='1 living creature'&&!isLiving(target))return 'Requires living recipient';
- if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>(a.masterCombatantId===caster.id||a.masterCombatantId===target.id)&&!(hasPrimitiveRecurringHealing(profile.steps)&&a.companionKind==='familiar'&&a.masterCombatantId===caster.id)))return 'Linked actors not migrated';
+ if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>(a.masterCombatantId===caster.id||a.masterCombatantId===target.id)&&!(profile.linkedRecipient&&a.id===target.id)&&!(hasPrimitiveRecurringHealing(profile.steps)&&a.companionKind==='familiar'&&a.masterCombatantId===caster.id)))return 'Linked actors not migrated';
  if(g.reviewedAuras||g.regeneration?.grants.length||state.some(a=>a.regenerationState||a.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
  const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='damage':profile.row.target==='enemy'||!!profile.area;
  if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
