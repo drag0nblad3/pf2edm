@@ -40,6 +40,7 @@ import {applyHeldTargetDamage} from './monsterConstrict';
 import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
 import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
 import {applyStrikeFollowup} from './strikeFollowup';
+import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
 import { CRATE_TERRAIN_CHANGE } from './battlefieldObjects';
@@ -180,6 +181,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===ORDINARY_ATHLETICS)return applyOrdinaryAthleticsChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
