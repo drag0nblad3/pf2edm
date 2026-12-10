@@ -12,6 +12,12 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'effect.damage-defense':i=>{
+  const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
+  const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
+  if(!exact(i,['recipient','defenses','duration'])||i.recipient!=='recipient'||!exact(i.duration,['value','unit'])||!pos(rounds)||rounds>600||!Array.isArray(i.defenses)||!i.defenses.length||i.defenses.length>8||!i.defenses.every(d=>exact(d,['defense','damageType','value'])&&['resistance','weakness'].includes(d.defense)&&types.includes(d.damageType)&&pos(d.value))||new Set(i.defenses.map(d=>d.defense+':'+d.damageType)).size!==i.defenses.length)return issue('Expected fixed typed defense group and duration');
+  return {scope:'target',operation:'defense.timed',data:{recipient:i.recipient,defenses:i.defenses,rounds},requires:['damage-defense-policy','duration-policy','owning-application']};
+ },
  'composition.source-reference':i=>{
   if(!exact(i,['reference','targetId','name','type','referenceStatus','label','relationship'])||![i.reference,i.targetId,i.name].every(text)||
    !['effect','condition','action','feat','spell','equipment','consumable'].includes(i.type)||!['exact-source','name-review'].includes(i.referenceStatus)||
