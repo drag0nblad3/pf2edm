@@ -488,4 +488,15 @@ export const BUILDER_CLASSES: ClassOption[] = [
     portraitColor: '#8297A6',
     roleSummary: 'Armored protector with 12 HP per level and physical resistance. Taunt and Intercept Attack support ordinary native weapon attacks. Additional restricted reactions and other hostile action or damage routes remain incomplete.',
   },
+  {
+    // Pathfinder Battlecry!, classes:Oyee5Ds9uwYLEkD0. No subclass.
+    name:'Commander',hpPerLevel:8,keyAbilities:['int'],subclasses:[''],
+    perceptionRank:4,saves:{fortitude:2,reflex:4,will:4},
+    weaponProfLvl1:2,armorProfLvl1:2,baseTrainedSkills:2,autoSkills:['society'],
+    autoFeats:["Commander's Banner",'Tactics','Drilled Reactions','Shield Block'],
+    recommendedFeats:['Toughness','Battle Medicine'],
+    defaultWeaponId:'longsword',defaultArmorId:'breastplate',defaultShieldId:'steel_shield',
+    portraitColor:'#8B7460',
+    roleSummary:'Intelligence-based battlefield leader. Recommended tactic folio and Warfare Lore acquired; banner aura, squad drill and tactic execution remain manual.',
+  },
 ];

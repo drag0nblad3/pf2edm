@@ -8,6 +8,7 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
+import {defaultCommanderFolio,defaultPreparedCommanderTactics,withCommanderWarfareLore} from './commanderTactics';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -192,6 +193,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(cls.name==='Commander'){
+    if(lvl>=3)addFeat('Warfare Expertise','Feature',3);
+    if(lvl>=5)addFeat('Military Expertise','Feature',5);
+    if(lvl>=7)addFeat('Expert Tactician','Feature',7);
+    feats.push(...defaultCommanderFolio(lvl));
+  }
   if(cls.name==='Guardian'&&lvl>=3){addFeat('Tough To Kill','Feature',3);addFeat('Diehard','Feature',3);}
   if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
     addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
@@ -247,7 +254,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
     baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
-      : isTrained ? (heritageExpert||lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
+      : isTrained ? (heritageExpert||lvl >= 3 && !['Thaumaturge','Guardian','Commander'].includes(cls.name) && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
@@ -313,7 +320,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
-    if(cls.name==='Guardian')return Math.max(sourceClassRankFloor(cls.name,lvl)?.[category]??0,dedicationRank) as ProficiencyRank;
+    if(cls.name==='Guardian'||cls.name==='Commander')return Math.max(sourceClassRankFloor(cls.name,lvl)?.[category]??0,dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
   };
@@ -576,6 +583,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
-  const built={ ...sheet, creationRecord, levelHistory, inventory };
+  const built={ ...sheet, creationRecord, levelHistory, inventory,
+    ...(cls.name==='Commander'?{lores:withCommanderWarfareLore(sheet.lores,lvl,mods.int),commanderPreparedTactics:defaultPreparedCommanderTactics(lvl)}:{}) };
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }

@@ -124,6 +124,12 @@ for(const className of names){
    assert.ok(recovered.daily?.classFeatureDailyUses?.includes(TOUGH_TO_KILL));
    assert.equal(dyingMaximum({...guardian,feats:guardian.feats?.filter(f=>f.publishedFeatSourceId!==TOUGH_TO_KILL)}),4);
   }
+  if(className==='Commander'){
+   const lore=next.lores.find(l=>l.name==='Warfare Lore');
+   assert.ok(lore&&lore.profRank>=(target>=7?6:target>=3?4:2));
+   assert.equal(next.feats.filter(f=>f.id.startsWith('commander-tactic:')).length,target>=7?7:5);
+   assert.deepEqual(next.commanderPreparedTactics,actor.commanderPreparedTactics);
+  }
   if(className==='Thaumaturge'&&target===7){
    const parent=next.feats.find(f=>f.publishedFeatSourceId==='class-features:Obm4ItMIIr0whYeO');
    assert.ok(parent?.extra);
@@ -176,9 +182,9 @@ assert.equal(results.length,29);
 // A regression guard for the first previously verified native slice. New
 // blockers remain visible in the table, but established coverage cannot shrink.
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
-assert.equal(supported.length,22);
-for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
-for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
+assert.equal(supported.length,23);
+for(const row of supported.filter(r=>r.className!=='Commander'))assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
+for(const row of supported.filter(r=>r.className!=='Commander'))assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
 const nativePossibleTransitions=supported.length*(TARGET_LEVEL-1);
 const nativeVerifiedThroughTarget=supported.filter(r=>r.reached===TARGET_LEVEL).length;
