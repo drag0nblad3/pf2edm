@@ -1539,6 +1539,19 @@
       "manualFollowups": [
         "Organ regrowth and reattaching body parts remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:4U2ZV1v38D0y2CRl",
+      "sourceFingerprint": "f5d86d47dc5eb3030022216420f1ae51ceb614e8728d405a4aa1fd1e955e9028",
+      "target": "enemy",
+      "recurringHealing": true,
+      "secondaryRecipient": "willing-ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:oNAqqcxPjzPCJJmW",
+          "fingerprint": "906a112733212b87d16399450721f0b687934150ae1d0caaeef459b92948c116"
+        }
+      ]
     }
   ]
 }
