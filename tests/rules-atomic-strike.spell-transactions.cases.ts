@@ -258,3 +258,20 @@ import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/i
  assert.ok(disrupted);assert.equal(disrupted[1].compiledEffects?.recurringHealing?.length,1);
  assert.equal(settleCompiledRecurringHealing(disrupted,[ally.id])[1].currentHp,11);
 }
+
+// Sustained effects can own a recurring grant plus first-Sustain temporary HP.
+{
+ const caster={...spellHero,currentHp:1,maxHp:40,tempHp:0},ally={...saveEnemy,id:'sustain-temp-ally',side:'pc' as const,currentHp:1,maxHp:40,tempHp:0,conditions:[]};
+ const definition:CompiledEffectDefinition={source:{kind:'spell',id:'fixture:sustain-temp',name:'Fixture',origin:'Fixture'},duration:{kind:'sustained',maximumSeconds:24},members:[{id:'fixture:sustain-temp/rule:0',kind:'recurring-healing',family:'fast-healing',amount:4,eligibility:'living',temporaryHpOnSustain:6}]};
+ let state=applyLiveCompiledEffect([caster,ally],definition,{id:'sustain-temp-group',originId:caster.id,recipientId:ally.id,encounterId:'spell-test',turnOwnerId:caster.id});
+ assert.equal(state[1].tempHp,6);assert.equal(state[1].currentHp,1);assert.ok(state[1].temporaryHpSource);
+ assert.equal(validateLiveCompiledEffects(state[1].compiledEffects!,ally.id,new Set([caster.id,ally.id])),undefined);
+ state=settleTurnBoundary(state,caster.id,1,new Set([caster.id]),{}).state;
+ assert.equal(state[1].currentHp,5);assert.equal(state[1].tempHp,6);
+ state=settleTurnBoundary(state,ally.id,1,new Set([ally.id]),{}).state;
+ assert.equal(state[1].tempHp,0);
+ const choice=compiledSustainChoices(state,caster.id)[0];assert.ok(choice);
+ const renewed=planLiveCompiledSustain(state,caster.id,caster.id,choice);assert.ok(renewed);assert.equal(renewed[1].tempHp,6);
+ assert.equal(planLiveCompiledSustain(renewed,caster.id,caster.id,choice),null);
+ const disrupted=planLiveCompiledSustain(state,caster.id,caster.id,choice,'disrupted');assert.ok(disrupted);assert.equal(disrupted[1].tempHp,0);assert.equal(disrupted[1].compiledEffects,undefined);
+}
