@@ -49,3 +49,19 @@ export function skillMovementAllowance(actor:Owner,action:string,speed:number,or
   (actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r))
   .map(r=>Math.min(speed,Math.floor(speed*r.speedFraction/5)*5)));
 }
+
+/** Source-owned statistic alternatives for rolled skill actions. The calling
+ * action provides its existing contextual modifier calculation. */
+type SkillSubstitution={source:string;minimumLevel:number;action:string;from:SkillKey;to:SkillKey};
+const substitutions:readonly SkillSubstitution[]=[
+ {source:'feats:B2sX3irC8DEH7JyY',minimumLevel:4,action:'tumble-through',from:'acrobatics',to:'performance'},
+];
+export function bestCombatSkillStatistic(actor:Combatant,action:string,defaultSkill:SkillKey,modifier:(skill:SkillKey)=>number){
+ let skill=defaultSkill,total=modifier(defaultSkill);
+ for(const rule of substitutions){
+  if(rule.action!==action||rule.from!==defaultSkill||!owns(actor,rule)||!Number.isFinite(actor.skills?.[rule.to]))continue;
+  const candidate=modifier(rule.to);
+  if(Number.isFinite(candidate)&&candidate>total){skill=rule.to;total=candidate;}
+ }
+ return {skill,total};
+}
