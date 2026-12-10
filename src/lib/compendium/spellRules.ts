@@ -28,7 +28,7 @@ export function resolveSpellEntry(
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
   if(!hit)return display;
   // Prefer a complete canonical primitive save projection to stale summaries.
-  if(hit.sv&&!isInnate&&!display.compiledEffect&&!display.rankProfiles&&!display.conditionApplied&&display.ruleStatus!=='custom'){
+  if(hit.sv&&!isInnate&&!display.compiledEffect&&!display.rankProfiles&&display.ruleStatus!=='custom'){
     const canonical=spellFromCompendium(hit,{id:display.id,name:display.name,rank:display.rank,tradition:display.tradition,isFocus:display.isFocus,isCantrip:display.isCantrip,isInnate:display.isInnate},effectiveRank);
     const projected=projectPrimitiveSaveSpell(canonical,hit,effectiveRank);
     if(projected!==canonical&&projected.saveOutcomes&&!projected.manualOnly)return projected;
