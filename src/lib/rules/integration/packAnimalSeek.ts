@@ -1,3 +1,4 @@
+import {publishedTremorsenseRange,groundSenseReaches} from './impreciseGroundSense';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -34,7 +35,7 @@ type Candidate={target:Combatant;previous:Detection;precise:boolean};
 export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):Candidate[]{
  if(packSeekIssue(actor,g))return [];
  const lights=combatLightsForState(g.lightSources,state),out:Candidate[]=[];
- const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor);
+ const wavesense=publishedWavesenseRange(actor),scent=publishedScentRange(actor),tremor=publishedTremorsenseRange(actor);
  for(const t of state){
   if(t.side!=='pc'||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
@@ -47,7 +48,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
   const scentTarget=!t.traits?.some(v=>['construct','undead','spirit','incorporeal','elemental'].includes(v.toLowerCase()));
-  const imprecise=scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense);
+  const imprecise=scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
   out.push({target:t,previous,precise});
  }
@@ -70,7 +71,7 @@ export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
   for(const c of packSeekCandidates(a,state,g)){
    const dc=10+getEffectiveSkill(c.target,'stealth');
-   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{againstActorId:c.target.id,hearingBased:false,visionOnlyPrecise:!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});
