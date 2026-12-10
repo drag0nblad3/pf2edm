@@ -1,4 +1,5 @@
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
+import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
@@ -326,11 +327,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (key === 'battle_medicine') {
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
-      if(!ally)return;
+      if(!ally||ally.defeated||ally.side!=='pc'||!canPay(activeCombatant,1))return;
+      const kit=battleMedicineToolkit(activeCombatant);
+      if(!kit||combatActionRestrictions(activeCombatant,{id:'battle-medicine',traits:['manipulate','healing']}).length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires a held healer’s toolkit, or a worn toolkit and a free hand.'});return;}
       const rank=activeCombatant.skillRanks?.medicine??0;
       const tiers=medicineChoices(rank);
       if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
-      if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
+      if (ally.id !== activeCombatant.id && (!withinCreatureReach(activeCombatant,ally,5)||checkCreatureLine(activeCombatant,ally,tileMap,5,true).blocked)) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
@@ -348,7 +351,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       spendActions(activeCombatant.id, 1);
       // Assurance ignores all ability, item, status and circumstance modifiers.
       // It does not consume Guidance because its bonus is not used.
-      const med = useMedicineAssurance?0:resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
+      const med = useMedicineAssurance?0:combatToolkitCheck(activeCombatant,'medicine',kit,[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]);
       if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
       const deg=check.degree;
