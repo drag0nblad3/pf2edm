@@ -147,7 +147,7 @@ assert.equal(invalidLevel1.feats.some(f=>f.name==='Familiar'),false);
 assert.equal(invalidLevel1.companions?.length??0,0);
 console.log('Wizard thesis selections, grants, familiar ability budget and invalid feat gating.');
 
-import {applyWidenSpell,spellshapeRange,ownsSpellshape} from '../src/lib/rules/spellcasting/wizardSpellshape';
+import {applyWidenSpell,spellshapeRange,ownsSpellshape,applyConcealSpell,spellCastingObservable,spellEffectPrivate} from '../src/lib/rules/spellcasting/wizardSpellshape';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 const breatheFire=resolveSpellEntry('Breathe Fire',1,'arcane',1);
 assert.equal(applyWidenSpell(breatheFire).areaRadiusFt,20);
@@ -197,3 +197,9 @@ assert.equal(spellshapeRange({...claw,manualOnly:false,ruleStatus:'automated'},2
 assert.equal(spellshapeRange({...fireball,publishedSpellSourceId:'spells:wrong'},2,true),fireball.rangeFt);
 assert.strictEqual(applyWidenSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).areaRadiusFt,fireball.areaRadiusFt);
 console.log('Reach/Widen spellshaping: owned action, shared preview and execution geometry, no false range on line or cone, conflicting source rejected');
+
+const subtleFire=applyConcealSpell(breatheFire);
+assert.equal(spellCastingObservable(subtleFire),false);
+assert.equal(spellEffectPrivate(subtleFire),false);
+assert.equal(spellCastingObservable(breatheFire),true);
+assert.strictEqual(applyConcealSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).traits,fireball.traits);

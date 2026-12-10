@@ -1,4 +1,4 @@
-import {ownsSpellshape} from '../spellcasting/wizardSpellshape';
+import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
@@ -90,10 +90,8 @@ export interface BoardClassContext {
   boardStrikeGeometry: () => GroundGeometry;
   setChargeDraft: (draft: ChargePreviewDraft | null) => void;
   setMoveMode: (mode: BoardMoveMode) => void;
-  reachSpellActive: boolean;
-  setReachSpellActive: (active: boolean) => void;
-  widenSpellActive:boolean;
-  setWidenSpellActive:(active:boolean)=>void;
+  spellshapeActive:SpellshapeMode|null;
+  setSpellshapeActive:(mode:SpellshapeMode|null)=>void;
   medicineChoice: MedicineChoice | null;
   setMedicineChoice: (choice: MedicineChoice | null) => void;
   healCombatant: (id: string, amount: number) => void;
@@ -110,7 +108,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, reachSpellActive, setReachSpellActive, widenSpellActive, setWidenSpellActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
@@ -316,19 +314,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if (key === 'reach_spell') {
-      if (activeActionsRemaining < 1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)||!ownsSpellshape(activeCombatant,'Reach Spell')||combatActionRestrictions(activeCombatant,{id:'spellshape:reach',traits:['concentrate']}).length) return;
-      spendActions(activeCombatant.id, 1,0,'ordinary',true);
-      setReachSpellActive(true);
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Reach Spell (1◆)', detail: 'Next spell this turn gains +30 ft range.' });
-      return;
-    }
-    if(key==='widen_spell'){
-      if(activeActionsRemaining<1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)||
-        !ownsSpellshape(activeCombatant,'Widen Spell')||combatActionRestrictions(activeCombatant,{id:'spellshape:widen',traits:['manipulate']}).length)return;
+    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'){
+      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':'conceal';
+      const name=mode==='reach'?'Reach Spell':mode==='widen'?'Widen Spell':'Conceal Spell';
+      if(activeActionsRemaining<1||spellshapeActive||!canPay(activeCombatant,1)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,{id:'spellshape:'+mode,traits:[mode==='widen'?'manipulate':'concentrate']}).length)return;
       spendActions(activeCombatant.id,1,0,'ordinary',true);
-      setWidenSpellActive(true);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Widen Spell (1◆)',detail:'Your next instantaneous burst, cone or line has an enlarged area.'});
+      setSpellshapeActive(mode);
+      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Applies to the next eligible spell this turn.'});
       return;
     }
     if (key === 'battle_medicine') {
