@@ -1,3 +1,4 @@
+import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
 import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
@@ -124,20 +125,28 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   let regenerationState:RegenerationActorState|undefined=target.regenerationState;
   let regenerationSuppressions=regenerationState?.suppressions;
   let protectedByRegeneration=false;
-  if(regeneration&&(grants.length||regenerationState)&&!target.defeated){
-    if(target.isSummoned||target.companionKind)throw Error('Companion regeneration requires reviewed lifecycle authority');
-    const turn=regeneration.recipientTurnIndices.get(targetId);
-    if(turn===undefined)throw Error('Missing regeneration recipient clock');
-    regenerationState=regenerationActorState(target,grants,regeneration.encounterId,turn);
+  let dynamicRecipient=target;
+  const dynamicGrants=compiledRegenerationGrants(target);
+  if((dynamicGrants.length||regeneration&&(grants.length||regenerationState))&&!target.defeated){
+    if(target.isSummoned||target.companionKind||dynamicGrants.length&&sharedPartnerId)throw Error('Companion regeneration requires reviewed lifecycle authority');
     if(dmg!==settledDamage)throw Error('Unattributed reaction damage with regeneration');
     const packets=result.mitigatedPackets;
     const eligible=(p:DamagePacket)=>magicHardness!==undefined||physicalDamage(p.type);
     const eligiblePackets=packets.filter(p=>eligible(p)&&p.amount>0);
     if(blocked&&blocked.prevented>0&&blocked.prevented<blockable&&eligiblePackets.length>1)throw Error('Ambiguous post-block regeneration damage types');
     const actual=blocked?packets.map(p=>eligible(p)?{...p,amount:blocked.prevented===blockable?0:Math.max(0,p.amount-blocked.prevented)}:p):packets;
-    regenerationSuppressions=suppressRegenerationFromDamage(grants,regenerationState.suppressions,targetId,actual,turn,regeneration.clock);
-    regenerationState={...regenerationState,suppressions:regenerationSuppressions};
-    protectedByRegeneration=regenerationPreventsDeath(grants,regenerationSuppressions,targetId,regeneration.clock);
+    if(dynamicGrants.length){
+      dynamicRecipient=suppressCompiledRegeneration(target,actual,turnOwnerId);
+      protectedByRegeneration=compiledRegenerationPreventsDeath(dynamicRecipient);
+    }
+    if(regeneration&&(grants.length||regenerationState)){
+      const turn=regeneration.recipientTurnIndices.get(targetId);
+      if(turn===undefined)throw Error('Missing regeneration recipient clock');
+      regenerationState=regenerationActorState(target,grants,regeneration.encounterId,turn);
+      regenerationSuppressions=suppressRegenerationFromDamage(grants,regenerationState.suppressions,targetId,actual,turn,regeneration.clock);
+      regenerationState={...regenerationState,suppressions:regenerationSuppressions};
+      protectedByRegeneration=protectedByRegeneration||regenerationPreventsDeath(grants,regenerationSuppressions,targetId,regeneration.clock);
+    }
   }
   const psychicDefenses=temporaryPsychicDefenses(target.conditions,target);
   // Temporary sources are not evidence of an inherent monster statistic.
@@ -220,6 +229,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     return {
       ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
       ...(c.id===targetId&&regenerationState?{regenerationState}:{}),
+      ...(c.id===targetId&&dynamicRecipient!==target?{compiledEffects:dynamicRecipient.compiledEffects}:{}),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
