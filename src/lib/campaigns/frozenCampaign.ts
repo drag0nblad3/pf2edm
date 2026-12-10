@@ -1,3 +1,4 @@
+import {projectHazardCampaignActors,canUseHazardToolkit,hazardDispelChoices} from './hazardCampaignActors';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
 import {STARSTONE_LATER_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
@@ -40,29 +41,7 @@ const clock=(p:SavedSessionProgress)=>gameTimeTicks(p.restClock!.totalMinutes)*6
 const rosterId=(a:Combatant)=>a.sourceCharacterId??'';
 const done=(p:SavedSessionProgress)=>p.sessionFlags.includes(doneFlag);
 const discovered=(p:SavedSessionProgress)=>p.simpleHazardStates?.[placementId]?.phase==='discovered';
-function project(p:SavedSessionProgress,party:readonly CharacterSheet[],scoutId:string){
- if(!p.restClock||party.length>8||hazardPartyLevel(p,party)===undefined||party.some(pc=>pc.companions?.length))return;
- const actors:Combatant[]=[];
- for(const [i,pc] of party.entries()){
-  const a=ordinaryHazardActor(p,pc);
-  const size=defaultAncestrySize(pc.ancestry);
-  if(!a||!['Tiny','Small','Medium'].includes(size))return;
-  actors.push({...a.actor,...(pc.id===scoutId?origin:{x:1,y:i+1,zFt:0}),size,
-   skillRanks:Object.fromEntries(Object.entries(pc.skills).map(([id,s])=>[id,s.profRank])),
-   spellcasters:p.partyCasters?.[pc.id]??pc.spellcasters,focusSpells:pc.focusSpells,
-   focusPointsCurrent:p.partyFocus[pc.id]??pc.focusPointsCurrent,actionsRemaining:3});
- }
- return actors;
-}
-function canUseToolkit(pc:CharacterSheet,p:SavedSessionProgress){
- const a=ordinaryHazardActor(p,pc),kit=ownedToolkit([pc],'thievery');
- return !!a&&!!kit&&ensureCharacterInventory(pc).some(i=>i.id===kit.itemId&&!i.containerId&&
-  (i.carryState==='worn'&&a.held.freeHands>0||i.carryState==='held'&&(a.held.heldItemHands?.[i.id]??0)>=2));
-}
-function dispels(actor:Combatant){
- return buildCastOptions(actor).filter(o=>o.spell.publishedSpellSourceId==='spells:9HpwDN4MYQJnW0LG')
-  .flatMap(o=>o.ranks.filter(r=>r.free>0&&preparePaidHazardDispel(actor,o.key,r.rank)).map(r=>({key:o.key,rank:r.rank})));
-}
+const project=(p:SavedSessionProgress,party:readonly CharacterSheet[],scoutId:string)=>projectHazardCampaignActors(p,party,(pc,i)=>pc.id===scoutId?origin:{x:1,y:i+1,zFt:0});
 export function frozenChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
  const bound=area(scene);
  if(!bound||done(p)||p.currentNodeId!==scene.id||!p.restClock||
@@ -75,7 +54,7 @@ export function frozenChoices(scene:ExplorationScene,p:SavedSessionProgress,part
   for(const actor of actors)for(const target of active.value.targets){
    const victim=actors.find(a=>a.id===target.actorId);
    if(!victim||creatureDistanceFt(actor,victim)>120||checkCreatureLine(actor,victim,buildTileMap(board.terrainTiles)).blocked)continue;
-   for(const cast of dispels(actor))options.push({action:{kind:'counteract',actorId:rosterId(actor),targetId:victim.id,...cast},label:actor.name+' · Dispel Magic (rank '+cast.rank+') on '+victim.name});
+   for(const cast of hazardDispelChoices(actor))options.push({action:{kind:'counteract',actorId:rosterId(actor),targetId:victim.id,...cast},label:actor.name+' · Dispel Magic (rank '+cast.rank+') on '+victim.name});
   }
   options.push({action:{kind:'wait'},label:'Advance 6 seconds'});
  }else{
@@ -84,8 +63,8 @@ export function frozenChoices(scene:ExplorationScene,p:SavedSessionProgress,part
    if(!pc)continue;
    options.push({action:{kind:'touch',actorId:pc.id},label:pc.name+' · Touch alcove object'});
    if(!discovered(p))continue;
-   if((pc.skills.thievery?.profRank??0)>=8&&canUseToolkit(pc,p))options.push({action:{kind:'disable',actorId:pc.id},label:pc.name+' · Disable a Device (DC 38)'});
-   for(const cast of dispels(actor))options.push({action:{kind:'counteract',actorId:pc.id,targetId:placementId,...cast},label:pc.name+' · Dispel Magic (rank '+cast.rank+')'});
+   if((pc.skills.thievery?.profRank??0)>=8&&canUseHazardToolkit(pc,p))options.push({action:{kind:'disable',actorId:pc.id},label:pc.name+' · Disable a Device (DC 38)'});
+   for(const cast of hazardDispelChoices(actor))options.push({action:{kind:'counteract',actorId:pc.id,targetId:placementId,...cast},label:pc.name+' · Dispel Magic (rank '+cast.rank+')'});
   }
  }
  return options;

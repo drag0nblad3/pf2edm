@@ -25,8 +25,8 @@ function update(s:EchoHazardState,outcomes:readonly {actorId:string;degree:strin
  const failedLast=outcomes.filter(r=>['failure','criticalFailure'].includes(r.degree)&&!neverEmit.includes(r.actorId)).map(r=>r.actorId);
  return {...s,neverEmit,failedLast,ended:!failedLast.length||s.successes>=3};
 }
-export function triggerEchoHazard(d:EchoHazardDefinition,actors:readonly Combatant[],tx:string,area:HazardArea&{livingTriggerIds:readonly string[];continuousSeconds:number},roll:DieRoller){
- if(!tx||new Set(area.livingTriggerIds).size!==area.livingTriggerIds.length||area.livingTriggerIds.length<d.triggerCount||area.continuousSeconds<d.triggerSeconds||area.livingTriggerIds.some(id=>!area.recipients.some(r=>r.actorId===id)))return;
+export function triggerEchoHazard(d:EchoHazardDefinition,actors:readonly Combatant[],tx:string,area:HazardArea&{livingTriggerIds:readonly string[];continuousSeconds:number},roll:DieRoller,forced=false){
+ if(!tx||new Set(area.livingTriggerIds).size!==area.livingTriggerIds.length||(!forced&&(area.livingTriggerIds.length<d.triggerCount||area.continuousSeconds<d.triggerSeconds))||area.livingTriggerIds.some(id=>!area.recipients.some(r=>r.actorId===id)))return;
  const result=resolveHazardSaveEffect(d.effect,actors,area,tx+':trigger',roll);
  if(!result)return;
  const s:EchoHazardState={placementId:d.placementId,transactionId:tx,initiative:checkedDie(roll,20)+d.initiative,round:0,failedLast:[],neverEmit:[],successes:0,ended:false};
