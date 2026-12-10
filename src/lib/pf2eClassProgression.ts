@@ -489,9 +489,12 @@ export function getClassWeaponRank(
   // Known new classes have direct source category ranks rather than a caster fallback.
   if(source&&isAdditionalClass(className)){
     const rank=sourceClassRankFloor(className,level,subclass)?.[category]??0;
-    // Crossbows use the ordinary source category rank; the pinned special
-    // firearm proficiency applies only to simple/martial firearms.
-    if(name==='gunslinger'&&group==='firearm'&&(category==='simple'||category==='martial'))return clampProfRank(rank+2);
+    // Pinned class MartialProficiency rules include firearms AND crossbows;
+    // at level 5 Weapon Mastery raises simple/martial to master, advanced to expert.
+    if(name==='gunslinger'&&(group==='firearm'||group==='crossbow')){
+      if(category==='advanced')return clampProfRank(level>=19?6:level>=13?6:level>=5?4:2);
+      if(category==='simple'||category==='martial')return clampProfRank(level>=19?8:level>=13?8:level>=5?6:4);
+    }
     return clampProfRank(rank);
   }
   return 0;

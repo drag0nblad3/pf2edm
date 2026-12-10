@@ -1,9 +1,9 @@
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
-import type {ImportedFeat} from '../types/pf2e';
+import type {ImportedFeat,SkillKey} from '../types/pf2e';
 
 export interface TaggedClassChoice {sourceId:string;flag:string;value:string}
 export interface TaggedClassChoiceOption {sourceId:string;flag:string;label:string;options:string[]}
-type Option={id:string;name:string;actions:ImportedFeat['actions'];traits:string[];book:string};
+type Option={id:string;name:string;actions:ImportedFeat['actions'];traits:string[];book:string;children?:Option[];skill?:SkillKey};
 type Row=[string,string,1|2|'passive',string[]?];
 const tactic=(rows:Row[]):Option[]=>rows.map(([id,name,actions,extra])=>({id:'actions:'+id,name,actions,traits:['commander','tactic',...(extra??[])],book:'Pathfinder Battlecry!'}));
 const basic=tactic([
@@ -15,10 +15,22 @@ const expert=tactic([
 ]);
 const passive=(cls:string,book:string,rows:[string,string][]):Option[]=>rows.map(([id,name])=>({id:'class-features:'+id,name,actions:'passive',traits:[cls],book}));
 type Group={className:string;level:number;parentId:string;name:string;flags:string[];options:Option[]};
+// Each way's two child grants are conditioned only on class:gunslinger in
+// the pinned source. Spellshot is an archetype; Pistolero needs a nested
+// Deception/Intimidation selection and remains outside this ordinary slice.
+const gunAction=(id:string,name:string,actions:ImportedFeat['actions']):Option=>({id:'actions:'+id,name,actions,traits:['gunslinger'],book:'Pathfinder Guns & Gears'});
+const gunWay=(id:string,name:string,skill:SkillKey,children:Option[]):Option=>({id:'class-features:'+id,name,actions:'passive',traits:['gunslinger'],book:'Pathfinder Guns & Gears',skill,children});
+const gunWays=[
+ gunWay('QWXvksGJhOjXbBqi','Way of the Sniper','stealth',[gunAction('gBhWEy3ToxQeCLQm','Covered Reload',1),gunAction('Tlrde2xh7AhesXNB','One Shot, One Kill','free')]),
+ gunWay('a3pSIKkDVTvvNSRO','Way of the Drifter','acrobatics',[gunAction('jSC5AYEfliOPpO3H','Reloading Strike',1),gunAction('Uq2qy9aGNQ5JcPI1','Into the Fray','free')]),
+ gunWay('YryaWAGcHeaRnXzS','Way of the Triggerbrand','thievery',[gunAction('WpCs3QmPVn8SRbXy','Touch and Go',1),gunAction('DFRLID6lIRw7CzOT','Spring the Trap','free')]),
+ gunWay('vB0yVFxJVZwalt2g','Way of the Vanguard','athletics',[gunAction('tw1KDRPdBAkg5DlS','Clear a Path',1),gunAction('9MJcQEMVVrmMyGyq','Living Fortification','free')]),
+];
 /** Reviewed projection of pinned ChoiceSet filters and unconditional/matching
  * class predicates. Nested ChoiceSet/GrantItem children are excluded. Ownership
  * is not proof of runtime execution or of prepared-tactic availability. */
 const groups:Group[]=[
+ {className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',name:"Gunslinger's Way",flags:['way'],options:gunWays},
  {className:'Commander',level:1,parentId:'class-features:2IysodKQuf62jmd7',name:'Tactics',flags:['firstTactic','secondTactic','thirdTactic','fourthTactic','fifthTactic'],options:basic},
  {className:'Commander',level:7,parentId:'class-features:ZvsiPWL9mVZk5Tz1',name:'Expert Tactician',flags:['firstTactic','secondTactic'],options:[...basic,...expert]},
  {className:'Exemplar',level:3,parentId:'class-features:Mlane2mQ7gCFQrfw',name:'Root Epithet',flags:['rootEpithet'],options:passive('exemplar','Pathfinder War of Immortals',[['GF9uIGA947DiC2dR','The Proud'],['HkN5OePNW60bce77','The Cunning'],['Mu89z7bsdXfZTUwb','The Deft'],['orqLdCTvno0mx2j8','The Radiant'],['pa3Q4L7YwYGksuQK','The Brave'],['t74H8o9zHFx43Bdg','The Mournful']])},
@@ -48,7 +60,10 @@ export function resolveTaggedClassChoices(className:string,level:number,choices:
    const option=picked.length===1?group.options.find(o=>o.name===picked[0].value):undefined;
    if(!option||ids.has(option.id))return;
    ids.add(option.id);
-   records.push({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+option.id,name:option.name,category:'Feature',level,actions:option.actions,traits:[...option.traits],ruleStatus:'resolved',publishedFeatSourceId:option.id,sourceBook:option.book,summary:'Chosen through '+group.name});
+   for(const item of [option,...(option.children??[])]){
+    if(item!==option){if(ids.has(item.id))return;ids.add(item.id);}
+    records.push({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+item.id,name:item.name,category:'Feature',level,actions:item.actions,traits:[...item.traits],ruleStatus:'resolved',publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+   }
   }
   result.set(group.parentId,records);
  }
@@ -84,4 +99,12 @@ export function validTaggedConstructionChoices(className:string,level:number,cho
   count+=selected.length;for(const children of resolved.values())known.push(...children);
  }
  return count===choices.length;
+}
+
+/** Source-owned fixed skill from a validated starting way. */
+export function taggedStartingSkills(className:string,choices:readonly TaggedClassChoice[]=[]):SkillKey[]{
+ const resolved=resolveTaggedClassChoices(className,1,choices.filter(c=>taggedClassChoiceOptions(className,1).some(o=>o.sourceId===c.sourceId&&o.flag===c.flag)));
+ if(!resolved)return [];
+ const ids=new Set([...resolved.values()].flat().map(f=>f.publishedFeatSourceId));
+ return groupAt(className,1).flatMap(g=>g.options.filter(o=>ids.has(o.id)&&o.skill).map(o=>o.skill!));
 }

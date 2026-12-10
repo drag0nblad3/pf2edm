@@ -22,3 +22,7 @@ Initial construction now binds complete passive class edges and exact literal ac
 ## Tagged choice checkpoint
 
 Commander initial five and level-seven two tactics, Exemplar root epithet and the non-nested dominion option (Peerless under Heaven), and Necromancer grim fascination are now selected by exact pinned source identities. Default draft choices, creation history and existing advancement transactions share selection validation; duplicate and already-owned choices reject. Acquisition only: no prepared tactics, ikon activation or thrall effects are claimed. Nested choices and grants remain blocked. The builder exposes these choices for editing and validates them again at confirmation.
+
+## Gunslinger choice and proficiency checkpoint
+
+Four ordinary ways (Sniper, Drifter, Triggerbrand, Vanguard) select the exact published feature, its two literal class-conditioned actions and the fixed trained skill. Pistolero's nested skill choice and Spellshot archetype remain outside this slice. The pinned weapon-category projection now covers both firearms and crossbows, including advanced categories; no ordinary combat execution of reload/deeds or precision rider is claimed.

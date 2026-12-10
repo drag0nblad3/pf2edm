@@ -67,3 +67,14 @@ const exemplarChoices=defaultTaggedClassChoices('Exemplar',7);
 assert.equal(exemplarChoices.length,2);
 assert.ok(validTaggedConstructionChoices('Exemplar',7,exemplarChoices));
 assert.ok(buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',1)).feats.some(f=>f.publishedFeatSourceId==='class-features:4Y2Bt7bvuOeptAqS'));
+
+const gunslinger=buildCharacterSheetFromDraft(createRecommendedDraft('Gunslinger',1));
+assert.equal(gunslinger.skills.stealth.profRank,2);
+assert.ok(gunslinger.feats.some(f=>f.publishedFeatSourceId==='actions:gBhWEy3ToxQeCLQm'&&f.actions===1));
+assert.ok(gunslinger.feats.some(f=>f.publishedFeatSourceId==='actions:Tlrde2xh7AhesXNB'&&f.actions==='free'));
+for(const group of ['firearm','crossbow'] as const){
+ assert.equal(getClassWeaponRank('Gunslinger',1,'simple',group),4);
+ assert.equal(getClassWeaponRank('Gunslinger',5,'martial',group),6);
+ assert.equal(getClassWeaponRank('Gunslinger',1,'advanced',group),2);
+ assert.equal(getClassWeaponRank('Gunslinger',5,'advanced',group),4);
+}
