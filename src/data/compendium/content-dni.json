@@ -87,6 +87,10 @@
       {
         "name": "Banishment",
         "note": "Removes a creature from the encounter; bounded in combat."
+      },
+      {
+        "name": "Animal Empathy (Ranger)",
+        "note": "Starstone session 6 authors a bounded Animal Empathy hotspot (Diplomacy with an animal) that requires this ranger feat."
       }
     ]
   },
@@ -920,13 +924,6 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
-    },
-    {
-      "id": "feats:54BhwBHyp2jp3e26",
-      "name": "Animal Empathy (Ranger)",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
     },
     {
       "id": "feats:5jsMIFF9uYekQZpU",
