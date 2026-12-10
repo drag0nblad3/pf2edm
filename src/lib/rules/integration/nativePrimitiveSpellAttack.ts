@@ -1,5 +1,5 @@
 import type {Combatant,AttributeKey} from '../../../types/pf2e';
-import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
+import type {ActionDefinition,Json,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
@@ -23,6 +23,17 @@ function policy(x:unknown){
  if(!exact(x,['rank','traits','rangeMode','reduceCircumstanceAC'])||typeof x.rank!=='number'||!Number.isSafeInteger(x.rank)||x.rank<1||x.rank>10||!Array.isArray(x.traits)||!x.traits.every(t=>typeof t==='string')||x.rangeMode!=='ranged'||typeof x.reduceCircumstanceAC!=='number'||!Number.isSafeInteger(x.reduceCircumstanceAC)||x.reduceCircumstanceAC<0||x.reduceCircumstanceAC>4)return;
  return {rank:x.rank,traits:x.traits as string[],reduceCircumstanceAC:x.reduceCircumstanceAC};
 }
+export const HERO_POINT='fortune:hero-point';
+const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
+function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
+ const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute});
+ const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
+ return {result,event};
+}
+function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,originId:string,targetId:string,heroPoint:boolean):StateChange{
+ return {id:v.occurrenceId+':attack',type,entityId:originId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,targetId,...(heroPoint?{heroPoint:true}:{})}};
+}
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
 export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeSpellAttackReview>;mutate:MutationPort<Combatant[]>}{
@@ -42,11 +53,31 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-attack-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
-   const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
    const natural=checkedDie(dieRollerFromRandom(random),20);
-   const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute});
-   const change:StateChange={id:v.occurrenceId+':attack',type,entityId:origin.id,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,targetId:target.id}};
-   return {status:'continue',outcome:result.degree,changes:[change],trace:[],events:[{id:v.occurrenceId+':check',type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree}}]};
+   // A Hero Point reroll is a fortune decision by the caster after seeing the
+   // result (Player Core, Hero Points). Offer it before any change commits.
+   if(heroPointAvailable(origin)){
+    const {event}=settle(origin,target,authority,data,instance,v,natural,'hero');
+    const choice={id:JSON.stringify([event.id,origin.id,'hero-point']),eventId:event.id,reactorId:origin.id,actionId:HERO_POINT};
+    return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
+   }
+   const {result,event}=settle(origin,target,authority,data,instance,v,natural);
+   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false)],trace:[],events:[event]};
+  },
+  resume(state,v,continuation,decision,random){
+   const {origin,target,authority,data,instance}=invoke(state,v);
+   if(!exact(continuation,['natural'])||typeof continuation.natural!=='number'||!Number.isSafeInteger(continuation.natural)||continuation.natural<1||continuation.natural>20)throw Error('Invalid Hero Point continuation');
+   const window=v.occurrenceId+':hero',offered=JSON.stringify([v.occurrenceId+':check',origin.id,'hero-point']);
+   if(decision.windowId!==window||decision.choiceId!==null&&decision.choiceId!==offered||!heroPointAvailable(origin))throw Error('Stale Hero Point decision');
+   if(decision.choiceId===null){
+    // The window's check event already records the kept roll.
+    const {result}=settle(origin,target,authority,data,instance,v,continuation.natural);
+    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false)],trace:[],events:[]};
+   }
+   // Reroll and take the second result.
+   const natural=checkedDie(dieRollerFromRandom(random),20);
+   const {result,event}=settle(origin,target,authority,data,instance,v,natural,undefined,':reroll');
+   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true)],trace:[],events:[event]};
   }
  },bind(op,review,authority){
   if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'||!exact(op.data,['rangeMode','reduceCircumstanceAC']))return {ok:false,reason:'Ordinary spell attack authority required'};
@@ -54,14 +85,19 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid attack parameters'};
  }},mutate(state,change){
   const d=change.data;
-  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','targetId'])||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
+  const heroPoint=isRecord(d)&&Object.hasOwn(d,'heroPoint');
+  if(change.type!==type||!exact(d,heroPoint?['actionId','effectId','transactionId','targetId','heroPoint']:['actionId','effectId','transactionId','targetId'])||heroPoint&&d.heroPoint!==true||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   if(!action||!effect||!policy(effect.data)||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');
   scope(state,action,change.entityId,String(d.targetId));
   const debit=planCombatActionDebit(state,change.entityId,0,1,'ordinary');
   if(!debit)throw Error('Missing attack MAP debit');
   return applyCombatActionDebit(state,debit).map(a=>{
-   if(a.id===change.entityId){const used=consumeFeintAttackEffects(a,String(d.targetId),false);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Hunter',String(d.targetId))};}
+   if(a.id===change.entityId){
+    if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
+    const used=consumeFeintAttackEffects(a,String(d.targetId),false);
+    return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Hunter',String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
+   }
    if(a.id===d.targetId){const used=consumeOverextendingFeint(a,change.entityId);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;
   });

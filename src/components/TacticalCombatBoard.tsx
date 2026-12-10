@@ -61,6 +61,7 @@ import { refreshEidolonWeaponLinks } from '../lib/rules/imports/eidolonWeaponLin
 
 import {useTacticalCheckpointPersistence} from './useTacticalCheckpointPersistence';
 import { dispatchCombatAction, resumeCombatAction } from '../lib/rules/integration/basicCombatActions';
+import { isCompiledEffectSpellAction, resumeCompiledEffectSpell } from '../lib/rules/integration/atomicSpellEffect';
 
 import { combatPromptDecision } from '../lib/rules/integration/combatPrompt';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
@@ -275,6 +276,14 @@ function useTacticalBoardController({
     if(!geometry.strike){setPilotError('Reaction geometry is unavailable. No changes have been committed.');return;}
     const decision=combatPromptDecision(resolverPending,choiceId);
     if(resumeNativeBoardDamage(combatantSnapshot,decision,geometry.strike,{pilotBusyRef,setPilotError,setCombatantSnapshot,setConsumablesUsedByPc}))return;
+    if(isCompiledEffectSpellAction(resolverPending.actionId)){
+      // Native spell attack Hero Point window on a compiled cast.
+      const cast=resumeCompiledEffectSpell(combatantSnapshot,decision,resolverPending.revision,geometry.strike,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+      if(cast.status==='rejected'){setPilotError(cast.issues.map(i=>i.message).join('; '));return;}
+      pilotBusyRef.current=true;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===resolverPending.revision?cast.snapshot:previous);
+      return;
+    }
     const result=resumeCombatAction(combatantSnapshot,decision,resolverPending.revision,geometry,new SeededRandom(0));
     if(result.route.route!=='resolver'||!['completed','pending','disrupted'].includes(result.route.result.status)){
       setPilotError(result.route.route==='resolver'&&result.route.result.status==='rejected'?result.route.result.issues.map(i=>i.message).join('; '):'Reaction could not be committed.');

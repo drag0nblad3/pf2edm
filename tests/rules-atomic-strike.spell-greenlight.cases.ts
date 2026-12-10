@@ -24,6 +24,12 @@ for(const mode of heal.testedModes){
  assert.deepEqual(mode.issues,[],JSON.stringify(mode));
 }
 assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
+// Native spell attacks offer the caster's Hero Point reroll as a fortune
+// window (decline keeps the roll; accept rerolls and spends one point).
+const levelOneKyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-kyra'),arena,[]).filter(c=>c.side==='pc');
+const lance=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Divine Lance');
+assert.equal(lance?.route,'compiled-effect',JSON.stringify(lance));
+assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
