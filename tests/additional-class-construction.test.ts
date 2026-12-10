@@ -180,6 +180,33 @@ assert.equal(selectPrimaryApparition(animist,'unowned-apparition'),undefined);
 assert.equal(selectPrimaryApparition({...animist,focusSpells:[]},attunedIds[1]),undefined);
 assert.ok(selectPrimaryApparition({...animist,...primaryChange},attunedIds[0]));
 
+// Production recovery route: legal primary transfer spends one recovery
+// window and restores Focus through the normal parallel rest owner.
+import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
+import {newRestClock} from '../src/lib/restTracking';
+import type {SessionNode} from '../src/types/pf2e';
+function refocusFixture(blocked=false){
+ let clock=newRestClock(),focus:Record<string,number>={[animist.id]:0},rests:Record<string,number>={},updated:typeof animist|undefined;
+ const noop=()=>{};
+ const actions=createSessionRecoveryActions({party:[animist],currentNode:{id:'refocus',type:'exploration',restAvailability:blocked?'none':'short_only'} as SessionNode,restClock:clock,shortRestsAtNode:rests,partyHp:{[animist.id]:animist.maxHp},partyFocus:focus,partyDaily:{},partyConditions:{},partyShieldHp:{},partyCasters:{},setRestClock:f=>{clock=typeof f==='function'?f(clock):f;},setPartyHp:noop,setPartyFocus:f=>{focus=typeof f==='function'?f(focus):f;},setPartyDaily:noop,setPartyConditions:noop,setPartyShieldHp:noop,setPartyCasters:noop,setShortRestsAtNode:f=>{rests=typeof f==='function'?f(rests):f;},setBattleMedicineImmunity:noop,setRecoveryLog:noop,setConfirmDailyRest:noop,setDailyPrep:noop,onUpdateCharacter:pc=>{updated=pc;}});
+ return {actions,read:()=>({clock,focus,rests,updated})};
+}
+const refocus=refocusFixture();
+refocus.actions.handleAnimistRefocus(animist.id,'unowned-apparition');
+assert.equal(refocus.read().clock.totalMinutes,0);
+refocus.actions.handleAnimistRefocus(animist.id,attunedIds[1]);
+const refocused=refocus.read();
+assert.equal(refocused.clock.totalMinutes,10);
+assert.equal(refocused.rests.refocus,1);
+assert.equal(refocused.focus[animist.id],1);
+assert.deepEqual(refocused.updated?.animistApparitions,primaryChange.animistApparitions);
+assert.deepEqual(refocused.updated?.spellcasters,animist.spellcasters);
+assert.equal(refocused.updated?.focusPointsMax,animist.focusPointsMax);
+const noRest=refocusFixture(true);
+noRest.actions.handleAnimistRefocus(animist.id,attunedIds[1]);
+assert.equal(noRest.read().clock.totalMinutes,0);
+assert.equal(noRest.read().updated,undefined);
+
 import {collectWeaponGroupPrecision} from '../src/lib/rules/imports/weaponGroupPrecision';
 const slingerOwner={id:'slinger',side:'pc' as const,className:'Gunslinger',level:1,feats:gunslinger.feats};
 const crossbow={group:'crossbow' as const,traits:[],isRanged:true,damageType:'piercing'};
