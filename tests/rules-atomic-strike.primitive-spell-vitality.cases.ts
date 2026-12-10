@@ -259,3 +259,21 @@ for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual 
  assert.equal(resolveDamagePackets(after,[{type:'piercing',amount:20,precision:5},{type:'bleed',amount:5},{type:'slashing',amount:13}]).total,8);
  let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[after.id],'start');assert.equal(expired.compiledEffects,undefined);
 }
+
+import {compiledRegenerationPreventsDeath} from '../src/lib/rules/integration/compiledRegeneration';
+import {applyCombatDamage as applyRegenerationDamage} from '../src/lib/rules/integration/combatDamage';
+// A paid spell installs timed regeneration through the existing IWR/death kernel.
+{
+ const spell=resolvePrimitiveSpell('Regenerate',7,'divine',13);
+ const caster={...spellHero,level:13,currentHp:1,maxHp:100,conditions:[],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{7:1},slotsUsed:{},spells:[spell]}]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const initial=initialCombatantSnapshot([caster]);const request=compiledEffectSpellRequest('native-regenerate',{actorId:caster.id,optionKey:option.key,rank:7,actionCost:2},caster.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed Regenerate rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Regenerate receipt');
+ const after=result.snapshot.state[0];assert.equal(after.spellcasters?.[0].slotsUsed[7],1);assert.ok(compiledRegenerationPreventsDeath(after));
+ const healed=settleCompiledRecurringHealing([after],[after.id]);assert.equal(healed[0].currentHp,16);
+ const burned=applyRegenerationDamage(healed,{targetId:after.id,rawDamage:1,damageType:'fire'},after.id,()=>1).state[0];
+ assert.equal(compiledRegenerationPreventsDeath(burned),false);assert.equal(settleCompiledRecurringHealing([burned],[after.id])[0].currentHp,15);
+ const firstEnd=tickLiveCompiledEffects(burned,[after.id],'end');assert.equal(compiledRegenerationPreventsDeath(firstEnd),false);
+ const nextEnd=tickLiveCompiledEffects(firstEnd,[after.id],'end');assert.ok(compiledRegenerationPreventsDeath(nextEnd));assert.equal(settleCompiledRecurringHealing([nextEnd],[after.id])[0].currentHp,30);
+}
