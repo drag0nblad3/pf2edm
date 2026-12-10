@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {frozenChoices,planFrozenAction,frozenCheckpointIssue,frozenSceneId} from '../src/lib/campaigns/frozenCampaign';
-import {resolveSpellEntry} from '../src/lib/pf2eRulesCompendium';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {newRestClock} from '../src/lib/restTracking';
 import type {CharacterSheet,ExplorationScene,SpellcasterProfile} from '../src/types/pf2e';
 import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';

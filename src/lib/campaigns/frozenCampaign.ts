@@ -82,7 +82,7 @@ export function frozenChoices(scene:ExplorationScene,p:SavedSessionProgress,part
   for(const actor of actors){
    const pc=party.find(pc=>pc.id===rosterId(actor));
    if(!pc)continue;
-   options.push({action:{kind:'touch',actorId:pc.id},label:pc.name+' · Inspect warded alcove'});
+   options.push({action:{kind:'touch',actorId:pc.id},label:pc.name+' · Touch alcove object'});
    if(!discovered(p))continue;
    if((pc.skills.thievery?.profRank??0)>=8&&canUseToolkit(pc,p))options.push({action:{kind:'disable',actorId:pc.id},label:pc.name+' · Disable a Device (DC 38)'});
    for(const cast of dispels(actor))options.push({action:{kind:'counteract',actorId:pc.id,targetId:placementId,...cast},label:pc.name+' · Dispel Magic (rank '+cast.rank+')'});

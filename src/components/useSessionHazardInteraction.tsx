@@ -25,7 +25,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
-    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.frozenEncounter)!==JSON.stringify(frozen)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{}))throw Error('Frozen Moment checkpoint not current');
+    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.frozenEncounter)!==JSON.stringify(frozen)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Frozen Moment checkpoint not current');
     const result=await commitFrozenAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
     adoptHazard(result);setHazardMessage(result.frozenEncounter?'The temporal ward is active.':result.sessionFlags.includes('hazard-overcome:hazard-s18-frozen-moment')?'The ward has been overcome.':'The ward remains armed.');
    }catch(error){setHazardMessage(String(error));}
