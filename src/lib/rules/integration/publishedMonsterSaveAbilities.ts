@@ -7,6 +7,7 @@ import {packTargetKnown} from './packAnimalSeek';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
+import {bindEnemySaveCantrip,enemySaveCantripId,ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
 import {validAbilityFrequency} from './abilityResources';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
@@ -30,6 +31,7 @@ export const publishedMonsterSaveIds=(parentId:string)=>records.filter(r=>r.pare
  * selected encounter template adjusts the pinned profile once, before the
  * common save/damage pipeline runs. Arbitrary level edits stay unbound. */
 export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
+ if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX))return bindEnemySaveCantrip(actor,id,g);
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  const row=byAction.get(id);
  if(!row||actor.side!=='enemy'||!actor.sourceEnemyId)return;
@@ -143,7 +145,8 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
- for(const key of [...byAction.keys(),...authored]){
+ const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
+ for(const key of [...byAction.keys(),...authored,...cantrips]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){
@@ -151,6 +154,11 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
    // already-present condition. Selection is a policy, not outcome logic.
    if(d.authoredIndex!==undefined&&d.target.kind==='single-hostile'&&d.nativeAbility.conditionApplied&&target.conditions.some(c=>c.name===d.nativeAbility.conditionApplied?.name))continue;
    const r=reviewedSaveAbilityRequest(id,actor.id,d.id,d.target.kind!=='area'?{kind:'direct',targetId:target.id}:d.target.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x:target.x,y:target.y}});
+   if(d.target.kind==='multi-hostile')for(const other of targets){
+    if(other.id===target.id)continue;
+    const pair={...r,targetIds:[target.id,other.id]};
+    if(planReviewedSaveAbilityTargets(snapshot.state,actor,d,pair,g)&&previewReviewedSaveAbility(snapshot,d,pair,g).allowed){yield pair;break;}
+   }
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||plan.some(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side))||planIssue(snapshot,d,r,g))continue;
    if(previewReviewedSaveAbility(snapshot,d,r,g).allowed)yield r;
