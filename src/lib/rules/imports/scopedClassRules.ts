@@ -1,3 +1,4 @@
+import {ownsClassChoice} from './classChoiceAuthority';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleElement,RuleSource} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
@@ -48,13 +49,18 @@ const registry=new RuleRegistry();
 // Exact source-to-scope bindings; actual modifier values and predicates
 // are translated from the pinned source, not duplicated in actor statistics.
 const bindings=new Map([[scarId,'divine-spark:scar-of-the-survivor'],[gazeId,'divine-spark:gaze-sharp-as-steel']]);
-function collectScopedClassRules(actor:ScopedClassOwner,selector:string,context:{ranged?:boolean}={}){
+function collectScopedClassRules(actor:ScopedClassOwner,selector:string,context:{ranged?:boolean;originTraits?:readonly string[]}={}){
  const active=empoweredBodyIkon(actor);
  const options=new Map<string,string>();
  const activeOptions:string[]=[];
  for(const [id,key] of bindings){options.set(key,key);if(active===id)activeOptions.push(key);}
  if(context.ranged!==undefined){options.set('item:ranged','item:ranged');if(context.ranged)activeOptions.push('item:ranged');}
  const elements:RuleElement[]=[];
+ if(context.originTraits&&['ac','fortitude','reflex','will'].includes(selector)&&ownsClassChoice(actor,{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:NRQOorKeZ310FXuk'})){
+  const source:RuleSource={id:'class-features:NRQOorKeZ310FXuk',kind:'class',name:'Seer',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':class-features/seer.json'};
+  for(const trait of context.originTraits)activeOptions.push('origin:trait:'+trait.trim().toLowerCase());
+  elements.push({id:actor.id+':seer-defense:'+selector,source,type:'FlatModifier',predicate:{any:[{option:'origin:trait:haunt'},{option:'origin:trait:spirit'},{all:[{option:'origin:trait:undead'},{option:'origin:trait:incorporeal'}]}]},data:{selector,type:'status',value:actor.level!>=17?3:actor.level!>=9?2:1}});
+ }
  if(active&&bindings.has(active)&&catalog.revision===revision){
   const record=catalog.records.find(r=>r.id===active&&r.type==='feat'&&r.parentId===null&&r.level===1&&r.system.actionType.value==='passive'&&r.publication.license==='ORC');
   if(record){
@@ -76,7 +82,7 @@ function collectScopedClassRules(actor:ScopedClassOwner,selector:string,context:
  }
  return registry.collect(elements,{actorId:actor.id,targetIds:[],actionId:'scoped-class:'+selector,source:{id:'scoped-class:'+selector,kind:'basic',name:'Scoped class statistic'},traits:{},facts:{},options:activeOptions,roll:{id:'scoped-class:'+selector,selector,kind:'other',subjectId:actor.id}});
 }
-export function scopedClassModifiers(actor:ScopedClassOwner,selector:string,context:{ranged?:boolean}={}):NumericModifier[]{
+export function scopedClassModifiers(actor:ScopedClassOwner,selector:string,context:{ranged?:boolean;originTraits?:readonly string[]}={}):NumericModifier[]{
  return collectScopedClassRules(actor,selector,context).modifiers.map(m=>({source:m.source.id,type:m.type,value:m.value}));
 }
 export function scopedClassDyingMaximum(actor:ScopedClassOwner):number{

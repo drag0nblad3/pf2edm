@@ -1,3 +1,4 @@
+import {ownsClassChoice} from './classChoiceAuthority';
 import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
 import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/contracts';
 import { isPredicate } from '../core/predicates';
@@ -15,7 +16,7 @@ import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,
 
 const registry = new RuleRegistry();
 export type RuntimeSelector='ac'|'initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
-export type FeatOwner={id:string;level?:number;side?:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'|'sourceLink'|'publishedFeatSourceId'>[]};
+export type FeatOwner={id:string;level?:number;side?:string;className?:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'|'sourceLink'|'publishedFeatSourceId'>[]};
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;level?:number;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
 const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
@@ -275,7 +276,10 @@ export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:r
  // Both Foundry spellings describe the base statistic used for initiative.
  // Do not infer a complete option domain if the caller cannot establish it.
  const options=statistic?initiativeOptions():new Map<string,string>();
- return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
+ // Ten Paces is a beneficial no-cost initiative candidate; drawing and
+ // the first-action Step still require their separate trigger authority.
+ const tenPaces=statistic&&ownsClassChoice(owner,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:'class-features:qRLRrHf0kzaJ7xt0',action:{id:'actions:EeM0Czaep7G5ZSh5',cost:'free'}});
+ return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,[...existing,...(tenPaces?[{source:'actions:EeM0Czaep7G5ZSh5',type:'circumstance' as const,value:2}]:[])],initiativeCatalog);
 }
 
 export type ContextualFeatAction=typeof CONTEXTUAL_ACTIONS[number];
