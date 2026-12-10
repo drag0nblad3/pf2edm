@@ -110,3 +110,25 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  }
  for(const mode of ['step','stride','crawl'] as const)assert.equal(allowsLegacyGroundMovement(mode),true);
 }
+
+// Ordinary Long Jump uses the two paid actions and actual Stride entries,
+// followed by a checked airborne landing; no Quick Jump feat is required.
+import {longJumpRequest,runUpJumpCells} from '../src/lib/rules/integration/runUpJump';
+{
+ const actor:Combatant={...mover,level:1,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:2},feats:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const g={...geometry,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const start=initialCombatantSnapshot([actor]);
+ const request=longJumpRequest('ordinary-long-jump',actor.id,5,0);
+ assert.ok(runUpJumpCells(actor,g.encounter,g.tileMap,[actor]).has('5,0'));
+ assert.ok(!runUpJumpCells(actor,g.encounter,g.tileMap,[actor]).has('2,0'));
+ const preview=previewBasicAction(start,request,g);assert.ok(preview.route==='resolver'&&preview.result.allowed);
+ const completed=dispatchCombatAction(start,request,0,g,{next:()=>.9}).snapshot;
+ assert.equal(completed.state[0].x,5);assert.equal(completed.state[0].actionsRemaining,1);
+ assert.deepEqual(completed.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.square),['1,0','2,0','5,0']);
+ assert.equal(completed.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,1);
+ const failure=dispatchCombatAction(start,request,0,g,{next:()=>0}).snapshot;
+ assert.equal(failure.state[0].x,4);assert.ok(failure.state[0].conditions.some(c=>c.name==='Prone'));
+ assert.equal(failure.state[0].actionsRemaining,1);
+ const broke=previewBasicAction(initialCombatantSnapshot([{...actor,actionsRemaining:1}]),request,g);
+ assert.ok(broke.route!=='resolver'||!broke.result.allowed);
+}

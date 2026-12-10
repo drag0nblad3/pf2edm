@@ -8,6 +8,7 @@ import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillAc
 import {createDiversionDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
+import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition } from './quickDraw';
 import { equipmentActionDefinitions } from './equipmentActions';
@@ -50,7 +51,7 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
 export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', SWIM='basic:swim', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
-export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':'stride';
+export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride';
 export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP] as readonly string[];
 export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
@@ -144,6 +145,7 @@ registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
 registry.registerAction(dockhandSwigDefinition);
