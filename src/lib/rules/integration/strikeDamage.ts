@@ -1,3 +1,4 @@
+import {collectWeaponGroupPrecision} from '../imports/weaponGroupPrecision';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -104,7 +105,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Forceful participates in the same typed stack, based on this weapon's attempts.
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
-    let precisionDmg = 0;
+    const groupPrecision=collectWeaponGroupPrecision(attacker,weapon);
+    let precisionDmg = groupPrecision.flat;
+    for(const term of groupPrecision.dice){
+      baseDiceCount+=term.count;
+      for(let i=0;i<term.count;i++)precisionDmg+=roll(term.sides);
+    }
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
       baseDiceCount += attacker.sneakAttackDice;

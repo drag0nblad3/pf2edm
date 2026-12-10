@@ -172,3 +172,15 @@ assert.equal(primaryChange.focusSpells[0].publishedSpellSourceId,primaryVessel(p
 assert.equal(selectPrimaryApparition(animist,'unowned-apparition'),undefined);
 assert.equal(selectPrimaryApparition({...animist,focusSpells:[]},attunedIds[1]),undefined);
 assert.ok(selectPrimaryApparition({...animist,...primaryChange},attunedIds[0]));
+
+import {collectWeaponGroupPrecision} from '../src/lib/rules/imports/weaponGroupPrecision';
+const slingerOwner={id:'slinger',side:'pc' as const,className:'Gunslinger',level:1,feats:gunslinger.feats};
+const crossbow={group:'crossbow' as const,traits:[],isRanged:true,damageType:'piercing'};
+assert.equal(collectWeaponGroupPrecision(slingerOwner,crossbow).flat,2);
+assert.equal(collectWeaponGroupPrecision(slingerOwner,{...crossbow,traits:['repeating']}).flat,0);
+assert.equal(collectWeaponGroupPrecision({...slingerOwner,feats:[]},crossbow).flat,0);
+const firearm=collectWeaponGroupPrecision(slingerOwner,{...crossbow,group:'firearm'});
+assert.equal(firearm.flat,0);
+assert.equal(firearm.dice[0]?.sides,4);
+assert.equal(firearm.dice[0]?.category,'precision');
+assert.equal(collectWeaponGroupPrecision(slingerOwner,{...crossbow,isRanged:false}).flat,0);
