@@ -1,3 +1,4 @@
+import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
@@ -113,12 +114,16 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  const reaction=input.instance.mode==='reaction';
  const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0,false,input.instance.actionId,!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true));
  if(issues.length)throw Error(issues.join('; '));
+ // Every admitted Strike is a hostile action, even when its check misses.
+ const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource);
+ const working=expiry.length?apply(state,expiry,geometry):state;
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
- if(defensiveCandidates(state,trigger,geometry).length){
-   const changes=reaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,{})]:[];
+ if(defensiveCandidates(working,trigger,geometry).length){
+   const changes=[...expiry,...(reaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,{})]:[])];
    return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction}),changes,events:[],trace:[]};
  }
- return rollPhase(state,input,geometry,random,false,false);
+ const result=rollPhase(working,input,geometry,random,false,false);
+ return {...result,changes:[...expiry,...result.changes]};
 }
 /** Resume against the transaction's frozen working state. */
 export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:RuleEvent,geometry:StrikeGeometry,random:RandomSource,reactionChanges:readonly StateChange[]=[]):PhaseResult{
