@@ -6,7 +6,7 @@ import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover} from '../combat/visibility';
-import {manipulateSequenceEffect} from './manipulateSequence';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {rootManipulateReactionIssue} from './manipulateReactionDriver';
 import type {GroundGeometry} from './groundMovement';
 
