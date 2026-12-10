@@ -110,19 +110,20 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  if(input.activity?.collectDamage)return {status:'finished',changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[],collected:plan};
  return settleDamageWindows(result.state,input,plan,geometry,random,result.changes,events);
 }
-export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
+export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,alreadyPaidReaction=false):PhaseResult{
  const reaction=input.instance.mode==='reaction';
- const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0,false,input.instance.actionId,!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true));
+ if(alreadyPaidReaction&&!reaction)throw Error('Prepaid reaction requires a reaction child');
+ const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0,alreadyPaidReaction,input.instance.actionId,!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true));
  if(issues.length)throw Error(issues.join('; '));
  // Every admitted Strike is a hostile action, even when its check misses.
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource);
  const working=expiry.length?apply(state,expiry,geometry):state;
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  if(defensiveCandidates(working,trigger,geometry).length){
-   const changes=[...expiry,...(reaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,{})]:[])];
+   const changes=[...expiry,...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,{})]:[])];
    return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction}),changes,events:[],trace:[]};
  }
- const result=rollPhase(working,input,geometry,random,false,false);
+ const result=rollPhase(working,input,geometry,random,false,alreadyPaidReaction);
  return {...result,changes:[...expiry,...result.changes]};
 }
 /** Resume against the transaction's frozen working state. */
@@ -231,7 +232,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
    throw Error('Strike phase limit');
  }
  return {
-   begin(state:readonly Combatant[],action:PreparedAction,input:StrikeInput,random:RandomSource){return run(state,action,random,beginStrikePhase(state,input,geometry,random));},
+   begin(state:readonly Combatant[],action:PreparedAction,input:StrikeInput,random:RandomSource,alreadyPaidReaction=false){return run(state,action,random,beginStrikePhase(state,input,geometry,random,alreadyPaidReaction));},
    /** Parent-owned combined damage: never re-enter attack checks or payment. */
    combinedDamage(state:readonly Combatant[],action:PreparedAction,instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource){
      if(instance.mode!=='ordinary'||instance.actorId!==plan.attackerId||instance.id!==action.context.instance?.id)throw Error('Invalid combined Strike damage owner');
