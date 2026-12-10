@@ -25960,6 +25960,939 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:Oj36W4SwlVBMMdiX",
+      "sourceFingerprint": "5b2c3540deb3e185c2f11dcaa9910fcb77725c8c700d95fac25128b5d15db358",
+      "name": "Blood Runs Cold",
+      "publication": "Pathfinder Impossible Magic",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "cold",
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "prior-persistent",
+                        "damageType": "cold"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d6",
+                          "type": "cold"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d6",
+                          "type": "cold",
+                          "persistentMultiplier": 0.5
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
