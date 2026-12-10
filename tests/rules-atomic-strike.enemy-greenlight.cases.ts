@@ -74,6 +74,14 @@ assert.ok(!staffProof.issues.includes('bind:additional-weapon-mode-verification-
 assert.ok(optionalGripIssues({...staffOwner,shieldHeld:true,freeHands:0},staffWeapon,vault).length);
 assert.ok(optionalGripIssues(staffOwner,{...staffWeapon,traits:['monk','two-hand-d12']},vault).length);
 console.log('Exact Staff Two-Hand native grip, normal hit damage, free release and wrong-source/occupied-hand refusal');
+const longsword={...sword,id:'longsword',name:'Longsword',equipmentSourceId:'equipment:probe-longsword',traits:['Versatile P']};
+const longswordOwner:Combatant={...stowedOwner,weapons:[longsword],heldWeaponHands:{longsword:1},freeHands:1};
+const [longswordProof]=probePartyWeapons(longswordOwner,vault);
+assert.ok(longswordProof.verifiedModes?.includes('versatile'),JSON.stringify(longswordProof));
+assert.ok(!longswordProof.issues.includes('bind:additional-weapon-mode-verification-required'),JSON.stringify(longswordProof));
+const [scimitarProof]=probePartyWeapons({...longswordOwner,weapons:[{...longsword,traits:['Versatile P','Forceful']}]},vault);
+assert.ok(scimitarProof.issues.includes('bind:additional-weapon-mode-verification-required'),'Other unverified traits still block the item');
+console.log('Versatile weapon: native Strike picks the alternate damage type against base-type resistance and keeps the base type otherwise');
 
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {refreshCantrip} from '../src/lib/rules/spellcasting/preparation';

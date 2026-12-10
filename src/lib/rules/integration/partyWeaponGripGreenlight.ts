@@ -57,3 +57,37 @@ export function optionalGripIssues(owner:Combatant,w:WeaponAttack,encounter:Comb
   return [];
  }catch(e){return [e instanceof Error?e.message:String(e)];}
 }
+
+/** Versatile damage type: one native Strike against a target resisting the
+ * base type must deal the published alternate type, and one against a plain
+ * target must keep the base type. Same fixed tape and normal hit. */
+export function versatileModeIssues(owner:Combatant,w:WeaponAttack,encounter:CombatEncounterData):string[]{
+ const versatile=normalizeTraits(w.traits,'weapon').inputs.filter(t=>t.id==='versatile');
+ if(versatile.length!==1||versatile[0].status!=='recognized'||w.isRanged||w.propertyRunes.length||!owner.heldWeaponHands||owner.masterCombatantId)return ['Versatile source or physical mode not exact'];
+ try{
+  const a={...owner,x:0,y:0,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,weaponAttemptsThisTurn:[],heroPoints:0};
+  const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'} as CombatEncounterData;
+  const tileMap=new Map(),g={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}};
+  const rng={next:()=>0.5};
+  const strike=(resist:boolean)=>{
+   const foe={id:'versatile-probe-target',name:'Versatile probe target',side:'enemy',x:1,y:0,zFt:0,level:a.level,ac:w.attackBonus+11,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,reactionAvailable:false,defeated:false,heroPoints:0,speedFt:25,vision:'normal',initiative:1,
+    resistances:resist?[{type:w.damageType,value:5}]:[],weaknesses:[],immunities:[]} as unknown as Combatant;
+   let s=initialCombatantSnapshot([a,foe]);
+   if(!weaponHeld(a,w)){
+    const draw=dispatchCombatAction(s,equipmentRequest('versatile:draw',a.id,'basic:draw',{kind:'weapon',weaponId:w.id}),s.revision,g,rng);
+    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed')throw Error('Draw unavailable');
+    s=draw.snapshot;
+   }
+   const run=dispatchCombatAction(s,strikeRequest('versatile:strike:'+resist,a.id,foe.id,w.id),s.revision,g,rng);
+   const receipt=run.snapshot.receipts.at(-1);
+   const before=receipt?.events.find(e=>e.type==='damage.before'&&e.targetIds.includes(foe.id));
+   const packets=before?.data.packets;
+   if(run.route.route!=='resolver'||run.route.result.status!=='completed'||!Array.isArray(packets)||!packets.length)throw Error('Strike did not settle a hit');
+   return String((packets[0] as {type?:unknown}).type);
+  };
+  const plain=strike(false),resisted=strike(true);
+  if(plain!==w.damageType)return ['Versatile Strike changed the base type without cause'];
+  if(resisted===w.damageType)return ['Versatile Strike did not use the alternate type against resistance'];
+  return [];
+ }catch(e){return [(e instanceof Error?e.message:String(e)).slice(0,120)];}
+}
