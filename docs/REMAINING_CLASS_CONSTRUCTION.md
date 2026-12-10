@@ -122,3 +122,5 @@ The pinned Divine Spark and Ikons feature has one unconditional literal action g
 ## Exemplar spark lifecycle and Scar healing
 
 Registered source-owned body-ikon Shift Immanence and No Scar but This with the ordinary native resolver, action debit, round-use ledger, shared exclusive scope, replayed healing dice, and shared HP healing. Explicit destination selection is mandatory; transcendence transfers to another owned ikon after healing and has a separate once-per-round limit. Dedicated feat-tab controls replace the generic buttons. This is partial combat functionality: immanence modifiers, the initiative free shift, other transcendence actions, epithet riders and cross-encounter spark persistence remain blocked. No unsupported passive benefit is claimed. Source trait transfer/frequency confirmed at https://pf2e.fyi/trait/transcendence?tab=connections. CI unverified.
+
+Added a focused source-ownership/spark/healing/round-limit case imported by the character regression entry. This tests state settlement, not the board-to-resolver transaction; execution still awaits CI.

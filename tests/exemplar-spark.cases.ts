@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {SHIFT_IMMANENCE,NO_SCAR,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
+import type {Combatant} from '../src/types/pf2e';
+import type {StateChange} from '../src/lib/rules/core/contracts';
+const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',3));
+const actor={id:'exemplar',side:'pc',className:'Exemplar',level:3,feats:sheet.feats,conditions:[],currentHp:5,maxHp:30,tempHp:0,defeated:false,actionsRemaining:3} as unknown as Combatant;
+const scar='class-features:9mYcuun58wYNL1Ci';
+const gaze='class-features:hfn5w8ZuI22vfimn';
+const clock={encounterId:'test',round:1};
+assert.equal(ownedBodyIkons(actor).length,3);
+assert.equal(empoweredBodyIkon(actor),undefined);
+assert.equal(exemplarSparkIssue(actor,SHIFT_IMMANENCE,scar,clock,actor.id),undefined);
+function change(action:string,nextIkon:string,round:number,dice:number[]=[]):StateChange{return {id:action+':'+round,type:'exemplar.spark',entityId:actor.id,source:{id:action,kind:'class',name:action===NO_SCAR?'No Scar but This':'Shift Immanence'},data:{encounterId:'test',round,nextIkon,dice}}}
+const shifted=applyExemplarSparkChange([actor],change(SHIFT_IMMANENCE,scar,1));
+assert.equal(empoweredBodyIkon(shifted[0]),scar);
+assert.ok(exemplarSparkIssue(shifted[0],SHIFT_IMMANENCE,gaze,clock,actor.id));
+assert.ok(exemplarSparkIssue(shifted[0],NO_SCAR,scar,clock,actor.id));
+assert.ok(exemplarSparkIssue(shifted[0],NO_SCAR,'soul',clock,actor.id));
+const healed=applyExemplarSparkChange(shifted,change(NO_SCAR,gaze,1,[4,5]));
+assert.equal(healed[0].currentHp,14);
+assert.equal(empoweredBodyIkon(healed[0]),gaze);
+assert.equal(healed[0].sourceScopedEffects?.filter(e=>e.sourceId===SHIFT_IMMANENCE).length,1);
+assert.equal(actor.currentHp,5);
+const returned=applyExemplarSparkChange(healed,change(SHIFT_IMMANENCE,'soul',2));
+assert.equal(empoweredBodyIkon(returned[0]),undefined);
+assert.ok(exemplarSparkIssue({...actor,feats:[]},SHIFT_IMMANENCE,scar,clock,actor.id));
