@@ -1,4 +1,5 @@
 import {executeBoardShove} from './executeBoardShove';
+import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
@@ -103,7 +104,7 @@ import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration
 import { withMarshalAura, stylishCombatantBonus } from '../lib/rules/integration/dedicationCombatEffects';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"encounter"|"encounterLevel"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"setScoundrelStepDraft"|"repositionDraft"|"setRepositionDraft"|"setMoveMode"|"focusActionAndReturn"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"selectedTarget"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"recordEnemySaveOrPercDeduction"|"applyDamageToCombatant"|"spendActions"|"runChecksWithHeroPoints"|"resolvePreparedAid">;
+type Ports = Pick<TacticalBoardViewContext,"encounter"|"encounterLevel"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"setScoundrelStepDraft"|"repositionDraft"|"setRepositionDraft"|"setMoveMode"|"focusActionAndReturn"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"selectedTarget"|"pushLog"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"spawnFloat"|"spawnVfx"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"recordEnemySaveOrPercDeduction"|"applyDamageToCombatant"|"spendActions"|"runChecksWithHeroPoints"|"resolvePreparedAid">;
 export function executeLegacyBoardSkill(ports:Ports,
     kind: 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
     repositionKey?:string,
@@ -111,7 +112,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     choosePerformance=false,
     assuranceSkill?:SkillKey
   ): void {
-  const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
+  const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || !canPay(activeCombatant,1)) return;
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,activeCombatant.skillRanks?.[assuranceSkill]??0)===undefined))return;
@@ -298,6 +299,13 @@ export function executeLegacyBoardSkill(ports:Ports,
     // Enemy-targeted maneuvers: Demoralize, Trip, Shove, Grapple, Disarm, Feint
     const target = selectedTarget && (selectedTarget.side==='enemy'||kind==='reposition'&&selectedTarget.id!==activeCombatant.id) && !selectedTarget.defeated ? selectedTarget : null;
     if (!target) return;
+    if((kind==='trip'||kind==='grapple')&&!choosePerformance){
+      const geometry=boardStrikeGeometry();
+      if(ordinaryAthleticsAvailable(storedCombatants,activeCombatant.id,target.id,kind,!!assuranceSkill,geometry.strike)){
+        dispatchBoardTransaction(ordinaryAthleticsRequest('board:athletics:'+(++pilotSequence.current),activeCombatant.id,target.id,kind,!!assuranceSkill),geometry);
+        return;
+      }
+    }
 
     if(kind==='demoralize'&&!canDemoralizeWhileRaging(activeCombatant)){
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Demoralize',detail:'Rage prevents this concentrate action without Raging Intimidation.'});
