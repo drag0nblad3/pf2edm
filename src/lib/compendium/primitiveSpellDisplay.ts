@@ -34,15 +34,23 @@ export function primitiveTargetMaximum(row:unknown,rank:number):number{
  const h=row.targetHeightening;
  return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
 }
+/** Class-granted traditionless cantrips are projected only after the caller
+ * has matched the actor's class acquisition schedule. This is not a picker. */
+export function projectOwnedPsiDefense(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry|undefined{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.cantrip&&!r.focus&&r.traditions.length===0&&(r.traits as readonly string[]).includes('psychic'));
+ if(!row||!hasPrimitiveTimedDefense((row.profiles as Record<string,unknown>)[String(rank)]))return;
+ const projected=projectPrimitiveSaveSpell(spell,hit,rank,true);
+ return projected!==spell&&!projected.manualOnly?projected:undefined;
+}
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 /** Project the same compiled immediate save program into the UI's existing
  * save-table shape. Leave already-reviewed legacy tables intact and refuse
  * unknown leaves rather than quietly advertise a partial legacy cast. */
-export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
+export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number,ownedGrantedCantrip=false):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
- if(direct&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'?'self':'singleAlly',rangeFt:direct.rangeFt};
+ if(direct&&(!direct.cantrip||direct.focus||direct.traditions.length>0||ownedGrantedCantrip)&&direct.cantrip===!!spell.isCantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'?'self':'singleAlly',rangeFt:direct.rangeFt};
  if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;
