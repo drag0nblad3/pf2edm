@@ -151,3 +151,17 @@ const restedDisease=settleNightlyVitality(pc,pc.maxHp,lateStage.conditions,10);
 assert.ok(restedDisease.conditions.some(c=>c.afflictionGrant?.effectId==='unconscious'));
 assert.equal(persistentAfflictionIssue(restedDisease.conditions,victimId),undefined);
 console.log('Disease death uses shared session vitality; nightly recovery preserves cure-locked grants.');
+
+import {settleDowntimeAfflictions} from '../src/lib/campaigns/campaignAfflictions';
+import type {CampaignState} from '../src/types/pf2e';
+const lodgePc={...pc,currentHp:pc.maxHp,persistentConditions:expeditionInfection.conditions};
+const lodge={id:'disease-lodge',roster:[lodgePc],completedSessions:[{sessionId:'disease-session',gameTime:{elapsedSeconds:0,downtimeDays:0}}]} as unknown as CampaignState;
+const advanceLodge=(state:CampaignState,days:number)=>({...state,completedSessions:state.completedSessions.map(record=>({...record,gameTime:{elapsedSeconds:0,downtimeDays:days}}))});
+const lodgeOne=settleDowntimeAfflictions(lodge,advanceLodge(lodge,1),()=>1);
+assert.ok(lodgeOne.roster[0].persistentConditions?.some(c=>c.afflictionGrant?.effectId==='sickened'));
+const parallel=advanceLodge(lodgeOne,1);
+assert.equal(settleDowntimeAfflictions(lodgeOne,parallel,()=>{throw Error('Parallel downtime rerolled disease');}),parallel);
+const lodgeDeath=settleDowntimeAfflictions(lodgeOne,advanceLodge(lodgeOne,4),()=>1);
+assert.equal(lodgeDeath.roster[0].currentHp,0);
+assert.ok(lodgeDeath.roster[0].persistentConditions?.some(c=>c.name==='Dead'));
+console.log('Lodge shared elapsed clock: disease advancement, parallel downtime and death passed.');
