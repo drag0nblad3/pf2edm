@@ -74,6 +74,10 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
+  if (lower === 'gunslinger') {
+    const profile=sourceNoncasterProfile(className);
+    if(profile)return profile;
+  }
   if (lower === 'fighter') {
     return {
       weaponBumpLevels: [5, 13],
