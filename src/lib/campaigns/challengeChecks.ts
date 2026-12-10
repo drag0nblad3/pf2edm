@@ -1,3 +1,4 @@
+import {nativeArmorCheckProfile,armorSkillCandidates} from '../armorCheckRules';
 import type { CharacterSheet, SkillKey } from '../../types/pf2e';
 import { explorationSkillModifier } from '../rules/exploration/untrainedImprovisation';
 import { resolveCheck, type DieRoller } from '../rules/resolution/checks';
@@ -9,11 +10,11 @@ import {stackModifiers} from '../rules/resolution/modifiers';
 const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
 export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
  const active=effectiveConditions(effects(pc));
- return ['unconscious','dying','paralyzed','petrified'].some(name=>active.has(name));
+ return ['dead','unconscious','dying','paralyzed','petrified'].some(name=>active.has(name));
 }
 export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore'){
  const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
- return conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute});
+ return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill)];
 }
 export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,NonNullable<CharacterSheet['persistentConditions']>>){
  return party.map(pc=>({...pc,currentHp:hp[pc.id]??pc.currentHp,persistentConditions:conditions[pc.id]??pc.persistentConditions}));

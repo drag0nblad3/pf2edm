@@ -21,3 +21,48 @@ assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack'
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native direct/area save routes; unrouted spells name their missing route family passed');
+
+ // Ordinary rank-2/3 casts use the same native saves and already-published
+ // scaling instead of falling back solely because of an old rank boundary.
+ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+ import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+ import type {Combatant} from '../src/types/pf2e';
+ import {spellHero,directCaster} from './rules-atomic-strike.spell-transactions.cases';
+ for(const [name,id,rank,level,formula,route] of [
+  ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','direct-save'],
+  ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','direct-save'],
+  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,3,'3d4','direct-save'],
+  ['Frostbite','spells:IxhGEKl63R4QBvkj',0,5,'4d4','direct-save'],
+  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',2,3,'4d4','area-save'],
+  ['Chilling Spray','spells:8TQiFzGf4feoHeH0',3,5,'6d4','area-save'],
+ ] as const){
+  const spell=resolveSpellEntry(name,rank,'arcane',level);
+  assert.equal(spell.damageFormula,formula,name);
+  assert.equal(reviewedAtomicDirectSaveSource(spell,level),id,name);
+  const caster:Combatant={...spellHero,level,spellcasters:[{...directCaster,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+  const row=probeCasterSpells(caster).find(p=>p.name===name);
+  assert.ok(row,name+' missing cast option');
+  assert.equal(row.route,route,JSON.stringify(row));assert.deepEqual(row.issues,[],JSON.stringify(row));
+ }
+ console.log('Basic heightened save spells: native cast routes and published rank scaling through effective rank 3.');
+
+ // Published ordinary area casts with complete existing save profiles.
+ import {resolveSpellEntry as resolveAreaContent} from '../src/lib/pf2eCompendium';
+ import {reviewedAtomicDirectSaveSource as areaContentSource} from '../src/lib/pf2eRulesCompendium';
+ import {spellHero as areaContentHero,directCaster as areaContentCaster} from './rules-atomic-strike.spell-transactions.cases';
+ for(const [name,id,rank,level,tradition,formula] of [
+  ['Haunting Hymn','spells:b5BQbwmuBhgPXTyi',0,1,'divine','1d8'],
+  ['Haunting Hymn','spells:b5BQbwmuBhgPXTyi',0,5,'divine','2d8'],
+  ['Feral Shades','spells:Ru9v8U9IRk3LtWx8',2,3,'primal','2d4'],
+  ['Feral Shades','spells:Ru9v8U9IRk3LtWx8',3,5,'primal','3d4'],
+ ] as const){
+  const spell=resolveAreaContent(name,rank,tradition,level);
+  assert.equal(spell.damageFormula,formula,name);
+  assert.equal(areaContentSource(spell,level),id,name);
+  const caster={...areaContentHero,level,spellcasters:[{...areaContentCaster,tradition,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+  const proof=probeCasterSpells(caster).find(p=>p.name===name);
+  assert.ok(proof,name+' missing cast option');
+  assert.equal(proof.route,'area-save',JSON.stringify(proof));
+  assert.deepEqual(proof.issues,[],JSON.stringify(proof));
+ }
+ console.log('Haunting Hymn and Feral Shades: basic native area casts through effective rank 3.');

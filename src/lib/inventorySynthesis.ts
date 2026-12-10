@@ -227,7 +227,12 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
     if (prev) usedUnlinkedIds.add(prev.id);
 
     const cleanName = stripItemRunes(parsed.name);
-    const rec = lookupEquipmentByName(parsed.name) ?? lookupEquipmentByName(cleanName);
+    // A reviewed label or durable physical instance outranks a name lookup.
+    // Invalid explicit identities must not borrow another record's facts.
+    const explicitSource = prev?.equipmentSourceId ?? sheet.equipmentSourceIds?.[parsed.name];
+    const rec = explicitSource !== undefined
+      ? resolveEquipmentReference(explicitSource, [])
+      : lookupEquipmentByName(parsed.name) ?? lookupEquipmentByName(cleanName);
     const wornRuleSource = wornCatalogSources.find((src) => normItemName(src.name) === key);
     const activeRule = wornRuleSource ? activeRuleById.get(wornRuleSource.id) : undefined;
     const category = prev?.category ?? inferCategoryFromRecord(parsed.name, rec);
@@ -273,7 +278,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       itemLevel: prev?.itemLevel ?? rec?.l,
       priceGp: prev?.priceGp ?? equipmentUnitPrice(rec),
       traits: prev?.traits ?? rec?.t,
-      equipmentSourceId: prev?.equipmentSourceId ?? rec?.id,
+      equipmentSourceId: explicitSource ?? rec?.id,
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
       armorRunes,
@@ -380,5 +385,26 @@ export function reconcileConsumableInventory(pc:CharacterSheet,consumables:Chara
  }
  const equipment=pc.equipment.flatMap((label,index)=>replacements.has(index)?[replacements.get(index)].filter((x):x is string=>x!==undefined):[label]);
  const updated={...pc,equipment,consumables,inventory:items.filter(i=>!i.linkedConsumableId||nextById.has(i.linkedConsumableId))};
+ return {...updated,inventory:ensureCharacterInventory(updated)};
+}
+
+/** Change weapon profiles and their existing linked legacy labels together.
+ * A renamed rune carrier must not be synthesized as a second owned weapon.
+ * Retain the exact prior inventory identity, carry state and physical Bulk. */
+export function reconcileRenamedWeaponInventory(pc:CharacterSheet,weapons:CharacterSheet['weapons']):CharacterSheet {
+ // Older partial records have no legacy inventory labels to reconcile.
+ if(!Array.isArray(pc.equipment)||!Array.isArray(pc.consumables))return {...pc,weapons};
+ const indices=new Map<string,number>(),items=ensureCharacterInventory(pc,indices);
+ const byId=new Map(weapons.map(w=>[w.id,w]));
+ const labels=[...pc.equipment];
+ const inventory=items.map(item=>{
+  const prior=pc.weapons.find(w=>w.id===item.linkedWeaponId);
+  const next=prior&&byId.get(prior.id);
+  if(!prior||!next||prior.name===next.name)return item;
+  const index=indices.get(item.id);
+  if(index!==undefined)labels[index]=formatEquipmentString(next.name,parseEquipmentString(labels[index]).quantity);
+  return {...item,name:next.name};
+ });
+ const updated={...pc,weapons,equipment:labels,inventory};
  return {...updated,inventory:ensureCharacterInventory(updated)};
 }

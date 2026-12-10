@@ -1,3 +1,4 @@
+import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import {
   Combatant,
@@ -521,10 +522,21 @@ export function rescaleCompanionToLevel(
   return {
     ...projected,
     id: comp.id,
+    currentHp:rescaledCompanionHp(comp,projected.maxHp),
+    sheetDetails:comp.sheetDetails,
     tokenArtRequest: comp.tokenArtRequest,
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
   };
+}
+
+/** Rest recovery uses the same native preset Constitution as its HP builder.
+ * Only recognized ordinary animal profiles are supported; familiar uses the minimum. */
+export function recoverOwnedCompanion(comp:CompanionProfile,level:number,days=1):CompanionProfile{
+ if(comp.kind==='eidolon')return comp;
+ const preset=ANIMAL_COMPANION_PRESETS.find(p=>p.subtype.toLowerCase()===comp.subtype.toLowerCase());
+ const con=comp.kind==='animal_companion'&&preset?preset.conMod+(comp.isMature?1:0):undefined;
+ return {...comp,currentHp:recoverCompanionHp(comp,level,con,days)};
 }
 
 /**

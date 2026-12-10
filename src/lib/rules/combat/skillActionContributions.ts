@@ -1,0 +1,39 @@
+import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
+import type {NumericModifier} from '../resolution/modifiers';
+import links from '../../../data/compendium/feats-source-links.json';
+
+type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>;
+type SkillContext={action:'demoralize'|'coerce';skill:SkillKey;physicalMenace:boolean;targetLevel:number;degree?:DegreeOfSuccess};
+type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStrength?:number;actions:readonly SkillContext['action'][];
+ physicalMenace?:true;circumstance?:number;increased?:{rank:number;strength:number;value:number};ignoreLanguagePenalty?:true;
+ condition?:{degree:DegreeOfSuccess;lowerLevelTarget:boolean;grant:ConditionInstance}};
+const rules:readonly ActionRule[]=[
+ {source:'feats:XFJiGllNZp8Xebda',minimumLevel:2,minimumRank:4,minimumStrength:3,actions:['demoralize','coerce'],physicalMenace:true,
+  circumstance:1,increased:{rank:6,strength:5,value:2},ignoreLanguagePenalty:true},
+ {source:'feats:dc8X2Mbtwq6kGp7F',minimumLevel:7,minimumRank:6,actions:['demoralize'],
+  condition:{degree:'criticalSuccess',lowerLevelTarget:true,grant:{name:'Fleeing',durationRounds:1,expiresAt:'end'}}},
+];
+function owns(owner:Owner,rule:ActionRule){
+ return owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
+  (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.source&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
+   (f.publishedFeatSourceId??f.id)===rule.source))===true;
+}
+/** Source identity and explicit action context produce ordinary modifier and
+ * condition contributions; the consumer still owns checks and action costs. */
+export function skillActionContributions(actor:Owner,context:SkillContext){
+ const rank=actor.skillRanks?.intimidation??0,strength=actor.playerAttributes?.str??0;
+ const modifiers:NumericModifier[]=[],grants:ConditionInstance[]=[];
+ let ignoreLanguagePenalty=false;
+ for(const rule of rules){
+  if(context.skill!=='intimidation'||!rule.actions.includes(context.action)||rank<rule.minimumRank||
+   (rule.minimumStrength??0)>strength||rule.physicalMenace&&!context.physicalMenace||!owns(actor,rule))continue;
+  if(rule.circumstance!==undefined){
+   const value=rule.increased&&rank>=rule.increased.rank&&strength>=rule.increased.strength?rule.increased.value:rule.circumstance;
+   modifiers.push({source:rule.source,type:'circumstance',value});
+  }
+  if(rule.ignoreLanguagePenalty)ignoreLanguagePenalty=true;
+  const condition=rule.condition;
+  if(condition&&context.degree===condition.degree&&(!condition.lowerLevelTarget||context.targetLevel<actor.level))grants.push({...condition.grant});
+ }
+ return {modifiers,ignoreLanguagePenalty,grants};
+}

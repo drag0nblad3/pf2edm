@@ -1,4 +1,5 @@
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
+import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {explorationSkillModifier,explorationLoreModifier} from '../rules/exploration/untrainedImprovisation';
 import {sessionSkillModifiers} from './challengeChecks';
 import {stackModifiers} from '../rules/resolution/modifiers';
@@ -21,7 +22,7 @@ import {
   SpellEntry,
 } from '../../types/pf2e';
 import { getLevelDC, rollD20 } from '../pf2eRules';
-import { resolveEarnIncomeTask } from '../rules/exploration/earnIncome';
+import { resolveEarnIncomeTask,type EarnIncomeTask } from '../rules/exploration/earnIncome';
 export { earnIncomeDailyGp } from '../rules/exploration/earnIncome';
 
 /** Player Core: items sell for half their price, rounded down to the copper.
@@ -49,7 +50,12 @@ export function formatGpAmount(gp: number): string {
 
 /** Earn Income is a Crafting, Lore or Performance action (Player Core).
  * A Lore is addressed by its index in the sheet's lores. */
-export type IncomeSkill = 'crafting' | 'performance' | `lore:${number}`;
+const incomeSkillRules = {
+  crafting:{label:'Crafting'}, performance:{label:'Performance'},
+  diplomacy:{label:'Diplomacy',source:'feats:5nc5ridFBfYpn2Om'}, // Bargain Hunter
+} as const;
+type StandardIncomeSkill=keyof typeof incomeSkillRules;
+export type IncomeSkill = StandardIncomeSkill | `lore:${number}`;
 export interface IncomeSkillOption { key: IncomeSkill; label: string; modifier: number; profRank: ProficiencyRank; eligible:boolean }
 
 export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeSkillOption | undefined {
@@ -58,14 +64,19 @@ export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill): IncomeS
     const lore = Number.isSafeInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
     return lore ? { key: skill, label: lore.name, modifier: explorationLoreModifier(pc,lore)+stackModifiers(sessionSkillModifiers(pc,'lore')).total, profRank: lore.profRank,eligible:canAttemptSkillAction(pc,lore.profRank,2) } : undefined;
   }
-  if (skill !== 'crafting' && skill !== 'performance') return undefined;
-  const entry = pc.skills[skill];
-  return entry ? { key: skill, label: skill === 'crafting' ? 'Crafting' : 'Performance', modifier: explorationSkillModifier(pc,skill)+stackModifiers(sessionSkillModifiers(pc,skill)).total, profRank: entry.profRank,eligible:canAttemptSkillAction(pc,entry.profRank,2) } : undefined;
+  if (!Object.hasOwn(incomeSkillRules,skill)) return undefined;
+  const standard=skill as StandardIncomeSkill;
+  const rule=incomeSkillRules[standard];
+  const entry=pc.skills[standard];
+  if(!entry)return undefined;
+  // A feat substitution requires actual training, not a grant to attempt trained actions.
+  if('source' in rule&&(!ownsActionSource(pc,rule.source)||entry.profRank<2))return undefined;
+  return {key:standard,label:rule.label,modifier:explorationSkillModifier(pc,standard)+stackModifiers(sessionSkillModifiers(pc,standard)).total,profRank:entry.profRank,eligible:canAttemptSkillAction(pc,entry.profRank,2)};
 }
 
 /** Trained Crafting, Performance and Lore options, best modifier first. */
 export function trainedIncomeSkills(pc: CharacterSheet): IncomeSkillOption[] {
-  const keys: IncomeSkill[] = ['crafting', 'performance', ...(pc.lores ?? []).map((_, i): IncomeSkill => `lore:${i}`)];
+  const keys: IncomeSkill[] = [...Object.keys(incomeSkillRules) as StandardIncomeSkill[], ...(pc.lores ?? []).map((_, i): IncomeSkill => `lore:${i}`)];
   return keys.flatMap((key) => {
     const data = incomeSkillData(pc, key);
     return data?.eligible ? [data] : [];
@@ -75,7 +86,22 @@ export function trainedIncomeSkills(pc: CharacterSheet): IncomeSkillOption[] {
 export function incomeAssuranceTotal(pc:CharacterSheet,skill:IncomeSkill){
  const data=incomeSkillData(pc,skill);
  if(!data?.eligible||data.profRank<2)return;
- return skill==='crafting'||skill==='performance'?assuranceResult(pc,skill,pc.level,data.profRank):loreAssuranceResult(pc,data.label);
+ return skill.startsWith('lore:')?loreAssuranceResult(pc,data.label):assuranceResult(pc,skill as StandardIncomeSkill,pc.level,data.profRank);
+}
+
+/** Declarative action-scoped outcomes for exact acquired sources. The
+ * published Experienced Professional (Player Core) is bound to Lore only. */
+const incomeOutcomeRules=[{
+ source:'feats:sMm0UfYxEPpq2Yzd',minimumRank:2,skill:'lore',
+ degreeAdjustments:[{source:'feats:sMm0UfYxEPpq2Yzd',from:'criticalFailure',to:'failure'}],
+ multiplierRank:4,incomeMultipliers:[{source:'feats:sMm0UfYxEPpq2Yzd',initialDegree:'failure',factor:2}],
+}] as const;
+function incomeOutcomeModifiers(pc:CharacterSheet,data:IncomeSkillOption|undefined):Pick<EarnIncomeTask,'degreeAdjustments'|'incomeMultipliers'>{
+ const applicable=incomeOutcomeRules.filter(rule=>data?.eligible&&data.key.startsWith(rule.skill+':')&&data.profRank>=rule.minimumRank&&
+  pc.feats?.some(f=>f.level>=1&&f.level<=pc.level&&(f.sourceLink?
+    f.sourceLink.documentId===rule.source&&f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
+    (f.publishedFeatSourceId??f.id)===rule.source)));
+ return {degreeAdjustments:applicable.flatMap(rule=>[...rule.degreeAdjustments]),incomeMultipliers:applicable.flatMap(rule=>data!.profRank>=rule.multiplierRank?[...rule.incomeMultipliers]:[])};
 }
 
 export function runEarnIncomeCheck(
@@ -96,7 +122,7 @@ export function runEarnIncomeCheck(
   const dc = getLevelDC(clampedLevel);
   const fixedTotal=useAssurance?incomeAssuranceTotal(pc,skill):undefined;
   if(useAssurance&&fixedTotal===undefined)throw Error('Earn Income Assurance is unavailable');
-  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,untrainedActionPermission:prof===0&&skillData?.eligible===true?true:undefined},()=>rollD20());
+  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,...incomeOutcomeModifiers(pc,skillData),untrainedActionPermission:prof===0&&skillData?.eligible===true?true:undefined},()=>rollD20());
   const {total,degree,dailyGp,totalGp,daysSpent}=resolved;
   const naturalRoll=resolved.natural??0;
   const degreeText =

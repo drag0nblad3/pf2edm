@@ -1,4 +1,6 @@
 import {executeBoardShove} from './executeBoardShove';
+import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
+import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureImmunity';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
@@ -373,9 +375,16 @@ export function executeLegacyBoardSkill(ports:Ports,
     const maneuverSkill=bardSkillForAction(activeCombatant,kind,ordinarySkill,choosePerformance);
     const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
+    // Ordinary visible, adjacent physical intimidation is an explicit
+    // qualifying situation. More distant dramatic menace is not guessed.
+    const strikeGeometry=kind==='demoralize'?boardStrikeGeometry().strike:undefined;
+    const physicalMenace=kind==='demoralize'&&distFt<=5&&!checkCreatureLine(target,activeCombatant,tileMap).blocked&&
+      getTargetVisibilityState(target,activeCombatant,encounter,tileMap,strikeGeometry?.lightSources??[],strikeGeometry?.darknessZones??[]).state==='observed';
+    const intimidationContext={action:'demoralize' as const,skill:maneuverSkill,physicalMenace,targetLevel:target.level};
+    const intimidation=kind==='demoralize'?skillActionContributions(activeCombatant,intimidationContext):undefined;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
-      !demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
+      !intimidation?.ignoreLanguagePenalty&&!demoralizeHasIntimidatingGlare(activeCombatant)&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
       !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
@@ -415,6 +424,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
     const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
       ...(weaponItem?[weaponItem]:[]),
+      ...(intimidation?.modifiers??[]),
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
       {source:'aid',type:'circumstance',value:aidCircBonus},
@@ -468,7 +478,10 @@ export function executeLegacyBoardSkill(ports:Ports,
         const val = deg === 'criticalSuccess' ? 2 : 1;
         appliedLabel = `FRIGHTENED ${val}`;
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
-        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val}],origin));
+        const grants=skillActionContributions(activeCombatant,{...intimidationContext,degree:deg}).grants.map(g=>({...g,expiresOnId:target.id}));
+        const immune=explicitEffectTraitImmunities(target,['mental','emotion','fear']).length>0;
+        if(immune){appliedLabel='IMMUNE';extraNote=' Target is immune to the effect.';}
+        else {setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val},...grants],origin));if(grants.length)extraNote=' Terrified Retreat: Fleeing for 1 round.';}
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};

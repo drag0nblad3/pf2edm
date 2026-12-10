@@ -24,7 +24,8 @@ import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctri
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { sorcererBloodline, sorcererFreeChoices, sorcererGiftRepertoire, sorcererSignatureSpells } from './rules/spellcasting/sorcererAcquisition';
 import { lookupCompendiumFeat, normalizeRulesName, listCompendiumSpells } from './pf2eRulesCompendium';
-import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
+import { WIZARD_INITIAL_CANTRIPS, recommendedWizardBook, wizardBookChoices, wizardInitialRankedBudget ,recommendedMagusInitialBook} from './rules/spellcasting/wizardSpellbook';
+import {oracleMysteryName,ORACLE_MYSTERIES,oracleFreeChoiceLimit} from './oracleClass';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName, featKind, type CharacterFilterContext } from './rulesFilter';
 import { auditArchetypeSlots, type ArchetypePick } from './archetypeFeatSlots';
@@ -108,6 +109,13 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   const initialPatron=isWitch?witchPatron(cls.subclasses[0]):undefined;
   const witchBook=initialPatron?recommendedWitchBook(initialPatron.name,level):undefined;
   const mind = cls.name === 'Psychic' ? psychicMind(cls.subclasses[0]) : undefined;
+  const mystery=cls.name==='Oracle'?oracleMysteryName(cls.subclasses[0]):undefined;
+  const oracleDefaults=(rank:number,preferred:readonly string[])=>{
+    const excluded=new Set(Object.values(mystery?ORACLE_MYSTERIES[mystery].granted:{}).map(n=>normalizeRulesName(n!)));
+    const pool=listCompendiumSpells(s=>!!s.sourceId&&s.r===rank&&!s.fo&&s.tr.includes('divine')&&(!s.ra||s.ra==='common'));
+    const names=[...preferred.filter(n=>pool.some(s=>normalizeRulesName(s.n)===normalizeRulesName(n))),...pool.map(s=>s.n)];
+    return [...new Map(names.filter(n=>!excluded.has(normalizeRulesName(n))).map(n=>[normalizeRulesName(n),n])).values()].slice(0,oracleFreeChoiceLimit(level,rank));
+  };
 
   return {
     name: '',
@@ -143,10 +151,11 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     armorId: cls.defaultArmorId,
     shieldId: cls.defaultShieldId,
     selectedCantrips: witchBook?.selectedCantrips??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 0, level, spellPool.cantrips) : spellPool.cantrips.filter(n => !mind?.psi.some(p => p === n)).slice(0, mind ? 3 : 5) : []),
-    selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind ? Math.min(level, 2) : cls.isBoundedCaster ? 2 : 3) : []),
-    selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind && level === 3 ? 1 : 2) : []),
+    selectedRank1Spells: witchBook?.selectedRank1Spells??(spellPool ? mystery ? oracleDefaults(1,spellPool.rank1) : bloodline ? sorcererFreeChoices(bloodline, 1, level, spellPool.rank1) : cls.name==='Bard'?bardRepertoireChoices(spellPool.rank1,level,1,bardMuseSpell(cls.subclasses[0])):spellPool.rank1.filter(n => !mind?.ranked.some(p => p === n)).slice(0, mind ? Math.min(level, 2) : isSummoner ? Math.min(3,level+1) : cls.isBoundedCaster ? 2 : 3) : []),
+    selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? mystery ? oracleDefaults(2,spellPool.rank2) : bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, (mind||isSummoner) && level === 3 ? 1 : 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
-    selectedRank3Spells: spellPool && level >= 5 ? spellPool.rank3.slice(0, 2) : [],
+    ...(cls.name==='Magus'&&level===1?recommendedMagusInitialBook():{}),
+    selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
     companionSubtype: isSummoner ? 'Dragon Eidolon' : 'Wolf',
