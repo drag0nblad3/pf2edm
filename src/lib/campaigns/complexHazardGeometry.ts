@@ -1,5 +1,6 @@
+import {planGroundMovement,type GroundPlan} from '../rules/integration/groundMovement';
 import type {Combatant,CombatEncounterData,GridTile} from '../../types/pf2e';
-import {buildTileMap,footprintStepFits,footprintsOverlap,creatureDistanceFt,tileKey} from '../rules/combat/gridGeometry';
+import {buildTileMap,creatureDistanceFt,tileKey} from '../rules/combat/gridGeometry';
 import {mapMovingHazardPath,type HazardBoard} from '../rules/exploration/hazardBoardGeometry';
 import type {MovingHazardDefinition,MovingHazardState} from '../rules/exploration/movingHazard';
 /** Authored optional chambers: flat, clear, separate from existing maps.
@@ -17,14 +18,20 @@ export type Cardinal=typeof cardinalDirections[number]['name'];
 export function ordinaryHazardStride(board:CombatEncounterData,actors:readonly Combatant[],actor:Combatant,direction:Cardinal){
  const dir=cardinalDirections.find(d=>d.name===direction);
  if(!dir||!Number.isFinite(actor.speedFt)||actor.speedFt<5)return;
- const map=buildTileMap(board.terrainTiles);let at={...actor};
- const path:string[]=[tileKey(at.x,at.y)];
- for(let i=0;i<Math.floor(actor.speedFt/5);i++){
-  const next={...at,x:at.x+dir.dx,y:at.y+dir.dy};
-  if(!footprintStepFits(at,next,board,map)||actors.some(a=>a.id!==actor.id&&!a.defeated&&footprintsOverlap(a,next)))break;
-  at=next;path.push(tileKey(at.x,at.y));
+ const geometry={encounter:board,tileMap:buildTileMap(board.terrainTiles)};
+ const path:string[]=[tileKey(actor.x,actor.y)];
+ let best:Extract<GroundPlan,{route:'resolver'}>|undefined;
+ // Direction is an input convenience only: the normal movement owner
+ // determines every legal square, condition modifier, cost and reaction gate.
+ for(let i=1;i<=Math.max(board.gridWidth,board.gridHeight);i++){
+  const x=actor.x+dir.dx*i,y=actor.y+dir.dy*i;
+  if(x<0||y<0||x>=board.gridWidth||y>=board.gridHeight)break;
+  path.push(tileKey(x,y));
+  const plan=planGroundMovement(actors,actor.id,'stride',x,y,geometry,path);
+  if(plan.route!=='resolver')break;
+  best=plan;
  }
- return path.length>1?{actor:at,path}:undefined;
+ return best;
 }
 /** Deterministic ordinary haunt AI. Select a legal <=30-ft cardinal path
  * toward a living conscious or downed target. A separate action may cross

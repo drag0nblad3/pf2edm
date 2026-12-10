@@ -1,5 +1,6 @@
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
-import {spendAction} from '../rules/resolution/resources';
+import {executeBasicAction,standRequest,moveRequest} from '../rules/integration/basicCombatActions';
+import {buildTileMap} from '../rules/combat/gridGeometry';
 import type {CharacterSheet,Combatant,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
 import {STARSTONE_LATER_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
@@ -8,7 +9,6 @@ import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
 import type {ActionRequest,RandomSource,RuleEvent,Json} from '../rules/core/contracts';
 import {checkedDie,dieRollerFromRandom} from '../rules/resolution/checks';
 import {combatActionRestrictions} from '../rules/integration/combatConditionProjection';
-import {settleFirstActionConditions} from '../rules/effects/firstActionCondition';
 import {livingHazardTarget,flatHazardBoardValid} from '../rules/exploration/hazardBoardGeometry';
 import {creatureDistanceFt} from '../rules/combat/gridGeometry';
 import {projectHazardCampaignActors,canUseHazardToolkit,hazardDispelChoices} from './hazardCampaignActors';
@@ -202,14 +202,15 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
    if(!receipt)return;
    e.message=receipt.events.find(e=>e.type==='check.degree')?.data.degree?.toString()??'Disable attempt settled';
   }else if(action.kind==='stride'||action.kind==='stand'){
-   const moved=action.kind==='stride'?ordinaryHazardStride(bound.board,snapshot.state.combatants,actor,action.direction)?.actor:{...actor,conditions:actor.conditions.filter(c=>c.name!=='Prone')};
-   if(!moved)return;
-   const debit=spendAction({regular:actor.actionsRemaining,quickened:0,quickenedActions:[],reactionAvailable:actor.reactionAvailable},action.kind,1);
-   if(!debit.ok)return;
-   let actors=snapshot.state.combatants.map(a=>a.id===actor.id?{...moved,actionsRemaining:debit.pool.regular}:a);
-   const event:RuleEvent={id:tx+':action',type:'action.completed',transactionId:tx,actorId:actor.id,actionId:action.kind,targetIds:[],data:{}};
-   actors=settleFirstActionConditions(actors,event,1);
-   publish(actors,'hazard:'+action.kind,actor.id,'action.completed');
+   const plan=action.kind==='stride'?ordinaryHazardStride(bound.board,snapshot.state.combatants,actor,action.direction):undefined;
+   if(action.kind==='stride'&&!plan)return;
+   const actionId=tx+':'+(++serial);
+   const req=plan?moveRequest(actionId,actor.id,'stride',plan.x,plan.y,plan.path):standRequest(actionId,actor.id);
+   const native=executeBasicAction({revision:snapshot.revision,receipts:snapshot.receipts,state:snapshot.state.combatants},req,snapshot.revision,
+    {encounter:bound.board,tileMap:buildTileMap(bound.board.terrainTiles)});
+   if(native.revision!==snapshot.revision+1||native.pending)return;
+   snapshot={revision:native.revision,receipts:native.receipts,state:{...snapshot.state,combatants:native.state}};
+   e.snapshot=snapshot;
   }else return;
  }
  // Complete only when the native routine ends or is disabled; settle any
