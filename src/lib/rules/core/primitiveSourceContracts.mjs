@@ -12,6 +12,18 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ // A source's fixed environmental origin is a declaration, not a fabricated
+ // creature or permission to activate an action. Native binding must own it.
+ 'composition.environmental-origin':i=>{
+  if(!exact(i,['sourceId','traits','magical'],['spellSourceId'])||!text(i.sourceId)||!Array.isArray(i.traits)||!i.traits.every(text)||new Set(i.traits).size!==i.traits.length||typeof i.magical!=='boolean'||i.spellSourceId!==undefined&&!text(i.spellSourceId))
+   return issue('Expected exact environmental source, effect traits and magic policy');
+  return declaration('environmental-origin',i,['environmental-action-owner','origin-identity','effect-trait-policy','target-geometry-authority','response-window-authority']);
+ },
+ 'condition.increase':i=>{
+  if(!exact(i,['recipient','name','amount'])||i.recipient!=='recipient'||!text(i.name)||!(pos(i.amount)||incrementFormula(i.amount)))
+   return issue('Expected positive additive valued condition amount');
+  return {scope:'target',operation:'condition.increase',data:i,requires:['condition-identity','additive-condition-policy','owning-application',...(typeof i.amount==='string'?['roll-identity']:[])]};
+ },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
   const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
