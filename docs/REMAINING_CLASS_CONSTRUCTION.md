@@ -92,3 +92,7 @@ Added exact source-owned Taunt activation, sensory mode, range/line checks, excl
 ## Guardian Taunt live Strike integration
 
 Board feat activation now applies the exact owned mark with a combined audible/visible delivery. Both resolver and legacy Strike entry consume the shared circumstance candidates and settle Off-Guard even on a missed targeting flat check, through the existing transaction/condition boundaries. Ordinary single-target Strikes are the admitted path; full-target DC effects, multi-target activities and splash/area target authority still need an activity-level adapter. Intercept Attack remains preflight only. The board chooses both sensory modes rather than adding a dedicated choice UI. CI pending.
+
+## Gunslinger Covered Reload
+
+Source-owned Sniper Covered Reload (actions:gBhWEy3ToxQeCLQm) uses the existing Take Cover + Reload equipment transaction for a held unloaded reload-1 firearm or crossbow. Registered with the shared equipment resolver and exposed per weapon in the Strike tab. The cover effect settles before the manipulation window, so it survives a disrupted reload. Hide alternative remains manual; no blanket reload reaction suppression. Source-ownership and invalid equipment regressions added, CI pending.
