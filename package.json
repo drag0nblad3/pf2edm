@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "tsx server.ts",
-    "build": "node scripts/check-compendiums.mjs && vite build",
+    "build": "node scripts/check-compendiums.mjs && node scripts/primitive-spell-programs.mjs --check && vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
@@ -22,6 +22,8 @@
     "character-source:generate": "node scripts/build-character-source-facts.mjs",
     "character-source:check": "node scripts/build-character-source-facts.mjs --check",
     "character-source:test": "bun run character-source:check && bun tests/character-source-facts.test.ts",
+    "primitive:compile": "node scripts/primitive-spell-programs.mjs --report",
+    "primitive:check": "node scripts/primitive-spell-programs.mjs --check",
     "audit:feats": "bun scripts/owned-feat-audit.ts 8 '' docs/FEAT_AUDIT_LEVEL_8.md",
     "census": "bun scripts/run-session-enemy-audit.mjs --campaign-census campaign-census.json",
     "offline:stubs": "node scripts/offline-test-stubs.mjs",
