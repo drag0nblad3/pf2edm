@@ -2,11 +2,23 @@ import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e'
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
 import programs from '../../data/compendium/primitive-spell-actions.json';
+/** A grouped attack is native-only until its full degree/packet behavior is
+ * available in every fallback. Do not convert it to a single legacy packet. */
+export function isPrimitiveGroupedAttack(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.branches)&&Object.values(step.input.branches).some(branch=>Array.isArray(branch)&&branch.some(leaf=>isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&isRecord(leaf.input)&&Array.isArray(leaf.input.packets))));
+}
+export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
+ const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
+ const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
+ if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
+ return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt};
+}
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 /** Project the same compiled immediate save program into the UI's existing
  * save-table shape. Leave already-reviewed legacy tables intact and refuse
  * unknown leaves rather than quietly advertise a partial legacy cast. */
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
+ spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  if(spell.saveOutcomes||spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&r.target==='enemy');
  if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;

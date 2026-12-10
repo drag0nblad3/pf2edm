@@ -214,6 +214,10 @@ export function executeLegacyBoardSpell(ports:Ports,
         publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
       }
     }
+    // A grouped source cannot fall back to legacy single-packet attack behavior.
+    if(primitiveSpellRow(spell,activeCombatant,cost)?.nativeOnly){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This cast requires the native grouped-damage route; current targeting or reaction state is unsupported.'});return;
+    }
     // Preflight before costs; unsupported circumstances keep the existing route.
     if(castChoice&&castPlan?.ok&&!spellshapeActive&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
       const geometry=boardStrikeGeometry().strike,id='board:spell:'+(pilotSequence.current+1),cast={...castChoice,actionCost:cost};

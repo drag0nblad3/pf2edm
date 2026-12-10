@@ -619,6 +619,53 @@
         ],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:Vbj8bTQ1nwrOBbYF",
+      "sourceFingerprint": "2566ccfee94000dd071ef9d61501c555422fa6f11cb19fd8d44c72c7848087b1",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": {
+          "packets": [
+            "u8FtIoasOdjfSdy4"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "6jB29A0HYmZ5Sndk",
+            "u8FtIoasOdjfSdy4"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "6jB29A0HYmZ5Sndk",
+            "u8FtIoasOdjfSdy4"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "electricity",
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 2
+            }
+          ]
+        }
+      }
     }
   ]
 }

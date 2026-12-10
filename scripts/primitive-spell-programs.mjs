@@ -22,6 +22,32 @@ function saveProgram(save,branches,packet){
  requireThat(steps.length>1,'Empty save program');
  return steps;
 }
+// Select exact structured damage IDs per degree; critical-only prose riders
+// are reviewed rank formulas. The native registry owns execution and IWR.
+function groupedAttack(review,sys,rank){
+ const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
+ requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
+ const row=id=>{
+  const p=source[id];
+  requireThat(p?.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&Object.hasOwn(height,id),'Unsupported structured damage component');
+  const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height[id]),steps=Math.floor((rank-base)/interval);
+  requireThat(die===dd,'Mixed die scaling');
+  const f=flat+steps*df;
+  return {formula:(n+steps*dn)+'d'+die+(f?'+'+f:''),type:p.type};
+ };
+ const table={};
+ for(const d of degrees){
+  const b=branches[d];
+  if(b===null){table[d]=[];continue;}
+  requireThat(b&&Array.isArray(b.packets)&&b.packets.length&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
+  const persistent=(b.persistent??[]).map(p=>{
+   requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
+   return {formula:(p.baseDice+Math.floor((rank-base)/p.interval)*p.incrementDice)+'d'+p.die,type:p.type};
+  });
+  table[d]=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:b.packets.map(row),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}}];
+ }
+ return [review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:table}}];
+}
 function compileLinkedModifiers(review,effects,sys){
  requireThat(review.dependencies?.length===1,'Expected one exact linked effect');
  const effect=effects.get(review.dependencies[0].id),rules=effect?.system.rules,d=effect?.system.duration;
@@ -49,6 +75,15 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid rank bound');
   const fixed=Object.keys(sys.heightening?.levels??{}).map(Number);
   requireThat(!fixed.some(r=>r<=end)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
+  if(review.damageBranches){
+   requireThat(attack&&!save&&!review.linkedModifiers,'Grouped branch requires attack source');
+   const profiles={};
+   for(let rank=baseRank;rank<=end;rank++){
+    const steps=groupedAttack(review,sys,rank);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});
+   continue;
+  }
   const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys):review.after??[];
   if(!packets.length){
    requireThat(save&&!save.basic&&review.saveBranches&&!review.linkedModifiers&&!increments.length,'No reviewed immediate program');
