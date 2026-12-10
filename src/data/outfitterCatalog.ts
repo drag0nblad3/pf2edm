@@ -1,3 +1,4 @@
+import {bindAuthoredScroll} from '../lib/rules/spellcasting/scrollCasting';
 import { ConsumableItem } from '../types/pf2e';
 
 export interface OutfitterSupplyItem {
@@ -347,5 +348,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   // A bare or ambiguous name must not silently choose a scroll rank or potion tier.
   if(matches.length!==1)return null;
   const entry=matches[0];
-  return {id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
+  const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
+  const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
+  return inscription?bindAuthoredScroll(item,inscription[1],Number(inscription[2])):item;
 }
