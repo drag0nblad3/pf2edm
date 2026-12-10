@@ -22,7 +22,7 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
   return getTargetVisibilityState(target,origin,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden';
  }
  const save=nativePrimitiveSave(lookup,(state,origin,target,source,statistic)=>
-  statistic==='will'&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!}:undefined);
+  statistic==='will'&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!}:undefined,g);
  const condition=nativePrimitiveCondition(lookup,eligible,(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
  return {save,condition};

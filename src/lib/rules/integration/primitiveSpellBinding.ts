@@ -160,7 +160,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
   return {ordinaryRollAuthorized:true,dc:castDC,...(areaCover?{extra:[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]}:{})};
- });
+ },g);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();
  native.register('roll.shared-amount',sharedRoll.contract);

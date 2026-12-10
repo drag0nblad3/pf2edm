@@ -1,3 +1,4 @@
+import {commanderBannerFearModifiers,type BannerGeometry} from './commanderBannerAura';
 import type {Combatant,SaveKey} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -43,7 +44,7 @@ function policy(v:unknown){
 /** Produces native defender-oriented outcome events. The existing registry
  * owns dependent effect selection, target occurrence identity and replay.
  * No independent branch interpreter or extra save mutation. */
-export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize):PrimitiveNativeContract<Combatant[],NativeSaveReview>{
+export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,bannerGeometry?:BannerGeometry):PrimitiveNativeContract<Combatant[],NativeSaveReview>{
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
   const registered=lookup(v.action.definition.id);
@@ -66,8 +67,9 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
    const {data,origin,recipient,instance,authority}=invoke(state,v);
    if(explicitEffectTraitImmunities(recipient,data.traits).length)throw Error('Immune recipient reached native save');
    const natural=checkedDie(dieRollerFromRandom(rng),20);
-   const result=data.kind==='spell'?resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,authority.extra??[],authority.adjustments):(()=>{
-    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...(authority.extra??[]),...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...authority.adjustments,damaging:data.damaging});
+   const extra=[...(authority.extra??[]),...commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,bannerGeometry)];
+   const result=data.kind==='spell'?resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,authority.adjustments):(()=>{
+    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...authority.adjustments,damaging:data.damaging});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
     const adjusted=applyIncapacitation({traits:data.traits.includes('incapacitation')?['incapacitation']:[],source:{kind:'non-spell',generatingLevel:origin.level},targetLevel:recipient.level,checkRole:'target-resisting'},check.degree);

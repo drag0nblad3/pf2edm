@@ -1,3 +1,4 @@
+import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
@@ -29,7 +30,7 @@ import {
   resolveCombatPerceptionDC,
   resolveCombatSkillCheck,
   getConditionValue,
-  getEffectiveSave,
+  resolveEffectiveSave,
   resolveAthleticsDefenseDC,
   getTargetVisibilityState,
   hasCondition,
@@ -366,7 +367,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     );
 
     const skillMap = {
-      demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
+      demoralize: { dc: 10 + resolveEffectiveSave(target,'will',commanderBannerFearModifiers(storedCombatants,target,'will',['fear'],strikeGeometry)).total, stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
       trip: { dc: maneuverDefenseDC(target,'reflex','trip'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
