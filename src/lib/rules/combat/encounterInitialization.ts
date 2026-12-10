@@ -1,5 +1,3 @@
-import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
-import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
 import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
@@ -27,7 +25,7 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy } from './encounterPartyFacts';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy, settleClassInitiative } from './encounterPartyFacts';
 import { wornArmorCategories } from '../../inventoryArmor';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
@@ -517,13 +515,7 @@ export function initializeEncounterWithExploration(
     explorationLogs.push({ actorName: pc.name, summary: 'Oracular Warning (cursebound)', detail: warned.detail });
   }
 
-  combatants=finalizeEncounterInitiative(combatants).map(actor=>grantGuardianInitiativeReactions(actor,encounter.id));
-  combatants=combatants.map(actor=>{
-    const deed=settleInitiativeDeed(combatants,actor,{encounter,tileMap});
-    if(!deed)return actor;
-    explorationLogs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
-    return deed.actor;
-  });
+  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs);
   return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

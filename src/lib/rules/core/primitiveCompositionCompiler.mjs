@@ -1,4 +1,4 @@
-import {sourceContracts} from './primitiveSourceContracts.mjs';
+import {sourceContracts,recipientPredicateShape} from './primitiveSourceContracts.mjs';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,required,optional=[])=>record(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
 const text=x=>typeof x==='string'&&x.trim().length>0;
@@ -81,13 +81,6 @@ export function primitiveCompilationRegistry(additions={}){
   registry.set(id,lower);
  }
  return registry;
-}
-function recipientPredicateShape(raw){
- if(exact(raw,['not']))raw=raw.not;
- return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
-  ['living','undead','construct'].includes(raw.recipient.trait)&&
-  (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
-  (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
 }
 function degreeSet(when){
  if(!exact(when,[],['degreeAtLeast','degreeAtMost','degree']))return;

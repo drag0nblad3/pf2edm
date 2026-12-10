@@ -95,3 +95,18 @@ export function selectPrimaryApparition(pc:CharacterSheet,primaryId:string){
  if(others.some(s=>s.publishedSpellSourceId===next.publishedSpellSourceId))return;
  return {animistApparitions:ordered,focusSpells:[next,...others]};
 }
+
+/** Validate primary attunements against owned character choices before any
+ * daily-preparation mutation. Undefined means the whole patch is invalid. */
+export function collectPrimaryApparitionChanges(party:readonly CharacterSheet[],patches:Readonly<Record<string,{animistPrimaryId?:string}>>){
+ const primaries=new Map<string,NonNullable<ReturnType<typeof selectPrimaryApparition>>>();
+ for(const [id,patch] of Object.entries(patches)){
+  if(patch.animistPrimaryId===undefined)continue;
+  const pc=party.find(p=>p.id===id);
+  if(!pc)return;
+  const primary=selectPrimaryApparition(pc,patch.animistPrimaryId);
+  if(!primary)return;
+  primaries.set(id,primary);
+ }
+ return primaries;
+}

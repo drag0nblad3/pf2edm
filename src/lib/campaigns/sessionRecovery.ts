@@ -9,8 +9,8 @@ import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects'
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
-import {commanderDrillAvailable,validCommanderDrill} from '../commanderDrill';
-import {animistApparitions,selectPrimaryApparition} from '../animistApparitions';
+import {validCommanderDailyPrep,validCommanderDrill} from '../commanderDrill';
+import {animistApparitions,selectPrimaryApparition,collectPrimaryApparitionChanges} from '../animistApparitions';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
@@ -333,20 +333,9 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
-    for(const pc of party.filter(commanderDrillAvailable)){
-      const d=patches[pc.id]?.daily;
-      if(!d||!validCommanderDrill(pc,party,d.preparedTactics??[],d.commanderSquadmateIds??[]))return;
-    }
-    // Validate the primary against the character's owned attunement, not the UI.
-    const primaries = new Map<string,NonNullable<ReturnType<typeof selectPrimaryApparition>>>();
-    for(const [id,patch] of Object.entries(patches)){
-      if(patch.animistPrimaryId===undefined)continue;
-      const pc=party.find(p=>p.id===id);
-      if(!pc)return;
-      const primary=selectPrimaryApparition(pc,patch.animistPrimaryId);
-      if(!primary)return;
-      primaries.set(id,primary);
-    }
+    if(!validCommanderDailyPrep(party,patches))return;
+    const primaries=collectPrimaryApparitionChanges(party,patches);
+    if(!primaries)return;
     setPartyCasters((prev) => {
       const next = { ...prev };
       for (const [id, patch] of Object.entries(patches)) next[id] = patch.spellcasters;
