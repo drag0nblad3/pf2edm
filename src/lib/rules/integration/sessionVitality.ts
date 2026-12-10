@@ -48,7 +48,7 @@ export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly
 export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
  const hp=actor.defeated?0:Math.max(0,actor.currentHp);
  const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
- const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)||persistentAfflictionCondition(c)).map(c=>persistentAfflictionCondition(c)?structuredClone(c):({name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})}));
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentElapsedCondition(c)||persistentAfflictionCondition(c)||c.persistsAcrossEncounters===true).map(c=>persistentAfflictionCondition(c)?structuredClone(c):c.persistsAcrossEncounters===true?{...c}:{name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})});
  if(actor.defeated)conditions.push({name:'Dead'});
  else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
  return {hp,conditions};
