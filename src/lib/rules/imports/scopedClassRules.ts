@@ -82,3 +82,28 @@ export function scopedClassModifiers(actor:ScopedClassOwner,selector:string,cont
 export function scopedClassDyingMaximum(actor:ScopedClassOwner):number{
  return Math.max(4,...collectScopedClassRules(actor,'dying-maximum').actorValues.map(v=>v.value));
 }
+
+// Pinned EphemeralEffect on the defensive source grants its linked
+// modifier to the opposing roller, not to the defender's AC. The geometry
+// owner supplies actual sight; a hidden target cannot impose visual effects.
+const incomingAttackEffects=[{
+ ikonId:'class-features:Em5gwwyVHql9cSW2',
+ source:{id:'feat-effects:N8d1R833ojGFj1Mt',kind:'class' as const,name:'Eye-Catching Spot',edition:'remaster' as const,origin:'foundryvtt/pf2e@'+revision+':feat-effects/effect-eye-catching-spot.json'},
+ selector:'melee-attack-roll',type:'circumstance',value:-1,traits:['mental','visual'],
+}] as const;
+export function scopedIncomingAttackModifiers(attacker:Combatant,target:Combatant,ranged:boolean,visible:boolean):NumericModifier[]{
+ if(attacker.side!=='enemy'||target.side!=='pc'||target.defeated||ranged||!visible)return [];
+ const immune=new Set((attacker.immunities??[]).map(t=>t.trim().toLowerCase()));
+ const mindless=attacker.traits?.some(t=>t.trim().toLowerCase()==='mindless');
+ const active=empoweredBodyIkon(target);
+ const elements:RuleElement[]=incomingAttackEffects.filter(e=>e.ikonId===active&&
+  !e.traits.some(t=>immune.has(t))&&!(mindless&&e.traits.includes('mental'))).map(e=>({
+   id:JSON.stringify([target.id,e.ikonId,e.source.id]),source:e.source,type:'FlatModifier',
+   data:{selector:e.selector,type:e.type,value:e.value},
+  }));
+ const selector='melee-attack-roll';
+ return registry.collect(elements,{actorId:attacker.id,targetIds:[target.id],actionId:'basic:strike',
+  source:{id:'basic:strike',kind:'basic',name:'Strike'},traits:{},facts:{},options:[],
+  roll:{id:'incoming:'+target.id,selector,kind:'attack',subjectId:attacker.id,opposingId:target.id}})
+  .modifiers.map(m=>({source:m.source.id,type:m.type,value:m.value}));
+}
