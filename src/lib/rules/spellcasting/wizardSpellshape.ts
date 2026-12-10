@@ -11,7 +11,7 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'){
+export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'|'Conceal Spell'){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||!source.t.includes('spellshape'))return false;
  return owner.feats?.some(f=>f.level>=source.l&&f.level<=owner.level&&normalizeRulesName(f.name)===normalizeRulesName(name)&&
@@ -50,4 +50,20 @@ export function applyWidenSpell(spell:SpellEntry):SpellEntry {
   if(spell.targetType==='aoeLine'&&Number.isFinite(spell.rangeFt)&&spell.rangeFt>0)
     return {...spell,rangeFt:spell.rangeFt+(spell.rangeFt<=15?5:10)};
   return spell;
+}
+
+export type SpellshapeMode='reach'|'widen'|'conceal';
+export function applyConcealSpell(spell:SpellEntry):SpellEntry {
+  const source=reviewedSpell(spell);
+  if(!source)return spell;
+  return {...spell,traits:[...new Set([...(spell.traits??source.t),'subtle'])]};
+}
+/** Subtle conceals the casting, not visible or otherwise observable effects. */
+export function spellCastingObservable(spell:SpellEntry):boolean {
+  return !(spell.traits??[]).some(t=>normalizeRulesName(t)==='subtle');
+}
+/** A reviewed personal predictive effect has no external manifestation. Unknown
+ * effects retain conservative revelation rather than granting blanket stealth. */
+export function spellEffectPrivate(spell:SpellEntry):boolean {
+  return !!reviewedSpell(spell)&&normalizeRulesName(spell.name)==='sure strike'&&spell.targetType==='self'&&!spell.isSpellAttack;
 }
