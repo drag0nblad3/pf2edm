@@ -1,4 +1,6 @@
 import './campaign-infiltration-skill-actions.cases';
+import './campaign-skill-retraining.cases';
+import './campaign-learn-spell.cases';
 import './campaign-authored-skill-actions.cases';
 import { strict as assert } from 'node:assert';
 import { resolveExplorationCheck, explorationLock, commitHotspotResult, APPROACH_UNAVAILABLE } from '../src/lib/campaignExploration';
