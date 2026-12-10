@@ -1,3 +1,4 @@
+import {NECROMANCER_SUBCLASSES} from '../../lib/rules/spellcasting/necromancerAcquisition';
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
 import {GUNSLINGER_WAYS} from '../../lib/gunslingerWays';
@@ -509,5 +510,15 @@ export const BUILDER_CLASSES: ClassOption[] = [
     defaultWeaponId:'crossbow',defaultArmorId:'studded_leather',defaultShieldId:'none',
     portraitColor:'#A48761',
     roleSummary:'Crossbow specialist. Sniper and Vanguard way acquisition and rank progression are available; deed, special reload and precision execution remain incomplete.',
+  },
+  {
+    name:'Necromancer',hpPerLevel:8,keyAbilities:['int'],subclasses:NECROMANCER_SUBCLASSES,
+    subclassLabel:'Fatal method — Grim fascination',perceptionRank:2,saves:{fortitude:4,reflex:2,will:2},
+    weaponProfLvl1:2,armorProfLvl1:2,baseTrainedSkills:2,autoSkills:['occultism'],
+    tradition:'occult',castingType:'prepared',spellcastingAbility:'int',
+    autoFeats:['Fatal Method','Undead Lore','Mastery of Life and Death','Necromancer Spellcasting','Grim Fascination','Grave Spells'],
+    recommendedFeats:['Reach Spell','Cantrip Expansion'],
+    defaultWeaponId:'staff',defaultArmorId:'leather',defaultShieldId:'none',
+    portraitColor:'#726581',roleSummary:'Occult prepared caster with a personal dirge. Fatal method, fascination and grave spells are acquired; thrall lifecycle and grave spell execution remain incomplete.',
   },
 ];
