@@ -1,3 +1,4 @@
+import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
 import { ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
@@ -226,7 +227,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
     const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
-    const resolved = isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
+    const resolved = isGraveSpell(sp)?refreshGraveSpell(sp,pc.level)??{...sp,manualOnly:true}:isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank));
     const focusSpell = resolveElementalToss(resolved, pc.className ?? '', pc.playerSubclass ?? pc.subclass ?? '', pc.level);
     out.push({
       key: `f-${sp.id}`,

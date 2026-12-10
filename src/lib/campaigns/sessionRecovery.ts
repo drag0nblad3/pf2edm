@@ -9,6 +9,7 @@ import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects'
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
+import {selectPrimaryApparition} from '../animistApparitions';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
@@ -305,6 +306,16 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
+    // Validate the primary against the character's owned attunement, not the UI.
+    const primaries = new Map<string,NonNullable<ReturnType<typeof selectPrimaryApparition>>>();
+    for(const [id,patch] of Object.entries(patches)){
+      if(patch.animistPrimaryId===undefined)continue;
+      const pc=party.find(p=>p.id===id);
+      if(!pc)return;
+      const primary=selectPrimaryApparition(pc,patch.animistPrimaryId);
+      if(!primary)return;
+      primaries.set(id,primary);
+    }
     setPartyCasters((prev) => {
       const next = { ...prev };
       for (const [id, patch] of Object.entries(patches)) next[id] = patch.spellcasters;
@@ -331,6 +342,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
         feats: patch.feats,
 
         daily: patch.daily ?? pc.daily,
+        ...primaries.get(id),
       });
     }
     setDailyPrep(null);
