@@ -1,3 +1,4 @@
+import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import {
   AttributeKey,
@@ -83,12 +84,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     ))}
                   </select>
                 </div>
-                {draft.className==='Investigator'&&draft.subclassName==='Empiricism'&&<div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Empiricism trained skill</label>
-                  <select value={draft.investigatorMethodologySkill??'arcana'} onChange={e=>setDraft(prev=>({...prev,investigatorMethodologySkill:e.target.value as CharacterBuilderDraft['investigatorMethodologySkill']}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm">
-                    {(['arcana','crafting','occultism','society'] as const).map(skill=><option key={skill} value={skill}>{skill}</option>)}
-                  </select>
-                </div>}
+                <TaggedClassChoiceFields draft={draft} setDraft={setDraft}/>
                 {selectedClass.name==='Bard'&&draft.level>=2&&draft.selectedFeats.some(n=>canonicalFeatName(n)==='multifarious muse')&&<div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Multifarious Muse</label>
                   <select value={draft.bardAdditionalMuse??''} onChange={e=>setDraft(prev=>({...prev,bardAdditionalMuse:e.target.value||undefined}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
