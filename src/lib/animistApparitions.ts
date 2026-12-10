@@ -46,7 +46,8 @@ export function primaryVessel(ids:readonly string[],level:number):SpellEntry|und
  return spell.publishedSpellSourceId===v.sourceId?spell:undefined;
 }
 export function animistFocusCapacity(feats:readonly ImportedFeat[],ids:readonly string[]){
- return feats.some(f=>f.publishedFeatSourceId==='class-features:Zz7FPvmAaOpebHbu')?Math.min(3,ids.length):1;
+ // Third and Fourth Apparition each add one point; practice does not.
+ return Math.max(1,Math.min(3,ids.length-1));
 }
 const fields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
 function divineChoices(names:readonly string[],rank:number,level:number){

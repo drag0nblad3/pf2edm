@@ -33,6 +33,6 @@ export function advanceAnimistPools(pc:CharacterSheet,toLevel:number,ids:readonl
  const apparition=apparitionSpellPool(ids,toLevel,wis,rank),vessel=primaryVessel(ids,toLevel);
  if(!apparition||!vessel)return;
  for(const [r,used] of Object.entries(oldApparition.slotsUsed)){const key=Number(r);if(!Number.isInteger(used)||used<0||used>(oldApparition.slotsMax[key]??0)||used>(apparition.slotsMax[key]??0))return;apparition.slotsUsed[key]=used;}
- const max=animistFocusCapacity(pc.feats,ids);
+ const max=Math.min(3,pc.focusPointsMax+animistFocusCapacity(pc.feats,ids)-animistFocusCapacity(pc.feats,pc.animistApparitions??[]));
  return {spellcasters:[prepared,apparition],animistApparitions:[...ids],focusSpells:[vessel,...pc.focusSpells.filter(s=>s.publishedSpellSourceId!==vessel.publishedSpellSourceId)],focusPointsMax:max,focusPointsCurrent:Math.min(max,pc.focusPointsCurrent)};
 }

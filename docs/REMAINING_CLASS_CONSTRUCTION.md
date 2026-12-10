@@ -34,3 +34,9 @@ Previous head passed focused character regression and web build. Fixed the two i
 ## Ordinary Necromancer spellcasting
 
 The known occult dirge has eight initial cantrips, four chosen rank-one spells and the separately granted Harm. Daily preparation has five cantrips and the reduced one/two slot schedule, with two new known spells per validated advancement. Rank 10, grave spells and thrall mechanics remain separate. Spell-slot table verified against https://pathdb.net/classes/necromancer (Impossible Magic) and reduced prepared schedule against https://pf2e.fyi/class/animist (War of Immortals).
+
+## Animist construction and ordinary advancement checkpoint
+
+All 13 common apparition entries are projected from the pinned archive; select distinct source IDs with the primary first. Ordinary divine preparation and apparition casting own separate capacities and spent slots. Apparition spell acquisition and vessel identities are source-bound; all apparition ranked spells are signature spells. Level-seven attunement selection and both pool projections are connected to the validated advancement path. Newly gained prepared slots remain empty; existing expended slots stay spent. Source-granted Warfare and Undead Lore receive published rank floors. The focused test covers the two-pool transition and third apparition. Still missing: daily attunement switching, Refocus primary switching, vessel same-round restriction, apparition-specific effects, remaining practice choices, and full campaign level-up/play verification. Additional innate/archetype pools are not yet supported by the two-pool advancement transaction; this is an explicit blocker, not a silent resource reset.
+
+Source-size workflow passed on ef2f0e1; latest follow-up requires fresh CI. Previous Necromancer and class census checkpoints passed focused character-system regression and installable web build. Do not merge as a finished eight-class implementation.

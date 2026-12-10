@@ -148,3 +148,5 @@ assert.equal(seven.length,3);
 assert.equal(advanceAnimistPools(six,7,seven,six.attributes.wis)?.spellcasters[1].proficiencyRank,4);
 assert.equal(commander.lores.find(l=>l.name==='Warfare Lore')?.profRank,2);
 assert.equal(necromancer.lores.find(l=>l.name==='Undead Lore')?.profRank,2);
+
+assert.equal(advanceAnimistPools(six,7,seven,six.attributes.wis)?.focusPointsMax,2);
