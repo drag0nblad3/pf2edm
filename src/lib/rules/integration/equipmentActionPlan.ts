@@ -14,7 +14,7 @@ import { weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGri
 import { hasCondition, removeCondition, addOrUpdateCondition, getEffectiveAC } from '../../combatEngine';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
-import {spokenDiversionEligible} from './createDiversion';
+import {spokenDiversionEligible,diversionHistoryCondition} from './createDiversion';
 import {RACONTEUR_DEMORALIZE,hasRaconteurReload,raconteurTargetEligible,applyRaconteurDemoralizeChange} from './gunslingerReloadDemoralize';
 export {RACONTEUR_DEMORALIZE,hasRaconteurReload} from './gunslingerReloadDemoralize';
 import type { GroundGeometry } from './groundMovement';
@@ -136,7 +136,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(change.type==='equipment.diversion'){
    const sourceId=change.data.sourceId;
    if(typeof sourceId!=='string'||!state.some(c=>c.id===sourceId))throw Error('Invalid diversion source');
-   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Diversion Alert',vsId:sourceId,sourceId,durationRounds:10,expiresOnId:sourceId,expiresAt:'start'})}:c);
+   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,diversionHistoryCondition(sourceId))}:c);
  }
  if(change.type==='equipment.cover')return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
  const id=change.data.actionId as EquipmentActionId;

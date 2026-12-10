@@ -17,6 +17,7 @@ import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmun
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
 import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding} from './socialSkillActions';
+import {CREATE_DIVERSION,createDiversionBinding} from './createDiversion';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 
@@ -147,6 +148,7 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
 
 const defenseBindings=new Map<string,DefenseBinding>([
   [BON_MOT,bonMotBinding],
+  [CREATE_DIVERSION,createDiversionBinding],
   [FASCINATING_PERFORMANCE,fascinatingPerformanceBinding],
   [GOBLIN_SONG,{definition:goblinSongDefinition,
     admit:(state,c,g)=>goblinSongIssues(state,c.actorId,c.targetIds,g),

@@ -20,11 +20,15 @@ import {
 } from './InspectOverlay';
 import {isOrdinaryHealingConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
+import {createDiversionRequest,spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
-  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment } = context;
+  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence } = context;
   if(!activeCombatant)return null;
+  const diversionTargets=actionTab==='tactics'?storedCombatants.filter(c=>spokenDiversionEligible(activeCombatant,c,boardStrikeGeometry().tileMap)):[];
+  const diversionTarget=diversionTargets.find(c=>c.id===selectedTarget?.id);
+  const divert=(ids:string[])=>dispatchBoardTransaction(createDiversionRequest('board:diversion:'+(++pilotSequence.current),activeCombatant.id,ids),boardStrikeGeometry());
   return (<>
                         {/* TAB: Tactics, Secret Checks & Consumables */}
                         {actionTab === 'tactics' && (
@@ -115,6 +119,12 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                   </button>
                                 );
                               })}
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTarget} onClick={()=>diversionTarget&&divert([diversionTarget.id])} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · selected (1◆)</button>
+                              <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>divert(diversionTargets.map(c=>c.id))} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · all {diversionTargets.length} (1◆)</button>
+                              <span className="col-span-2 text-[10px] text-[#9CA3AF]">Distracting words · requires a shared language</span>
                             </div>
 
                             {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
