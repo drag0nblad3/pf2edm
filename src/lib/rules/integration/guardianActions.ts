@@ -101,7 +101,7 @@ export function guardianRedirectChange(state:readonly Combatant[],choice:Reactio
  if(!guardianRedirectCandidates(state,event,encounterId).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId&&c.actionId===choice.actionId))throw Error('Intercept no longer eligible');
  const actor=state.find(c=>c.id===choice.reactorId)!;
  const restricted=guardianRestrictedReactionEligible(actor,interceptReaction,encounterId);
- return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets,...(restricted?{restricted:true,encounterId}: {})}};
+ return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets,...(restricted&&encounterId?{restricted:true,encounterId}: {})}};
 }
 export function applyGuardianRedirectChange(state:readonly Combatant[],change:StateChange,encounterId?:string):Combatant[]{
  const d=change.data,packets=d.packets as unknown as DamagePacket[];
