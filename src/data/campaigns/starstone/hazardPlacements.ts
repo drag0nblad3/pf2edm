@@ -1,6 +1,7 @@
 import type { ExplorationScene, SceneHazardPlacement, SessionNode } from '../../../types/pf2e';
 import type { SimpleHazardBinding } from '../../../lib/rules/exploration/hazardState';
 import type {BasicSaveHazardBinding} from '../../../lib/rules/exploration/hazardBasicSave';
+import type {PitRoutineBinding} from '../../../lib/rules/exploration/pitHazardRoutine';
 
 /** Reviewed composition evidence. Admission is not execution: the placement
  * remains manual until the campaign trigger/damage owner is connected. */
@@ -23,6 +24,19 @@ export const STARSTONE_BASIC_SAVE_HAZARD_BINDINGS:Readonly<Record<string,BasicSa
   disableClause:'@Check[thievery|dc:22|name:Erase the Rune] (expert) to erase the rune without triggering the sensor, or @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic] (3rd rank; counteract DC 20) to counteract the rune',
   radiusFt:20,spellSourceId:'spells:sxQZ6yqTn0czJxVd',traits:['arcane','fire'],
  },
+};
+
+/** Reviewed Drowning Pit routine, still awaiting live encounter ownership. */
+export const STARSTONE_PIT_ROUTINE_BINDINGS:Readonly<Record<string,PitRoutineBinding>>={
+ 'hazard-s6-salvage-drowning-pit':{
+  "sourceId": "hazards:OekigjNLNp9XENjx",
+  "triggerItemId": "hazards:OekigjNLNp9XENjx/item:iji2yCS44gpqc5p3",
+  "description": "<p>A trapdoor covers a 10-foot-square pit that's 30 feet deep and has 5 feet of water at the bottom. Four water spouts in the walls connect to hidden water tanks. Each water spout extends out of a different wall, 6 inches from the top of the pit.</p>",
+  "routine": "<p>(4 actions) The trap loses 1 action each turn for each disabled water spout. On each of the trap's actions, a spout pours water, increasing the depth of the water by 5 feet. Once the pit is full of water, the pit stops using actions, but creatures in the pit begin drowning.</p>",
+  "reset": "<p>The trap can be reset if the door is manually reengaged and the water tanks are refilled; it can be reset without draining the pit, but doing so renders the pit less effective.</p>",
+  "disableClause": "@Check[thievery|dc:18] (trained) to seal each water spout, @Check[thievery|dc:22] (trained) to open the trapdoor, or @Check[athletics|dc:22] to @UUID[Compendium.pf2e.action-macros.Macro.Force Open: Athletics] the trapdoor",
+  "triggerDescription": "<p><strong>Trigger</strong> A creature walks onto the trapdoor</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature falls in and takes damage from the fall, reduced by 5 feet for falling into the water (typically @Damage[12[bludgeoning]|options:fall-damage] damage). A creature can @UUID[Compendium.pf2e.actionspf2e.Item.Grab an Edge] to avoid falling. The trapdoor then slams shut, and the hazard rolls initiative.</p>"
+},
 };
 
 /**
