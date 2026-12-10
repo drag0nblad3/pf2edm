@@ -11,16 +11,22 @@ const party=createStarterRoster(2).filter(pc=>['iconic-valeros','iconic-kyra','i
 const arena={id:'spell-greenlight-test',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3}]} as unknown as CombatEncounterData;
 const probes=initializeCombatants(party,arena,[]).filter(c=>c.side==='pc').flatMap(c=>probeCasterSpells(c));
 const byName=(n:string)=>probes.find(p=>p.name===n);
-for(const [name,route] of [['Fear','direct-save'],['Fireball','area-save'],['Lightning Bolt','area-save']] as const){
+for(const [name,route] of [['Fear','compiled-effect'],['Fireball','compiled-effect'],['Lightning Bolt','compiled-effect']] as const){
  assert.deepEqual(byName(name)?.issues,[],name);
  assert.equal(byName(name)?.route,route,name);
 }
 // Spells without a native route report the exact route family they need.
-assert.deepEqual(byName('Heal')?.issues,['bind:no-native-route:healing']);
+const heal=byName('Heal');
+assert.ok(heal?.testedModes?.length,'Heal must expose actual cast modes');
+assert.equal(heal.route,'compiled-effect');
+for(const mode of heal.testedModes){
+ assert.equal(mode.route,'compiled-effect',JSON.stringify(mode));
+ assert.deepEqual(mode.issues,mode.cost===3?[]:['bind:vitality-opposite-physiology-and-response-probe-pending'],JSON.stringify(mode));
+}
 assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
-console.log('Spell greenlight: real level-5 campaign casters execute native direct/area save routes; unrouted spells name their missing route family passed');
+console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
 
  // Ordinary rank-2/3 casts use the same native saves and already-published
  // scaling instead of falling back solely because of an old rank boundary.
@@ -29,8 +35,8 @@ console.log('Spell greenlight: real level-5 campaign casters execute native dire
  import type {Combatant} from '../src/types/pf2e';
  import {spellHero,directCaster} from './rules-atomic-strike.spell-transactions.cases';
  for(const [name,id,rank,level,formula,route] of [
-  ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','direct-save'],
-  ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','direct-save'],
+  ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','compiled-effect'],
+  ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','compiled-effect'],
   ['Frostbite','spells:IxhGEKl63R4QBvkj',0,3,'3d4','direct-save'],
   ['Frostbite','spells:IxhGEKl63R4QBvkj',0,5,'4d4','direct-save'],
   ['Chilling Spray','spells:8TQiFzGf4feoHeH0',2,3,'4d4','area-save'],

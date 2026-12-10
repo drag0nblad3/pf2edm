@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import type { Combatant } from '../src/types/pf2e';
+import { initialCombatantSnapshot, previewBasicAction, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import {viciousSwingRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {intimidatingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {snaggingStrikeRequest,updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
@@ -8,8 +8,7 @@ import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/co
 import {lungeStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {pointBlankStanceRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {pointBlankActive,pointBlankDamage} from '../src/lib/rules/integration/fighterStances';
-import { sword, hero, enemy, geometry, preview, attack, debit, ranged } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { bow } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { sword, hero, geometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-actions.cases';
 
 

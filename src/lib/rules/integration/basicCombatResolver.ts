@@ -1,3 +1,4 @@
+import {createRadialFollowupHandler} from './radialStrikeFollowup';
 import {createWeaponParryHandler} from './weaponParryAction';
 import {WEAPON_PARRY} from '../traits/weaponParry';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
@@ -6,7 +7,7 @@ import {createBoardMovementHandler} from './boardMovementHandler';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {createEquipmentModeHandler} from './equipmentModeEffects';
-import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
+import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
@@ -93,6 +94,7 @@ if(geometry?.strike){
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
+ localEffects.register(createRadialFollowupHandler(geometry.strike));
  localEffects.register(createHeldTargetDamageHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));
  localEffects.register(createBosunCommandHandler(geometry.strike));

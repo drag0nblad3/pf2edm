@@ -1,21 +1,9 @@
 import {
-  AttributeKey,
-  CharacterDiffItem,
-  CharacterSheet,
-  ClericDoctrineChoice,
   CompanionProfile,
-  ConsumableItem,
   CharacterImportReport,
-  ImportedFeat,
-  ProficiencyRank,
-  SpellEntry,
-  SpellcasterProfile,
-  WeaponAttack,
-  WeaponGroup,
 } from '../../types/pf2e';
 import {
   createAnimalCompanion,
-  createEidolon,
   acquireNativeEidolon,
   createFamiliar,
   hasMatureCompanionFeat,

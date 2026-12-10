@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -12,30 +12,21 @@ import {
   Copy,
   Download,
   FileJson,
-  HardDriveUpload,
   Map,
-  Pencil,
   Play,
-  Plus,
   ScrollText,
   Sparkles,
-  Trash2,
   Upload,
   Users,
   Wand2,
 } from 'lucide-react';
-import { CampaignState, CharacterSheet, SessionModule, SkillKey } from '../types/pf2e';
-import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
-import { ASSET_IMAGES, NPC_PORTRAITS } from '../data/initialCampaign';
+import { formatSessionLevelLabel } from '../lib/pf2eRules';
+import { NPC_PORTRAITS } from '../data/initialCampaign';
 import {
-  EarnIncomeResult,
-  type IncomeSkill,
   formatGpAmount,
-  parseCampaignBackupJson,
-  validateSessionModule,
 } from '../lib/campaignEngine';
 import { getCharacterInitials } from '../lib/portraitRenderer';
-import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { buildCharacterInspect } from './InspectOverlay';
 import { DmOnly } from '../lib/dmMode';
 import {
   ArcRoadmapPanel,

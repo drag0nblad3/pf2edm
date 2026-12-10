@@ -2,7 +2,6 @@ import {
   CharacterNote,
   CharacterSheet,
   FlagGate,
-  ReflectionQuestionSpec,
   SessionModule,
   StoryChoiceRecord,
   StoryChoiceSpec,
@@ -26,13 +25,6 @@ export function choiceFlag(choiceId: string, value: string): string {
 
 export function isChoiceFlag(flag: string): boolean {
   return flag.startsWith(CHOICE_FLAG_PREFIX);
-}
-
-/** True when the party picked `value` for `choiceId` (or picked anything, when value is omitted). */
-export function hasChoice(flags: string[], choiceId: string, value?: string): boolean {
-  if (value) return flags.includes(choiceFlag(choiceId, value));
-  const prefix = `${CHOICE_FLAG_PREFIX}${choiceId}:`;
-  return flags.some((f) => f.startsWith(prefix));
 }
 
 export function meetsFlagGate(gate: FlagGate | undefined, flags: string[]): boolean {

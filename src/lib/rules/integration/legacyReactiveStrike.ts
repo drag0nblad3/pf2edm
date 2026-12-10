@@ -6,8 +6,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
-import { getPf2eDistanceFt3D } from '../../combatEngine';
-import { weaponReady,canOfferReaction } from '../../playerRules';
+import { weaponReady } from '../../playerRules';
 
 export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
 type Point = Pick<Combatant,'x'|'y'|'zFt'>;
