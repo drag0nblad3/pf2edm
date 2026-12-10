@@ -41,7 +41,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&s.publication.remaster,'Stale or unreviewed spell source '+review.sourceId);
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
-  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&['1 creature','1 willing creature'].includes(sys.target.value)&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
+  requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&(['1 creature','1 willing creature'].includes(sys.target.value)||sys.target.value==='1 creature that is undead or otherwise has void healing'&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
   requireThat(!!save===!!review.saveBranches&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;

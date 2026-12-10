@@ -253,7 +253,7 @@ import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/
  assert.equal(readPrimitiveModifiers(expired[1],'will',['mental']).length,0);
 }
 
-for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,'Enfeebled'],['Stupefy',2,'occult',false,'Stupefied'],['Slow',3,'arcane',false,'Slowed'],['Fear',1,'arcane',false,'Frightened'],['Befuddle',1,'arcane',false,'Confused'],['Updraft',1,'focus',true,'Prone'],['Tempest Surge',1,'focus',true,'Clumsy'],['Spirit Blast',6,'divine',false,undefined]] as const){
+for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,'Enfeebled'],['Stupefy',2,'occult',false,'Stupefied'],['Slow',3,'arcane',false,'Slowed'],['Fear',1,'arcane',false,'Frightened'],['Befuddle',1,'arcane',false,'Confused'],['Updraft',1,'focus',true,'Prone'],['Tempest Surge',1,'focus',true,'Clumsy'],['Spirit Blast',6,'divine',false,undefined],['Manifestation of Spirits',2,'divine',false,'Confused']] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,focus?1:rank*2-1,focus);
  const caster={...spellHero,level:focus?1:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:19,slotsMax:(focus?{}:{[rank]:1}) as Record<number,number>,slotsUsed:{},spells:focus?[]:[spell]}]};
  const target={...saveEnemy,currentHp:500,maxHp:500};
@@ -269,4 +269,26 @@ for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,
  if(expected)assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
  if(spell.damageFormula)assert.ok(result.snapshot.state[1].currentHp<500,name);
  assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
+}
+
+// Cantrip scaling and the source-owned physiology requirement use the same save/damage/condition graph.
+for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality Lash','divine','Enfeebled']] as const){
+ const spell=resolvePrimitiveSpell(name,0,tradition,5);
+ const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:500,maxHp:500,voidHealing:name==='Vitality Lash'};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const request=compiledEffectSpellRequest('primitive-cantrip:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ if(name==='Vitality Lash'){
+  const living=initialCombatantSnapshot([caster,{...target,voidHealing:false,traits:[]}]);
+  assert.equal(previewCompiledEffectSpell(living,request,spellGeometry).allowed,false);
+  const denied=executeCompiledEffectSpell(living,request,0,spellGeometry,{next:()=>{throw Error('Ineligible target rolled');}});
+  assert.equal(denied.status,'rejected');assert.equal(denied.snapshot,living);
+ }
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.ok(result.snapshot.state[1].currentHp<500,name);
+ assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
 }

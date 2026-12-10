@@ -506,6 +506,119 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:4gBIw4IDrSfFHik4",
+      "sourceFingerprint": "14a318f718a2a9cd102730a05c8cccc18c9ed6a9e45d371102de0714941cb3ba",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:dfCMdR4wnpbYNTix",
+              "name": "Stunned",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:kcelf6IHl3L9VXXg",
+      "sourceFingerprint": "e596dcaa3b1662563355b23d8aa2a83d364b9a7a417802b799e9b4402cb5abb6",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:O1ZLfeOJpHbG9G6B",
+      "sourceFingerprint": "675728e2ca0119283b7df9eb4ea8262d358beb9c62217871179f806859f2c9d7",
+      "target": "enemy",
+      "lastRank": 5,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+              "name": "Confused",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 3,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
     }
   ]
 }

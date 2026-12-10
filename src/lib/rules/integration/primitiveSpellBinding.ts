@@ -52,6 +52,7 @@ type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
  if(caster.side!=='pc'||(profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||caster.id!==target.id&&!validateSpellPoint(caster,target,profile.row.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!target.voidHealing&&!target.traits?.includes('undead'))return 'Requires undead or void-healing recipient';
  if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>a.masterCombatantId===caster.id||a.masterCombatantId===target.id))return 'Linked actors not migrated';
  if(g.reviewedAuras||g.regeneration?.grants.length||state.some(a=>a.regenerationState||a.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
  if(profile.row.target==='enemy'&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
