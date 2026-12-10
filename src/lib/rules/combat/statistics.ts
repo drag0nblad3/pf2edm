@@ -1,3 +1,4 @@
+import {scopedClassModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -84,7 +85,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
  const worn=wornSkillModifiers(c,selector);
  const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
  const candidates=[
-   ...conditions,...(worn?.candidates??[]),
+   ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),
    // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.
    ...(selector==='perception'?oracleCursePerceptionModifiers(c):[]),
    ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
@@ -185,6 +186,7 @@ export function getEffectiveAC(
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...owned.candidates,
+    ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged}),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
@@ -335,6 +337,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...owned.candidates,
    ...worn.candidates,
+   ...scopedClassModifiers(c,save),
    ...combatConditionCandidates(c,save),
    ...trapFinderModifiers(c,effectTraits?.some(t=>t.trim().toLowerCase()==='trap')),
    {source:'Amped Daze',type:'status',value:save==='will'&&hasCondition(c,'Daze Weakness')?-1:0},
