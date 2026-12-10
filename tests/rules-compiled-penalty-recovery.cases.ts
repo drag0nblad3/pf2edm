@@ -48,3 +48,33 @@ assert.equal(movementAllowanceFt(partiallyClean,[partiallyClean,enemy],'fly',30)
 const cleaned={...partiallyClean,compiledEffects:recoverCompiledPenalty(partiallyClean.compiledEffects,filthBinding)};
 assert.equal(movementAllowanceFt(cleaned,[cleaned,enemy],'stride'),hero.speedFt);
 assert.equal(movementAllowanceFt(cleaned,[cleaned,enemy],'fly',30),30);
+
+// Actual published action source -> existing native save transaction.
+import {geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {instantiateCreature} from '../src/lib/bestiary';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from '../src/lib/rules/integration/publishedPenaltySave';
+import {executeReviewedSaveAbility,reviewedSaveAbilityRequest,previewReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
+const oozePlacement=instantiateCreature({compendiumId:'pathfinder-monster-core:9InGpxq5xbbHaL9f',id:'ooze',spawnX:1,spawnY:1});
+const oozeEncounter={...geometry.encounter,id:'ooze-save',enemies:[oozePlacement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+const ooze={...initializeCombatants([],oozeEncounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+const oozeRecipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false};
+const oozeGeometry={...geometry.strike,encounter:oozeEncounter,turnOwnerId:ooze.id};
+const boundFilth=bindPublishedPenaltySave(ooze,FILTH_WAVE_ACTION,oozeGeometry);
+assert.ok(boundFilth);
+assert.deepEqual(boundFilth.timedPenalty?.definition,filthDefinition);
+for(const [rng,damaged,prone] of [[.5,true,false],[.05,true,true],[.99,false,false]] as const){
+ const initial=initialCombatantSnapshot([ooze,oozeRecipient]);
+ const req=reviewedSaveAbilityRequest('filth-save:'+rng,ooze.id,FILTH_WAVE_ACTION,{kind:'area'});
+ const result=executeReviewedSaveAbility(initial,boundFilth,req,0,oozeGeometry,{next:()=>rng});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const [origin,target]=result.snapshot.state;
+ assert.equal(origin.actionsRemaining,2);
+ assert.equal(origin.abilityResources?.entries[0].readyRound,oozeGeometry.round+10);
+ assert.equal(target.currentHp<100,damaged);
+ assert.equal(target.conditions.some(c=>c.name==='Prone'),prone);
+ assert.equal(movementAllowanceFt(target,result.snapshot.state,'stride'),damaged?15:25);
+ if(damaged)assert.ok(target.compiledEffects?.groups.length===1);
+ assert.equal(previewReviewedSaveAbility(result.snapshot,boundFilth,{...req,id:'premature'},oozeGeometry).allowed,false);
+}

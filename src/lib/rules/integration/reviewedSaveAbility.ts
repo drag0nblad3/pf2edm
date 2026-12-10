@@ -1,4 +1,4 @@
-import {liveCompiledModifiers} from './liveCompiledEffects';
+import {liveCompiledModifiers,applyLiveCompiledEffect,validateLiveCompiledEffects} from './liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,StateChange,ReactionDecision} from '../core/contracts';
@@ -87,6 +87,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
+   if(d.timedPenalty&&target.compiledEffects&&(validateLiveCompiledEffects(target.compiledEffects,target.id,new Set(state.map(a=>a.id)))||target.compiledEffects.groups.some(group=>group.sourceId===d.timedPenalty!.definition.source.id)))return 'Existing linked penalty requires recovery or expiry';
    if(d.traits.includes('incapacitation')&&(!Number.isSafeInteger(actor.level)||actor.level< -1||!Number.isSafeInteger(target.level)||target.level< -1))return 'Missing incapacitation level';
    if(d.target.kind!=='area'&&(getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden'||unseenStateFor(target,actor)==='undetected'))return 'Unobserved direct targeting not migrated';
  }
@@ -95,7 +96,12 @@ function settle(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetI
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
  const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
- return {...transition,outcome};
+ const p=d.timedPenalty;
+ const recipient=transition.state.find(a=>a.id===targetId);
+ const next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
+   id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
+ }):transition.state;
+ return {...transition,state:next,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
  * only. No board dispatch, AI selection or production catalog registration. */
