@@ -99,3 +99,26 @@ import {scopedSkinResistance} from '../src/lib/rules/imports/scopedClassRules';
  assert.equal(scopedSkinResistance(skinActor,false),undefined);
  assert.equal(scopedSkinResistance({...active,daily:{}},false),undefined);
 }
+
+import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
+import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_FORTIFICATION} from '../src/lib/rules/integration/gunslingerInitiativeDeeds';
+{
+ const peerless=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',7));
+ assert.equal(criticalSpecializationActive({...actor,level:7,feats:peerless.feats,criticalSpecializationFromClass:true},weapon),true);
+ const base=createRecommendedDraft('Gunslinger',1);
+ const sniper=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Sniper'}:c)});
+ const rifle:WeaponAttack={...weapon,id:'rifle',name:'Rifle',group:'firearm',isRanged:true,handsRequired:2,reload:1,traits:['parry']};
+ const gunslinger={...actor,className:'Gunslinger',level:1,feats:sniper.feats,initiativeStatistic:'stealth' as const,weapons:[rifle],heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2};
+ const geometry={encounter:{id:'deed-test',gridWidth:8,gridHeight:8} as import('../src/types/pf2e').CombatEncounterData,tileMap:new Map()};
+ const deed=settleInitiativeDeed([gunslinger],gunslinger,geometry)!;
+ assert.equal(deed.actor.heldWeaponHands?.rifle,2);
+ assert.equal(oneShotDice(deed.actor,rifle),1);
+ assert.equal(oneShotDice(deed.actor,{...rifle,id:'other'}),0);
+ assert.equal(oneShotDice(consumeSuccessfulStrikeRiders(deed.actor,enemy,rifle),rifle),0);
+ assert.equal(oneShotDice(consumeSuccessfulStrikeRiders(deed.actor,enemy,weapon),rifle),1);
+ const vanguard=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Vanguard'}:c)});
+ const v={...gunslinger,feats:vanguard.feats,initiativeStatistic:'perception' as const};
+ const fortified=settleInitiativeDeed([v],v,geometry)!;
+ assert.deepEqual(livingFortificationAC(fortified.actor),[{source:LIVING_FORTIFICATION,type:'circumstance',value:2}]);
+ assert.deepEqual(livingFortificationAC({...fortified.actor,sourceScopedEffects:advanceScopedEffects(fortified.actor.sourceScopedEffects??[],{kind:'turn',actorId:v.id,boundary:'end'}).active}),[]);
+}
