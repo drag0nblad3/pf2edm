@@ -1,3 +1,4 @@
+import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
 import { AID_ASSURANCE_SKILLS } from '../lib/rules/integration/boardCheckActions';
 import {ownsOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
@@ -27,6 +28,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
   const { encounter,round,turnOwner,inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment, dispatchBoardTransaction,pilotSequence } = context;
   if(!activeCombatant)return null;
+  const cleanTargets=actionTab==='tactics'?storedCombatants.filter(c=>(c.id===activeCombatant.id||c.id===selectedTarget?.id)&&cleanPenaltyEligible(storedCombatants,activeCombatant.id,c.id,boardStrikeGeometry().strike)):[];
   const diversionTargets=actionTab==='tactics'?storedCombatants.filter(c=>spokenDiversionEligible(activeCombatant,c,boardStrikeGeometry().tileMap)):[];
   const diversionTarget=diversionTargets.find(c=>c.id===selectedTarget?.id);
   const divert=(ids:string[])=>dispatchBoardTransaction(createDiversionRequest('board:diversion:'+(++pilotSequence.current),activeCombatant.id,ids),boardStrikeGeometry());
@@ -129,6 +131,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                               {ownsDistractingPerformance(activeCombatant)&&storedCombatants.filter(c=>c.id!==activeCombatant.id&&c.side===activeCombatant.side&&!c.defeated).map(ally=><button key={ally.id} type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>dispatchBoardTransaction(distractingPerformanceRequest('board:diversion-ally:'+(++pilotSequence.current),activeCombatant.id,ally.id,diversionTargets.map(c=>c.id)),boardStrikeGeometry())} className="col-span-2 px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Distract for {ally.name} · all observers (1◆)</button>)}
                             </div>
 
+                            {cleanTargets.map(t=><button key={'clean:'+t.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(cleanPenaltyRequest('board:clean:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Clean off {t.id===activeCombatant.id?'self':t.name} (1◆)</button>)}
                             {assuranceResult(activeCombatant,'stealth',activeCombatant.level,activeCombatant.skillRanks?.stealth??0)!==undefined&&<button type="button" disabled={activeActionsRemaining<1} onClick={()=>handleSecretCombatCheck('hide',true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Hide with Assurance (1◆)</button>}
                             {ownsBardFeat(activeCombatant,'Versatile Performance')&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 

@@ -3,6 +3,9 @@ import type {Json,RuleSource} from '../core/contracts';
 import {equalJson} from '../core/predicates';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {validAbilityFrequency,type AbilityFrequency} from './abilityResources';
+import {isCompiledSpeedPenaltyMember,type CompiledEffectDefinition} from '../effects/compiledEffects';
+import {liveCompiledEffectIssue} from './liveCompiledEffects';
+import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'multi-hostile';rangeFt:number;min:number;max:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
 /** Trusted, reviewed catalog input. Never deserialize a definition from an
@@ -27,6 +30,8 @@ export interface ReviewedSaveAbility {
  target:TargetSpec;
  damage:{formula:string;type:string}[];
  outcomes:SpellSaveOutcomes;
+ /** Trusted linked effect applied only at the specified save degrees. */
+ timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
 }
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player'};
@@ -47,7 +52,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes'];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[])];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner']:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||d.source.kind!=='feat':!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -64,6 +69,13 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
    if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
  }else return 'Unsupported target kind';
  if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!types.has(x.type))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
+ if(Object.hasOwn(raw,'timedPenalty')){
+   const p=d.timedPenalty;
+   if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['definition','degrees'])||!Array.isArray(p.degrees)||!p.degrees.length||
+    new Set(p.degrees).size!==p.degrees.length||p.degrees.some(x=>x!=='failure'&&x!=='criticalFailure')||
+    p.definition?.source?.kind!=='creature'||p.definition.members?.length!==1||!isCompiledSpeedPenaltyMember(p.definition.members[0])||
+    p.definition.duration?.kind!=='origin-start-or-elapsed'||liveCompiledEffectIssue(p.definition))return 'Unsupported linked save penalty';
+ }
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes);
  if(outcomeIssue)return outcomeIssue;
  if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';

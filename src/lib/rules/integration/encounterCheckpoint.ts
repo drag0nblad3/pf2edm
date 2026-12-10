@@ -1,3 +1,4 @@
+import {persistentAfflictionIssue} from './afflictionConditions';
 import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
 import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
@@ -67,6 +68,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
+   const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
    ids.add(c.id);
  }
  for(const [id,profiles] of expectedRestrictedSpells??[]){

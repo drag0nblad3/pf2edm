@@ -1,3 +1,4 @@
+import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
@@ -24,7 +25,7 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy } from './encounterPartyFacts';
 import { wornArmorCategories } from '../../inventoryArmor';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
@@ -39,7 +40,6 @@ import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySi
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables } from '../../alchemistClass';
-import { ensureDailyResources } from '../../dailyResources';
 import { applyOracularWarning } from '../integration/oracleActions';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
@@ -70,8 +70,7 @@ export function initializeEncounterWithExploration(
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
-  // Initialize alchemy resources when daily preparations are absent.
-  party=party.map(pc=>pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)});
+  party=party.map(initializeDailyAlchemy);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
   let combatants: Combatant[] = [];
@@ -356,6 +355,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
+      arcaneBondItem:projectArcaneBondItem(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
       formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,

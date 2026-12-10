@@ -1,5 +1,5 @@
 import {classSourceFacts} from '../../characterSourceFacts';
-import type {SpellcasterProfile} from '../../../types/pf2e';
+import type {CharacterSheet,SpellcasterProfile} from '../../../types/pf2e';
 
 type Access=NonNullable<SpellcasterProfile['preparationAccess']>;
 type Tradition=SpellcasterProfile['tradition'];
@@ -26,4 +26,22 @@ export function legacyPreparationAccess(sc:Pick<SpellcasterProfile,'name'|'tradi
  const name=normalize(sc.name);
  // The final form is the historical iconic Cleric/Druid entry label.
  return [owner,owner+' spellcasting',owner+' ('+tradition+')',tradition+' prepared spells'].includes(name)?'tradition':'known';
+}
+
+/** Identify a unique main-class prepared book/familiar pool. Prefer recorded
+ * acquisition; admit exact historical iconic labels only for iconic owners.
+ * Archetype pools never acquire the main class's book or daily features. */
+export function mainPreparedBookCaster(owner:{className?:string;id?:string;sourceCharacterId?:string;source?:CharacterSheet['source'];spellcasters?:readonly SpellcasterProfile[]}):SpellcasterProfile|undefined{
+ const source=owner.className&&classSourceFacts(owner.className);
+ const cls=source?normalize(source.name):'';
+ if(!['wizard','magus','witch'].includes(cls))return;
+ const iconic=owner.source==='iconic'||(owner.sourceCharacterId??owner.id)?.startsWith('iconic-')===true;
+ const pools=(owner.spellcasters??[]).filter(sc=>{
+  if(sc.castingType!=='prepared'||sc.archetypeDedicationSourceId||sc.fontSlots||sc.preparationAccess==='tradition'||
+     (cls!=='witch'&&sc.tradition!=='arcane')||!['arcane','divine','occult','primal'].includes(sc.tradition))return false;
+  if(sc.castingSource)return sc.castingSource==='class';
+  const name=normalize(sc.name);
+  return [cls,cls+' spellcasting',cls+' ('+sc.tradition+')'].includes(name)||iconic&&name===sc.tradition+' prepared spells';
+ });
+ return pools.length===1?pools[0]:undefined;
 }

@@ -20,8 +20,9 @@ export interface BoundPitRoutine{
  depthFt:number;fallWaterReductionFt:number;
  door:{ac:number;hardness:number;hp:number};
  spout:{hardness:number;hp:number;brokenThreshold:number};
+ objectImmunities:{criticalImmune:true;precisionImmune:true};
 }
-type Source={system?:{details?:{description?:unknown;routine?:unknown;reset?:unknown;isComplex?:unknown};attributes?:{ac?:{value?:unknown};hardness?:unknown;hp?:{max?:unknown;details?:unknown};stealth?:{value?:unknown}}};items?:{id?:unknown;type?:unknown;system?:{actionType?:{value?:unknown};description?:{value?:unknown};rules?:unknown}}[]};
+type Source={system?:{details?:{description?:unknown;routine?:unknown;reset?:unknown;isComplex?:unknown};attributes?:{ac?:{value?:unknown};hardness?:unknown;hp?:{max?:unknown;details?:unknown};immunities?:{type?:unknown}[];stealth?:{value?:unknown}}};items?:{id?:unknown;type?:unknown;system?:{actionType?:{value?:unknown};description?:{value?:unknown};rules?:unknown}}[]};
 /** Exact reviewed source clause admission; no guessed effects from a name. */
 export function bindPitRoutine(placement:SceneHazardPlacement,record:unknown,b: PitRoutineBinding):BoundPitRoutine|undefined{
  if(!placement.complex||placement.sourceId!==b.sourceId||!record||typeof record!=='object')return;
@@ -38,14 +39,15 @@ export function bindPitRoutine(placement:SceneHazardPlacement,record:unknown,b: 
  if(!desc||!routine||!spout||seal.statistic!=='thievery'||open.statistic!=='thievery'||force.statistic!=='athletics'||
     !seal.clause.includes('each water spout')||!open.clause.includes('open the trapdoor')||!force.clause.includes('Force Open')||
     e.additionalDetection[0].statistic!=='perception'||!Number.isSafeInteger(attr?.stealth?.value)||!Number.isSafeInteger(attr?.ac?.value)||
-    !Number.isSafeInteger(attr?.hardness)||!Number.isSafeInteger(attr?.hp?.max))return;
+    !Number.isSafeInteger(attr?.hardness)||!Number.isSafeInteger(attr?.hp?.max)||
+    attr?.immunities?.length!==2||!attr.immunities.some(i=>i.type==='critical-hits')||!attr.immunities.some(i=>i.type==='precision'))return;
  const count=Number(routine[1]),depthFt=Number(desc[1]),initial=Number(desc[2]),perAction=Number(routine[2]);
  if(count!==4||depthFt!==30||initial!==5||perAction!==5||!b.triggerDescription.includes('reduced by 5 feet'))return;
  return {routine:{placementId:placement.id,sourceId:placement.sourceId,componentIds:Array.from({length:count},(_,i)=>'spout-'+(i+1)),
    meter:{initial,maximum:depthFt,perAction},initiativeModifier:Number(attr!.stealth!.value)},
   triggerId:b.triggerItemId,detection:e.initialDetection,seek:e.additionalDetection[0],seal,open,force,depthFt,fallWaterReductionFt:5,
   door:{ac:Number(attr!.ac!.value),hardness:Number(attr!.hardness),hp:Number(attr!.hp!.max)},
-  spout:{hardness:Number(spout[1]),hp:Number(spout[2]),brokenThreshold:Number(spout[3])}};
+  spout:{hardness:Number(spout[1]),hp:Number(spout[2]),brokenThreshold:Number(spout[3])},objectImmunities:{criticalImmune:true,precisionImmune:true}};
 }
 export interface PitRoutineState {
  readonly routine:ComponentRoutineState;
