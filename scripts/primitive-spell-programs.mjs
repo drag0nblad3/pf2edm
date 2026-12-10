@@ -86,7 +86,8 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     const steps=sharedSaveSteps((n+step*dn)+'d'+die+(f?'+'+f:''),p.type,save.statistic,review.saveBranches,save.basic,persistent);
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value}});
+   requireThat(!review.areaRecipients||['enemy','undead'].includes(review.areaRecipients),'Unsupported area recipient filter');
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value},...(review.areaRecipients?{areaRecipients:review.areaRecipients}:{})});
    continue;
   }
   if(review.sharedTargets){

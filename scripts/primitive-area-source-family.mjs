@@ -6,7 +6,7 @@ import {deriveLinkedModifier,linkedModifierIndex} from './primitive-linked-modif
 const rec=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const empty=v=>v===undefined||v===null||v===''||rec(v)&&Object.keys(v).length===0;
 const dice=/^([1-9]\d{0,2})d(4|6|8|10|12)$/;
-const types=new Set(['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit']);
+const types=new Set(['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality']);
 const stats={fortitude:'Fortitude',reflex:'Reflex',will:'Will'};
 const noExtra=(v,keys)=>rec(v)&&Object.keys(v).every(k=>keys.includes(k));
 const escape=s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
@@ -19,7 +19,10 @@ const flavor=[
  /^You summon tiny, ordinary animals from the environment, such as insects, birds, or fish, to quickly lash out at nearby foes\.$/i,
  /^You conjure an immense wooden bow that launches a salvo of massive arrows at all nearby enemies\.$/i,
  /^You create a small dead tree in your space that falls over on anyone in its path, then immediately decomposes\.$/i,
- /^You fling a large glob of acid that immediately detonates, spraying nearby creatures\.$/i
+ /^You fling a large glob of acid that immediately detonates, spraying nearby creatures\.$/i,
+ /^You manifest echoes of all the spirits you've ever bonded with at once, in a spiraling cyclone of colorful forms\.$/i,
+ /^A massive deluge of life energy causes the undead to fall apart\.$/i,
+ /^You echo a jarring hymn that only creatures in the area can hear\.$/i
 ];
 export function deriveAreaProgram(source){
  const s=source?.system??{}, a=s.area, h=s.heightening, save=s.defense?.save;
@@ -30,7 +33,7 @@ export function deriveAreaProgram(source){
  const range=s.range?.value;
  if(a.type==='burst'?!/^[1-9]\d* feet$/.test(range):range!=='')return fail('target:unbound-range');
  const traits=s.traits?.value, traditions=s.traits?.traditions;
- if(!Array.isArray(traits)||!Array.isArray(traditions)||!traits.every(t=>typeof t==='string')||!traditions.every(t=>typeof t==='string')||traits.some(t=>['attack','auditory','linguistic','incapacitation','psychic','eidolon','necromancer','summon','death','nonlethal'].includes(t))||(!traits.includes('focus')&&!traditions.length))return fail('traits:unbound-special-policy');
+ if(!Array.isArray(traits)||!Array.isArray(traditions)||!traits.every(t=>typeof t==='string')||!traditions.every(t=>typeof t==='string')||traits.some(t=>['attack','linguistic','incapacitation','psychic','eidolon','necromancer','summon','death','nonlethal'].includes(t))||(!traits.includes('focus')&&!traditions.length))return fail('traits:unbound-special-policy');
  const entries=Object.entries(s.damage??{});
  if(entries.length!==1)return fail('damage:multiple-or-missing-packets');
  const [id,p]=entries[0];
@@ -48,8 +51,13 @@ export function deriveAreaProgram(source){
  const basic='(?:,? with a basic '+stats[save.statistic]+' sav(?:e|ing throw)| \\(basic '+stats[save.statistic]+' save\\))';
  const subject='(?:All creatures in the affected area|Any creature in the area|Each creature in the area|Creatures in the area)';
  const immediate=new RegExp('^(?:'+subject+' takes? '+amount+basic+'|You deal '+amount+' to creatures in the area'+basic+'|A bolt of lightning strikes outward from your hand, dealing '+amount+'|A roaring blast of fire detonates at a spot you designate, dealing '+amount+'|You create a shell of acid around yourself that immediately bursts outward, dealing '+amount+' to each creature in the area'+basic+'|The animals swarm around the creatures in the area, dealing each of them '+amount+basic+')(?:\\.|;)','i');
- const match=immediate.exec(body);
- if(!match)return fail('text:unbound-damage-clause');
+ const enemy=new RegExp('^(?:They deal|You deal) '+amount+' to (?:each enemy|all enemies) in the area'+basic+'\\.','i');
+ const undead=new RegExp('^Each undead creature in the area takes '+amount+'\\.','i');
+ const auditory=new RegExp('^The hymn deals '+amount+basic+'\\.','i');
+ const enemyMatch=enemy.exec(body),undeadMatch=undead.exec(body),auditoryMatch=auditory.exec(body);
+ const areaRecipients=enemyMatch?'enemy':undeadMatch?'undead':undefined;
+ const match=enemyMatch||undeadMatch||auditoryMatch||immediate.exec(body);
+ if(!match||p.type==='vitality'&&areaRecipients!=='undead'||areaRecipients==='undead'&&p.type!=='vitality'||traits.includes('auditory')!==!!auditoryMatch)return fail('text:unbound-damage-clause');
  body=body.slice(match[0].length).trim();
  const saveBranches={criticalFailure:[],failure:[],success:[],criticalSuccess:[]};
  let persistentRank;
@@ -58,6 +66,10 @@ export function deriveAreaProgram(source){
    saveBranches.criticalFailure.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:j91X7x0XSomq8d60',name:'Prone',value:null}});
   }else if(/^A creature that critically fails its save is knocked for a loop, making it @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Dazzled\] until the end of its next turn\.$/.test(body)){
    saveBranches.criticalFailure.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:TkIyaNPgTZFBCCuh',name:'Dazzled',value:null,duration:{boundary:'end',owner:'recipient',turn:'next'}}});
+  }else if(/^Additionally, creatures that critically fail the save are knocked @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Prone\]\.$/.test(body)){
+   saveBranches.criticalFailure.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:j91X7x0XSomq8d60',name:'Prone',value:null}});
+  }else if(/^If a target critically fails the save, it's also @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Deafened\] for 1 minute\.$/.test(body)){
+   saveBranches.criticalFailure.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:9PR9y0bi4JPKnHPR',name:'Deafened',value:null,duration:{value:10,unit:'round'}}});
   }else{
    // Bounded Foundry rank expression; never evaluate source JavaScript.
    const rider=/^on a critical failure, the creature also takes @Damage\[\((\d+)\+floor\(\(@item\.rank\s*-\s*(\d+)\)\/(\d+)\)\)\[persistent,([a-z]+)\]\] damage\.$/i.exec(body);
@@ -66,7 +78,7 @@ export function deriveAreaProgram(source){
   }
  }
  if(!!rankHeading[1]!==!!persistentRank)return fail('text:unbound-persistent-heightening');
- return {ok:true,review:{target:'area',...(saveBranches.criticalFailure.length?{saveBranches}:{}),...(persistentRank?{persistentRank}:{})}};
+ return {ok:true,review:{target:'area',...(areaRecipients?{areaRecipients}:{}),...(saveBranches.criticalFailure.length?{saveBranches}:{}),...(persistentRank?{persistentRank}:{})}};
 }
 export function discoverAreaPrograms(sources,dni,integrability,effects){
  const linked=effects?linkedModifierIndex(effects):undefined;

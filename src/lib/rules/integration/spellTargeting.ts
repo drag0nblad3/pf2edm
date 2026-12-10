@@ -3,6 +3,18 @@ import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getTileElevati
 
 import {creatureDistanceFt,footprintFits,footprintWidth} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
+import {primitiveSpellPrograms} from '../../compendium/primitiveSpellPrograms';
+/** Source-derived recipient predicates, independent of geometry and choices.
+ * No spell-name lookup or guessed damage-type targeting. */
+export function spellAreaRecipientPolicy(spell:Pick<SpellEntry,'publishedSpellSourceId'|'name'|'sourceBook'|'ruleStatus'>):'enemy'|'undead'|undefined{
+ if(spell.ruleStatus==='custom'||!spell.publishedSpellSourceId)return;
+ const row=primitiveSpellPrograms.records.find(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&r.target==='area');
+ const policy=row&&'areaRecipients' in row?row.areaRecipients:undefined;
+ return policy==='enemy'||policy==='undead'?policy:undefined;
+}
+export function spellAreaRecipientMatches(policy:ReturnType<typeof spellAreaRecipientPolicy>,caster:Pick<Combatant,'side'>,target:Pick<Combatant,'side'|'traits'>):boolean{
+ return policy==='enemy'?(target.side==='enemy')!==(caster.side==='enemy'):policy==='undead'?!!target.traits?.includes('undead'):true;
+}
 type Point={x:number;y:number;zFt?:number;size?:string;spaceSquares?:number};
 type Shape='burst'|'cone'|'line'|'emanation';
 type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'>;

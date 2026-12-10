@@ -70,6 +70,11 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
   const request=profile.area?compiledAreaSpellRequest('movement:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!:compiledEffectSpellRequest('movement:'+name,selection,foe.id);
   assert.ok(request?.targetIds.includes(foe.id),name);
+  if(policy){
+   assert.ok(profile.nativeOnly,name);
+   assert.ok(!request.targetIds.includes(excluded.id),name);
+   assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[...request.targetIds,excluded.id]},spellGeometry).allowed,false,name);
+  }
   const availability=previewCompiledEffectSpell(initial,request,spellGeometry);
   assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
@@ -92,8 +97,10 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const casterTradition=(focus?'primal':tradition) as typeof directCaster.tradition;
   const spell=resolvePrimitiveSpell(name,cantrip?0:rank,tradition,level,focus);
   const caster:Combatant={...spellHero,level,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:casterTradition,spellDC:30,slotsMax:cantrip||focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
-  const foe={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:500,maxHp:500,tempHp:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],resistances:[],weaknesses:[]};
-  const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+  const policy='areaRecipients' in row?row.areaRecipients:undefined;
+  const foe={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:500,maxHp:500,tempHp:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],resistances:[],weaknesses:[],...(policy==='undead'?{traits:['undead']}: {})};
+  const excluded={...foe,id:'filtered-area-excluded',x:caster.x+2,side:policy==='enemy'?'pc' as const:'enemy' as const,traits:[]};
+  const initial=initialCombatantSnapshot(policy?[caster,foe,excluded]:[caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
   assert.ok(option,name);
   const cost=row.cost as 1|2|3;
   const profile=primitiveSpellRow(option.spell,caster,cost);assert.ok(profile?.area,name);
@@ -107,6 +114,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const after=result.snapshot.state.find(c=>c.id===foe.id)!;
   const damage=option.spell.damageFormula?.match(/^(\d+)d\d+$/);assert.ok(damage,name);
   assert.equal(after.currentHp,500-2*Number(damage[1]),name);
+  if(policy)assert.equal(result.snapshot.state.find(c=>c.id===excluded.id)?.currentHp,500,name);
   for(const expected of option.spell.saveOutcomes?.criticalFailure.conditions??[]){
    const rider=after.conditions.find(c=>c.name===expected.name);assert.ok(rider,name);
    if(expected.durationRounds!==undefined){

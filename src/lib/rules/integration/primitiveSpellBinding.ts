@@ -23,7 +23,7 @@ import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
 import {getEffectiveAC,getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
-import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
+import {validateSpellPoint,resolveSpellArea,spellAreaTargets,spellAreaRecipientPolicy,spellAreaRecipientMatches} from './spellTargeting';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {ProjectileRule} from './spellAllocation';
@@ -59,7 +59,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
- const nativeOnly=isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps);
+ const nativeOnly=!!spellAreaRecipientPolicy(spell)||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps);
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
@@ -87,6 +87,7 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
  return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
 }
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
+ if(profile.area&&!spellAreaRecipientMatches(spellAreaRecipientPolicy(spell),caster,target))return 'Creature does not match area recipient policy';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.emanation&&!profile.area&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
