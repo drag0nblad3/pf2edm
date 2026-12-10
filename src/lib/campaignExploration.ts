@@ -46,7 +46,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       if(!Number.isSafeInteger(base))continue;
       const modifiers=sessionSkillModifiers(actor,skill);
       const action=hotspot.checkAction;
-      const modifier=action==='climb'||action==='gather-information'||action==='decipher-writing'
+      const modifier=action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
         :kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
       checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
