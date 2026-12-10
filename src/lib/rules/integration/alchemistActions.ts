@@ -26,7 +26,7 @@ import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatHealing } from './combatHealing';
 import { availableHands } from '../../playerRules';
-import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLinks} from '../../combatCarriedItems';
+import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLinks,heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
 import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
 import { levelDc } from '../../campaigns/generatedEncounter';
 import { consumeWhispersOfWeakness } from '../../oracleClass';
@@ -130,7 +130,7 @@ export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAtt
     attackBonus: alchemicalBombAttackBonus(a, item.attackItemBonus ?? 0) ?? legacy,
     damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'acid', propertyRunes: [],
     traits: ['Alchemical', 'Bomb', 'Splash', 'Thrown'], isRanged: true,
-    rangeIncrementFt: item.versatileVial || item.rangeIncrementFt ? bombRangeIncrementFt(featNames(a)) : 20, reachFt: 5, reload: 0,
+    rangeIncrementFt: bombRangeIncrementFt(featNames(a))===30?30:item.rangeIncrementFt??20, reachFt: 5, reload: 0,
   } as WeaponAttack;
 }
 
@@ -144,6 +144,8 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
   const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
   if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
+  const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
+  if(owned&&(item.riderManual||!heldConsumableLink(a,item)))return {ok:false,reason:item.riderManual??'Draw the owned bomb before throwing it.'};
   if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
   const weapon = bombWeaponProfile(a, item);
   const dist = creatureDistanceFt(a, t);
@@ -179,6 +181,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
       if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
     }
   next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
+  if(owned)next=next.map(c=>c.id===actorId?releaseHeldConsumable(c,item):c);
   const harmed = !item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead'));
   const rider = item.appliesConditionToTarget;
   const condition = hit && rider && harmed ? { targetId, condition: {
