@@ -240,7 +240,7 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
 
 import {compiledAreaSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 // Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6]] as const){
+for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
  const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
  const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
@@ -256,5 +256,10 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?2*dice:0),name);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+ if(name==='Vomit Swarm'){
+  assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
+  assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
+  for(const id of request.targetIds){const sick=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
+ }
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
 }
