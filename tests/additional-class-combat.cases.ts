@@ -157,3 +157,5 @@ const drifterActor={...sniperActor,feats:drifterSheet.feats};
 assert.equal(hasReloadingStrike(drifterActor),true);
 assert.equal(hasReloadingStrike(sniperActor),false);
 assert.deepEqual(reloadingStrikeWeapons(drifterActor,'missing'),[]);
+
+import './exemplar-spark.cases';
