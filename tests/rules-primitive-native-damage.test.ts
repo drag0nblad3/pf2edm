@@ -206,3 +206,24 @@ assert.equal(groupResult.receipt.events.filter(e=>e.type==='damage.after').lengt
 const persistent=groupResult.snapshot.state[1].conditions.find(c=>c.name==='Persistent Damage');
 assert.equal(persistent?.damageFormula,'1d4');assert.equal(persistent?.sourceId,'caster');assert.ok(persistent?.applicationId);
 assert.equal(resolver.execute(groupResult.snapshot,groupTx,0,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
+
+import {planPersistentDamageBatch,planPersistentDamageTicks,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+// A deferred-only save result creates a condition without rolling damage at
+// cast time, spending temporary HP or inventing an immediate damage event.
+{
+ const steps=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[],multiplier:1,rounding:'whole-roll',persistent:[{formula:'1d6',type:'cold',persistentMultiplier:.5}]}}];
+ assert.ok(isJson(steps));
+ const reviewed:PrimitiveActionReview={...review,steps,action:{...action,id:'persistent-only'}};
+ const bound=registry.bind({...candidate,steps},reviewed,authority);
+ assert.ok(bound.ok,JSON.stringify(bound));rules.registerAction(bound.definition);
+ const result=resolver.execute(initial,{...req,id:'persistent-only-tx',actionId:reviewed.action.id},0,{next:()=>{throw Error('Deferred damage rolled at application');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing deferred receipt');
+ const foe=result.snapshot.state[1],grant=foe.conditions.find(c=>c.name==='Persistent Damage');
+ assert.ok(grant);assert.equal(grant.persistentMultiplier,.5);assert.equal(grant.damageFormula,'1d6');
+ assert.equal(foe.currentHp,30);assert.equal(foe.tempHp,1);
+ assert.equal(result.receipt.events.some(e=>e.type==='damage.after'),false);
+ assert.equal(planPersistentDamageBatch(foe.conditions,()=>5)[0].rawDamage,2);
+ assert.equal(planPersistentDamageTicks(foe.conditions,s=>s===20?20:5,foe)[0].rawDamage,2);
+ assert.equal(settlePersistentRecovery(foe,[grant],()=>20).actor.conditions.length,0);
+}
