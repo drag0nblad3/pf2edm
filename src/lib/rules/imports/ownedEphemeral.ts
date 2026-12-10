@@ -11,14 +11,15 @@ const stats=['perception','stealth','deception'];
 export const allEphemeralOptions=()=>new Map([frightened,firstRound,...stats.map(s=>statPrefix+s)].map(s=>[s,s]));
 export const allEphemeralNumericFacts=()=>new Map([[ownerRank,ownerRank],[targetRank,targetRank]]);
 /** These four selectors have one native target-local attack/AC and damage
- * owner. A narrower selector is not admitted into this shared geometry
- * path, where the exact attack type is not available. */
-export function translateEphemeralOffGuard(raw:Record<string,unknown>,options:ReadonlyMap<string,string>,numericFacts:ReadonlyMap<string,string>=new Map()){
+ * owner. A narrower Strike-only selector requires explicit authority that
+ * the published owner has no spell entries. Existing callers stay strict. */
+export function translateEphemeralOffGuard(raw:Record<string,unknown>,options:ReadonlyMap<string,string>,numericFacts:ReadonlyMap<string,string>=new Map(),allowStrikeOnly=false){
+ const scope=allowStrikeOnly&&Array.isArray(raw.selectors)&&raw.selectors.length===2?['strike-attack-roll','strike-damage']:selectors;
  if(raw.key!=='EphemeralEffect'||raw.uuid!=='Compendium.pf2e.conditionitems.Item.Off-Guard'||
     Object.keys(raw).some(k=>!['key','uuid','predicate','selectors','ignored'].includes(k))||
     (raw.ignored!==undefined&&raw.ignored!==false)||
-    !Array.isArray(raw.selectors)||raw.selectors.length!==selectors.length||
-    new Set(raw.selectors).size!==selectors.length||!selectors.every(s=>(raw.selectors as unknown[]).includes(s))||
+    !Array.isArray(raw.selectors)||raw.selectors.length!==scope.length||
+    new Set(raw.selectors).size!==scope.length||!scope.every(s=>(raw.selectors as unknown[]).includes(s))||
     !Array.isArray(raw.predicate)||!raw.predicate.length)
   return {code:'unsupported-ephemeral-shape'} as const;
  const t=translatePredicate(raw.predicate,new Map(options),new Map(numericFacts));
