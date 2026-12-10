@@ -322,7 +322,6 @@ function useTacticalBoardController({
     else setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,geometry));
     return true;
   };
-  // Publish presentation only after React commits the authoritative snapshot.
   useEffect(() => {
     presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes});
   }, [combatantSnapshot]);
