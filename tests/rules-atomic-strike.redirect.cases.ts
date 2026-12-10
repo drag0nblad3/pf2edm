@@ -81,3 +81,23 @@ assert.ok(paid.snapshot.receipts[0].changes.some(c=>c.type==='strike.redirect-re
 const nextGuardian=settleTurnBoundary(paid.snapshot.state,enemy.id,2,new Set([enemy.id]),clock).state.find(a=>a.id===guardian.id)!;
 assert.equal(guardianRestrictedReactionEligible(nextGuardian,reactionAction,clock.encounterId),true);
 console.log('Guardian Reaction Time grants and consumes an independent source-owned reaction through the actual turn and Strike transaction owners.');
+
+import {blocker} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+const restrictedBlocker={...startedGuardian,hasShieldBlock:true,shieldHeld:true,shield:blocker.shield,conditions:[{name:'Shield Raised' as const}],reactionAvailable:false,resistances:[]};
+const shieldStart=initialCombatantSnapshot([enemy,restrictedBlocker]);
+const shieldRequest=strikeRequest('guardian-restricted-shield',enemy.id,guardian.id,sword.id);
+const shieldPending=dispatchCombatAction(shieldStart,shieldRequest,0,reactionGeometry,rng);
+assert.ok(shieldPending.snapshot.pending,JSON.stringify(shieldPending.route));
+const shieldOffer=pendingCombatPrompt(shieldPending.snapshot)!;
+const shieldChoice=shieldOffer.choices.find(c=>c.actionId==='reaction:shield-block');
+assert.ok(shieldChoice);
+const shieldPaid=resumeCombatAction(shieldPending.snapshot,combatPromptDecision(shieldOffer,shieldChoice.id),shieldPending.snapshot.revision,reactionGeometry,rng);
+const shieldDeclined=resumeCombatAction(shieldPending.snapshot,combatPromptDecision(shieldOffer,null),shieldPending.snapshot.revision,reactionGeometry,rng);
+const blockActor=shieldPaid.snapshot.state.find(a=>a.id===guardian.id)!;
+const declineActor=shieldDeclined.snapshot.state.find(a=>a.id===guardian.id)!;
+assert.equal(shieldPaid.snapshot.receipts[0]?.status,'completed');
+assert.equal(shieldDeclined.snapshot.receipts[0]?.status,'completed');
+assert.equal(blockActor.currentHp,declineActor.currentHp+5);
+assert.equal(guardianRestrictedReactionEligible(blockActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),false);
+assert.equal(guardianRestrictedReactionEligible(declineActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),true);
+assert.equal(declineActor.shield?.currentHp,100);
