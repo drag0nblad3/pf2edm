@@ -240,7 +240,7 @@ import {nativePrimitiveCondition,type NativeConditionReview} from '../src/lib/ru
   {primitive:'vitality.healing',using:'condition-loss',input:{recipient:'origin',valueBinding:'prior-hp-lost'}}];
  assert.ok(isJson(steps));
  const reviewed:PrimitiveActionReview={...review,steps,action:{...action,id:'condition-hp-loss'}};
- const bound=chain.bind({...candidate,steps},reviewed,{...mixedAuthority,identities:{'conditions:4D2KBtexWXa6oUMR':'Drained'},lifetime:'native-recovery'});
+ const bound=chain.bind({...candidate,steps},reviewed,{...mixedAuthority,identities:{'conditions:4D2KBtexWXa6oUMR':'Drained'}});
  assert.ok(bound.ok,JSON.stringify(bound));mixedRules.registerAction(bound.definition);
  const mutate:import('../src/lib/rules/core/transactions').MutationPort<Combatant[]>=(state,change)=>change.type==='primitive.native-condition'?condition.mutate(state,change):mixedMutate(state,change);
  const execute=new ActionResolver(mixedRules,{...chain.effects.ports(mutate),mutate,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native HP-loss registry');}});
