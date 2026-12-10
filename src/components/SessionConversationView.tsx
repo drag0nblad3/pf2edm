@@ -227,7 +227,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(dialogueMinutes(opt))}</span>
+                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(dialogueMinutes(opt,actor))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
