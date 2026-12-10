@@ -2,8 +2,6 @@ import type { SessionNode } from '../../../types/pf2e';
 import {
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
-
-const fogfenMarshMap = FUTURE_SESSION_BATTLEMAPS.fogfenMarshMap;
 const otariReefMap = FUTURE_SESSION_BATTLEMAPS.otariReefMap;
 
 export const nodes: Record<string, SessionNode> = {
