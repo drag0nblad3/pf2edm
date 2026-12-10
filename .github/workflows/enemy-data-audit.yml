@@ -4,7 +4,6 @@ on:
     paths:
       - 'scripts/audit-enemy-data.mjs'
       - 'scripts/build-pf2e-bestiary.mjs'
-      - 'scripts/compendium-source.mjs'
       - 'tests/enemy-data-audit.test.mjs'
       - 'src/data/compendium/creatures.json'
       - '.github/workflows/enemy-data-audit.yml'

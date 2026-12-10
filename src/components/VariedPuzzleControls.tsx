@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import {useState} from 'react';
 import type {PuzzleMechanic} from '../types/pf2e';
 import {melodySolved, transferPressure, pressureSolved, onBearing, triangulationSolved, cipherSolved, routeProgress, routeSolved} from '../lib/optionalPuzzleMechanics';
 

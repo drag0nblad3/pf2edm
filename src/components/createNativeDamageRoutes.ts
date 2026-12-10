@@ -1,3 +1,4 @@
+import {chooseStrikeSave} from '../lib/rules/integration/strikeSaveActivity';
 import {choosePublishedMonsterSave} from '../lib/rules/integration/publishedMonsterSaveAbilities';
 import {chooseAllyReactionStrike} from '../lib/rules/integration/allyReactionStrike';
 import {chooseAuthoredEnemyHealing} from '../lib/rules/integration/authoredEnemyHealing';
@@ -91,7 +92,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||activeCombatant.side!=='enemy'||blocked())return false;
     const id='board:monster-ability:'+(pilotSequence.current+1);
-    const request=chooseAuthoredEnemyHealing(combatantSnapshot,activeCombatant.id,id,g)??choosePublishedMonsterSave(combatantSnapshot,activeCombatant.id,id,g)??chooseAllyReactionStrike(combatantSnapshot,activeCombatant.id,id,g);
+    const request=chooseAuthoredEnemyHealing(combatantSnapshot,activeCombatant.id,id,g)??choosePublishedMonsterSave(combatantSnapshot,activeCombatant.id,id,g)??chooseAllyReactionStrike(combatantSnapshot,activeCombatant.id,id,g)??chooseStrikeSave(combatantSnapshot,activeCombatant.id,id,g);
     if(!request)return false;
     ++pilotSequence.current;
     const native=routeNativeDamageRequest(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));

@@ -1,5 +1,6 @@
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {lookupCreature} from '../../bestiary';
+import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {meleeDamageContextTraits} from './strikeDamageSource';
 
@@ -48,7 +49,18 @@ export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encount
  const rows=root.strikes.filter(s=>s.id===w.id),owned=a.weapons.filter(s=>s.id===w.id),placed=placement.weapons.filter(s=>s.id===w.id);
  if(rows.length!==1||owned.length!==1||placed.length!==1)return false;
  const source=rows[0];
- return samePublishedRangedWeapon(source,w)&&samePublishedRangedWeapon(source,placed[0])&&samePublishedRangedWeapon(source,owned[0]);
+ // Compare the pinned weapon with the authored and effective template,
+ // rather than treating legitimate template adjustments as custom weapons.
+ const scaled=(template:string|undefined)=>{
+  const delta=template==='elite'?2:template==='weak'?-2:0;
+  return {...source,attackBonus:source.attackBonus+delta,damageBonus:source.damageBonus+delta};
+ };
+ if(placement.appliedTemplate!==undefined&&!['elite','weak'].includes(placement.appliedTemplate))return false;
+ const effective=applySubtierTemplate(placement,templateForCreature(placement,encounter.creatureTemplates,'none'));
+ const expectedLevel=root.level+(effective.appliedTemplate==='elite'?(root.level<=0?2:1):effective.appliedTemplate==='weak'?(root.level===1?-2:-1):0);
+ if((!placement.appliedTemplate&&placement.level!==root.level)||effective.level!==expectedLevel||a.level!==effective.level)return false;
+ const expected=scaled(effective.appliedTemplate);
+ return samePublishedRangedWeapon(scaled(placement.appliedTemplate),placed[0])&&samePublishedRangedWeapon(expected,w)&&samePublishedRangedWeapon(expected,owned[0]);
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
 export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{

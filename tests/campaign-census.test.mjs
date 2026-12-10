@@ -263,3 +263,5 @@ test('foundry shape follows linked effect items and inline roll macros',async()=
 import './campaign-census-execution.cases.mjs';
 
 import './campaign-census-party.cases.mjs';
+
+import './campaign-census-healing-alias.cases.mjs';

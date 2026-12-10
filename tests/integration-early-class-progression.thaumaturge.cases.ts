@@ -5,9 +5,9 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {Combatant} from '../src/types/pf2e';
-import {strikeDamageSource,mysticStrikeIsMagical} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import type {WeaponAttack} from '../src/types/pf2e';
-import {duelingParryRequest,initialCombatantSnapshot,executeBasicAction,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {implementsEmpowerment,implementHeld,IMPLEMENT_HAND_ID,chooseExploit,strikeExploit,esotericLore} from '../src/lib/rules/integration/thaumaturge';
 import {exploitRequest} from '../src/lib/rules/integration/thaumaturgeActions';
 import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
@@ -18,8 +18,7 @@ import {flingMagicRequest,chooseDiverseLore} from '../src/lib/rules/integration/
 import {canReloadWeapon} from '../src/lib/playerRules';
 import {drinkChaliceRequest,chaliceCanDrain} from '../src/lib/rules/integration/thaumaturgeActions';
 import {thaumaturgeLanternLights,lanternActive} from '../src/lib/rules/integration/thaumaturge';
-import { encounter, speedEncounter, speedTiles, shadow } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
-import { stowed, fire } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
+import { speedEncounter, speedTiles, shadow } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 
 // Thaumaturge L1–3: native acquisition and actual resolver check -> saved

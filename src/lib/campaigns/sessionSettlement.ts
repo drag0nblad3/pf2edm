@@ -6,24 +6,15 @@ import {settleNarrativeFlags} from './campaignNarrative';
 import {sessionInventory,remainingConsumable,vaultRewardValue} from './sessionInventory';
 import {usesMilestoneAdvancement,milestoneLevel} from './milestoneAdvancement';
 import { reconcileConsumableInventory } from '../inventorySynthesis';
-import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
+import { ICONIC_LEVEL_CAP } from '../iconicLevelPlans';
 import {
-  AttributeKey,
   CampaignState,
   CampaignVaultItem,
-  CharacterSheet,
   CompletedSessionRecord,
-  ConsumableItem,
   DebriefScene,
-  DowntimeActivityRecord,
-  ProficiencyRank,
   SessionCompletionExtras,
-  SessionModule,
-  SessionValidationReport,
-  SkillKey,
-  SpellEntry,
 } from '../../types/pf2e';
-import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
+import { campaignRoadmap } from '../../data/campaigns/definitions';
 import { matchLootToConsumable } from '../../data/outfitterCatalog';
 import { DEFAULT_STARTING_TREASURY_GP } from './stateMigration';
 
