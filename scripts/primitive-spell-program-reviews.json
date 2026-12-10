@@ -1552,6 +1552,14 @@
           "fingerprint": "906a112733212b87d16399450721f0b687934150ae1d0caaeef459b92948c116"
         }
       ]
+    },
+    {
+      "sourceId": "spells:4nHYSMHito1GUXlm",
+      "sourceFingerprint": "546002bfc0dcae35ad562fe71b7504cfc075e0a114cfb83e34b5cbd49f3f25e2",
+      "target": "ally",
+      "actionTargetHealing": {
+        "recoveryPolicy": "preserve-wounded"
+      }
     }
   ]
 }
