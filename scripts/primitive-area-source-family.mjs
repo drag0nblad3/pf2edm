@@ -1,3 +1,4 @@
+import {deriveLinkedModifier,linkedModifierIndex} from './primitive-linked-modifier-family.mjs';
 // Whole-source family translator for ordinary area damage plus optional
 // critical-failure condition. No source IDs or names select a mechanic.
 // The full description must match the supported grammar; unfamiliar prose
@@ -67,14 +68,15 @@ export function deriveAreaProgram(source){
  if(!!rankHeading[1]!==!!persistentRank)return fail('text:unbound-persistent-heightening');
  return {ok:true,review:{target:'area',...(saveBranches.criticalFailure.length?{saveBranches}:{}),...(persistentRank?{persistentRank}:{})}};
 }
-export function discoverAreaPrograms(sources,dni,integrability){
+export function discoverAreaPrograms(sources,dni,integrability,effects){
+ const linked=effects?linkedModifierIndex(effects):undefined;
  const excluded=new Set(dni.entries.filter(x=>x.status==='DNI').map(x=>x.id));
  const strong=new Set(['not-integrable','needs-ruling','likely-not-integrable']);
  const blocked=new Map(integrability.rows.filter(x=>strong.has(x.status)).map(x=>[x.id,x.status]));
  return [...sources.values()].map(source=>{
   if(excluded.has(source.id))return {sourceId:source.id,name:source.name,status:'dni',blocker:'DNI'};
   if(blocked.has(source.id))return {sourceId:source.id,name:source.name,status:'blocked',blocker:'integrability:'+blocked.get(source.id)};
-  const result=deriveAreaProgram(source);
+  const result=linked&&!source.system?.area?deriveLinkedModifier(source,linked):deriveAreaProgram(source);
   return {sourceId:source.id,name:source.name,status:result.ok?'family-complete':'blocked',...(result.ok?{review:result.review}:{blocker:result.reason})};
  });
 }
