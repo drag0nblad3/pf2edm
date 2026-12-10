@@ -251,3 +251,27 @@ for(const spell of necromancer.focusSpells){
  assert.equal(advanced?.rank,spell.isCantrip?0:4);
  assert.equal(advanced?.manualOnly,true);
 }
+
+import {planCreateThralls,advanceThrallLifetime,planThrallSacrifice,thrallProfile} from '../src/lib/rules/integration/thrallLifecycle';
+import type {Combatant,GridTile} from '../src/types/pf2e';
+const thrallOwner={id:'necromancer-owner',side:'pc',className:'Necromancer',level:1,feats:necromancer.feats,focusSpells:necromancer.focusSpells,focusPointsCurrent:2,actionsRemaining:3,attacksThisTurn:0,conditions:[],x:0,y:0,zFt:0,size:'Medium',defeated:false} as Combatant;
+const thrallTiles=new Map<string,GridTile>();
+for(let y=0;y<4;y++)for(let x=0;x<8;x++)thrallTiles.set(x+','+y,{x,y,terrain:'normal'} as GridTile);
+const geometry={gridWidth:8,gridHeight:4,tiles:thrallTiles};
+const request={ownerId:thrallOwner.id,turnOwnerId:thrallOwner.id,occurrenceId:'cast-1',clock:{encounterId:'test-enc',round:1},placements:[{x:1,y:0,size:'Small' as const},{x:2,y:0,size:'Medium' as const},{x:3,y:0,size:'Medium' as const}]};
+const initialThralls={combatants:[thrallOwner],thralls:[]};
+assert.equal(thrallProfile(thrallOwner)?.speedFt,20);
+assert.equal(thrallProfile({...thrallOwner,level:5})?.damageDice,2);
+const createdThralls=planCreateThralls(initialThralls,geometry,request);
+assert.ok(createdThralls);
+assert.equal(createdThralls.created.length,3);
+assert.equal(createdThralls.combatants[0].actionsRemaining,2);
+assert.equal(createdThralls.combatants[0].focusPointsCurrent,2);
+assert.equal(planCreateThralls(initialThralls,geometry,{...request,placements:[request.placements[0],request.placements[0]]}),undefined);
+assert.equal(planCreateThralls(createdThralls,geometry,{...request,occurrenceId:'cast-2',placements:[{x:1,y:1,size:'Small'},{x:2,y:1,size:'Medium'},{x:3,y:1,size:'Medium'}]}),undefined);
+assert.equal(planThrallSacrifice(createdThralls,'other',createdThralls.created[0].id,'test-enc',thrallTiles),undefined);
+assert.equal(planThrallSacrifice(createdThralls,thrallOwner.id,createdThralls.created[0].id,'test-enc',thrallTiles)?.thralls.length,2);
+let liveThralls=createdThralls.thralls;
+for(let i=0;i<9;i++)liveThralls=advanceThrallLifetime(liveThralls,{kind:'turn',actorId:thrallOwner.id,boundary:'start'},'test-enc').active;
+assert.equal(liveThralls.length,3);
+assert.equal(advanceThrallLifetime(liveThralls,{kind:'turn',actorId:thrallOwner.id,boundary:'start'},'test-enc').expired.length,3);
