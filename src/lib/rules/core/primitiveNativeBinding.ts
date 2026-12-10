@@ -101,6 +101,7 @@ export class PrimitiveNativeRegistry<S,A>{
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
   const numericProducers=new Map<string,PrimitiveOperation>();
+  const grantProducers=new Map<string,PrimitiveOperation>();
   // Limit concurrently possible packets, not the number of written branches.
   // Gates on one producer are mutually exclusive by native outcome semantics.
   // Different producers may all fire; sum their maxima conservatively.
@@ -170,11 +171,11 @@ export class PrimitiveNativeRegistry<S,A>{
     }
     emit(op.id,when,undefined,{effectId:prior.id,output});
    }else if(Object.hasOwn(op.data,'lifetimeBinding')){
-    const id=op.data.producerId,prior=isNonemptyString(id)?numericProducers.get(id):undefined;
+    const id=op.data.producerId,prior=isNonemptyString(id)?grantProducers.get(id):undefined;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
     if(!prior||!contract.lifetimeInput||prior.type!==contract.lifetimeInput.producerType||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
-    emit(op.id,when,undefined,undefined,prior);
+    if(emit(op.id,when,undefined,undefined,prior))grantProducers.set(op.id,occurrence);
    }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;
     const prior=isNonemptyString(id)?producers.get(id):undefined,domain=prior?domains.get(prior.id):undefined;
@@ -188,6 +189,7 @@ export class PrimitiveNativeRegistry<S,A>{
      emit(op.id+':degree:'+outcome,{effectId:prior.id,outcomes:[outcome],...(others.length?{and:others}:{})},{producer:prior,outcome});
     }
    }else if(emit(op.id,when)){
+    grantProducers.set(op.id,occurrence);
     if(contract.handler.outcomes){domains.set(op.id,contract.handler.outcomes);producers.set(op.id,occurrence);}
     if(contract.handler.numericOutputs)numericProducers.set(op.id,occurrence);
    }
