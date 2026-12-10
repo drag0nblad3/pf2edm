@@ -15,7 +15,7 @@ const escadarCliffSeacaveMap = FUTURE_SESSION_BATTLEMAPS.escadarCliffSeacaveMap;
 const escadarFortressMap = FUTURE_SESSION_BATTLEMAPS.escadarFortressMap;
 const escadarSemaphoreMap = FUTURE_SESSION_BATTLEMAPS.escadarSemaphoreMap;
 
-import { buildSeawallLockFlipMatTiles, buildSeaCisternFlipMatTiles, buildCliffSeacaveFlipMatTiles, buildEscadarFortressFlipMatTiles, buildEscadarSemaphoreFlipMatTiles } from './sessionEightEncountersTerrain';
+import { buildEscadarFortressFlipMatTiles, buildEscadarSemaphoreFlipMatTiles } from './sessionEightEncountersTerrain';
 
 // 4. FIGHT 4: OUTER BASTION GATEHOUSE (Severe 120 XP · 4 Enemies)
 const RAW_S8_BASTION_GATEHOUSE_ENCOUNTER: CombatEncounterData = {
