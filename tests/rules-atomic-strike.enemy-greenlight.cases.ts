@@ -151,7 +151,7 @@ assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
 console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
 
 import {instantiateCreature} from '../src/lib/bestiary';
-import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+
 import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {ownsPublishedAttackEphemeral} from '../src/lib/rules/imports/monsterAttackEphemeral';
 {
