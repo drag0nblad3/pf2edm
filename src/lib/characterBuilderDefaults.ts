@@ -1,3 +1,4 @@
+import {defaultCommanderTacticIds} from './commanderTactics';
 import {
   AttributeKey,
   CharacterSheet,
@@ -130,6 +131,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
+    ...(cls.name==='Commander'?{commanderTacticIds:defaultCommanderTacticIds(level)}:{}),
     ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
     ...(mind ? {psychicSubconscious: 'Gathered Lore' as const} : {}),
     keyAbility: key,

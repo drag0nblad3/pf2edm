@@ -8,7 +8,7 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
-import {defaultCommanderFolio,withCommanderWarfareLore} from './commanderTactics';
+import {selectedCommanderFolio,withCommanderWarfareLore} from './commanderTactics';
 import {ensureDailyResources} from './dailyResources';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
@@ -198,7 +198,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if(lvl>=3)addFeat('Warfare Expertise','Feature',3);
     if(lvl>=5)addFeat('Military Expertise','Feature',5);
     if(lvl>=7)addFeat('Expert Tactician','Feature',7);
-    feats.push(...defaultCommanderFolio(lvl));
+    feats.push(...(selectedCommanderFolio(lvl,draft.commanderTacticIds)??[]));
   }
   if(cls.name==='Guardian'&&lvl>=3){addFeat('Tough To Kill','Feature',3);addFeat('Diehard','Feature',3);}
   if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
