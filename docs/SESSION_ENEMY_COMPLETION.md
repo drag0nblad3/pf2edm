@@ -266,3 +266,21 @@ First bounded slice: the existing published/authored save adapter lowers explici
 ### Follow-up: rechargeable and multi-effect enemy actions
 
 The same authored save composition now accepts recharge policies with the delay recorded in the native start receipt. Replay validates the delay and debits the existing authored occurrence ledger (shared with legacy execution), without drawing fresh randomness. This admits Harmonic Archival Wail (cone) and Starstone Resonance Howl (emanation), plus explicit damage/condition tables for Pyrite Ward Pulse and Split-Astrolabe Flashbang (bursts). All four use the same shared action, targeting, check, damage and condition settlement path. The two previously unlimited bursts now explicitly apply their stated fear condition on failure or critical failure; the older legacy code only did this for limited-frequency actions. Basic damage scaling is retained from the existing authored area execution. No new named ability handler or content-specific resource state. Exact-head CI and census delta pending. Next: generic healing action binding and compiled published primitive admission, without a separate enemy executor.
+
+
+## Broader source audit — sessions 7–10 (2026-12-10)
+
+Read actual campaign encounter declarations and matched pinned Monster Core / Monster Core 2 archive roots (not a changed encounter roster). Prioritize reusable contracts, not one executor per monster:
+
+| Missing shared contract | Source examples | Next production slice |
+| --- | --- | --- |
+| Ground vibration detection | Snapping Flytrap (S7), Shriezyx (S8), Young Adamantine Dragon (S9) | Native Seek using acquired imprecise tremorsense; same-surface only |
+| Precise nonvisual detection | String Slime (S7), Sargassum Heap (S8), Living Tar (S9) | Precise motion/water sense and visibility/targeting integration |
+| Grouped MAP and multiple Strike targets | Hungry Flurry, Aqudel Barbed Cirri, Chimera Three-Headed Strike, dragon Draconic Frenzy | Existing activity driver plus shared MAP snapshot and grouped settlement; distinguish sequential frenzy |
+| Movement then Strike / hit displacement | Arboreal Warden Shield Push, Shriezyx Clicking Scurry, Dweomercat Pounce | Reuse native movement/Strike composition; optional movement choice and hit-gated forced movement |
+| Damage-triggered automatic effects | Brimorak Boiling Blood, Sulfur Zombie Death Throes, Young Coral Dragon Biomineralize | Shared damage-event trigger and save/effect settlement, not creature-specific reaction handlers |
+| Containment | Snapping Flytrap and Young Adamantine Dragon Swallow Whole, Living Tar Engulf | Shared container ownership, rupture damage, Escape and expulsion |
+| Passive recurring area effects | Bogwid Revolting Aura, Sarglagon Heavy Aura, dragon Frightful Presence | Generic entry/start-turn trigger, target immunity and aura clock |
+| Recharge on critical Strike | Young Coral and Adamantine Dragon Draconic Momentum | Reset an exact acquired recharge ledger entry on shared Strike critical-success event |
+
+First slice adds ordinary imprecise tremorsense to the existing Seek resolver, using the actual structured source radius, acquired root and matching glossary projection. It uses ground contact and connected same-height surface rather than exposing undetected coordinates or inventing a second detection ledger. Actual published S7–9 root fixtures exercise the shared action. This does not certify those enemies or implement precise motion sense, burrowing, vertical surfaces, automatic passive reveal, or remaining source abilities. No encounter edits. Exact-head CI and census delta pending.
