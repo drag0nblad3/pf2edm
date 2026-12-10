@@ -1,4 +1,5 @@
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
+import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
 import {projectPublishedReloadGrip} from '../integration/publishedReloadStock';
 import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterSaveModifiers';
@@ -42,6 +43,7 @@ export function spawnEncounterEnemies(
     const size=enemyCreatureSize(enemy);
     const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
+    const thrown=standaloneThrownRecord(rawEnemy.compendiumId??'');
     const actor:Combatant={
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
@@ -67,7 +69,7 @@ export function spawnEncounterEnemies(
       initiative: d20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
-      weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id!==DOCKHAND_BOTTLE_ID })),
+      weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),
       abilities: enemy.abilities,
       ...features,
       // The reviewed Scrapper uses exact acquired source at damage settlement,
