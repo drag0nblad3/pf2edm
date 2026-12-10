@@ -80,3 +80,18 @@ export function classLoreFloors(pc:Pick<CharacterSheet,'className'|'level'|'attr
  }
  return result;
 }
+
+/** Daily choice among already attuned apparitions. Changing the attunement
+ * set itself also requires source-owned Lore removal, so is not admitted here.
+ * The vessel changes, not the ordinary focus pool or other acquired spells. */
+export function selectPrimaryApparition(pc:CharacterSheet,primaryId:string){
+ if(pc.className!=='Animist'||pc.source!=='builder'||!validApparitions(pc.level,pc.animistApparitions)||!pc.animistApparitions!.includes(primaryId))return;
+ const ids=pc.animistApparitions!;
+ const old=primaryVessel(ids,pc.level);
+ const ordered=[primaryId,...ids.filter(id=>id!==primaryId)];
+ const next=primaryVessel(ordered,pc.level);
+ if(!old||!next||pc.focusSpells.filter(s=>s.publishedSpellSourceId===old.publishedSpellSourceId).length!==1)return;
+ const others=pc.focusSpells.filter(s=>s.publishedSpellSourceId!==old.publishedSpellSourceId);
+ if(others.some(s=>s.publishedSpellSourceId===next.publishedSpellSourceId))return;
+ return {animistApparitions:ordered,focusSpells:[next,...others]};
+}
