@@ -60,3 +60,7 @@ Inventor Expert/Master/Legendary Overdrive grants their exact Crafting rank floo
 ## Additional native Strike damage
 
 Runic Optimization (7) uses explicit owned striking rune tiers 1–3 for +2/+3/+4 ordinary weapon damage. The published prose specifies weapons bearing striking runes, so the source formula's no-rune +1 is intentionally not projected. Spirit Striking (7) contributes separately typed spirit damage based on ordinary source class proficiency, not the stored weapon bonus. Both reuse the registry and native critical/packet settlement. Unknown categories and rune tiers fail closed; individual proficiency grants and level-15 greater upgrades remain outside this slice. Focused tests added, exact-head CI pending.
+
+## Reaper fatal method
+
+The exact Reaper choice now acquires its published feature; its martial weapon and medium armor floors feed the native weapon rank and armor calculation paths, including mundane inventory weapon acquisition and advancement. Later expert floors are recorded from the source. The Puppeteer remains the default. Thrall Teamwork requires the Create Thrall action lifecycle and is not marked executable. Focused choice and rank tests added; CI pending.

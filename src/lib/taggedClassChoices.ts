@@ -39,6 +39,7 @@ const groups:Group[]=[
    animistPractice('Zz7FPvmAaOpebHbu','Liturgist',animistFeat('M8jbV0il124Ve5oV','Circle of Spirits',1,['animist','apparition','concentrate'])),
  ]},
  {className:'Necromancer',level:1,parentId:'class-features:lM2qUPIKrxDGp5HQ',name:'Fatal Method',flags:['fatalMethod'],options:[
+   ...passive('necromancer','Pathfinder Impossible Magic',[['u9U4ySRgjX77gwsq','Reaper']]),
    {...passive('necromancer','Pathfinder Impossible Magic',[['vt0idZAV9EDD1UN1','Puppeteer']])[0],children:[{id:'actions:HW8FAK8Gp9GBrFUo',name:'Consume Thrall',actions:'free',traits:['concentrate','necromancer','occult'],book:'Pathfinder Impossible Magic'}]},
  ]},
  {className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',name:"Gunslinger's Way",flags:['way'],options:gunWays},
