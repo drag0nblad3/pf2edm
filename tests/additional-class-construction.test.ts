@@ -317,3 +317,20 @@ assert.equal(boundSource?.activation,'active');
 assert.equal(bindPhysicalWeaponSource(weaponSheet,weaponActor,{...weaponBinding,itemId:'item-b'})?.activation,'inactive');
 assert.equal(bindPhysicalWeaponSource(weaponSheet,{...weaponActor,heldWeaponHands:{}},weaponBinding)?.activation,'inactive');
 assert.equal(bindPhysicalWeaponSource(weaponSheet,{...weaponActor,sourceCharacterId:'foreign'},weaponBinding),undefined);
+
+// The mandatory Guardian pool prevents the first eligible Dying increase,
+// not massive damage or an ordinary successful recovery.
+import {dyingAfterDamage,settleDyingRecovery} from '../src/lib/rules/integration/dyingState';
+const toughActor:Combatant={...guardianLive,daily:guardianDaily,currentHp:0,maxHp:40,tempHp:0,conditions:[{name:'Wounded',value:2}],defeated:false};
+const firstTough=dyingAfterDamage(toughActor,false);
+assert.equal(firstTough.value,2);
+assert.equal(firstTough.dead,false);
+assert.equal(firstTough.daily?.ownedPools?.[0].current,0);
+assert.equal(toughActor.daily?.ownedPools?.[0].current,1);
+const recovering={...toughActor,conditions:[{name:'Dying' as const,value:2}]};
+const prevented=settleDyingRecovery(recovering,'failure');
+assert.equal(prevented.value,2);
+assert.equal(prevented.actor.daily?.ownedPools?.[0].current,0);
+assert.equal(settleDyingRecovery(prevented.actor,'failure').value,3);
+assert.equal(settleDyingRecovery(recovering,'success').actor.daily?.ownedPools?.[0].current,1);
+assert.equal(dyingAfterDamage({...toughActor,daily:guardianSpent},false).value,3);
