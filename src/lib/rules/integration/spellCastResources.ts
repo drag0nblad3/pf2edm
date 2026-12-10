@@ -5,9 +5,10 @@ import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLik
 import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
 import {spendScrollDose} from '../spellcasting/scrollCasting';
+import {primitiveCastChoices,requiresPrimitiveCastChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
-export interface CastSelection {actorId:string;optionKey:string;rank:number}
+export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string}
 type Actor=CasterLike&{id:string};
 type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
 export type CastResourcePlan=
@@ -74,6 +75,8 @@ export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
  if(!plan.ok)return plan;
  const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
  if(!variant.ok)return variant;
+ const requires=requiresPrimitiveCastChoice(variant.spell);
+ if(requires?!primitiveCastChoices(variant.spell)?.some(c=>c.key===selection.programChoice):selection.programChoice!==undefined)return {ok:false as const,reason:'Invalid or missing cast choice'};
  return {...plan,spell:variant.spell};
 }
 
