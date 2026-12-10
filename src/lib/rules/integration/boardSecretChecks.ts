@@ -5,7 +5,8 @@ import { addOrUpdateCondition, hasCondition, removeCondition, cannotAct, getEffe
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import {canConcentrateWhileRaging} from '../../playerRules';
-import {resolveSeekPerception} from '../combat/statistics';
+import {resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
+import {assuranceResult} from '../exploration/medicineFeats';
 import {coverStealthBonus,detectionFor,hideOutcome,seekOutcome,setDetectionFor,sheltered,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
 import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
@@ -120,7 +121,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
    * Behind-the-DM-Screen Secret Checks in Combat (Recall Knowledge, Hide, Seek)
    * NEVER leaks raw d20, modifier, or DC!
    */
-  const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek') => {
+  const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek',useAssurance=false) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc'||cannotAct(activeCombatant)) return;
     if(activeActionsRemaining<1&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length))return;
@@ -135,7 +136,10 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       return;
     }
 
+    if(useAssurance&&kind!=='hide')return;
     if (kind === 'hide') {
+      const fixed=useAssurance?assuranceResult(activeCombatant,'stealth',activeCombatant.level,activeCombatant.skillRanks?.stealth??0):undefined;
+      if(useAssurance&&fixed===undefined)return;
       // Player Core Hide: roll Stealth once against the Perception DC of each
       // creature that observes you and that you have cover or concealment from.
       const foes = combatants.filter((c) => c.side !== activeCombatant.side && !c.defeated);
@@ -148,15 +152,16 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
       }
       spendActions(activeCombatant.id, 1);
       playSfx('click');
-      const natural = rollD20(), stealth = activeCombatant.skills.stealth ?? 0;
+      const natural = fixed===undefined?rollD20():10;
       const rolls: string[] = [];
       let conditions = activeCombatant.conditions;
       for (const observer of observers) {
         // One roll; the cover bonus can differ per observer.
-        const modifier = stealth + coverStealthBonus(shelterFrom(observer)), total = natural + modifier;
-        const dc = 10 + observer.perception;
+        const modifier = fixed===undefined?resolveCombatSkillCheck(activeCombatant,'stealth',[{source:'Cover',type:'circumstance',value:coverStealthBonus(shelterFrom(observer))}],'rolled-skill').total:0;
+        const total=fixed??natural+modifier;
+        const dc=resolveCombatPerceptionDC(observer,activeCombatant.id).dc;
         const degree = evaluateDegreeOfSuccess(natural, total, dc);
-        rolls.push(`${observer.name}: ${formatSecretRollText({ natural, modifier, total, dc, degree })}`);
+        rolls.push(`${observer.name}: ${fixed===undefined?formatSecretRollText({natural,modifier,total,dc,degree}):'Assurance '+fixed+' vs DC '+dc+' → '+degree}`);
         conditions = setDetectionFor(conditions, observer.id,
           hideOutcome(detectionFor(conditions, observer.id), degree), foes.map((f) => f.id));
       }
