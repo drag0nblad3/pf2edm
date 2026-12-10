@@ -85,6 +85,20 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     }else if(branch.length!==2||grant.using!==leaf.result||!['prior-capped-damage','prior-hp-lost','prior-damage'].includes(String(grant.input.valueBinding)))return spell;
     continue;
    }
+   // Ordinary independent outcome riders may be multiple and may recover
+   // intrinsically rather than through a fixed duration. Linked/receipt
+   // programs still go through the stricter existing projection below.
+   if(!before&&!hit.b&&leaf.input.lifetimeBinding===undefined&&!persistent&&branch.slice(1).every(r=>isRecord(r)&&r.primitive==='condition.apply'&&r.using===undefined&&r.result===undefined&&isRecord(r.input)&&r.input.lifetimeBinding===undefined)){
+    for(const r of branch.slice(1)){
+     if(!isRecord(r)||!isRecord(r.input))return spell;
+     const c=r.input,d=c.duration;
+     if(c.recipient!=='recipient'||typeof c.name!=='string'||!(c.value===null||typeof c.value==='number'&&Number.isSafeInteger(c.value)&&c.value>0))return spell;
+     const rounds=isRecord(d)&&typeof d.value==='number'&&Number.isSafeInteger(d.value)&&d.value>0?(d.unit==='round'?d.value:d.unit==='minute'?d.value*10:0):0;
+     if(d!==undefined&&!rounds||d===undefined&&!['Frightened','Sickened'].includes(c.name))return spell;
+     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(rounds?{durationRounds:rounds,expiresOn:'caster' as const,expiresAt:'start' as const}:{})});
+    }
+    continue;
+   }
    if(carriesLoss||hit.b)return spell;
    const priorLink=leaf.input.lifetimeBinding;
    if(before!== (priorLink!==undefined))return spell;

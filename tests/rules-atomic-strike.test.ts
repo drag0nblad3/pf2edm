@@ -43,3 +43,5 @@ import './rules-atomic-strike.manipulate-sequence.cases';
 
 import './rules-atomic-strike.campaign-bomb.cases';
 import './rules-atomic-strike.published-strike-series.cases';
+
+import './rules-atomic-strike.primitive-spell-generated-save-riders.cases';
