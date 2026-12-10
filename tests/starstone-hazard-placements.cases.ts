@@ -1,3 +1,4 @@
+import './campaign-complex-hazard-live.cases';
 import './campaign-frozen-hazard.cases';
 import './campaign-later-hazards.cases';
 import './campaign-complex-hazard.cases';

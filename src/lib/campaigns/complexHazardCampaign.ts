@@ -1,3 +1,5 @@
+import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
+import {spendAction} from '../rules/resolution/resources';
 import type {CharacterSheet,Combatant,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
 import {STARSTONE_LATER_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
@@ -90,7 +92,7 @@ export function complexHazardCheckpointIssue(session:SessionModule,p:SavedSessio
  if(!e)return;
  const node=session.nodes[e.sceneId],bound=node?.type==='exploration'?area(node):undefined,s=e.snapshot,r=s?.state?.routine;
  if(!bound||p.currentNodeId!==e.sceneId||e.placementId!==bound.placement.id||p.sessionFlags.includes(flag(e.placementId))||!p.restClock||
-  !s||s.pending||!Array.isArray(s.receipts)||s.revision!==s.receipts.length||!r||r.kind!==bound.definition.kind||r.value.placementId!==e.placementId||finished(s.state)&&!s.state.combatants.some(a=>!a.defeated&&a.conditions.some(c=>c.name==='Persistent Damage'))||
+  !s||s.pending||!Array.isArray(s.receipts)||s.revision!==s.receipts.length||!r||r.kind!==bound.definition.kind||r.value.placementId!==e.placementId||finished(s.state)&&s.state.combatants.some(able)&&!s.state.combatants.some(a=>!a.defeated&&a.conditions.some(c=>c.name==='Persistent Damage'))||
   !Array.isArray(s.state.combatants)||s.state.combatants.length!==ids.length||new Set(s.state.combatants.map(rosterId)).size!==ids.length||
   s.state.combatants.some(a=>!ids.includes(rosterId(a))||a.id!=='comb-pc-'+rosterId(a)||(a.defeated?0:a.currentHp)!==p.partyHp[rosterId(a)]||!eq(a.conditions,p.partyConditions?.[rosterId(a)]??[]))||
   !Array.isArray(e.order)||e.order.length!==ids.length+1||new Set(e.order).size!==e.order.length||!e.order.includes(e.placementId)||
@@ -111,12 +113,18 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   triggerCell:hazardCell,triggerArea:chamberTriggerCells,enteredActorId:snapshot.state.combatants[2]?.id,
   dwell:{actorIds:snapshot.state.combatants.filter(livingHazardTarget).map(a=>a.id),seconds:6},
   disableAccess:(actor,stat)=>readyDisable(bound,{...p,complexHazardEncounter:snapshot.state.routine?{...e,snapshot}:undefined},party,actor,stat,!!snapshot.state.routine),
+  disableModifier:(actor,stat,base)=>{
+   const pc=party.find(pc=>pc.id===rosterId(actor)),kit=pc&&stat==='thievery'?ownedToolkit([pc],'thievery'):undefined;
+   return pc&&kit?toolkitCheckModifier({...pc,currentHp:actor.currentHp,persistentConditions:actor.conditions},'thievery',kit):base;
+  },
   counteractAccess:(actor,target)=>target===id&&creatureDistanceFt(actor,hazardCenter)<=120});
  const request=(actionId:string,actorId:string,targets:string[]=[],choices:ActionRequest['choices']={}):ActionRequest=>({id:tx+':'+(++serial),actionId,actorId,targetIds:targets,choices:{placementId:id,...choices}});
  const publish=(actors:Combatant[],actionId:string,actorId:string,eventType:RuleEvent['type'])=>{
   const req=request(actionId,actorId);
   const event:RuleEvent={id:req.id+':event',type:eventType,transactionId:req.id,actorId,actionId,targetIds:[],data:{round:e.round}};
-  const result=commitResolution(snapshot,{...snapshot.state,combatants:actors},req,{events:[event],changes:[],trace:[]},'completed');
+  const source={id:bound.placement.sourceId,kind:'hazard' as const,name:bound.placement.name};
+  const changes=actors.filter(a=>!eq(a,snapshot.state.combatants.find(c=>c.id===a.id))).map(a=>({id:req.id+':'+a.id,type:'hazard.actor-settlement',entityId:a.id,source,data:{actor:JSON.parse(JSON.stringify(a)) as Json}}));
+  const result=commitResolution(snapshot,{...snapshot.state,combatants:actors},req,{events:[event],changes,trace:[]},'completed');
   snapshot=result.snapshot;e.snapshot=snapshot;
  };
  const execute=(actionId:string,actorId:string,targets:string[]=[],choices:ActionRequest['choices']={})=>{
@@ -196,7 +204,9 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   }else if(action.kind==='stride'||action.kind==='stand'){
    const moved=action.kind==='stride'?ordinaryHazardStride(bound.board,snapshot.state.combatants,actor,action.direction)?.actor:{...actor,conditions:actor.conditions.filter(c=>c.name!=='Prone')};
    if(!moved)return;
-   let actors=snapshot.state.combatants.map(a=>a.id===actor.id?{...moved,actionsRemaining:a.actionsRemaining-1}:a);
+   const debit=spendAction({regular:actor.actionsRemaining,quickened:0,quickenedActions:[],reactionAvailable:actor.reactionAvailable},action.kind,1);
+   if(!debit.ok)return;
+   let actors=snapshot.state.combatants.map(a=>a.id===actor.id?{...moved,actionsRemaining:debit.pool.regular}:a);
    const event:RuleEvent={id:tx+':action',type:'action.completed',transactionId:tx,actorId:actor.id,actionId:action.kind,targetIds:[],data:{}};
    actors=settleFirstActionConditions(actors,event,1);
    publish(actors,'hazard:'+action.kind,actor.id,'action.completed');
@@ -212,7 +222,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   if(actor.spellcasters)p.partyCasters={...p.partyCasters,[pid]:actor.spellcasters};
   if(actor.heroPoints!==undefined)p.partyHeroPoints={...p.partyHeroPoints,[pid]:actor.heroPoints};
  }
- if(over&&!hasBleed){
+ if(over&&!hasBleed&&snapshot.state.combatants.some(able)){
   p.sessionFlags=[...p.sessionFlags,flag(id)];
   p.simpleHazardStates={...p.simpleHazardStates,[id]:{placementId:id,sourceId:bound.placement.sourceId,phase:'disabled'}};
   const xp=creatureXp(bound.placement.level,hazardPartyLevel(p,party)!);
