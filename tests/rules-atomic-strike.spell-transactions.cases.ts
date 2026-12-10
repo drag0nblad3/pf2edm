@@ -240,6 +240,14 @@ import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/i
  assert.equal(settleCompiledRecurringHealing(state,[ally.id])[1].currentHp,7);
  const boundary=settleTurnBoundary(state,caster.id,1,new Set([caster.id]),{});
  assert.equal(boundary.state[1].currentHp,7);
+ // Old saves can contain condition-backed Life Boost and Hymn alongside
+ // compiled healing. The native turn boundary chooses only the largest.
+ const mixed=state.map(c=>c.id!==ally.id?c:{...c,conditions:[
+  {name:'Life Boost' as const,value:4,durationRounds:4,expiresAt:'start' as const,sourceId:caster.id},
+  {name:'Hymn of Healing' as const,value:8,durationRounds:2,expiresAt:'end' as const,expiresOnId:caster.id,sourceId:caster.id},
+ ]});
+ const mixedBoundary=settleTurnBoundary(mixed,caster.id,1,new Set([caster.id]),{});
+ assert.equal(mixedBoundary.state[1].currentHp,9);
  const renewed=settleTurnBoundary(boundary.state,ally.id,1,new Set([ally.id]),{});
  const choices=compiledSustainChoices(renewed.state,caster.id);
  assert.equal(choices.length,1);
