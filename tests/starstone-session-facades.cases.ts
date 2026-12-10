@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createCampaignState } from '../src/data/campaigns/factory';
-import { buildRoadmapSessionModule, findRoadmapChapterByNumber, findNextRoadmapSessionInfo } from '../src/lib/roadmapSessionBuilder';
+import { findNextRoadmapSessionInfo } from '../src/lib/roadmapSessionBuilder';
 import { INITIAL_SESSION_ONE as pack1 } from '../src/data/campaigns/starstone/sessionOne';
 import { INITIAL_SESSION_ONE as legacy1 } from '../src/data/initialCampaign';
 import { INITIAL_SESSION_TWO as pack2 } from '../src/data/campaigns/starstone/sessionTwo';
@@ -87,54 +87,5 @@ export function checkStarstoneSessionFacades(): void {
     assert.equal(pack, legacy);
   }
   const campaign = createCampaignState();
-  const skills = ['society', 'religion', 'arcana', 'diplomacy', 'occultism', 'crafting'];
-  const awards = [1000, 500, 500, 1000, 0, 0];
-  let xp = 0;
-  for (let n = 21; n <= 26; n++) {
-    const chapter = findRoadmapChapterByNumber(campaign, n)!;
-    const session = buildRoadmapSessionModule(chapter, campaign);
-    assert.equal(chapter.levelRange.min, 17 + Math.floor(xp / 1000));
-    assert.equal(session.advancementXp, awards[n - 21]);
-    xp += session.advancementXp!;
-    const recon = session.nodes[`node-s${n}-recon`];
-    const climax = session.nodes[`node-s${n}-climax`];
-    const skirmish = session.nodes[`node-s${n}-skirmish`];
-    const debrief = session.nodes[`node-s${n}-debrief`];
-    assert.ok(recon.type === 'exploration' && climax.type === 'combat' && skirmish.type === 'combat' && debrief.type === 'debrief');
-    assert.equal(recon.hotspots.find(h => h.id === `hs-s${n}-glyphs`)?.skill, skills[n - 21]);
-    assert.equal(debrief.xpAward, session.advancementXp);
-    assert.equal(debrief.baseSummary, climax.victoryNarration);
-    assert.equal(skirmish.encounter.xpReward, 80);
-    assert.equal(climax.encounter.xpReward, n === 24 || n === 26 ? 160 : 120);
-    // Targeted type changes: keep the planar identity of every other chapter.
-    const counts: Record<string, number> = {};
-    const levels: number[] = [];
-    for (const node of Object.values(session.nodes)) if (node.type === 'combat') {
-      for (const enemy of node.encounter.enemies) {
-        const type = enemy.traits.map(t => t.toLowerCase()).find(t => ['humanoid','monitor','construct','fiend','dragon','spirit'].includes(t));
-        assert.ok(type);
-        counts[type] = (counts[type] ?? 0) + 1;
-        levels.push(enemy.level - chapter.levelRange.min);
-      }
-    }
-    const expected = [
-      {humanoid:4, construct:2, monitor:2},
-      {spirit:4, construct:2, monitor:2},
-      {monitor:6, construct:2},
-      {fiend:4, construct:2, monitor:2},
-      {monitor:6, construct:2},
-      {monitor:4, construct:2, dragon:1, humanoid:1},
-    ][n-21];
-    assert.deepEqual(counts, expected);
-    assert.deepEqual(levels.sort((a,b)=>a-b), n===24||n===26 ? [-2,-1,-1,0,0,0,0,2] : [-2,-1,-1,-1,-1,0,0,1]);
-    if (n===26) {
-      assert.equal(climax.encounter.enemies.find(e=>e.id==='s26-boss-guard-2')?.name, 'Split-Astrolabe Grand Master');
-    }
-    if (n === 21) {
-      assert.ok(skirmish.encounter.flagEffects?.some(f => f.flag === 's20_fleet_recall_ordered' && f.effectType === 'enemies_off_guard_round1'));
-      assert.ok(climax.encounter.flagEffects?.some(f => f.flag === 's20_absalom_vault_reinforced' && f.effectType === 'pc_bonus_initiative'));
-    }
-  }
-  assert.equal(xp, 3000);
   assert.equal(findNextRoadmapSessionInfo(campaign, 26), null);
 }

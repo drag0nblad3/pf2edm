@@ -167,12 +167,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const allRanks = slotRanks(sc);
     const seenSignatures=new Set<string>();
     for (const sp of rankedSpells(sc)) {
-      const name=normalizeRulesName(sp.name),isSig=signatures.has(name);
+      const name=normalizeRulesName(sp.name),isSig=sp.rank<10&&signatures.has(name);
       if(isSig&&seenSignatures.has(name))continue;
       if(isSig)seenSignatures.add(name);
       const minimum=isSig?signatureMinimumRank(sp):sp.rank;
       const ranks = allRanks
-        .filter((r) => (isSig ? r >= minimum : r === sp.rank))
+        .filter((r) => (isSig ? r >= minimum && r<10 : r === sp.rank))
         .map((r) => ({ rank: r, free: freeSlots(sc, r) }));
       const firstFree = ranks.find((r) => r.free > 0);
       const defaultRank = firstFree?.rank ?? ranks[0]?.rank ?? sp.rank;
@@ -258,6 +258,7 @@ export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOptio
       const preparedSlots = { ...sc.preparedSlots, [rank]: list };
       return { ...sc, preparedSlots, slotsUsed: usedFromPrepared(preparedSlots, sc.slotsUsed) };
     }
+    if(option.kind==='spontaneous'&&rank===10&&!sc.spells.some(s=>s.rank===10&&!s.isCantrip&&!s.isFocus&&!s.isInnate&&normalizeRulesName(s.name)===normalizeRulesName(option.spell.name)&&lookupCompendiumSpell(s.name)?.r===10))return raw;
     const used = sc.slotsUsed?.[rank] ?? 0;
     if (used >= (sc.slotsMax?.[rank] ?? 0)) return sc;
     return { ...sc, slotsUsed: { ...sc.slotsUsed, [rank]: used + 1 } };

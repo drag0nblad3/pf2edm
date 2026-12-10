@@ -192,3 +192,66 @@ assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.spellcas
 assert.equal(armorCast.snapshot.receipts[0].events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,1);
 assert.equal(executeDirectSaveSpell(JSON.parse(JSON.stringify(armorCast.snapshot)),armorCastRequest,0,armorCastGeometry,{next:()=>{throw Error('Bone Armor duplicate replay rolled');}}).status,'replayed');
 console.log('Native direct save spell triggers Bone Armor in the same paid receipt and replays without rerolling.');
+
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounters';
+import {authoredEnemyHealingId,authoredEnemyHealingIssues,chooseAuthoredEnemyHealing} from '../src/lib/rules/integration/authoredEnemyHealing';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+{
+ const enc={...STAKE_CLIMAX_ENCOUNTER,ambientLight:'bright' as const,terrainTiles:[]};
+ const enemies=initializeCombatants([],enc,[]).filter(c=>c.side==='enemy');
+ const source=enemies.find(c=>c.sourceEnemyId==='s4-cabal-surveyor')!;
+ const index=source.abilities!.findIndex(a=>a.healingTarget!==undefined),ability=source.abilities![index];
+ assert.ok(ability);assert.deepEqual(authoredEnemyHealingIssues(source,ability,enc),[]);
+ const origin={...source,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
+ const construct=enemies.find(c=>c.sourceEnemyId==='s4-alpha-siege-hound')!;
+ const recipient={...construct,x:4,y:1,zFt:0,currentHp:1,conditions:[]};
+ const g={encounter:enc,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id};
+ const initial=initialCombatantSnapshot([origin,recipient]);
+ const req=chooseAuthoredEnemyHealing(initial,origin.id,'mend-one',g)!;
+ assert.ok(req);assert.equal(req.actionId,authoredEnemyHealingId(origin.sourceEnemyId!,index));
+ const first=routeNativeDamageRequest(initial,req,g,{next:()=>.5});
+ assert.ok(first?.route.kind==='native'&&first.route.result.status==='completed');
+ assert.equal(first.route.result.snapshot.state[1].currentHp,26);
+ assert.equal(first.route.result.snapshot.state[0].actionsRemaining,1);
+ const reset=(s:typeof initial)=>({...s,state:s.state.map(a=>a.id===origin.id?{...a,actionsRemaining:3}:a)});
+ const second=routeNativeDamageRequest(reset(first.route.result.snapshot),{...req,id:'mend-two'},g,{next:()=>.5});
+ assert.ok(second?.route.kind==='native'&&second.route.result.status==='completed');
+ assert.equal(routeNativeDamageRequest(reset(second.route.result.snapshot),{...req,id:'mend-three'},g,{next:()=>{throw Error('Exhausted healing must not roll');}})?.route.kind,'unsupported');
+ const wrong=initialCombatantSnapshot([origin,{...recipient,traits:['human']}]);
+ assert.equal(routeNativeDamageRequest(wrong,req,g,{next:()=>{throw Error('Invalid recipient must not roll');}})?.route.kind,'unsupported');
+ console.log('Authored allied construct healing: shared effect, two-use ledger, action debit and invalid recipient rejection.');
+}
+
+import {heftCrateRequest} from '../src/lib/rules/integration/dockhandHeftCrate';
+import {projectBattlefieldTiles,CRATE_TERRAIN_CHANGE} from '../src/lib/rules/integration/battlefieldObjects';
+import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
+{
+ const dock={...recipient,x:2,y:3,currentHp:100,maxHp:100,actionsRemaining:3};
+ const reactor={...hero,x:3,y:3,hasReactiveStrike:true,actionsRemaining:0,attacksThisTurn:2,currentHp:100,maxHp:100,saves:{fortitude:5,reflex:5,will:5}};
+ const enc={...commandEncounter,terrainTiles:[{x:2,y:2,terrain:'cover' as const,objectKind:'crate' as const}],enemies:[commandEncounter.enemies[1]]};
+ const tiles=buildTileMap(enc.terrainTiles);
+ const g={encounter:enc,tileMap:tiles,strike:{...swigGeometry.strike,encounter:enc,tileMap:tiles,defensiveWindows:true,outcomeWindows:true}};
+ const req=heftCrateRequest('heft-reactive',dock.id,{crateX:2,crateY:2,x:4,y:3});
+ const rng={next:()=>0.999999};
+ const opened=dispatchCombatAction(initialCombatantSnapshot([dock,reactor]),req,0,g,rng);
+ const p=opened.snapshot.pending;
+ assert.ok(p,JSON.stringify(opened.route));
+ assert.equal(p.phase,'start');
+ assert.equal(p.workingState.find(c=>c.id===dock.id)?.actionsRemaining,1);
+ assert.ok(!p.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE));
+ const choice=p.choices.find(c=>c.actionId==='reaction:reactive-strike'&&c.reactorId===reactor.id);
+ assert.ok(choice);
+ for(const accept of [true,false]){
+  const restored=JSON.parse(JSON.stringify(opened.snapshot));
+  const result=resumeCombatAction(restored,{id:'heft-response:'+accept,transactionId:req.id,windowId:p.windowId,choiceId:accept?choice.id:null},restored.revision,g,rng);
+  const receipt=result.snapshot.receipts.at(-1);
+  assert.equal(receipt?.status,accept?'disrupted':'completed',JSON.stringify(result.route));
+  assert.equal(result.snapshot.state.find(c=>c.id===dock.id)?.actionsRemaining,1);
+  assert.equal(result.snapshot.state.find(c=>c.id===reactor.id)?.reactionAvailable,!accept);
+  assert.equal(result.snapshot.state.find(c=>c.id===reactor.id)?.attacksThisTurn,2);
+  const projected=projectBattlefieldTiles(enc,result.snapshot.receipts,result.snapshot.state,tiles);
+  assert.equal(projected.get('2,2')?.objectKind,accept?'crate':undefined);
+  assert.equal(receipt?.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE),!accept);
+ }
+}
+console.log('Heft Crate shared root Manipulate reaction, paid disruption and terrain journal passed.');
