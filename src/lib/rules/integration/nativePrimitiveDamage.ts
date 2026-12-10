@@ -94,7 +94,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if([...data.packets,...data.persistent].some(p=>p.type==='void')&&!isLiving(recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
-  if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
+  if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice};
   const count=repetition(data,authority);
   if(data.shared&&(typeof sharedAmount!=='number'||!Number.isSafeInteger(sharedAmount)||sharedAmount<0))throw Error('Missing shared damage roll');
   const rolled=data.shared?[{type:data.damageType,amount:sharedAmount!}]:data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(authority.formulaOverride?.from===p.formula?authority.formulaOverride.to:p.formula,recorded)).reduce((sum,n)=>sum+n,0)}));
@@ -113,25 +113,29 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    originId,applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
    damageSource:{magical:data.magical,ghostTouch:false}},recorded);
-  return {...result,raw,scaled,dice};
+  const after=result.state.find(a=>a.id===recipientId);
+  if(!after)throw Error('Missing native damage recipient after settlement');
+  const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
+  const cappedDamage=Math.min(result.damage,recipient.currentHp);
+  return {...result,raw,scaled,hpLost,cappedDamage,dice};
  }
  return {contract:{
   maxPlanOccurrences:1,fanout:'independent',lifetimeInput:{producerType:'condition.apply'},degreeInput:{producerType:'check.save',outcomes:degrees},
   handler:{type,targetScoped:true,numericInput:true,
-   numericOutputs:['damage','hp-lost'],
+   numericOutputs:['damage','hp-lost','capped-damage'],
    readNumericOutputs(v,changes){
     const matches=changes.filter(c=>c.id===v.occurrenceId+':damage'&&c.type===type&&c.entityId===v.targetId&&c.source.id===v.action.definition.source.id);
     const d=matches[0]?.data;
-    if(matches.length!==1||!d||d.effectId!==v.effect.id||typeof d.damage!=='number'||typeof d.hpDamage!=='number')throw Error('Missing exact native damage settlement');
-    return {damage:d.damage,'hp-lost':d.hpDamage};
+    if(matches.length!==1||!d||d.effectId!==v.effect.id||typeof d.damage!=='number'||typeof d.hpLost!=='number'||typeof d.cappedDamage!=='number')throw Error('Missing exact native damage settlement');
+    return {damage:d.damage,'hp-lost':d.hpLost,'capped-damage':d.cappedDamage};
    },
    validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
    begin(state,v,random){
     const {data,recipientId,instance}=invoke(state,v);
     const r=settle(state,v.action.definition,v.action.context.actorId,recipientId,data,dieRollerFromRandom(random),v.occurrenceId,instance.rootId,v.inputValue);
     const id=v.occurrenceId+':damage';
-    return {status:'continue',trace:[],events:r.scaled?[{id:id+':event',type:'damage.after',transactionId:instance.rootId,actorId:v.action.context.actorId,actionId:instance.actionId,instance,targetIds:[recipientId],data:{amount:r.damage,hpLost:r.hpDamage,damageType:data.damageType,...(data.packets.length>1?{damageTypes:[...new Set(data.packets.map(p=>p.type))]}:{})}}]:[],
-     changes:[{id,type,entityId:recipientId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,raw:r.raw,scaled:r.scaled,damage:r.damage,hpDamage:r.hpDamage,dice:json(r.dice)}}]};
+    return {status:'continue',trace:[],events:r.scaled?[{id:id+':event',type:'damage.after',transactionId:instance.rootId,actorId:v.action.context.actorId,actionId:instance.actionId,instance,targetIds:[recipientId],data:{amount:r.damage,hpLost:r.hpLost,damageType:data.damageType,...(data.packets.length>1?{damageTypes:[...new Set(data.packets.map(p=>p.type))]}:{})}}]:[],
+     changes:[{id,type,entityId:recipientId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,raw:r.raw,scaled:r.scaled,damage:r.damage,hpDamage:r.hpDamage,hpLost:r.hpLost,cappedDamage:r.cappedDamage,dice:json(r.dice)}}]};
    }},
   bind(op,review,authority,prior,lifetimeProducer){
    const d=op.data;
@@ -162,7 +166,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   }
  },mutate(state,change:StateChange){
   const d=change.data;
-  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','raw','scaled','damage','hpDamage','dice'])||
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','raw','scaled','damage','hpDamage','hpLost','cappedDamage','dice'])||
    ![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||!Array.isArray(d.dice))throw Error('Invalid native damage change');
   const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||
@@ -171,7 +175,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const r=settle(state,action,d.originId as string,change.entityId,data,sides=>{
    const die=dice[index++];if(!exact(die,['sides','value'])||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid damage replay die');return die.value;
   },JSON.stringify([d.transactionId,d.effectId,change.entityId]),d.transactionId as string,data.shared&&typeof d.raw==='number'?d.raw:undefined);
-  if(index!==dice.length||r.raw!==d.raw||r.scaled!==d.scaled||r.damage!==d.damage||r.hpDamage!==d.hpDamage)throw Error('Damage settlement evidence mismatch');
+  if(index!==dice.length||r.raw!==d.raw||r.scaled!==d.scaled||r.damage!==d.damage||r.hpDamage!==d.hpDamage||r.hpLost!==d.hpLost||r.cappedDamage!==d.cappedDamage)throw Error('Damage settlement evidence mismatch');
   return r.state;
  }};
 }
