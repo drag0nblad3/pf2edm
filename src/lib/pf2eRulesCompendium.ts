@@ -1,4 +1,4 @@
-import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted} from './rules/integration/reviewedDirectSaveRanks';
+import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted,reviewedDirectSaveTargetCount,reviewedSaveTargetCount} from './rules/integration/reviewedDirectSaveRanks';
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import {linkSpellAcquisition} from './compendium/spellIdentity';
 import { sizeSpellPatch } from './rules/combat/sizeEffects';
@@ -375,14 +375,7 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
     (r.area===null?!hit.ar:r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v));
   const patch=record?.ranks[String(rank)];
   if(!record||!patch)return {};
-  // Clone the declarative payload; casts must not mutate the catalog or other casts.
-  // Only a plain contiguous alternative count from an exact linked reviewed
-  // save source. Keep complex prose, pairwise constraints and attack spells
-  // outside this projection; rank/cost variants have their own profiles.
-  const alternative=record.id===hit.sourceId&&!hit.ar&&!hit.atk&&
-    /^([1-9]\d*) or ([1-9]\d*) creatures$/.exec(hit.tg?.trim().toLowerCase()??'');
-  const min=alternative?Number(alternative[1]):0,max=alternative?Number(alternative[2]):0;
-  const targetCount=alternative&&Number.isSafeInteger(min)&&Number.isSafeInteger(max)&&max===min+1?{min,max}:undefined;
+  const targetCount=reviewedSaveTargetCount(record.id,hit,rank);
   return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false,...(targetCount?{targetType:'multiEnemy',targetCount}:{})};
 }
 
@@ -393,7 +386,7 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * rather than trusting a saved status or explicit table alone. */
 
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:number):string|undefined{
-  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||spell.actions!==2||
+  if(!['resolved','automated'].includes(spell.ruleStatus??'')||spell.manualOnly!==false||!['singleEnemy','multiEnemy','aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||spell.actions!==2||
      spell.isFocus||spell.isInnate||spell.innateUsesPerDay!==undefined||
      !Number.isSafeInteger(spell.rank)||spell.rank<0||spell.rank>10)return;
   const cantrip=spell.isCantrip===true;
@@ -402,6 +395,9 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   const hit=lookupCompendiumSpell(spell.name);
   if(!hit||!hit.sourceId||hit.n!==spell.name||hit.src!==spell.sourceBook||
      !reviewedAtomicDirectSaveRanks[hit.sourceId]?.includes(rank))return;
+  // Only an explicitly reviewed rank-specific target profile may admit an
+  // existing automated display entry; all mechanics still compare exactly.
+  if(spell.ruleStatus==='automated'&&!reviewedDirectSaveTargetCount(hit.sourceId,rank))return;
   // Shared geometry and source gate for every reviewed record, rather
   // than a spell-name conditional per area. Canonical full comparison below
   // still rejects altered geometry, damage, conditions, traits and costs.
@@ -421,7 +417,7 @@ export function reviewedAtomicDirectSaveSource(spell:SpellEntry,casterLevel?:num
   // Old saves may predate the acquisition ID. Compare every mechanical
   // field against the same canonical materialization; an explicit foreign
   // ID still fails. Missing provenance here is not an acquisition grant.
-  const comparable=spell.publishedSpellSourceId===undefined?{...spell,publishedSpellSourceId:expected.publishedSpellSourceId}:spell;
+  const comparable:SpellEntry={...spell,ruleStatus:'resolved',...(spell.publishedSpellSourceId===undefined?{publishedSpellSourceId:expected.publishedSpellSourceId}:{})};
   if(!equalJson(canonical(comparable),canonical(expected)))return;
   return matches[0].id;
 }
