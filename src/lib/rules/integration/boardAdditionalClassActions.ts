@@ -1,11 +1,11 @@
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {BoardClassContext} from './boardClassActions';
 import {TAUNT,planGuardianTaunt} from './guardianActions';
-import {OVERDRIVE,planOverdrive,overdriveIssue} from './inventorOverdrive';
-import {rollDie,degreeLabel} from '../../pf2eRules';
-type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'>;
+import {OVERDRIVE,overdriveIssue} from './inventorOverdrive';
+import {overdriveRequest} from './inventorOverdriveAction';
+type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'>;
 /** Keep the board adapter separate from class mechanics and the large action dispatcher. */
-export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round}:Ports):boolean {
+export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}:Ports):boolean {
     if(feat.publishedFeatSourceId===TAUNT){
       const owner=boardStrikeGeometry().strike?.turnOwnerId;
       const target=selectedTarget;
@@ -22,15 +22,7 @@ export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Co
       const clock={encounterId:encounter.id,round};
       const issue=overdriveIssue(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap);
       if(issue){pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:issue});return true;}
-      const dice:number[]=[];
-      const plan=planOverdrive(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap,sides=>{const n=rollDie(sides);dice.push(n);return n;});
-      if(!plan.ok)return true;
-      setCombatants(prev=>{
-        let i=0;
-        const replay=planOverdrive(prev,activeCombatant.id,turnOwnerId,clock,tileMap,()=>dice[i++]);
-        return replay.ok?replay.state:prev;
-      });
-      pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:degreeLabel(plan.check.degree)+(plan.recharge?'; '+plan.damage+' HP lost; '+plan.recharge+' round cooldown.':'.')});
+      dispatchBoardTransaction(overdriveRequest('board:overdrive:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return true;
     }
     return false;
