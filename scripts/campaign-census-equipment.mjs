@@ -12,7 +12,16 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const source=equipmentSources.get(item.equipmentSourceId);
     const consumableMatches=arr(defense?.consumables).filter(p=>p.itemId===item.id&&p.sourceId===item.equipmentSourceId);
     const consumable=!isWeapon&&consumableMatches.length===1?consumableMatches[0]:undefined;
-    const consumableExact=!!item.equipmentSourceId&&source?.type==='consumable'&&nameKey(source.name)===nameKey(item.name);
+    // Authored healing doses may use tier-prefix labels (Minor Healing
+    // Potion vs Healing Potion (Minor)). Accept that spelling only with
+    // matching published category and healing payload, not by name alone.
+    const tier=/^(Minor|Lesser|Moderate|Greater|Major|True) (.+)$/i.exec(item.name.trim());
+    const damage=source?.system?.damage;
+    const tierExact=!!tier&&['potion','elixir'].includes(item.category)&&source?.system?.category===item.category&&
+      nameKey(source.name)===nameKey(tier[2]+' ('+tier[1]+')')&&damage?.kind==='healing'&&
+      typeof damage.formula==='string'&&typeof item.healFormula==='string'&&
+      damage.formula.replace(/\s/g,'')===item.healFormula.replace(/\s/g,'')&&source.system?.uses?.max===1;
+    const consumableExact=!!item.equipmentSourceId&&source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact);
     const consumableIssues=consumable?[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
     const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
     const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
