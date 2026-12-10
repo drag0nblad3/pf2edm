@@ -158,10 +158,12 @@ const {sessions,allSessionNumbers,creatures,saves,parties,enemyStrikes,enemyAbil
   if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability});
+  const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
+  if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni});
   const dest=process.argv[3]??'campaign-census.json';
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
+  console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{
  const dest=levelMode?((process.argv[4]==='--all-sessions'?undefined:process.argv[4])??'session-enemy-level-'+enemyLevel+'.json'):(process.argv[2]==='--all-sessions'?undefined:process.argv[2]);

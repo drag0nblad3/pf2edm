@@ -36,6 +36,7 @@ import { buildCharacterInspect, useInspect } from './InspectOverlay';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
 import type {CharacterBuilderDraft} from '../lib/pf2eBuilderData';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {RosterDniRechoicePanel} from './RosterDniRechoicePanel';
 
 interface RosterManagerProps {
   roster: CharacterSheet[];
@@ -573,6 +574,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 {resolveNote}
               </div>
             )}
+
+            {selected && <RosterDniRechoicePanel key={'dni-'+selected.id} selected={selected} onUpdateCharacter={onUpdateCharacter}/>}
 
             {/* Tab 1: Overview */}
             {sheetTab === 'overview' && <RosterOverview selected={selected} onUpdateCharacter={onUpdateCharacter} showStrikesSection={showStrikesSection} setShowStrikesSection={setShowStrikesSection} showSkillsSection={showSkillsSection} setShowSkillsSection={setShowSkillsSection} longPressProps={longPressProps}/>}

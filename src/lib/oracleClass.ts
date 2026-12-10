@@ -42,7 +42,7 @@ export const ORACLE_MYSTERIES: Record<OracleMysteryName, OracleMystery> = {
     revelation: 'Incendiary Aura', feat: 'Foretell Harm', curse: { name: 'Curse of Engulfing Flames', sourceId: 'class-features:RI2UHuUZd3TC1OE8' }, domains: ['dust', 'fire', 'star', 'sun'] },
   Life: { sourceId: 'class-features:o1gGG36wpn9mxeop', skill: 'medicine', granted: { 0: 'Vitality Lash', 1: 'Soothe', 2: 'False Vitality', 5: 'Grisly Growths' },
     revelation: 'Life Link', feat: 'Nudge the Scales', curse: { name: 'Curse of Outpouring Life', sourceId: 'class-features:zO7dvBgLuhdGfP5t' }, domains: ['death', 'healing', 'pain', 'soul'] },
-  Lore: { sourceId: 'class-features:tZBb3Kh4nJcNoUFI', skill: 'occultism', granted: { 0: 'Read Aura', 1: 'Mindlink', 3: 'Hypercognition', 6: 'Never Mind' },
+  Lore: { sourceId: 'class-features:tZBb3Kh4nJcNoUFI', skill: 'occultism', granted: { 0: 'Read Aura', 1: 'Sure Strike' /* Mindlink is DNI */, 3: 'Hypercognition', 6: 'Never Mind' },
     revelation: 'Brain Drain', feat: 'Whispers of Weakness', curse: { name: 'Curse of Torrential Knowledge', sourceId: 'class-features:XQjR07LkDedC7tkc' }, domains: ['knowledge', 'magic', 'secrecy', 'truth'] },
   Tempest: { sourceId: 'class-features:W9cF7wZztLDb1WGY', skill: 'nature', granted: { 0: 'Electric Arc', 1: 'Thunderstrike', 4: 'Hydraulic Torrent', 6: 'Chain Lightning' },
     revelation: 'Tempest Touch', feat: 'Foretell Harm', curse: { name: 'Curse of Inclement Headwinds', sourceId: 'class-features:LIV2gH3ZUFlu0zu4' }, domains: ['air', 'cold', 'lightning', 'water'] },

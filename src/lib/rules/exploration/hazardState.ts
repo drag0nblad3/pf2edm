@@ -59,11 +59,11 @@ export function detectSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'
  * This reserves the one-use trigger BEFORE any effect roll. The pending
  * transaction identity is retained across serialization; only the effect
  * owner can settle it, never a fresh click or a second check. */
-export function reserveSimpleHazardTrigger(hazard:BoundSimpleHazard,state:SimpleHazardState,targetId:string,transactionId:string,eligible:boolean):SimpleHazardState|undefined{
+export function reserveSimpleHazardTrigger(hazard:Identity,state:SimpleHazardState,targetId:string,transactionId:string,eligible:boolean):SimpleHazardState|undefined{
  if(!matches(state,hazard)||!['hidden','discovered'].includes(state.phase)||!eligible||!isId(targetId)||!isId(transactionId))return;
  return {placementId:hazard.placementId,sourceId:hazard.sourceId,phase:'trigger-pending',targetId,transactionId};
 }
-export function disableSimpleHazard(hazard:BoundSimpleHazard,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,transactionId:string,roll:DieRoller):HazardTransition|undefined{
+export function disableSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'sourceId'|'disable'>,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,transactionId:string,roll:DieRoller):HazardTransition|undefined{
  if(!matches(state,hazard)||state.phase!=='discovered'||!isId(transactionId))return;
  const check=resolveHazardCheck(hazard.disable,actor,eligible,roll);if(!check)return;
  const next=check.degree==='success'||check.degree==='criticalSuccess'?{...state,phase:'disabled' as const}:
