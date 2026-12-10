@@ -94,7 +94,7 @@ import { equipWeapon, equipShield, weaponReady } from '../lib/playerRules';
 
 import { CastOption } from '../lib/spellcasting';
 
-import { planCastExecution } from '../lib/rules/integration/spellCastResources';
+import { planCastExecution, castResourceLabel } from '../lib/rules/integration/spellCastResources';
 
 
 import { useDmMode } from '../lib/dmMode';
@@ -323,7 +323,7 @@ function useTacticalBoardController({
   };
   // Publish presentation only after React commits the authoritative snapshot.
   useEffect(() => {
-    presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes});
+    presentTacticalReceipts({setConsumablesUsedByPc,combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes});
   }, [combatantSnapshot]);
 
   useTacticalCheckpointPersistence(encounter,checkpointKey,checkpointBlocked,turnOwner,encounterState,presentationState);
@@ -541,7 +541,7 @@ function useTacticalBoardController({
   )&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell));
   const castPreview=activeCombatant&&pendingSpellCast&&castChoiceRef.current?planCastExecution(activeCombatant,{...castChoiceRef.current,actionCost:pendingSpellCast.actionCost}):undefined;
   const castResourcesReady=!!activeCombatant&&!!pendingSpellCast&&!interactionBlocked()&&canPay(activeCombatant,pendingSpellCast.actionCost)&&(!castPreview||castPreview.ok);
-  const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castPreview?.ok?(castPreview.option.psiAmp||castPreview.option.kind==='focus'?'1 Focus Point':castPreview.option.kind==='prepared'||castPreview.option.kind==='spontaneous'?'Rank '+castPreview.spell.rank+' slot':castPreview.option.kind==='staff'?(castPreview.option.staffCost??0)+' staff charges':castPreview.option.kind==='innate'?'Innate casting':undefined):undefined,issue:aimIssue??(castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
+  const spellDraft:BoardActionDraft|undefined=activeCombatant&&pendingSpellCast?{actorId:activeCombatant.id,kind:'spell',label:pendingSpellCast.spell.name,actionCost:pendingSpellCast.actionCost,aim:boardAim,targetIds:spellTargetingInfo.previewTargetIds.length?spellTargetingInfo.previewTargetIds:multiSpellTargetIds.length?multiSpellTargetIds:spellAimTarget?[spellAimTarget.id]:[],ready:spellAimReady&&castResourcesReady,resource:castResourceLabel(castPreview),issue:aimIssue??(castPreview&&!castPreview.ok?'Casting option no longer available':undefined)}:undefined;
   const confirmSpellAim=()=>{
     if(!spellDraft?.ready||!pendingSpellCast)return;
     executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,spellAimTarget??null,spellAimTarget?{x:spellAimTarget.x,y:spellAimTarget.y}:boardAim);
@@ -604,7 +604,7 @@ function useTacticalBoardController({
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
     selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
-  ): void => executeLegacyBoardSpell({ encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
+  ): void => executeLegacyBoardSpell({ setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
 
   /**
    * Class Feats Execution (Sudden Charge, Vicious Swing, Double Slice, Slam Down,
