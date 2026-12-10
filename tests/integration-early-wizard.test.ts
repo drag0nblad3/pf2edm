@@ -239,8 +239,14 @@ import {createStarterRoster as starterRosterForBond} from '../src/data/character
  const ezren=starterRosterForBond(1).find(p=>p.id==='iconic-ezren')!;
  const sc=ensurePreparedSlots(ezren.spellcasters[0]);
  const pc={...ezren,spellcasters:[sc]};
- const daily=selectArcaneBond(pc,{},'Bonded Cane');
- assert.ok(daily.arcaneBond,'legacy iconic wizard must have its actual bond');
+ // The published level-one pregen carries a Staff; the legacy level-two
+ // iconic carries a Bonded Cane. Do not invent a missing physical item.
+ assert.equal(selectArcaneBond(pc,{},'Bonded Cane').arcaneBond,undefined);
+ const daily=selectArcaneBond(pc,{},'Staff');
+ assert.equal(daily.arcaneBond?.itemId,ensureCharacterInventory(pc).find(i=>i.name==='Staff')?.id);
+ assert.ok(daily.arcaneBond,'level-one iconic wizard must have its actual bond');
+ const legacy=starterRosterForBond(2).find(p=>p.id==='iconic-ezren')!;
+ assert.ok(selectArcaneBond(legacy,{},'Bonded Cane').arcaneBond,'legacy level-two iconic can bond its carried cane');
  const option=buildCastOptions({...pc,daily}).find(o=>o.kind==='prepared'&&o.usable)!;
  assert.ok(option);
  const cast=planCastResources({...pc,daily},{actorId:pc.id,optionKey:option.key,rank:option.defaultRank!});
