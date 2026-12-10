@@ -1418,6 +1418,30 @@
           "fingerprint": "2423caa43756b44b647e59284ddf9a31b60ea397cb6805ece572b17114147e31"
         }
       ]
+    },
+    {
+      "sourceId": "spells:qt35NBcFwQDGdNFO",
+      "sourceFingerprint": "8d09704efba8d3faff2ee8fc9055c425011f81c917d8fd6bd45f8c38ebcadbdd",
+      "dependencies": [
+        {
+          "id": "spell-effects:oEFDsVxDU9McwDvs",
+          "fingerprint": "7f511b4cf12e13b01de317da76509289deb526e89036a206a7eb0e3edb52b838"
+        }
+      ],
+      "target": "ally",
+      "recurringHealing": true
+    },
+    {
+      "sourceId": "spells:tBC1QmB33KWIuBFX",
+      "sourceFingerprint": "56181593754e93c4dcb7bf74bb38463705317029a4f68c35f10b2b9625811e14",
+      "dependencies": [
+        {
+          "id": "spell-effects:rtkSifnBQaf0TEPo",
+          "fingerprint": "d99289891d94033bfd60c310b9801280dfa3fe82c6e8881c3d0cd830c42496f6"
+        }
+      ],
+      "target": "ally",
+      "recurringHealing": true
     }
   ]
 }
