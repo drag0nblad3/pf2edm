@@ -73,3 +73,27 @@ assert.equal(detectionFor(retry.snapshot.state[0].conditions,bonTarget.id),'obse
 const invalid=initialCombatantSnapshot([trickster,{...bonTarget,languages:['Elven']}]);
 const rejected=dispatchCombatAction(invalid,createDiversionRequest('diversion-invalid',trickster.id,[bonTarget.id]),0,bonGeometry,{next:()=>{throw Error('invalid target must not roll');}});
 assert.equal(rejected.snapshot.state[0].actionsRemaining,3);
+
+// The same source-ranked previous-attempt modifier feeds ordinary Diversion
+// and Crossbow Ace. Owning the source and qualifying rank are both required.
+const confabulator={...trickster,level:2,skillRanks:{deception:4},feats:[socialFeat('Confabulator','Skill',2)]} as Combatant;
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,confabulator),18);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,{...confabulator,level:7,skillRanks:{deception:6}}),17);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,{...confabulator,level:15,skillRanks:{deception:8}}),16);
+assert.equal(diversionAlertDC(diverted.snapshot.state[1],trickster.id,{...confabulator,feats:[]}),20);
+const expertStart=initialCombatantSnapshot([confabulator,...diverted.snapshot.state.slice(1,2)]);
+const expertAttempt=dispatchCombatAction(expertStart,createDiversionRequest('confabulator-retry',confabulator.id,[bonTarget.id]),0,bonGeometry,{next:()=>.4});
+assert.equal(detectionFor(expertAttempt.snapshot.state[0].conditions,bonTarget.id),'hidden');
+assert.equal(expertAttempt.snapshot.receipts[0].events.find(e=>e.type==='check.after')?.data.dc,18);
+
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+const ordinaryHidden={name:'Hidden' as const,vsId:uninvolved.id};
+const legacyStart=diverted.snapshot.state.map(c=>c.id===trickster.id?{...c,conditions:[...c.conditions,ordinaryHidden]}:c);
+const legacyOrdinary=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1)!);
+assert.equal(legacyOrdinary[0].actionsRemaining,1);
+assert.equal(detectionFor(legacyOrdinary[0].conditions,bonTarget.id),'observed');
+assert.equal(detectionFor(legacyOrdinary[0].conditions,uninvolved.id),'hidden');
+const legacyStep=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1,0,'step')!);
+assert.equal(detectionFor(legacyStep[0].conditions,bonTarget.id),'hidden');
+const legacyHide=applyCombatActionDebit(legacyStart,planCombatActionDebit(legacyStart,trickster.id,1,0,'hide')!);
+assert.equal(detectionFor(legacyHide[0].conditions,bonTarget.id),'hidden');

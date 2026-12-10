@@ -19,7 +19,7 @@ import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaum
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
 import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
 import { applyAncestryActionChange } from './ancestryActions';
-import {isActionBoundDetection} from '../combat/stealthDetection';
+import {isActionBoundDetection,actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
 import type {PreparedAction} from '../core/actionResolver';
 import type {GroundGeometry} from './groundMovement';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
@@ -189,7 +189,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
-   if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!isActionBoundDetection(k,c.id))}:c);
+   if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:breakBoundDetection(c.conditions,c.id)}:c);
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
     return applyTargetConditionTransition(state,change,id=>registry.action(id),
       (s,id,origin,target)=>id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
@@ -256,6 +256,6 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
     return [
       { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
       { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
-      ...(!['basic:step','basic:sneak'].includes(action.definition.id)&&!action.definition.effects.some(e=>e.type==='strike.resolve')&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
+      ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
     ];
 }

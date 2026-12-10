@@ -61,3 +61,13 @@ export const coverStealthBonus = (s: StealthShelter) => s.cover >= 4 ? 4 : s.cov
 export function isActionBoundDetection(c:ConditionInstance,actorId:string):boolean{
  return isDetection(c)&&!!c.vsId&&c.sourceId===actorId&&c.expiresOnId===actorId&&c.expiresAt==='end'&&c.durationRounds===1;
 }
+
+/** Payment paths share the same rule, independent of action economy or MAP.
+ * A Strike retains its attack benefit and consumes detection in settlement. */
+export function actionBreaksBoundDetection(actionId:string,strike=false):boolean{
+ const id=actionId.startsWith('basic:')?actionId.slice(6):actionId;
+ return !strike&&!['step','hide','sneak','strike'].includes(id);
+}
+export function breakBoundDetection(conditions:ConditionInstance[],actorId:string):ConditionInstance[]{
+ return conditions.some(c=>isActionBoundDetection(c,actorId))?conditions.filter(c=>!isActionBoundDetection(c,actorId)):conditions;
+}
