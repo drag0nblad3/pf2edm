@@ -26,6 +26,8 @@ const authored: Readonly<Record<string,string>> = {
   "Cairnlands Raider Chief": "A rugged raider with the commanding bearing of a band leader.",
   "Cairnlands Siege-Road Graveknight Captain": "An imposing armored figure with a grim, deathly appearance.",
   "Wrecker-Bound Abrikandilu": "A misshapen fiend with a coarse, bestial appearance.",
+  'Marrmora': 'A twisted, tree-like figure with charred bark, long claws and glowing cracks in its darkened body.',
+  'Skeleton Guard': 'A fleshless skeleton standing at attention like a sentry.',
   'Wolf': 'A lean, shaggy canine with a long muzzle, pointed ears and a watchful gaze.',
   'Hydra': 'A huge reptilian creature with several serpentine heads rising from a single body.',
   'Feathered Bear': 'A hulking bear-like beast with a thick covering of feathers and powerful forelimbs.',
@@ -85,7 +87,7 @@ const appearances: readonly [RegExp,string][] = [
 ];
 export function enemyPublicDescription(enemy:{name:string;size?:string;description?:string;compendiumId?:string},sourceName?:string):string{
   if(enemy.description?.trim())return enemy.description.trim();
-  const own=authored[enemy.name];
+  const own=Object.hasOwn(authored,enemy.name)?authored[enemy.name]:undefined;
   if(own)return own;
   // Campaign aliases often advertise their creature type (e.g. "Fogfen Mandragora").
   // Only reuse source lore when the displayed name includes the source name or
@@ -95,6 +97,8 @@ export function enemyPublicDescription(enemy:{name:string;size?:string;descripti
   const generic=new Set(['young','adult','ancient','greater','lesser','guard','warrior','elite','weak','common','giant','small','large','medium','the','and','of','swarm','greater','chief','captain']);
   const explicitlyNamed=sourceName===enemy.name||Boolean(sourceName&&words(sourceName).some(w=>w.length>=4&&!generic.has(w)&&visible.has(w)));
   if(enemy.compendiumId&&explicitlyNamed){
+    const sourceOverride=sourceName&&Object.hasOwn(authored,sourceName)?authored[sourceName]:undefined;
+    if(sourceOverride)return sourceOverride;
     const lore=published[enemy.compendiumId];
     if(lore)return lore;
   }
