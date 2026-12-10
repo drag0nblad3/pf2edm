@@ -7,6 +7,14 @@ import programs from '../../data/compendium/primitive-spell-actions.json';
 export function isPrimitiveGroupedAttack(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.branches)&&Object.values(step.input.branches).some(branch=>Array.isArray(branch)&&branch.some(leaf=>isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&isRecord(leaf.input)&&Array.isArray(leaf.input.packets))));
 }
+/** Native-only when displacement cannot be guaranteed by a fallback route. */
+export function hasPrimitiveForcedMovement(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(step=>isRecord(step)&&(step.primitive==='movement.forced'||step.primitive==='composition.branch'&&isRecord(step.input)&&(hasPrimitiveForcedMovement(step.input.then)||isRecord(step.input.branches)&&Object.values(step.input.branches).some(hasPrimitiveForcedMovement))));
+}
+function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}|undefined{
+ if(!isRecord(leaf)||leaf.primitive!=='movement.forced'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||(leaf.input.direction!=='away'&&leaf.input.direction!=='toward')||typeof leaf.input.feet!=='number'||!Number.isSafeInteger(leaf.input.feet)||leaf.input.feet<5||leaf.input.feet>60||leaf.input.feet%5)return;
+ return {direction:leaf.input.direction,feet:leaf.input.feet};
+}
 export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===spell.name&&r.publication===hit.src);
  const steps=row&&(row.profiles as Record<string,unknown>)[String(rank)];
@@ -52,7 +60,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
  }
- if(area&&hit.b&&hit.sv){
+ if(area&&hit.sv){
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   const branch=steps[2];
   if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
@@ -61,6 +69,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    if(!Array.isArray(leaves))return spell;
    for(const leaf of leaves){
     if(isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&leaf.using==='shared-amount'&&isRecord(leaf.input)&&leaf.input.multiplier===table[degree].damageMultiplier)continue;
+    const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
     const c=leaf.input,d=c.duration;
     if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
@@ -85,6 +94,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   if(step.primitive!=='composition.branch'||input.on!=='save-degree'||!isRecord(input.when)||!degrees.includes(input.when.degree as typeof degrees[number])||!Array.isArray(input.then))return spell;
   const outcome=table[input.when.degree as typeof degrees[number]];
   for(const leaf of input.then){
+   const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
