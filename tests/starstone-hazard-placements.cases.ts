@@ -1,3 +1,7 @@
+import './campaign-complex-hazard-live.cases';
+import './campaign-frozen-hazard.cases';
+import './campaign-later-hazards.cases';
+import './campaign-complex-hazard.cases';
 import './campaign-hazard-attempt-transaction.cases';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
@@ -142,7 +146,7 @@ assert.equal(hazardPerceptionRank({source:'builder',className:'Wizard',level:1})
 assert.equal(hazardPerceptionRank({source:'iconic',className:'Rogue',level:3}),4);
 assert.equal(hazardPerceptionRank({source:'builder',className:'Cleric',level:5}),4);
 assert.equal(hazardPerceptionRank({source:'builder',className:'Unknown class',level:1}),undefined);
-assert.equal(hazardPerceptionRank({source:'builder',className:'Rogue',level:15}),undefined);
+assert.equal(hazardPerceptionRank({source:'builder',className:'Rogue',level:15}),8);
 assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Rogue',level:3}),undefined);
 const blueprint={rawBuild:{class:'Wizard',proficiencies:{perception:4}},sourceLevel:11};
 assert.equal(hazardPerceptionRank({source:'pathbuilder',className:'Wizard',level:11,pathbuilderBlueprint:blueprint}),4);
