@@ -7,14 +7,6 @@ import {
   ForeshadowingSeed,
   SessionModule,
 } from '../../../types/pf2e';
-import {
-  FUTURE_SESSION_BATTLEMAPS,
-} from '../../tokenAssets';
-
-
-const diobelDocksMap = FUTURE_SESSION_BATTLEMAPS.diobelDocksMap;
-const diobelCoveMap = FUTURE_SESSION_BATTLEMAPS.diobelCoveMap;
-const salvageBrigDeckMap = FUTURE_SESSION_BATTLEMAPS.salvageBrigDeckMap;
 
 const S5_SEEDS: ForeshadowingSeed[] = [
   {
