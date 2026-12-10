@@ -40,7 +40,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
   if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
-  if(assured){const skill=mode==='tumble'?'acrobatics':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
+  if(assured){const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump'&&mode!=='sneak')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='fly'&&geometry.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
