@@ -38,3 +38,21 @@ export function receiptHpProgram(grant,save,formula,type,requireThat){
   return [degree,multiplier?[{primitive:'damage.combat-application',result:'settled',input:{recipient:'recipient',packets:[{formula,type}],multiplier,rounding:'whole-roll'}},...(c?[{primitive:'condition.apply',using:'settled',result:'combined-loss',input:{recipient:'recipient',...c,valueBinding:'prior-hp-lost'}}]:[]),{primitive:'vitality.temporary-hp',using:c?'combined-loss':'settled',input:{recipient:'origin',...hp,...(c?{valueBinding:'prior-total-hp-lost'}:{})}}]:[]];
  }))}}];
 }
+
+/** Compile fixed damage defenses from the exact linked Foundry effect.
+ * A rank expression is a bounded source formula, not runtime code. */
+export function linkedDefenseProgram(sys,effect,rank,requireThat){
+ const d=effect?.system.duration,rules=effect?.system.rules;
+ requireThat(d&&!d.sustained&&d.expiry==='turn-start'&&['rounds','minutes'].includes(d.unit)&&Number.isSafeInteger(d.value)&&d.value>0&&Array.isArray(rules)&&rules.length>0,'Unsupported defense effect lifetime');
+ const unit=d.unit==='rounds'?'round':'minute';
+ requireThat(sys.duration?.value===d.value+' '+unit+(d.value===1?'':'s'),'Defense duration mismatch');
+ const defenses=rules.flatMap(rule=>{
+  requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
+  const m=typeof rule.value==='string'&&/^@item\.level(?:\*([1-9]))?$/.exec(rule.value);
+  const value=m?rank*Number(m[1]??1):rule.value;
+  const types=Array.isArray(rule.type)?rule.type:[rule.type];
+  requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');
+  return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value}));
+ });
+ return [{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses,duration:{value:d.value,unit}}}];
+}

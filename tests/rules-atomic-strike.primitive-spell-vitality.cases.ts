@@ -93,3 +93,22 @@ import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTempo
   assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay die');}}).status,'replayed');
  }
 }
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+// Actual acquired Armor of Bones is one self-targeted source-owned grant.
+{
+ const spell=resolvePrimitiveSpell('Armor of Bones',3,'focus',5,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'divine',slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster,saveEnemy]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.targetType,'self');assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-armor-of-bones',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},caster.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed defenses rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Armor of Bones receipt');
+ const after=result.snapshot.state[0];assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,2);assert.deepEqual(after.resistances,[]);
+ const packets=[{type:'fire',amount:10},{type:'piercing',amount:10},{type:'force',amount:10}];
+ assert.equal(resolveDamagePackets(after,packets).total,24);
+ let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(resolveDamagePackets(expired,packets).total,30);
+}

@@ -32118,6 +32118,340 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:pSNLufPPsReKQtJR",
+      "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
+      "name": "Armor of Bones",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 3,
+      "cost": 1,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "focus",
+        "manipulate",
+        "oracle"
+      ],
+      "traditions": [],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 3
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 3
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 3
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 3
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 3
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 4
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 5
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 5
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 5
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 5
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 5
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 6
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 7
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 7
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 7
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 7
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 7
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 8
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 9
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 9
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 9
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 9
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 9
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "cold",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "electricity",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "fire",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "slashing",
+                  "value": 10
+                }
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": ""
     }
   ]
 }

@@ -1394,6 +1394,18 @@
           }
         }
       }
+    },
+    {
+      "sourceId": "spells:pSNLufPPsReKQtJR",
+      "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
+      "target": "self",
+      "linkedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:6BjslHgY01cNbKp5",
+          "fingerprint": "4448e8a75e1fec1e19d6b24901a108667b4b8efc34f71a16e1bc81716eb21402"
+        }
+      ]
     }
   ]
 }
