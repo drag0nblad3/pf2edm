@@ -7,7 +7,7 @@ import {planAuraCackle} from './witchHexEffects';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
 import type { CastOption } from '../../spellcasting';
-import {primitiveCastChoices,requiresPrimitiveCastChoice} from '../../compendium/primitiveSpellDisplay';
+import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../../compendium/primitiveSpellDisplay';
 import { planCastResources, type CastSelection } from './spellCastResources';
 import { resolveCastVariant, availableCastCosts } from './spellCastVariants';
 import { getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
@@ -60,7 +60,7 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
-    if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):programChoice!==undefined)return;
+    if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
