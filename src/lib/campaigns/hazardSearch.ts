@@ -116,7 +116,7 @@ export function createHazardSearchActions(i:SearchActionsInput){
 }
 
 import {resolveEquipmentReference} from '../equipmentCompendium';
-import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 const ordinaryToolkit='equipment:zvLyCVD8g2PdHJAc';
 const infiltratorToolkit='equipment:6nrCxNQFycUVFOV2';
 /** Equipment strings are the existing inventory owner. Resolve the full
@@ -141,8 +141,9 @@ export function prepareHazardDisable(scene:ExplorationScene,state:SearchState,pc
  if(['blinded','deafened','fascinated','confused','fleeing','controlled','grabbed','immobilized'].some(name=>names.has(name))||conditionRestrictions(effects,{id:'disable-a-device',traits:['manipulate']}).length)return;
  const current=stateFor(area,state),stat=pc.skills?.thievery;
  if(current?.phase!=='discovered'||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<area.hazard.disable.minimumRank||
-  area.hazard.disable.statistic!=='thievery'||hazardToolkitAvailability(pc)!=='ordinary')return;
- const modifier=explorationSkillModifier(pc,'thievery')+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'})).total;
+  area.hazard.disable.statistic!=='thievery')return;
+ const toolkit=ownedToolkit([pc],'thievery');if(!toolkit)return;
+ const modifier=toolkitCheckModifier({...pc,persistentConditions:[...(conditions[pc.id]??pc.persistentConditions??[])]},'thievery',toolkit);
  if(!Number.isSafeInteger(modifier))return;
  return {area,current,actor:{id:pc.id,currentHp:pc.currentHp,statistic:'thievery' as const,rank:stat.profRank,modifier}};
 }
