@@ -3,6 +3,7 @@ import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {reconcileConditionDependencies} from './conditionDependencies';
 import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
 
@@ -49,7 +50,7 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
    const value=byIndex.get(String(index));
    return value?[{...k,value}]:[];
  });
- return {conditions,degree:check.degree,remaining,dc:plan.dc};
+ return {conditions:reconcileConditionDependencies(conditions),degree:check.degree,remaining,dc:plan.dc};
 }
 
 /** A restraint is selected by its live source, never by proximity to another

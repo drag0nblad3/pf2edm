@@ -1,3 +1,4 @@
+import { ensureDailyResources } from '../../dailyResources';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile,clampProfRank} from '../../pf2eClassProgression';
 import type { CharacterSheet, ProficiencyRank } from '../../../types/pf2e';
@@ -23,4 +24,9 @@ export function attackProfRankFor(className: string, level: number): Proficiency
  * to apply an effect to any weapon or target. */
 export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
   return classCriticalRules(pc.className,pc.level).length>0;
+}
+
+/** Initialize alchemy resources only when daily preparations are absent. */
+export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
+ return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
 }
