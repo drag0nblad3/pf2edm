@@ -2,18 +2,13 @@ import {withStarstoneTiming} from './timing';
 import { nodes as nodes1 } from './sessionSixNodes01';
 import { nodes as nodes2 } from './sessionSixNodes02';
 import {
-  CombatEncounterData,
   ForeshadowingSeed,
-  GridTile,
   SessionModule,
 } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 
-import { S6_FOGFEN_AMBUSH_ENCOUNTER, S6_SEA_DEVIL_CLAIM_ENCOUNTER, S6_APEX_PREDATOR_ENCOUNTER } from './sessionSixEncounters';
 
 const fogfenMarshMap = FUTURE_SESSION_BATTLEMAPS.fogfenMarshMap;
 const otariReefMap = FUTURE_SESSION_BATTLEMAPS.otariReefMap;
