@@ -52,3 +52,14 @@ for(const profile of profiles){
 const invalid={...bladeProfile,rows:{...bladeProfile.rows,criticalFailure:{...bladeProfile.rows.criticalFailure,increase:{name:'Wounded' as const,amount:0}}}};
 assert.equal(resolveHazardSaveEffect(invalid,[],{recipients:[],allRecipientsAndResponsesAuthorized:true},'bad',()=>{throw Error('unbound profile rolled');}),undefined);
 console.log('Native environmental group binding: all three profiles lower to exact atomic settlement rows; mismatched source and invalid increase fail before dice.');
+
+import {compileEnvironmentalRoutine,type EnvironmentalRoutineReview} from '../src/lib/rules/integration/environmentalRoutineCompilation';
+const routineReview:EnvironmentalRoutineReview={trigger:{mode:'dwell',count:3,radiusFt:100,seconds:6,eligible:'living'},turn:{initiativeModifier:30,actions:1,actionPolicy:'prior-outcome-emitter'},disable:{required:3,criticalSuccess:2,budgetReduction:0}};
+const routinePlan=compileEnvironmentalRoutine(routineReview,echo.sourceId)!;
+assert.deepEqual(routinePlan.policy,routineReview);
+assert.equal(routinePlan.plan.executable,false);
+assert.ok(routinePlan.plan.requirements.includes('continuous-occupancy'));
+assert.ok(routinePlan.plan.requirements.includes('outcome-target-authority'));
+assert.equal(compileEnvironmentalRoutine({...routineReview,trigger:{mode:'dwell',count:3,radiusFt:100,seconds:0,eligible:'living'}},echo.sourceId),undefined);
+assert.equal(compileEnvironmentalRoutine(routineReview,echo.sourceId,[]),undefined);
+console.log('Environmental routine compilation: entry/dwell, initiative and disable declarations bind to existing hazard owner.');
