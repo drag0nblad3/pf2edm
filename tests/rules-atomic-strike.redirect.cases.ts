@@ -39,7 +39,7 @@ assert.equal(receipt.changes.filter(c=>c.type==='strike.redirect-recipient').len
 assert.deepEqual(resumeCombatAction(done.snapshot,accept,pending.snapshot.revision,defensiveGeometry,rng).snapshot,done.snapshot);
 console.log('Guardian intercept uses original physical packets, exclusive response and new recipient mitigation');
 
-import type {ConditionInstance} from '../src/types/pf2e';
+import type {Combatant,ConditionInstance} from '../src/types/pf2e';
 const expiryRecipient:ConditionInstance={name:'Fascinated',sourceId:enemy.id,applicationId:'recipient-only',sourceHostilityExpiry:'recipient'};
 const expiryAllies:ConditionInstance={...expiryRecipient,applicationId:'allies-too',sourceHostilityExpiry:'recipient-or-allies'};
 const unrelated:ConditionInstance={...expiryRecipient,sourceId:'someone-else',applicationId:'unrelated'};
@@ -114,7 +114,7 @@ import {scopedIncomingAttackModifiers} from '../src/lib/rules/imports/scopedClas
  const active=applyExemplarSparkChange([exemplar],{id:'eye-test',type:'exemplar.spark',entityId:exemplar.id,
   source:{id:SHIFT_IMMANENCE,kind:'class',name:'Shift Immanence'},
   data:{encounterId:'eye-encounter',round:1,nextIkon:eye,dice:[]}})[0];
- const before=(target:typeof exemplar,attacker=enemy)=>{
+ const before=(target:Combatant,attacker=enemy)=>{
   const result=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),
    strikeRequest('eye-strike',attacker.id,target.id,sword.id),0,defensiveGeometry,rng);
   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
