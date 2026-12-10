@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
-import {hasReviewedWavesense,waterSenseReaches} from '../src/lib/rules/integration/impreciseWaterSense';
+import {hasReviewedWavesense,publishedWavesenseRange,isPublishedWaterSenseRoot,waterSenseReaches} from '../src/lib/rules/integration/impreciseWaterSense';
 import {packSeekRequest} from '../src/lib/rules/integration/packAnimalSeek';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {unseenStateFor} from '../src/lib/rules/combat/conditionState';
@@ -23,3 +23,28 @@ const gap=new Map(tiles);gap.delete('1,0');
 assert.equal(waterSenseReaches(a,t,gap),false);
 assert.equal(unseenStateFor(run(gap).snapshot.state[1],a),'undetected');
 console.log('Ordinary native Wavesense Seek passed');
+
+// Structured senses bind their actual source radius, not a creature whitelist.
+import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
+import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
+const candidates=searchCreatures().filter(c=>isPublishedWaterSenseRoot(c.id)&&c.strikes.length);
+assert.ok(candidates.some(c=>c.id===a.monsterSaveRoot!.parentId));
+let boundCount=0;
+for(const creature of candidates){
+ const placed=instantiateCreature({compendiumId:creature.id,id:'sense-source',spawnX:0,spawnY:0});
+ const id='comb-en-sense-source-0';
+ const root=expectedMonsterSaveRoots([placed]).get(id);
+ assert.ok(root,creature.name+' source root');
+ const owner={...a,id,sourceEnemyId:placed.id,monsterSaveRoot:root,abilities:placed.abilities};
+ const range=publishedWavesenseRange(owner);
+ if(range===undefined)continue; // custom glossary rules not admitted
+ boundCount++;
+ assert.equal(range,creature.senses.find(s=>s.type==='wavesense')?.range,creature.name);
+ assert.equal(publishedWavesenseRange({...owner,monsterSaveRoot:{...root,placementId:'foreign'}}),undefined);
+}
+assert.ok(boundCount>=2,'Scout and Speaker must retain their native sense');
+assert.equal(publishedWavesenseRange(a),30);
+const longWater=new Map<string,GridTile>(Array.from({length:9},(_,x)=>[x+',0',{x,y:0,terrain:'water'} as GridTile]));
+assert.equal(waterSenseReaches(a,{...t,x:7},longWater,35),true);
+assert.equal(waterSenseReaches(a,{...t,x:7},longWater,30),false);
+console.log('Published wavesense primitive reads acquired source range, with ordinary connected-water detection and no creature allowlist. Bound roots:',boundCount);
