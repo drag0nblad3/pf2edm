@@ -1,0 +1,34 @@
+import React,{useMemo,useState} from 'react';
+import type {CharacterSheet} from '../types/pf2e';
+import {DOWNTIME_PROJECTS,type DowntimeProject} from '../lib/campaignDowntime';
+import {craftingChoices} from '../lib/campaigns/crafting';
+import {spellLearningChoices} from '../lib/campaigns/learnSpell';
+import {skillRetrainingChoices,RETRAIN_SKILL_FEAT_DAYS} from '../lib/campaigns/skillRetraining';
+import {formatGpAmount} from '../lib/campaigns/earnIncome';
+interface Props{pc?:CharacterSheet;days:number;treasuryGp:number;freeArchetype:boolean;onRecord:(pcId:string,kind:DowntimeProject,days:number,description:string)=>boolean}
+export function DowntimeProjectPanel({pc,days,treasuryGp,freeArchetype,onRecord}:Props){
+ const [kind,setKind]=useState<DowntimeProject>('Research'),[choice,setChoice]=useState(''),[oldId,setOldId]=useState(''),[notice,setNotice]=useState('');
+ const crafts=useMemo(()=>pc&&kind==='Crafting'?craftingChoices(pc):[],[pc,kind]);
+ const spells=useMemo(()=>pc&&kind==='Learn a Spell'?spellLearningChoices(pc):[],[pc,kind]);
+ const retraining=useMemo(()=>pc&&kind==='Retraining'?skillRetrainingChoices(pc,freeArchetype):[],[pc,kind,freeArchetype]);
+ const craft=crafts.find(e=>e.id===choice),spell=spells.find(s=>s.sourceId===choice),old=retraining.find(r=>r.oldId===oldId);
+ const blocked=!pc||days<1||(kind==='Crafting'?(!craft||days<2||treasuryGp<(craft?.priceGp??Infinity)):
+ kind==='Learn a Spell'?(!spell||treasuryGp<(spell?.priceCopper??Infinity)/100):
+ kind==='Retraining'?(days<RETRAIN_SKILL_FEAT_DAYS||!old?.replacements.some(s=>s.sourceId===choice)):kind!=='Recovery'&&!choice.trim());
+ const inputClass='w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]';
+ return <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
+  <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
+  <p className="text-xs text-[#9CA3AF]">Craft equipment, learn common spells, retrain supported skill feats, or recover. Research, faction service and personal goals remain GM-adjudicated reservations.</p>
+  <select value={kind} onChange={e=>{setKind(e.target.value as DowntimeProject);setChoice('');setOldId('');setNotice('');}} className={inputClass}>{DOWNTIME_PROJECTS.map(k=><option key={k}>{k}</option>)}</select>
+  {kind==='Crafting'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose mundane gear (trained Crafting)</option>{crafts.map(e=><option key={e.id} value={e.id}>{e.n}{e.pricePer>1?' (lot of '+e.pricePer+')':''} · {formatGpAmount(e.priceGp!)}</option>)}</select><p className="text-xs text-[#9CA3AF]">Two setup days, Crafting check, then extra selected days can reduce material costs to half price. Full price must be available before rolling. Finished gear goes to the assigned vault.</p></>:
+   kind==='Learn a Spell'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose an available common spell</option>{spells.map(s=><option key={s.sourceId} value={s.sourceId}>{s.name} · {s.rank===0?'cantrip':'rank '+s.rank} · {formatGpAmount(s.priceCopper/100)} · DC {s.dc}</option>)}</select><p className="text-xs text-[#9CA3AF]">Wizard, Magus and Witch main-class prepared spellbooks or familiar lists only. One downtime day; failure locks another attempt until gaining a level.</p></>:
+   kind==='Retraining'?<><select value={oldId} onChange={e=>{setOldId(e.target.value);setChoice('');}} className={inputClass}><option value="">Choose a current-level skill feat to replace</option>{retraining.map(r=><option key={r.oldId} value={r.oldId}>{r.oldName}</option>)}</select>
+    <select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass} disabled={!old}><option value="">Choose an eligible replacement</option>{old?.replacements.map(r=><option key={r.sourceId} value={r.sourceId}>{r.name}</option>)}</select>
+    <p className="text-xs text-[#9CA3AF]">One week. Only ordinary current-level native skill feats without dependent acquisitions are supported; the original slot is retained.</p></>:
+   kind!=='Recovery'&&<input value={choice} onChange={e=>setChoice(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className={inputClass}/>}
+  <button type="button" disabled={blocked} onClick={()=>{if(pc&&onRecord(pc.id,kind,days,kind==='Retraining'?JSON.stringify([oldId,choice]):choice)){
+   setChoice('');setOldId('');setNotice('Project recorded; check the downtime ledger for the result.');
+  }else setNotice('Project could not be recorded.');}} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">{kind==='Crafting'?'Craft (up to '+days+' days)':kind==='Learn a Spell'?'Learn a Spell (1 day)':kind==='Retraining'?'Retrain (7 days)':'Reserve '+days+' day(s)'}</button>
+  {notice&&<p className="text-xs text-[#9CA3AF]">{notice}</p>}
+ </div>;
+}
