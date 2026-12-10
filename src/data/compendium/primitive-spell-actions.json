@@ -34428,6 +34428,157 @@
       "castTraits": [
         "auditory"
       ]
+    },
+    {
+      "sourceId": "spells:lOZhcvtej10TqlQm",
+      "sourceFingerprint": "19363f4a4cf7f1da05aac64f08a2a1810e079cfc3a7d7b01e10a9da0a98338a3",
+      "name": "Lifelink Surge",
+      "publication": "Pathfinder Impossible Magic",
+      "baseRank": 2,
+      "cost": 1,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "focus",
+        "healing",
+        "manipulate",
+        "summoner",
+        "vitality"
+      ],
+      "traditions": [],
+      "target": "ally",
+      "targetText": "",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 4,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 6,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 8,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 10,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 12,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 14,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 16,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 18,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 20,
+              "eligibility": "any",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "linkedRecipient": "eidolon"
     }
   ]
 }
