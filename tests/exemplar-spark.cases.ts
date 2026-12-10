@@ -37,7 +37,7 @@ assert.ok(exemplarSparkIssue(healed[0],MOMENT_UNENDING,scar,clock,actor.id));
 const moment=applyExemplarSparkChange(healed,change(MOMENT_UNENDING,scar,2))[0];
 assert.equal(empoweredBodyIkon(moment),scar);
 const enemy={id:'enemy',side:'enemy',conditions:[],traits:[]} as unknown as Combatant;
-const weapon={id:'sword',name:'Sword',damageType:'slashing',traits:[],isRanged:false} as WeaponAttack;
+const weapon:WeaponAttack={id:'sword',name:'Sword',group:'sword',attackBonus:7,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',traits:[],isRanged:false,reachFt:5,reload:0,propertyRunes:[]};
 const collect=(owner:Combatant,target=enemy)=>collectStrikeDamageRiders(owner,target,weapon,[owner,target],{critical:false,offGuard:false}).riders;
 const active=collect(moment);
 assert.equal(active.length,1);
