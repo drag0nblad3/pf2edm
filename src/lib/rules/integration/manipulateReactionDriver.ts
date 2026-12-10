@@ -17,6 +17,20 @@ export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geo
 export function rangedAttackThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  return reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
 }
+/** Root Manipulate actions opt in only after binding their complete effect.
+ * The shared driver must be able to execute every offered response, or the
+ * root stays unavailable rather than silently suppressing a reaction. */
+export function rootReactionWindowsEnabled(g:GroundGeometry['strike']):boolean{
+ return !!g&&!g.legacyDynamicStrike&&!g.reviewedAuras&&!g.reviewedStrikeRiders&&g.defensiveWindows===true;
+}
+export function rootManipulateReactionIssue(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry):string|undefined{
+ const threats=manipulateThreats(state,actor,geometry);
+ if(!threats.length)return;
+ const g=geometry.strike;
+ if(!g||!rootReactionWindowsEnabled(g)||g.regeneration?.grants.length||
+    threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,g,'reaction',0).length))
+  return 'Unsupported root Manipulate response';
+}
 const attackWindow=(e:RuleEvent)=>e.data.window==='equipment-manipulate'||e.data.window==='ranged-attack';
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 type ReactionPhase=ReturnType<typeof beginStrikePhase>;
