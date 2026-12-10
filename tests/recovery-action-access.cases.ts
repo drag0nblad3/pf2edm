@@ -55,3 +55,17 @@ test('Expedition recovery tools come from actual carried equipment and can be sh
  assert.equal(partyRecoveryToolkit([changed('dropped')],'healing'),undefined);
  assert.equal(partyRecoveryToolkit([changed('stowed','equipment:fake')],'healing'),undefined);
 });
+
+import {ownedToolkit,toolkitCheckModifier} from '../src/lib/equipmentToolkits';
+test('Improved toolkit grants its scoped item bonus only on a known rolled baseline',()=>{
+ const healer=createStarterRoster(1).find(p=>p.id==='iconic-kyra')!;
+ const inventory=ensureCharacterInventory(healer);
+ const kit=inventory.find(i=>i.equipmentSourceId==='equipment:s1vB3HdXjMigYAnY')!;
+ const upgraded={...healer,equipment:healer.equipment.map(n=>n===kit.name?"Healer's Toolkit (Expanded)":n),inventory:inventory.map(i=>i.id===kit.id?{...i,name:"Healer's Toolkit (Expanded)",equipmentSourceId:'equipment:SGkOHFyBbzWdBk8D'}:i)};
+ const best=ownedToolkit([healer,upgraded],'healing')!;
+ assert.equal(best.bonus,1);
+ assert.equal(toolkitCheckModifier(healer,'medicine',best),healer.skills.medicine.modifier+1);
+ assert.equal(toolkitCheckModifier(healer,'nature',best),healer.skills.nature.modifier);
+ const opaque={...healer,source:'pathbuilder' as const,passiveItemBase:undefined};
+ assert.equal(toolkitCheckModifier(opaque,'medicine',best),opaque.skills.medicine.modifier);
+});

@@ -1,6 +1,7 @@
 import {partyRecoveryToolkit,recoveryCandidates} from '../lib/campaigns/recoveryToolkits';
 import {FamiliarFocusControl} from './FamiliarFocusControl';
-import {canParticipate,challengeModifier} from '../lib/campaigns/challengeChecks';
+import {toolkitCheckModifier} from '../lib/equipmentToolkits';
+import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
 import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes } from '../lib/restTracking';
@@ -16,7 +17,8 @@ import type { SessionRunnerViewContext } from './SessionRunner';
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
   const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
   const eligible=liveParty.filter(canParticipate);
-  const hasHealingTools=!!partyRecoveryToolkit(liveParty,'healing'),hasRepairTools=!!partyRecoveryToolkit(liveParty,'repair');
+  const healingKit=partyRecoveryToolkit(liveParty,'healing'),repairKit=partyRecoveryToolkit(liveParty,'repair');
+  const hasHealingTools=!!healingKit,hasRepairTools=!!repairKit;
   const medics=hasHealingTools?eligible:[],crafters=hasRepairTools?eligible:[];
   const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
   return (<>
@@ -109,7 +111,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
               if(partyConditions[pc.id]?.some(c=>c.name==='Dead'))return <div key={pc.id} className="text-xs text-red-400">{pc.name} — Dead</div>;
-              const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp);
+              const {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter}=recoveryCandidates(medics,crafters,hp,healingKit,repairKit);
               const wardOthers = wardMedic ? party.filter(p=>!(partyConditions[p.id]??[]).some(c=>c.name==='Dead')&&p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
                 ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
                 .slice(0,wardMedicCapacity(wardMedic)-1) : [];
@@ -182,7 +184,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(challengeModifier(bestCrafter,'crafting'))}, {repairMinutes(bestCrafter)} min)
+                      Repair shield ({bestCrafter.name} {formatMod(toolkitCheckModifier(bestCrafter,'crafting',repairKit))}, {repairMinutes(bestCrafter)} min)
                     </button>
                   )}
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
@@ -208,7 +210,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                         ? `Treated · again in ${formatDuration(cooldown)}`
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
-                        : `Treat (${bestMedic.name} ${formatMod(challengeModifier(bestMedic,'medicine'))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                        : `Treat (${bestMedic.name} ${formatMod(toolkitCheckModifier(bestMedic,'medicine',healingKit))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && assuranceMedic && (
@@ -222,7 +224,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
                       onClick={()=>handleTreatWounds(natureMedic,pc,[],'nature')}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] font-medium disabled:opacity-45">
-                      Natural Medicine ({natureMedic.name}, {formatMod(challengeModifier(natureMedic,'nature'))}) · 10 min
+                      Natural Medicine ({natureMedic.name}, {formatMod(toolkitCheckModifier(natureMedic,'nature',healingKit))}) · 10 min
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && natureAssuranceMedic && (
@@ -243,7 +245,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                     <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
                       onClick={()=>handleTreatWounds(continualMedic,pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
-                      Continual Recovery ({continualMedic.name} {formatMod(challengeModifier(continualMedic,'medicine'))}, 10 min)
+                      Continual Recovery ({continualMedic.name} {formatMod(toolkitCheckModifier(continualMedic,'medicine',healingKit))}, 10 min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && wardMedic && wardOthers.length>0 && (
