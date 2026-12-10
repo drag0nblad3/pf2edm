@@ -2,8 +2,6 @@ import type { SessionNode } from '../../../types/pf2e';
 import {
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
-
-const diobelCoveMap = FUTURE_SESSION_BATTLEMAPS.diobelCoveMap;
 const salvageBrigDeckMap = FUTURE_SESSION_BATTLEMAPS.salvageBrigDeckMap;
 
 export const nodes: Record<string, SessionNode> = {
