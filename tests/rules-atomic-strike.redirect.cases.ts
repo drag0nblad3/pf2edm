@@ -228,3 +228,22 @@ import {circleRequest,apparitionAuthority} from '../src/lib/rules/integration/an
  assert.equal(result.snapshot.state[0].animistApparitions?.[0],authority.ids[1]);
  assert.equal(dispatchCombatAction(result.snapshot,circleRequest('circle-again',actor.id,authority.ids[0]),result.snapshot.revision,g,rng).snapshot.revision,result.snapshot.revision);
 }
+
+import {overdriveRequest} from '../src/lib/rules/integration/inventorOverdriveAction';
+import {overdriveStrikeDamage} from '../src/lib/rules/integration/inventorOverdrive';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Inventor',7));
+ const actor:Combatant={...hero,id:'inventor-native',className:'Inventor',level:7,feats:sheet.feats,skills:{...hero.skills,crafting:sheet.skills.crafting.modifier},playerAttributes:sheet.attributes,actionsRemaining:1,currentHp:100,maxHp:100};
+ const encounter={...defensiveGeometry.encounter,id:'overdrive-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:actor.id,round:1,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([actor]);
+ const result=dispatchCombatAction(start,overdriveRequest('overdrive-native',actor.id),0,g,{next:()=>0.999});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);
+ assert.equal(overdriveStrikeDamage(result.snapshot.state[0]).base,sheet.attributes.int+2);
+ const failed=dispatchCombatAction(start,overdriveRequest('overdrive-failure',actor.id),0,g,{next:()=>0});
+ assert.ok(failed.route.route==='resolver'&&failed.route.result.status==='completed',JSON.stringify(failed.route));
+ assert.equal(failed.snapshot.state[0].actionsRemaining,0);
+ assert.equal(failed.snapshot.state[0].currentHp,96);
+ assert.equal(overdriveStrikeDamage(failed.snapshot.state[0]).base,0);
+}

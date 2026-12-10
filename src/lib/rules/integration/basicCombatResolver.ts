@@ -1,3 +1,4 @@
+import {createOverdriveHandler} from './inventorOverdriveAction';
 import {CIRCLE_OF_SPIRITS,createCircleHandler} from './animistCircle';
 import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction} from './commanderTactics';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
@@ -83,6 +84,7 @@ localEffects.register(createQuickDrawHandler(geometry,mutate));
 localEffects.register(createReloadingStrikeHandler(geometry,mutate));
 localEffects.register(createExemplarSparkHandler(geometry));
 localEffects.register(createCircleHandler(geometry));
+localEffects.register(createOverdriveHandler(geometry?.strike));
 localEffects.register(composedClass.save.handler);
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
