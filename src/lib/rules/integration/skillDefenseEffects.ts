@@ -22,6 +22,7 @@ type DefenseGrant={
 export type SkillDefensePolicy={
   skill:SkillKey; defense:SaveKey; shared:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
+  actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number;clearOnSuccess:boolean};
 };
 export const defenseEffect=(id:string,policy:SkillDefensePolicy)=>({id:id+':effect',type:SKILL_DEFENSE_EFFECT,
   data:JSON.parse(JSON.stringify(policy)) as Record<string,Json>});
@@ -98,6 +99,16 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           changes.push({id:i.occurrenceId+':'+suffix(grant.changeSuffix),type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event(suffix(grant.eventSuffix),'condition.apply',{condition:condition.name,...(grant.reportDuration?{durationRounds}:{})}));
         }
+        const self=policy.actorCriticalFailure;
+        if(self&&degree==='criticalFailure'){
+          const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start'};
+          if(!explicitConditionImmunity(actor,condition)){
+            changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
+            events.push({...event('self-failure','condition.apply',{condition:condition.name,durationRounds:self.rounds}),targetIds:[actor.id]});
+          }
+        }
+        if(self?.clearOnSuccess&&(degree==='success'||degree==='criticalSuccess')&&actor.conditions.some(k=>k.name===self.condition.name&&k.sourceId===actor.id))
+          changes.push({id:i.occurrenceId+':self-recovery',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:self.condition.name}});
         if(degree==='criticalFailure'&&policy.criticalFailureImmunity){
           if(!binding.onCriticalFailure)throw Error('Missing critical failure immunity binding');
           immunities.push(binding.onCriticalFailure(i.occurrenceId+':immune:'+tid,actor.id,tid,geometry));

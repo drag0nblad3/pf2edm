@@ -15,6 +15,7 @@ const debuff=(penalty:number)=>({name:'Bon Mot' as const,value:penalty,refreshVa
  checkModifiers:[{kind:'check' as const,selector:'perception' as const,type:'status' as const,value:-penalty},
  {kind:'check' as const,selector:'save' as const,attribute:'wis' as const,type:'status' as const,value:-penalty}]});
 const policy:SkillDefensePolicy={skill:'diplomacy',defense:'will',shared:false,auditory:true,criticalFailureImmunity:false,
+ actorCriticalFailure:{condition:debuff(2),rounds:10,clearOnSuccess:true},
  grants:[{condition:debuff(2),criticalCondition:debuff(3),successRounds:10,criticalSuccessRounds:10,
  changeSuffix:'bon-mot',eventSuffix:'cond:bon-mot',reportDuration:true}]};
 export const bonMotDefinition:ActionDefinition={id:BON_MOT,source,automation:'automated',traits:{action:traits.map(id=>({id}))},

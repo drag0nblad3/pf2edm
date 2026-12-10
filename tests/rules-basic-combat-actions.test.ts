@@ -343,3 +343,8 @@ assert.equal(socialSave(bonCritical.snapshot.state[1],'will'),3);
 assert.equal(bonCritical.snapshot.state[1].conditions.find(c=>c.name==='Bon Mot')?.durationRounds,10);
 const unownedBon=initialCombatantSnapshot([{...bonActor,feats:[]},bonTarget]);
 assert.equal(dispatchCombatAction(unownedBon,bonMotRequest('bon-unowned',bonActor.id,bonTarget.id),0,bonGeometry,{next:()=>.99}).snapshot.state[0].actionsRemaining,3);
+
+const bonFailure=dispatchCombatAction(bonInitial,bonMotRequest('bon-failure',bonActor.id,bonTarget.id),0,bonGeometry,{next:()=>0});
+assert.equal(bonFailure.snapshot.state[0].conditions.find(c=>c.name==='Bon Mot')?.value,2);
+const bonRecovery=dispatchCombatAction(bonFailure.snapshot,bonMotRequest('bon-recovery',bonActor.id,bonTarget.id),bonFailure.snapshot.revision,bonGeometry,{next:()=>.99});
+assert.equal(bonRecovery.snapshot.state[0].conditions.some(c=>c.name==='Bon Mot'),false);
