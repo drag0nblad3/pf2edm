@@ -9,7 +9,7 @@ import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects'
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
-import {validCommanderDrill} from '../commanderDrill';
+import {commanderDrillAvailable,validCommanderDrill} from '../commanderDrill';
 import {animistApparitions,selectPrimaryApparition} from '../animistApparitions';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
@@ -332,7 +332,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
-    for(const pc of party.filter(p=>p.source==='builder'&&p.className==='Commander')){
+    for(const pc of party.filter(commanderDrillAvailable)){
       const d=patches[pc.id]?.daily;
       if(!d||!validCommanderDrill(pc,party,d.preparedTactics??[],d.commanderSquadmateIds??[]))return;
     }
