@@ -26141,8 +26141,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26218,8 +26217,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26295,8 +26293,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26372,8 +26369,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26449,8 +26445,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26526,8 +26521,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26603,8 +26597,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26680,8 +26673,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26757,8 +26749,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
@@ -26834,8 +26825,7 @@
               "kind": "attack",
               "statistic": "spell-attack",
               "actor": "origin",
-              "rangeMode": "ranged",
-              "reduceCircumstanceAC": 2
+              "rangeMode": "ranged"
             }
           },
           {
