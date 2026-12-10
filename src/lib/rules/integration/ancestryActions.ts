@@ -239,6 +239,10 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   if (change.type === 'ancestry.consume-guidance') {
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
   }
+  if(change.type==='ancestry.remove-self-condition'){
+    if(typeof d.name!=='string')throw Error('Missing self condition identity');
+    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id))}:c);
+  }
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
