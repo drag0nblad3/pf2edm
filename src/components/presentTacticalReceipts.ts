@@ -32,18 +32,25 @@ type ReceiptPorts=ReturnType<typeof createTacticalVfxActions> & {
  combatantSnapshot:RuleSnapshot<Combatant[]>;
  presentedPilotReceipts:{current:number};
  setReachSpellActive:(active:boolean)=>void;
+ setConsumablesUsedByPc:(update:(prev:Record<string,string[]>)=>Record<string,string[]>)=>void;
  pushLog:(entry:Omit<CombatLogEntry,'id'|'round'>)=>void;
  focusActionAndReturn:ReturnType<typeof useTacticalCamera>['focusActionAndReturn'];
  enemyStepDelayRef:{current:number};
  combatants:Combatant[];
  triggerReactiveStrikes:(actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase,strikeTarget?:Combatant)=>void;
 };
-export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes}:ReceiptPorts){
+export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes,setConsumablesUsedByPc}:ReceiptPorts){
     const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
     presentedPilotReceipts.current = combatantSnapshot.receipts.length;
     for (const receipt of receipts) {
       const actor = combatantSnapshot.state.find(c => c.id === receipt.request.actorId);
       if(!actor)continue;
+      for(const debit of receipt.changes.filter(c=>c.type==='spell.debit')){
+        const key=debit.data.optionKey;
+        const itemId=typeof key==='string'?key.match(/^scroll:\d+:(.+)$/)?.[1]:undefined;
+        const item=itemId&&actor.consumables?.find(i=>i.id===itemId&&i.scrollSpell);
+        if(item&&actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),item.name]}));
+      }
       setReachSpellActive(false);
       // Presentation is derived from newly committed events, including nested
       // reactions. Enemy AC is deliberately not printed in player-facing logs.
