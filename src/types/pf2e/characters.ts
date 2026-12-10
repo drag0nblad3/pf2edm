@@ -97,7 +97,10 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'widen_spell'
+    | 'conceal_spell'
     | 'class_stance'
+    | 'fascinating_performance'
+    | 'bon_mot'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
@@ -470,6 +473,8 @@ export interface CharacterSheet {
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
   downtimeUsage?: { sessionNumber: number; days: number };
+  /** Published spell source → level at last failed Learn a Spell attempt. */
+  failedSpellLearning?: Record<string,number>;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */

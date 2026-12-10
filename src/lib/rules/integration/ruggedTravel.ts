@@ -1,7 +1,8 @@
 import {creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {getAreaCoverBonus} from '../combat/statistics';
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import {canonicalDamageType} from '../../damagePackets';
+import type {Combatant,GridTile,DamagePacket} from '../../../types/pf2e';
 export const boneScavengerRootId='pathfinder-npc-core:8IVbWVMYUhBE4Yyc';
 /** Exact pinned NPC Core occurrence OtnUBBBUXOYTXoxi. */
 export function hasReviewedRuggedTravel(actor:Combatant):boolean{
@@ -42,4 +43,14 @@ export function boneArmorPlanCurrent(a:Combatant,state:readonly Combatant[],p:Bo
   const c=state.find(v=>v.id===row.id);
   return !!c&&armorAdjacent(a,c)&&c.x===row.x&&c.y===row.y&&c.zFt===row.zFt&&c.zFt===a.zFt&&footprintWidth(c)===row.footprint&&[0,1,2,4].includes(row.cover)&&!unsupportedRecipient(c,state);
  })&&p.targets.some(row=>state.find(c=>c.id===row.id)?.side!=='enemy');
+}
+
+/** Common typed-damage admission, independent of the action delivering it.
+ * Geometry is supplied by the transaction owner, never guessed from a
+ * combatant's location alone. Actual mitigation and reaction expenditure
+ * remain in applyCombatDamage. */
+export function planDamageTriggeredRetaliation(state:readonly Combatant[],targetId:string,packets:readonly DamagePacket[],tiles?:Map<string,GridTile>):BoneArmorPlan|undefined{
+ if(!tiles||!packets.some(p=>canonicalDamageType(p.type)==='bludgeoning'&&p.amount>0))return;
+ const target=state.find(c=>c.id===targetId);
+ return target?planBoneArmor(target,state,tiles):undefined;
 }
