@@ -2,45 +2,9 @@ import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import {
   addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
-  cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
-  getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
-  isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
-  unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
-  getConditionValue,
-  getEffectiveAC,
-  getEffectiveAttackBonus,
-  getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
-  getTargetVisibilityState,
-  getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
-  removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
 } from '../lib/combatEngine';
-import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
+import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMovementTab({context}: {context:TacticalBoardViewContext}) {

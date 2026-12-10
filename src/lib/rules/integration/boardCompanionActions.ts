@@ -1,7 +1,7 @@
 import { creatureDistanceFt, nearestLegalAnchor, footprintWidth, creatureSizeRank } from '../combat/gridGeometry';
 import type { Combatant, CombatEncounterData, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import { findOpenTileNear, getTileElevationFt, getPf2eDistanceFt3D } from '../../combatEngine';
+import { getTileElevationFt } from '../../combatEngine';
 import { playSfx } from '../../sfx';
 import {planSustainSummon} from './combatSustain';
 import type { BoardMoveMode } from './combatTargetingPreview';

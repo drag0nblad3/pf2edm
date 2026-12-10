@@ -1,5 +1,5 @@
-import { normalizeTraits, TRAIT_REGISTRY } from './traitRegistry.ts';
-import type { NormalizedTrait, TraitParameter, TraitScope, TraitSet } from './traitRegistry.ts';
+import { normalizeTraits } from './traitRegistry.ts';
+import type { NormalizedTrait, TraitParameter, TraitSet } from './traitRegistry.ts';
 
 /**
  * Structural projection of Agent A's TraitRef/TraitDomain contracts (PR #34).
@@ -45,7 +45,4 @@ export function projectActionTraits(raw:readonly string[],sourceScope:'feat'|'sp
   const selected=source.active.filter(t=>actionIds.has(t.id));
   const action=normalizeTraits(selected.map(t=>t.raw),'action');
   return {action,source};
-}
-export function recognizedTraitIds(scope:TraitScope):readonly string[] {
-  return [...TRAIT_REGISTRY.values()].filter(d=>d.scopes.includes(scope)).map(d=>d.id).sort();
 }
