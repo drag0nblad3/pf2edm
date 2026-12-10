@@ -1,6 +1,6 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 import { classSourceFacts } from './characterSourceFacts';
-import {sourceClassRankFloor,sourceNoncasterProfile} from './sourceClassProgression';
+import {sourceClassRankFloor,sourceNoncasterProfile,sourceClassProfile} from './sourceClassProgression';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
 /** Monk Powerful Fist, progression edge iqbky, class-features:SB8UJ8rZmvbcBweJ.
@@ -74,6 +74,10 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
 
 function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.trim().toLowerCase();
+  if (['animist','necromancer'].includes(lower)) {
+    const profile=sourceClassProfile(className);
+    if(profile)return profile;
+  }
   if (lower === 'gunslinger'||lower === 'inventor') {
     const profile=sourceNoncasterProfile(className);
     if(profile)return profile;
