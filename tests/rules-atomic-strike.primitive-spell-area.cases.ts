@@ -115,6 +115,12 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
     assert.equal(rider.expiresAt,expected.expiresAt,name);
    }
   }
+  const persistent=option.spell.saveOutcomes?.criticalFailure.persistent??[];
+  for(const expected of persistent){
+   const rider=after.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType?.toLowerCase()===expected.type.toLowerCase());
+   assert.ok(rider,name+' persistent damage grant');
+   assert.equal(rider.sourceId,caster.id,name);
+  }
   if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0,name);
   else if(!cantrip)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1,name);
   assert.equal(result.snapshot.state[0].actionsRemaining,3-cost,name);
@@ -125,6 +131,11 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const arrow=resolvePrimitiveSpell('Arrow Salvo',6,'primal',11);
   assert.deepEqual(timber.saveOutcomes?.criticalFailure.conditions,[{name:'Dazzled',durationRounds:1,expiresOn:'target',expiresAt:'end'}]);
   assert.deepEqual(arrow.saveOutcomes?.criticalFailure.conditions,[{name:'Prone'}]);
+  for(const rank of [1,3,10]){
+   const caustic=resolvePrimitiveSpell('Caustic Blast',0,'arcane',rank*2-1);
+   assert.deepEqual(caustic.saveOutcomes?.criticalFailure.persistent,[{formula:String(1+Math.floor((rank-1)/2)),type:'acid'}]);
+   assert.equal(caustic.saveOutcomes?.failure.persistent,undefined);
+  }
  }
 
  // Test source discovery without maintaining a per-content activation list.
