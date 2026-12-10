@@ -14,6 +14,16 @@ assert.ok(complexHazardChoices(bladesNode,bladesBase,bladesParty).some(c=>c.acti
 let p=planComplexHazardAction(bladesSession,bladesBase,bladesParty,{kind:'enter'},'blades-entry',{next:()=>.5})!;
 assert.ok(p?.complexHazardEncounter);
 assert.equal(complexHazardCheckpointIssue(bladesSession,p,bladesParty.map(a=>a.id)),undefined);
+// The hazard does not own a second implementation of ordinary movement.
+const stride=complexHazardChoices(bladesNode,p,bladesParty).find(c=>c.action.kind==='stride');
+assert.ok(stride);
+const strideState=planComplexHazardAction(bladesSession,p,bladesParty,stride.action,'native-stride',{next:()=>{throw Error('Ordinary Stride must not roll');}})!;
+assert.ok(strideState?.complexHazardEncounter);
+const before=p.complexHazardEncounter.snapshot,after=strideState.complexHazardEncounter.snapshot;
+assert.equal(after.revision,before.revision+1);
+assert.equal(after.receipts.at(-1)?.request.actionId,'basic:stride');
+const movedId=after.receipts.at(-1)!.request.actorId;
+assert.equal(after.state.combatants.find(a=>a.id===movedId)!.actionsRemaining,before.state.combatants.find(a=>a.id===movedId)!.actionsRemaining-1);
 let serial=0;
 for(let i=0;i<4;i++){
  const choices=complexHazardChoices(bladesNode,p,bladesParty);

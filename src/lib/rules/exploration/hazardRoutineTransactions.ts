@@ -1,4 +1,5 @@
-import {settleFirstActionConditions} from '../effects/firstActionCondition';
+import {planSpellCastDebit} from '../integration/spellCastDebit';
+import {planFirstActionExpiry,applyFirstActionExpiry} from '../effects/firstActionCondition';
 import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
@@ -145,11 +146,12 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   const targetId=request.targetIds[0],actor=actors.find(a=>a.id===request.actorId),key=request.choices?.optionKey,rank=request.choices?.rank;
   if(!actor||actor.defeated||actor.currentHp<=0||authority.turnOwnerId!==actor.id||typeof key!=='string'||typeof rank!=='number'||!authority.counteractAccess?.(actor,targetId))return;
   if(routine?(d.kind!=='frozen'||routine.kind!=='frozen'||!routine.value.targets.some(t=>t.actorId===targetId)):targetId!==d.value.placementId)return;
-  const debit=planCombatActionDebit(actors,actor.id,2,0,'ordinary');
   const prepared=preparePaidHazardDispel(actor,key,rank);
-  if(!debit||!prepared)return;
+  if(!prepared)return;
+  const debit=planSpellCastDebit(actors,{actorId:actor.id,optionKey:key,rank,actionCost:2},prepared.plan.spell);
+  if(!debit.ok)return;
   const result=resolvePaidHazardDispel(prepared,d.value.counteract,roll);
-  actors=applyCombatActionDebit(actors,debit).map(a=>a.id===actor.id?{...a,spellcasters:result.spellcasters}:a);
+  actors=debit.state;
   check={actorId:actor.id,degree:result.check?.degree??'disrupted'};
   if(result.counteracted){
    if(d.kind==='frozen'&&routine?.kind==='frozen'){
@@ -162,7 +164,7 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
  if(!routine&&!disabled&&!check)return;
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
  const events:RuleEvent[]=[],changes:StateChange[]=[];
- if(action==='hazard:disable'||action==='hazard:counteract')actors=settleFirstActionConditions(actors,{...base,id:request.id+':completed',type:check?.degree==='disrupted'?'action.disrupted':'action.completed',targetIds:request.targetIds,data:{}},2);
+ if(action==='hazard:disable'||action==='hazard:counteract')for(const expiry of planFirstActionExpiry(snapshot.state.combatants,actors,request,source,2)){actors=applyFirstActionExpiry(actors,expiry);changes.push(expiry);}
  for(const [i,o] of outcomes.entries()){
   events.push({...base,id:request.id+':save:'+i,type:'check.degree',targetIds:[o.actorId],data:{degree:o.degree,sourceId:source.id}});
   if(o.amount!==undefined)events.push({...base,id:request.id+':damage:'+i,type:'damage.after',targetIds:[o.actorId],data:{amount:o.amount,hpLost:o.hpLost??0}});
