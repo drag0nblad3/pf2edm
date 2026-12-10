@@ -5,10 +5,9 @@ import { readRecordedWallet,walletCopper } from '../lib/characterWallet';
 import { buyCampaignMerchantItem,claimCampaignVaultItem } from '../lib/campaignMerchantTransactions';
 import {useRuneForge} from './useRuneForge';
 import {RuneForgePanel} from './RuneForgePanel';
-import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
-import React, { useEffect, useMemo, useState } from 'react';
-import {craftingChoices} from '../lib/campaigns/crafting';
-import {spellLearningChoices} from '../lib/campaigns/learnSpell';
+import { DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
+import React, { useEffect, useState } from 'react';
+import {DowntimeProjectPanel} from './DowntimeProjectPanel';
 import { ArrowUpCircle, Briefcase, Coins, Hammer, Package, ShoppingBag, Sparkles } from 'lucide-react';
 import { AttributeKey, CampaignState, CampaignVaultItem, CharacterSheet } from '../types/pf2e';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
@@ -73,16 +72,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const [dtSkill, setDtSkill] = useState<IncomeSkill>(trainedSkills[0]?.key ?? 'crafting');
   const [dtTaskLevel, setDtTaskLevel] = useState<number>(Math.max(0, selectedDtPc?.level ?? 1));
   const { total: downtimeDays, remaining: remainingDays } = getDowntimeBudget(campaign, selectedDtPc);
-  const [projectKind, setProjectKind] = useState<DowntimeProject>('Research');
-  const [projectDescription, setProjectDescription] = useState('');
-  const [projectNotice, setProjectNotice] = useState('');
   const [dtDays, setDtDays] = useState<number>(8);
-  const craftOptions=useMemo(()=>selectedDtPc?craftingChoices(selectedDtPc):[],[selectedDtPc]);
-  const craftItem=craftOptions.find(e=>e.id===projectDescription);
-  const learningOptions=useMemo(()=>selectedDtPc?spellLearningChoices(selectedDtPc):[],[selectedDtPc]);
-  const learningChoice=learningOptions.find(s=>s.sourceId===projectDescription);
-  const learningBlocked=projectKind==='Learn a Spell'&&(!learningChoice||treasuryGp<(learningChoice?.priceCopper??Infinity)/100);
-  const craftBlocked=projectKind==='Crafting'&&(!craftItem||Math.min(dtDays,remainingDays)<2||treasuryGp<(craftItem?.priceGp??Infinity));
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
 
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
@@ -379,20 +369,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </div>
         )}
 
-        <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
-          <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
-          <p className="text-xs text-[#9CA3AF]">Craft common mundane gear or study common spells at the Lodge using the party treasury; recovery applies nightly healing and daily preparations. Other projects reserve days for GM adjudication.</p>
-          <select value={projectKind} onChange={(e) => {setProjectKind(e.target.value as DowntimeProject);setProjectDescription('');setProjectNotice('');}} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]">
-            {DOWNTIME_PROJECTS.map(kind => <option key={kind}>{kind}</option>)}
-          </select>
-          {projectKind==='Crafting'?<><select value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs"><option value="">Choose mundane gear (trained Crafting)</option>{craftOptions.map(e=><option key={e.id} value={e.id}>{e.n}{e.pricePer>1?' (lot of '+e.pricePer+')':''} · {formatGpAmount(e.priceGp!)}</option>)}</select><p className="text-xs text-[#9CA3AF]">Two setup days, Crafting check, then remaining selected days can reduce the material cost to half price. Full price must be available before rolling; finished gear goes to the assigned vault.</p></>:projectKind==='Learn a Spell'?<><select value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs"><option value="">Choose an available common spell</option>{learningOptions.map(s=><option key={s.sourceId} value={s.sourceId}>{s.name} · {s.rank===0?'cantrip':'rank '+s.rank} · {formatGpAmount(s.priceCopper/100)} · DC {s.dc}</option>)}</select><p className="text-xs text-[#9CA3AF]">Wizard, Magus and Witch main-class prepared spellbooks or familiar lists only. Study with Lodge resources for one downtime day. Failure prevents another attempt until you gain a level.</p></>:projectKind!=='Recovery'&&<input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]" />}
-          <button type="button" disabled={!selectedDtPc || !remainingDays || craftBlocked || learningBlocked || (projectKind!=='Recovery'&&!projectDescription.trim())} onClick={() => {
-            if (selectedDtPc && onRecordDowntimeProject(selectedDtPc.id, projectKind, Math.min(dtDays, remainingDays), projectDescription)) {
-              setProjectDescription(''); setProjectNotice(projectKind==='Crafting'||projectKind==='Learn a Spell'?'Attempt recorded; check the ledger for its result.':'Project recorded; remaining days updated.');
-            } else setProjectNotice('Project could not be recorded.');
-          }} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">{projectKind==='Crafting'?'Craft (up to '+Math.min(dtDays,remainingDays)+' days)':projectKind==='Learn a Spell'?'Learn a Spell (1 day)':'Reserve '+Math.min(dtDays,remainingDays)+' day(s)'}</button>
-          {projectNotice && <p className="text-xs text-[#9CA3AF]">{projectNotice}</p>}
-        </div>
+        <DowntimeProjectPanel key={selectedDtPc?.id??"none"} pc={selectedDtPc} days={Math.min(dtDays,remainingDays)} treasuryGp={treasuryGp} freeArchetype={campaign.variantRules?.freeArchetype===true} onRecord={onRecordDowntimeProject}/>
         {downtimeLog.length > 0 && (
           <div className="space-y-1 pt-1">
             <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] font-semibold">
