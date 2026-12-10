@@ -221,3 +221,25 @@ assert.equal(soloReady.native.basicArea?.triggeringActorId,'comb-pc-'+runeScout.
 const soloResolution=settleReservedBasicSaveHazard(soloReady.snapshot,rune,0,soloReady.native.basicArea!,{next:()=>.1})!;
 assert.ok(projectHazardCheckpoint(runeEntry.progress,rune,soloReady.snapshot,soloResolution));
 console.log('Fireball Rune optional approach: source-backed reservation, single scout outside-party geometry, native settlement.');
+
+import {hazardCounteractOptions} from '../src/lib/campaigns/hazardCounteract';
+const dispel=resolveSpellEntry('Dispel Magic',2,'arcane',runeScout.level);
+const dispeller={...runeScout,className:'Wizard'};
+const dispelCaster={...caster,tradition:'arcane' as const,ability:'int' as const,attackBonus:12,spellDC:22,spells:[dispel],preparedCantrips:[],slotsMax:{2:1},slotsUsed:{2:0},preparedSlots:{2:[{spellName:'Dispel Magic',expended:false}]}} as SpellcasterProfile;
+const dispelProgress={...runeScoutProgress,partyCasters:{[actor.id]:[dispelCaster]}};
+const dispelOption=hazardCounteractOptions(runeScene,dispelProgress,dispeller)[0];
+assert.ok(dispelOption,'A current prepared Dispel Magic is available');
+const dispelRequest={kind:'counteract' as const,actor:dispeller,optionKey:dispelOption.key,rank:dispelOption.rank,transactionId:'dispel-rune',lineOfEffectAndRangeReady:true,triggerSettlementReady:true};
+const dispelled=planHazardAttempt(runeSession,dispelProgress,dispelRequest,()=>15)!;
+assert.equal(dispelled.progress.simpleHazardStates?.[rune.placementId].phase,'disabled');
+assert.equal(dispelled.progress.partyCasters?.[actor.id][0].preparedSlots?.[2][0].expended,true);
+assert.equal(dispelCaster.preparedSlots?.[2][0].expended,false);
+assert.equal(planHazardAttempt(runeSession,dispelled.progress,dispelRequest,never),undefined);
+const failedDispel=planHazardAttempt(runeSession,dispelProgress,dispelRequest,()=>5)!;
+assert.equal(failedDispel.progress.simpleHazardStates?.[rune.placementId].phase,'discovered');
+assert.equal(failedDispel.progress.partyCasters?.[actor.id][0].preparedSlots?.[2][0].expended,true);
+const criticalDispel=planHazardAttempt(runeSession,dispelProgress,dispelRequest,()=>1)!;
+assert.equal(criticalDispel.progress.simpleHazardStates?.[rune.placementId].phase,'trigger-pending');
+assert.equal(criticalDispel.progress.partyCasters?.[actor.id][0].preparedSlots?.[2][0].expended,true);
+assert.equal(planHazardAttempt(runeSession,dispelProgress,{...dispelRequest,lineOfEffectAndRangeReady:false},never),undefined);
+console.log('Hazard Dispel Magic: paid prepared cast, counteract rank rules, failed cast debit and critical-failure reservation.');

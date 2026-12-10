@@ -50,7 +50,7 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
     searchArea:{sceneId:'node-s8-corin-cliff-run',label:'Search the old supply tunnel'},
     id: 'hazard-s8-citadel-fireball-rune', sourceId: 'hazards:2GAOUxDfoA48uCWP',
     name: 'Fireball Rune', level: 5, complex: false, resolution: 'manual',
-    location: 'A disused semaphore supply tunnel opening onto the cliff approach. A separate waiting ledge lies more than 40 feet from the sensor boundary; only the selected scout approaches the tunnel.',
+    location: 'A disused semaphore supply tunnel opening onto the cliff approach. A separate waiting ledge lies more than 40 feet from the sensor boundary; only the selected scout approaches the tunnel. A clear casting ledge 25 feet from the rune allows counteracting the discovered magical effect without entering the sensor.',
     gmGuidance: 'The sleeper cell has warded the tunnel with a magical sensor. Use the published detection, erasure or counteract options and fireball trigger. Corin’s normal cliff route remains accessible; do not add the rune to the dragon fight.',
   }],
   'node-s14-buried-court-explore': [{

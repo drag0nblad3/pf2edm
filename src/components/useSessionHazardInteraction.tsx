@@ -13,12 +13,12 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   const hazardChoices=currentNode?.type==='exploration'?sideOfficeChoices(currentNode,autosavePayload,party):[];
   const pendingHazard=!!pendingHazardIssue(simpleHazardStates);
 
-  const handleSideOfficeHazard=async(kind:'entry'|'disable'|'resume',actorId?:string)=>{
+  const handleSideOfficeHazard=async(kind:'entry'|'disable'|'counteract'|'resume',actorId?:string,optionKey?:string,rank?:number)=>{
     if(hazardLock.current||currentNode?.type!=='exploration'||!supportedSoloHazardScene(currentNode.id))return;
     const choice=hazardChoices.find(p=>p.id===actorId),actor=party.find(p=>p.id===actorId);
-    if(kind==='resume'?!pendingHazard:!choice||!actor||pendingHazard||kind==='disable'&&!choice.disable)return;
+    if(kind==='resume'?!pendingHazard:!choice||!actor||pendingHazard||kind==='disable'&&!choice.disable||kind==='counteract'&&!choice.counteracts.some(c=>c.key===optionKey&&c.rank===rank))return;
     const tunnel=currentNode.id===supplyTunnelSceneId;
-    if(!window.confirm(tunnel?'Send one agent into the optional supply tunnel while the others wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
+    if(!window.confirm(kind==='counteract'?'Cast Dispel Magic from the clear approach to the discovered rune? The selected spell slot will be spent even if the attempt fails. A critical failure can trigger the hazard.':tunnel?'Send one agent into the optional supply tunnel while the others wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
     hazardLock.current=true;
     flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
     try{
@@ -27,7 +27,8 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
          JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||
          JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||
          JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||
-         JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Expedition checkpoint not current; try again.');
+         JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags)||
+         JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{}))throw Error('Expedition checkpoint not current; try again.');
       const random={next:Math.random};
       const projector=sideOfficeProjection((damage,hardness)=>window.confirm('Shield Block: incoming physical damage '+damage+', Hardness '+hardness+'. Use the reaction?'));
       if(kind==='resume'){
@@ -38,8 +39,9 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
         // Access is the authored solo entry or safe-side socket action, not a
         // fabricated map collision. The native eligibility is checked again.
         const liveChoice=sideOfficeChoices(currentNode,progress,party).find(p=>p.id===actorId);
-        if(!actor||!liveChoice||kind==='disable'&&!liveChoice.disable)throw Error('Approach unavailable');
+        if(!actor||!liveChoice||kind==='disable'&&!liveChoice.disable||kind==='counteract'&&!liveChoice.counteracts.some(c=>c.key===optionKey&&c.rank===rank))throw Error('Approach unavailable');
         const request=kind==='entry'?{kind,actor,transactionId,pressureConfirmed:true,triggerSettlementReady:true}:
+          kind==='counteract'?{kind,actor,transactionId,optionKey:optionKey!,rank:rank!,lineOfEffectAndRangeReady:true,triggerSettlementReady:true}:
           {kind,actor,transactionId,authority:{accessAndToolkitReady:true,triggerSettlementReady:true}};
         const result=await executeCampaignHazardAttempt(campaignId,session,progress,party,request,projector,random,adoptHazard);
         adoptHazard(result.progress);

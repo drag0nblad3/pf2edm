@@ -418,7 +418,7 @@ function useSessionRunnerController({
     setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});
     setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
     flagsNow.current=progress.sessionFlags;setSessionFlags(progress.sessionFlags);
-    setPartyShieldHp(progress.partyShieldHp??{});setXpLedger(progress.xpLedger??[]);if(progress.restClock)setRestClock(progress.restClock);
+    setPartyShieldHp(progress.partyShieldHp??{});if(progress.partyCasters)setPartyCasters(progress.partyCasters);setXpLedger(progress.xpLedger??[]);if(progress.restClock)setRestClock(progress.restClock);
   });
   const {reset:resetRestAutosave,warning:restAutosaveWarning}=useRestAutosave(campaign,session,party,savedProgress,autosavePayload,!!settling||hazard.hazardBusy||!restrictedAuthority.ok);
 
