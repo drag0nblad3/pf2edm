@@ -26,7 +26,7 @@ import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
 import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import type { Combatant, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
+import type { Combatant, DamagePacket, PersistentDamageComponent, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -37,7 +37,7 @@ import { type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
+ extra?:{/** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;precision?:number;attackerId?:string;physicalAttack?:boolean;strike?:boolean;packets?:DamagePacket[];persistent?:PersistentDamageComponent[];persistentOrigin?:{sourceId:string;applicationId:string};persistentRecovery?:readonly ConditionInstance[];falling?:boolean;magical?:boolean;blockHardness?:number;magicShieldHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;orcFerocity?:boolean;damageSource?:DamageSourceContext;boneArmor?:BoneArmorPlan;reactionResistance?:number;reactionDamageIncrease?:number;phaseFamiliarResistance?:number };
 }
 /** Supplied by the trusted action owner, never by a user damage request. */
 export interface RegenerationDamageAuthority {
@@ -170,7 +170,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         nextConditions=addOrUpdateCondition(nextConditions,fear,c.hasBravery);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...origin});
+      if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
     let defeated = c.defeated;
