@@ -38,7 +38,8 @@ export function deriveAreaProgram(source){
  const text=String(s.description?.value??'').trim();
  const split=/^<p>([^<>]+(?:@UUID\[[^\]]+\][^<>]*)?)<\/p>\s*<hr\s*\/?>\s*<p><strong>Heightened \(\+(\d+)\)<\/strong>\s*([^<>]+)<\/p>$/.exec(text);
  if(!split||Number(split[2])!==h.interval)return fail('text:unbound-heightening-or-paragraph');
- const rankHeading=new RegExp('^(?:The (?:initial )?damage increases by|Increase the damage by) '+escape(h.damage[id])+'(?:, and the persistent damage on a critical failure increases by ([1-9]\\d*))?\\.?
+ const rankHeading=new RegExp('^(?:The (?:initial )?damage increases by|Increase the damage by) '+escape(h.damage[id])+'(?:, and the persistent damage on a critical failure increases by ([1-9]\\d*))?\\.?$','i').exec(split[3]);
+ if(!rankHeading)return fail('text:unbound-heightening-or-paragraph');
  let body=split[1].trim();
  const first=body.match(/^[^.]+\./)?.[0];
  if(first&&flavor.some(re=>re.test(first)))body=body.slice(first.length).trim();
@@ -65,39 +66,6 @@ export function deriveAreaProgram(source){
  }
  if(!!rankHeading[1]!==!!persistentRank)return fail('text:unbound-persistent-heightening');
  return {ok:true,review:{target:'area',...(saveBranches.criticalFailure.length?{saveBranches}:{}),...(persistentRank?{persistentRank}:{})}};
-}
-export function discoverAreaPrograms(sources,dni,integrability){
- const excluded=new Set(dni.entries.filter(x=>x.status==='DNI').map(x=>x.id));
- const strong=new Set(['not-integrable','needs-ruling','likely-not-integrable']);
- const blocked=new Map(integrability.rows.filter(x=>strong.has(x.status)).map(x=>[x.id,x.status]));
- return [...sources.values()].map(source=>{
-  if(excluded.has(source.id))return {sourceId:source.id,name:source.name,status:'dni',blocker:'DNI'};
-  if(blocked.has(source.id))return {sourceId:source.id,name:source.name,status:'blocked',blocker:'integrability:'+blocked.get(source.id)};
-  const result=deriveAreaProgram(source);
-  return {sourceId:source.id,name:source.name,status:result.ok?'family-complete':'blocked',...(result.ok?{review:result.review}:{blocker:result.reason})};
- });
-}
-,'i').exec(split[3]);
- if(!rankHeading)return fail('text:unbound-heightening-or-paragraph');
- let body=split[1].trim();
- const first=body.match(/^[^.]+\./)?.[0];
- if(first&&flavor.some(re=>re.test(first)))body=body.slice(first.length).trim();
- const amount=escape(p.formula)+' '+escape(p.type)+' damage';
- const basic='(?:,? with a basic '+stats[save.statistic]+' sav(?:e|ing throw)| \\(basic '+stats[save.statistic]+' save\\))';
- const subject='(?:All creatures in the affected area|Any creature in the area|Each creature in the area|Creatures in the area)';
- const immediate=new RegExp('^(?:'+subject+' takes? '+amount+basic+'|You deal '+amount+' to creatures in the area'+basic+'|A bolt of lightning strikes outward from your hand, dealing '+amount+'|A roaring blast of fire detonates at a spot you designate, dealing '+amount+'|You create a shell of acid around yourself that immediately bursts outward, dealing '+amount+' to each creature in the area'+basic+'|The animals swarm around the creatures in the area, dealing each of them '+amount+basic+')\\.','i');
- const match=immediate.exec(body);
- if(!match)return fail('text:unbound-damage-clause');
- body=body.slice(match[0].length).trim();
- const saveBranches={criticalFailure:[],failure:[],success:[],criticalSuccess:[]};
- if(body){
-  if(/^On a critical failure, the target is knocked @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Prone\] from the force of the impact\.$/.test(body)){
-   saveBranches.criticalFailure.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:j91X7x0XSomq8d60',name:'Prone',value:null}});
-  }else if(/^A creature that critically fails its save is knocked for a loop, making it @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Dazzled\] until the end of its next turn\.$/.test(body)){
-   saveBranches.criticalFailure.push({primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:TkIyaNPgTZFBCCuh',name:'Dazzled',value:null,duration:{boundary:'end',owner:'recipient',turn:'next'}}});
-  }else return fail('text:unbound-rider');
- }
- return {ok:true,review:{target:'area',...(saveBranches.criticalFailure.length?{saveBranches}:{})}};
 }
 export function discoverAreaPrograms(sources,dni,integrability){
  const excluded=new Set(dni.entries.filter(x=>x.status==='DNI').map(x=>x.id));
