@@ -4,9 +4,7 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {scaleDamage} from '../resolution/damage';
 import {rollReviewedFormula,isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
-import {applyCombatDamage} from '../integration/combatDamage';
-import {settleCombatConditionGrants} from '../integration/combatConditionGrants';
-import {getConditionValue} from '../combat/conditionState';
+import {settleSaveOutcome} from '../integration/saveOutcomeSettlement';
 import {spellEffectImmunity} from '../integration/spellDisruption';
 
 export interface PublishedHazardBinding{
@@ -50,14 +48,13 @@ export function resolveHazardSaveEffect(d:HazardSaveEffect,state:readonly Combat
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...d.traits,'trap'],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
   const rule=d.rows[check.degree],amount=scaleDamage(base,rule.multiplier);
-  // A zero-damage outcome must never trigger weakness or damage reactions.
-  if(amount===0&&!rule.persistent&&!rule.increase){outcomes.push({actorId:target.id,degree:check.degree,amount:0,hpLost:0});continue;}
-  const result=applyCombatDamage(actors,{targetId:target.id,rawDamage:amount,damageType:d.damageType,isCrit:check.degree==='criticalFailure',extra:{magical:d.magical,spell:!!d.spellSourceId,damageSource:{magical:d.magical,ghostTouch:false}}},target.id,roll);
+  const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
+  const conditionIncreases=rule.increase?[{name:rule.increase.name,amount:typeof rule.increase.amount==='number'?rule.increase.amount:rollReviewedFormula(rule.increase.amount,roll)}]:[];
+  const result=settleSaveOutcome(actors,{packets:amount?[{type:d.damageType,amount}]:[],conditions,persistent:[],conditionIncreases},{
+    originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,
+    fallbackDamageType:d.damageType,criticalDamage:check.degree==='criticalFailure',magical:d.magical,spell:!!d.spellSourceId,
+    damageSource:{magical:d.magical,ghostTouch:false}},roll);
   actors=result.state;
-  const after=actors.find(a=>a.id===target.id)!,grants:ConditionInstance[]=[];
-  if(rule.persistent)grants.push({name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type});
-  if(rule.increase){const delta=typeof rule.increase.amount==='number'?rule.increase.amount:rollReviewedFormula(rule.increase.amount,roll);grants.push({name:rule.increase.name,value:getConditionValue(after,rule.increase.name)+delta});}
-  actors=settleCombatConditionGrants(actors,target.id,grants,{sourceId:d.sourceId,applicationId});
   outcomes.push({actorId:target.id,degree:check.degree,amount:result.damage,hpLost:Math.max(0,target.currentHp-actors.find(a=>a.id===target.id)!.currentHp)});
  }
  return {state:actors,base,outcomes};

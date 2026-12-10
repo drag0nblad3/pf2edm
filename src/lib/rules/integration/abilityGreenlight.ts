@@ -16,6 +16,7 @@ import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
 import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
 import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
+import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
 import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
@@ -160,6 +161,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
+ if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);

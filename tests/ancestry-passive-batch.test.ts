@@ -1,3 +1,4 @@
+import './skill-demoralize-contributions.cases';
 import assert from 'node:assert/strict';
 import type {ImportedFeat,WeaponGroup,AttributeKey} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/compendium/characterRules';

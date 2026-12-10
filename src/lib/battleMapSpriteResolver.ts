@@ -6,7 +6,7 @@ import type {
 } from '../types/pf2e/combat';
 import type { BoardEffectArea } from './rules/integration/boardEffectPreview';
 import type { ExpendedPhysicalCopy } from './rules/integration/physicalGroundInventory';
-import type { BattleMapSpriteId, SpriteLayer } from '../data/battleMapSpriteAtlas';
+import { getSpriteLayer, isBattleMapSpriteId, type BattleMapSpriteId, type SpriteLayer } from '../data/battleMapSpriteMetadata';
 
 import type { MapLayerPreference } from './battleMapPreferences';
 
@@ -38,6 +38,7 @@ export interface BattleMapSpritePlacement {
   offsetYRatio?: number;
   label?: string;
   accent?: 'objective' | 'loot' | 'hazard' | 'light';
+  clipCells?: readonly string[];
 }
 
 export interface BattleMapSpriteSceneInput {
@@ -47,33 +48,14 @@ export interface BattleMapSpriteSceneInput {
   areas: readonly BoardEffectArea[];
   showEffectAreas: boolean;
   completedObjectiveIds: readonly string[];
+  round?: number;
   hazardsDisabled: boolean;
   mapLayerMode: BattleMapLayerMode;
   physicalGroundCopies?: readonly ExpendedPhysicalCopy[];
   extraGroundLoot?: readonly GroundLootVisual[];
   occupiedTileKeys?: ReadonlySet<string>;
-  summonedUnits?: readonly { id: string; x: number; y: number }[];
+  summonedUnits?: readonly { id: string; x: number; y: number; span?: number }[];
 }
-
-const EMISSIVE_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
-  'patch_darkness_void',
-  'vfx_light_orb',
-  'vfx_floating_flame',
-  'vfx_spiritual_weapon',
-  'vfx_timber_sentinel',
-  'wall_fire_segment',
-  'wall_force_segment',
-  'wall_wind_segment',
-  'vfx_starstone_conduit',
-  'cloud_obscuring_mist',
-  'cloud_toxic_miasma',
-  'cloud_alchemical_smoke',
-  'vfx_faerie_glitter',
-  'aura_bless_sigil',
-  'aura_bane_sigil',
-  'aura_ward_sigil',
-  'aura_summon_circle',
-]);
 
 const UNDERLAY_EMISSIVE_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
   'patch_darkness_void',
@@ -83,49 +65,10 @@ const UNDERLAY_EMISSIVE_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
   'aura_summon_circle',
 ]);
 
-const OBJECT_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
-  'prop_crate_liftable',
-  'prop_barrels_cover',
-  'prop_timber_barricade',
-  'prop_steel_baffle',
-  'prop_stone_pillar',
-  'prop_boulder_slag',
-  'prop_door_closed',
-  'prop_door_broken',
-  'prop_portcullis_gate',
-  'wall_stone_segment',
-  'wall_thorns_segment',
-  'wall_ice_segment',
-  'light_brazier_lit',
-  'light_campfire',
-  'light_lantern',
-  'light_torch',
-  'loot_bag',
-  'loot_weapon',
-  'loot_shield',
-  'loot_consumable',
-  'loot_relic',
-  'obj_beacon_marker',
-  'obj_banner_blue',
-  'obj_banner_red',
-  'obj_banner_neutral',
-  'obj_siege_target',
-  'obj_escort_cart',
-  'obj_checkpoint_arch',
-  'mech_arcane_prism',
-  'mech_valve_wheel',
-  'mech_lever_switch',
-  'mech_altar_bell',
-]);
-
-function inferLayer(spriteId: BattleMapSpriteId): SpriteLayer {
-  if (EMISSIVE_SPRITES.has(spriteId)) return 'emissive';
-  if (OBJECT_SPRITES.has(spriteId)) return 'object';
-  return 'ground';
-}
+const inferLayer = getSpriteLayer;
 
 function inferBand(spriteId: BattleMapSpriteId): 'underlay' | 'overlay' {
-  if (!EMISSIVE_SPRITES.has(spriteId)) return 'underlay';
+  if (getSpriteLayer(spriteId) !== 'emissive') return 'underlay';
   return UNDERLAY_EMISSIVE_SPRITES.has(spriteId) ? 'underlay' : 'overlay';
 }
 
@@ -148,17 +91,23 @@ export function resolveDroppedItemSpriteId(item: {
   kind?: string;
   category?: string;
 }): BattleMapSpriteId {
-  const text = `${item.kind ?? ''} ${item.category ?? ''} ${item.name ?? ''}`.toLowerCase();
+  // Source categories win over ambiguous item names (e.g. an alchemical bomb).
+  const kind = (item.kind ?? '').trim().toLowerCase();
+  const category = (item.category ?? '').trim().toLowerCase();
+  if (kind === 'shield' || category === 'shield') return 'loot_shield';
+  if (kind === 'consumable' || category === 'consumable' || category === 'consumables') return 'loot_consumable';
+  if (kind === 'weapon' || category === 'weapon' || category === 'weapons') return 'loot_weapon';
+  const text = `${kind} ${category} ${item.name ?? ''}`.toLowerCase();
   if (/\b(shield|buckler|targe|aegis|pavise)\b/.test(text)) return 'loot_shield';
   if (
-    /\b(weapon|sword|dagger|knife|spear|javelin|axe|hatchet|hammer|mace|bow|crossbow|dart|sling|halberd|glaive|rapier|scimitar|trident|club|flail|staff|gun|pistol|musket|bomb|starknife|kukri|lance)\b/.test(
+    /\b(weapon|sword|dagger|knife|spear|javelin|axe|hatchet|hammer|mace|bow|crossbow|dart|sling|halberd|glaive|rapier|scimitar|trident|club|flail|staff|gun|pistol|musket|starknife|kukri|lance)\b/.test(
       text
     )
   ) {
     return 'loot_weapon';
   }
   if (
-    /\b(consumable|potion|elixir|scroll|talisman|mutagen|oil|vial|antidote|antiplague|salve|feather token|ammunition|arrow|bolt)\b/.test(
+    /\b(consumable|potion|elixir|scroll|talisman|mutagen|bomb|oil|vial|antidote|antiplague|salve|feather token|ammunition|arrow|bolt)\b/.test(
       text
     )
   ) {
@@ -175,29 +124,38 @@ export function resolveDroppedItemSpriteId(item: {
 }
 
 export function resolveHazardSpriteId(tile: GridTile, hazardsDisabled: boolean): BattleMapSpriteId {
-  if (tile.spriteId && !hazardsDisabled) return tile.spriteId;
+  if (isBattleMapSpriteId(tile.spriteId) && !hazardsDisabled) return tile.spriteId;
   if (hazardsDisabled) return 'trap_disarmed_marker';
 
-  const text = `${tile.label ?? ''} ${tile.hazardDamage ?? ''} ${tile.hazardKind ?? ''}`.toLowerCase();
+  const label = (tile.label ?? '').toLowerCase();
+  const damage = (tile.hazardDamage ?? '').toLowerCase();
+  const text = `${label} ${damage}`;
+  // The artwork describes the authored feature, not its damage type. A hot
+  // steam vent is still a vent, and a Starstone rift is still a rift.
+  if (/\b(steam|hydrothermal|gas|vapou?r|fume|smoke|vent|miasma)\b/.test(label)) return 'trap_gas_vent';
+  if (/\b(rift|mirror feedback|planar tear|void tear|gravity fracture)\b/.test(label)) return 'patch_planar_rift';
+  if (/\b(pendulum|scythe|blade|saw)\b/.test(label)) return 'trap_scythe_blades';
+  if (/\b(psychic|mind-siphon|mental|stasis|temporal|entropy)\b/.test(label) && !/\b(pit|chasm|drop-off|trench)\b/.test(label)) return 'trap_arcane_glyph';
+  if (/\b(harmonic|harmonium|resonant|standing-wave|resonance)\b/.test(label) && /\bsonic\b/.test(damage)) return 'trap_arcane_glyph';
 
   if (/\b(starstone|conduit|shear)\b/.test(text) && !/\b(electric(?:ity|al)?|arc|lightning)\b/.test(text)) {
     return 'vfx_starstone_conduit';
   }
   if (/\b(rift|mirror feedback|planar|void tear)\b/.test(text)) return 'patch_planar_rift';
-  if (/\b(molten|lava|magma|crucible|slag|ember|fire|flame|scorch)\b/.test(text)) return 'patch_lava_embers';
+  if (/\b(molten|lava|magma|crucible|slag|embers?|fire|flames?|scorch|burning)\b/.test(text)) return 'patch_lava_embers';
   if (/\b(electric(?:ity|al)?|lightning|arc-conduit|siphon-conduit|rune-surge|shock|tesla|coil)\b/.test(text)) {
     return 'trap_electric_conduit';
   }
   if (/\b(steam|gas|vapor|fume|smoke|vent|surge vent|miasma)\b/.test(text)) return 'trap_gas_vent';
   if (/\b(ice|frost|rime|cold|freez|glacier|crevasse)\b/.test(text)) return 'patch_frost_ice';
   if (/\b(crystal|shattered-glass|shard|glass)\b/.test(text)) return 'patch_crystal_shards';
-  if (/\b(surf|tide|whirlpool|flood|undertow|rapids|vortex)\b/.test(text)) return 'patch_flood_whirlpool';
-  if (/\b(acid|caustic|vitriol|corros)\b/.test(text)) return 'patch_acid_pool';
-  if (/\b(poison|mold|spore|fung|blight)\b/.test(text)) return 'patch_poison_mold';
+  if (/\b(surf|tide|whirlpool|flood(?:ed|ing)?|undertow|rapids|vortex|spillway|tide-drop)\b/.test(text)) return 'patch_flood_whirlpool';
+  if (/\b(acid|caustic|vitriol|corros(?:ive|ion))\b/.test(text)) return 'patch_acid_pool';
+  if (/\b(poison|mold|spores?|fung(?:us|i|al)|blight)\b/.test(text)) return 'patch_poison_mold';
   if (/\b(slime|ooze|tar|ichor)\b/.test(text)) return 'patch_green_slime';
   if (/\b(quicksand|mud|mire|bog)\b/.test(text)) return 'patch_quicksand_mud';
-  if (/\b(snare|jaw|bear trap|clamp)\b/.test(text)) return 'trap_snare_jaws';
-  if (/\b(caltrop|spike|thorn|briar)\b/.test(text)) return 'trap_caltrops_spikes';
+  if (/\b(snares?|jaws?|bear trap|clamps?)\b/.test(text)) return 'trap_snare_jaws';
+  if (/\b(caltrops?|spikes?|thorns?|briars?)\b/.test(text)) return 'trap_caltrops_spikes';
   if (/\b(concealed pit|hidden pit|trapdoor)\b/.test(text)) return 'trap_pit_concealed';
   if (/\b(pit|chasm|drop-off|abyss|shaft|trench)\b/.test(text)) return 'trap_pit_open';
   if (/\b(scythe|blade|pendulum|saw|razor)\b/.test(text)) return 'trap_scythe_blades';
@@ -205,19 +163,21 @@ export function resolveHazardSpriteId(tile: GridTile, hazardsDisabled: boolean):
   if (/\b(deadfall|falling|crush|block|ceiling)\b/.test(text)) return 'trap_deadfall_block';
   if (/\b(tripwire|wire|rig)\b/.test(text)) return 'trap_tripwire_rig';
   if (/\b(haunt|spirit|ghost|phantom|wraith|skull|necrot)\b/.test(text)) return 'trap_haunt_anchor';
-  if (/\b(flytrap|maw|vine|plant|carnivor)\b/.test(text)) return 'trap_flytrap_maw';
+  if (/\b(flytraps?|maw|vines?|plants?|carnivor(?:ous|e))\b/.test(text)) return 'trap_flytrap_maw';
   if (/\b(chest|lock|coffer)\b/.test(text)) return 'trap_chest_lock';
-  if (/\b(pressure|plate|grate)\b/.test(text)) return 'trap_pressure_plate';
-  if (/\b(glyph|rune|sigil|ward|sonic|force|arcane|harmonic)\b/.test(text)) return 'trap_arcane_glyph';
+  if (/\b(glyph|rune|sigil|ward|sonic|force|arcane|harmonic|psychic|mental|void|vitality|spirit)\b/.test(text)) return 'trap_arcane_glyph';
+  if (/\b(pressure plate|trigger plate|pressure-pad)\b/.test(label)) return 'trap_pressure_plate';
 
-  return tile.hazardKind === 'environmental' ? 'patch_stone_rubble' : 'trap_pressure_plate';
+  // Legacy hazard tiles may be unclassified. Do not invent a mechanical
+  // pressure plate for a natural or unknown hazard; keep its rules unchanged.
+  return tile.hazardKind === 'trap' ? 'trap_pressure_plate' : 'patch_stone_rubble';
 }
 
 export function resolveTerrainPatchSpriteId(
   tile: GridTile,
   hasBackgroundMap: boolean
 ): BattleMapSpriteId | undefined {
-  if (tile.spriteId && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open' || tile.terrain === 'water')) {
+  if (isBattleMapSpriteId(tile.spriteId) && (tile.terrain === 'difficult' || tile.terrain === 'greater_difficult' || tile.terrain === 'open' || tile.terrain === 'water')) {
     return tile.spriteId;
   }
   if (tile.terrain === 'water') return /\b(whirlpool|surge|eddy|rapids|undertow)\b/i.test(tile.label ?? '') ? 'patch_flood_whirlpool' : undefined;
@@ -230,13 +190,13 @@ export function resolveTerrainPatchSpriteId(
   if (/\b(entangl(?:e|ed|ing|ement)|vines?|brambles?|briars?|roots?)\b/.test(label)) return 'patch_entangling_vines';
   if (/\b(slime|ooze|tar)\b/.test(label)) return 'patch_green_slime';
   if (/\b(acid|caustic)\b/.test(label)) return 'patch_acid_pool';
-  if (/\b(mold|spore|fung)\b/.test(label)) return 'patch_poison_mold';
+  if (/\b(mold|spores?|fung(?:us|i|al))\b/.test(label)) return 'patch_poison_mold';
   if (/\b(lava|ember|magma|coal)\b/.test(label)) return 'patch_lava_embers';
   if (/\b(quicksand|mud|mire|silt)\b/.test(label)) return 'patch_quicksand_mud';
-  if (/\b(whirlpool|surge|eddy)\b/.test(label)) return 'patch_flood_whirlpool';
+  if (/\b(whirlpool|surge|surging|eddy|flooded|spillway)\b/.test(label)) return 'patch_flood_whirlpool';
   if (/\b(ice|frost|rime|glaze)\b/.test(label)) return 'patch_frost_ice';
-  if (/\b(crystal|shard|broken glass|shattered glass)\b/.test(label)) return 'patch_crystal_shards';
-  if (/\b(rift|tear|distortion)\b/.test(label)) return 'patch_planar_rift';
+  if (/\b(crystals?|crystallized|shards?|broken glass|shattered glass)\b/.test(label)) return 'patch_crystal_shards';
+  if (/\b(rift|tear|distortion|gravity fracture)\b/.test(label)) return 'patch_planar_rift';
   if (/\b(remains|bones|corpse|skeleton)\b/.test(label)) return 'patch_fallen_remains';
 
   if (!hasBackgroundMap) {
@@ -250,7 +210,7 @@ export function resolveBarrierPropSpriteId(
   tile: GridTile,
   hasBackgroundMap: boolean
 ): BattleMapSpriteId | undefined {
-  if (tile.spriteId && (tile.terrain === 'cover' || tile.terrain === 'wall')) {
+  if (isBattleMapSpriteId(tile.spriteId) && (tile.terrain === 'cover' || tile.terrain === 'wall')) {
     return tile.spriteId;
   }
   // Explicitly liftable crates always render so players can spot and track them as they move.
@@ -283,8 +243,12 @@ export function resolveBarrierPropSpriteId(
   return undefined;
 }
 
+export function isActiveMapObjective(objective: CombatObjective, completed: ReadonlySet<string>, round: number): boolean {
+  return !completed.has(objective.id) && (objective.maxRound === undefined || round <= objective.maxRound);
+}
+
 export function resolveObjectiveSpriteId(objective: CombatObjective): BattleMapSpriteId {
-  if (objective.spriteId) return objective.spriteId;
+  if (isBattleMapSpriteId(objective.spriteId)) return objective.spriteId;
   const text = `${objective.title} ${objective.description}`.toLowerCase();
 
   if (/\b(valve|capstan|sluice|wheel|winch|manifold)\b/.test(text)) return 'mech_valve_wheel';
@@ -297,7 +261,7 @@ export function resolveObjectiveSpriteId(objective: CombatObjective): BattleMapS
   if (/\b(chest|cache|ledger|strongbox|crate|coffer|rescue|recover)\b/.test(text)) return 'obj_siege_target';
   if (/\b(arch|portal|checkpoint|threshold|gateway)\b/.test(text)) return 'obj_checkpoint_arch';
   if (/\b(banner|flag|standard|pennant)\b/.test(text)) {
-    return /\b(enemy|red|cabal|hostile)\b/.test(text) ? 'obj_banner_red' : 'obj_banner_blue';
+    return /\b(neutral|unclaimed|empty flag base)\b/.test(text) ? 'obj_banner_neutral' : /\b(enemy|red|cabal|hostile)\b/.test(text) ? 'obj_banner_red' : 'obj_banner_blue';
   }
   if (/\b(relic|idol|artifact|tome|seal|starstone)\b/.test(text)) return 'loot_relic';
   return 'obj_beacon_marker';
@@ -308,6 +272,7 @@ export function resolveLightSourceSpriteId(light: MapLightSource): BattleMapSpri
   const label = (light.label ?? '').toLowerCase();
 
   if (/\b(starstone|triangulation|conduit|ley|resonator)\b/.test(label)) return 'vfx_starstone_conduit';
+  if (light.id.startsWith('thaumaturge-lantern:') || label === 'lantern implement') return 'light_lantern';
   if (light.magical || /\b(light orb|dancing light|spell|arcane|corona|glow|orb)\b/.test(label)) {
     return 'vfx_light_orb';
   }
@@ -335,6 +300,7 @@ export function resolveEffectAreaSpritePlacement(
       spanCols: span,
       spanRows: span,
       scale: 1.05,
+      clipCells: area.cells,
       opacity: area.label.toLowerCase().includes('dim') ? 0.45 : 0.72,
       label: area.label,
     };
@@ -366,6 +332,7 @@ export function resolveEffectAreaSpritePlacement(
     spanCols: span,
     spanRows: span,
     scale: 1,
+    clipCells: spriteId.startsWith('cloud_') ? area.cells : undefined,
     opacity: band === 'underlay' ? 0.56 : 0.62,
     label: area.label,
   };
@@ -386,6 +353,7 @@ export function collectBattleMapSpritePlacements(
     areas,
     showEffectAreas,
     completedObjectiveIds,
+    round = 1,
     hazardsDisabled,
     mapLayerMode,
     physicalGroundCopies = [],
@@ -459,7 +427,7 @@ export function collectBattleMapSpritePlacements(
   // Active tactical objectives anchored on map coordinates
   const completedSet = new Set(completedObjectiveIds);
   for (const objective of encounter.objectives ?? []) {
-    if (completedSet.has(objective.id) || objective.x === undefined || objective.y === undefined) continue;
+    if (!isActiveMapObjective(objective, completedSet, round) || objective.x === undefined || objective.y === undefined) continue;
     const spriteId = resolveObjectiveSpriteId(objective);
     placements.push({
       key: `obj:${objective.id}`,
@@ -482,7 +450,7 @@ export function collectBattleMapSpritePlacements(
     if (!spriteId) continue;
     // Skip duplicate non-magical light fixture if a hazard (e.g., Molten Crucible) already paints this tile.
     if (!light.attachedToCombatantId && !light.magical && hazardCoords.has(coordKey)) continue;
-    const isEmissive = EMISSIVE_SPRITES.has(spriteId);
+    const isEmissive = getSpriteLayer(spriteId) === 'emissive';
     placements.push({
       key: `light:${light.id}`,
       spriteId,
@@ -544,7 +512,7 @@ export function collectBattleMapSpritePlacements(
   // Persistent aura sigils, spell clouds & darkness zones
   if (showEffectAreas) {
     for (const unit of summonedUnits) {
-      placements.push({key: `summon:${unit.id}`, spriteId: 'aura_summon_circle', layer: 'emissive', renderBand: 'underlay', x: unit.x, y: unit.y, scale: 0.9, opacity: 0.55});
+      placements.push({key: `summon:${unit.id}`, spriteId: 'aura_summon_circle', layer: 'emissive', renderBand: 'underlay', x: unit.x, y: unit.y, spanCols: unit.span, spanRows: unit.span, scale: 0.9, opacity: 0.55});
     }
     for (const area of areas) {
       const placement = resolveEffectAreaSpritePlacement(area);

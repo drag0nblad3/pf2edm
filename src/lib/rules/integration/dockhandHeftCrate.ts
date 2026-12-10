@@ -4,7 +4,9 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {dockhandRootId} from './dockhandSwig';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {rootManipulateReactionIssue} from './manipulateReactionDriver';
+import type {GroundGeometry} from './groundMovement';
+import type {PreparedAction} from '../core/actionResolver';
 import {checkLineAndCover} from '../combat/visibility';
 import {getPf2eDistanceFt,getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {occupiedSquareKeys,sizeSquares} from '../combat/areaGeometry';
@@ -27,14 +29,14 @@ function heftTemplate(actor:Combatant):number|undefined{
  return [-2,0,2].includes(delta)&&fists[0].damageBonus===3+delta?delta:undefined;
 }
 type Plan={choice:CrateThrow;cells:string[];targets:Combatant[];dc:number;delta:number;impactTiles:Map<string,GridTile>};
-export function planHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,choice:CrateThrow):Plan|undefined{
+export function planHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,choice:CrateThrow,nativeGeometry?:GroundGeometry):Plan|undefined{
  const delta=heftTemplate(actor);
  if(delta===undefined||actor.zFt!==0||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||
  combatActionRestrictions(actor,{id:HEFT_CRATE,traits:['manipulate']}).length||actor.conditions.some(c=>['Grabbed','Confused','Fleeing','Controlled','Disarmed'].includes(c.name)))return;
  if(getPf2eDistanceFt(actor.x,actor.y,choice.crateX,choice.crateY)!==5||getPf2eDistanceFt(actor.x,actor.y,choice.x,choice.y)>15||
  checkLineAndCover(actor.x,actor.y,choice.crateX,choice.crateY,tileMap).blocked||checkLineAndCover(actor.x,actor.y,choice.x,choice.y,tileMap).blocked)return;
  if(state.some(c=>!c.defeated&&occupiedSquareKeys(c).includes(tileKey(choice.crateX,choice.crateY))))return;
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked).length)return;
+ if(rootManipulateReactionIssue(state,actor,{encounter,tileMap,strike:nativeGeometry?.strike}))return;
  const terrain=crateTerrainPlan(encounter,tileMap,choice);
  if(!terrain)return;
  const targets=state.filter(c=>!c.defeated&&occupiedSquareKeys(c).some(k=>terrain.cells.includes(k)));
@@ -42,14 +44,14 @@ export function planHeftCrate(actor:Combatant,state:readonly Combatant[],encount
  if(targets.some(c=>c.zFt!==0||c.companionKind==='eidolon'||state.some(p=>p.masterCombatantId===c.id&&p.companionKind==='eidolon')||c.mountedOnId||c.mountedRiderId))return;
  return {choice,cells:terrain.cells,targets,dc:13+delta,delta,impactTiles:terrain.impactTiles};
 }
-export function chooseHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>):CrateThrow|undefined{
+export function chooseHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,nativeGeometry?:GroundGeometry):CrateThrow|undefined{
  if(actor.actionsRemaining<2||heftTemplate(actor)===undefined)return;
  let best:{choice:CrateThrow;score:number}|undefined;
  for(const tile of tileMap.values()){
   if(tile.objectKind!=='crate'||getPf2eDistanceFt(actor.x,actor.y,tile.x,tile.y)!==5)continue;
   for(let y=actor.y-3;y<=actor.y+3;y++)for(let x=actor.x-3;x<=actor.x+3;x++){
    const choice={crateX:tile.x,crateY:tile.y,x,y};
-   const p=planHeftCrate(actor,state,encounter,tileMap,choice);
+   const p=planHeftCrate(actor,state,encounter,tileMap,choice,nativeGeometry);
    if(!p)continue;
    const score=p.targets.reduce((n,t)=>n+(t.side==='enemy'?-3:2),0);
    if(score>0&&(!best||score>best.score))best={choice,score};
@@ -79,13 +81,14 @@ export function applyHeftCrateChange(state:readonly Combatant[],change:StateChan
  if(tape.length)throw Error('Unused crate recovery dice');
  return result.state;
 }
+/** The same complete target plan is re-derived before and after a reaction. */
+export function readHeftCratePlan(state:readonly Combatant[],action:PreparedAction,g:StrikeGeometry){
+ const actor=state.find(c=>c.id===action.context.actorId),f=action.context.facts;
+ const choice=readCrateThrow({crateX:f['crate.crateX'],crateY:f['crate.crateY'],x:f['crate.x'],y:f['crate.y']});
+ return actor&&actor.id===g.turnOwnerId&&choice?planHeftCrate(actor,state,g.encounter,g.tileMap,choice,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):undefined;
+}
 export function createHeftCrateHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
-  const actor=state.find(c=>c.id===i.action.context.actorId);
-  const f=i.action.context.facts;
-  const choice=readCrateThrow({crateX:f['crate.crateX'],crateY:f['crate.crateY'],x:f['crate.x'],y:f['crate.y']});
-  return actor&&actor.id===g.turnOwnerId&&choice?planHeftCrate(actor,state,g.encounter,g.tileMap,choice):undefined;
- };
+ const read=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>readHeftCratePlan(state,i.action,g);
  return {type:HEFT_CRATE,validate(state,i):RuleIssue[]{return read(state,i)?[]:[{code:'crate-unavailable',ruleId:HEFT_CRATE,message:'Requires adjacent liftable crate, legal landing and supported recipients',source}];},
  begin(state,i,random){
   const p=read(state,i),actorId=i.action.context.actorId,actor=state.find(c=>c.id===actorId);
