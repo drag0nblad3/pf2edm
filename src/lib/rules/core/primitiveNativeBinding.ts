@@ -162,7 +162,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
     if(!prior||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
-      prior.scope!==op.scope&&!(prior.scope==='target'&&op.scope==='action'&&!multi)||
+      prior.scope!==op.scope&&!(prior.scope==='target'&&op.scope==='action'&&!multi)&&!(prior.type==='roll.shared-amount'&&prior.scope==='action'&&op.scope==='target'&&output==='rolled-amount')||
       !guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){
      fail(op.id,'unsupported-numeric-edge','Prior numeric value requires exact reachable native occurrence and scope');continue;
     }

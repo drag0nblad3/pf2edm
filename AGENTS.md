@@ -6,6 +6,9 @@ Read this file at the start of every development thread or agent assignment. The
 
 **Every workstream aims to make more content work in ordinary play. Breadth of working content comes before depth of verification, unusual interactions, or polishing mechanics that already work.** This governs every priority, roadmap item, assignment and open PR below. Full automation is still the end state; hardening belongs to Stage 2.
 
+### Composition correction (user-directed, 2026-12-09)
+Do not create spell-specific profile switches, family payload interpreters, or new spell transaction executors merely to enable more content. If an action requires several approved primitives, compile those into one ordered declarative program with typed dependencies and branches, and execute through the existing PrimitiveNativeRegistry, EffectRegistry and ActionResolver. A new primitive is justified only by a missing reusable mechanical contract; source-specific choices, formulas, ranks, triggers and effects belong in data. Existing compatibility paths stay until the replacement is usable, but must not be expanded as the target architecture. This requirement applies equally to spells, feats, items, creature abilities and hazards. Record missing leaves as blockers rather than creating new per-content runtimes.
+
 ### Stage 1 — enable basic functionality (current)
 - Prioritize missing ordinary gameplay routes for campaign characters, spells, feats, class features, equipment, enemies, hazards and campaign progression. Use the census to find content that cannot be used yet, and prefer shared mechanics that unlock many occurrences.
 - Make each mechanic work from its actual owned or authored source through the normal production path, including its requirements, costs, targets, outcomes and state updates. Reuse existing native primitives and source data. Never fabricate behavior or declare unsupported content complete.
