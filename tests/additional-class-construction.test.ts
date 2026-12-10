@@ -201,3 +201,18 @@ const braveExemplar=buildCharacterSheetFromDraft(createRecommendedDraft('Exempla
 assert.equal(braveExemplar.skills.athletics.profRank>=2,true);
 assert.equal(classSkillRankFloors('Exemplar',3,[]).athletics,undefined);
 assert.equal(classSkillRankFloors('Exemplar',3,braveExemplar.feats).athletics,2);
+
+import {collectClassStrikeFlats} from '../src/lib/rules/imports/weaponGroupPrecision';
+const rune7=buildCharacterSheetFromDraft(createRecommendedDraft('Runesmith',7));
+const runeOwner={id:'rune7',side:'pc' as const,className:'Runesmith',level:7,feats:rune7.feats};
+const strikingWeapon={group:'sword' as const,traits:[],weaponCategory:'martial' as const,striking:1 as const};
+assert.deepEqual(collectClassStrikeFlats(runeOwner,strikingWeapon),[{source:'Runic Optimization',amount:2,type:'base'}]);
+assert.equal(collectClassStrikeFlats(runeOwner,{...strikingWeapon,striking:0}).length,0);
+assert.equal(collectClassStrikeFlats(runeOwner,{...strikingWeapon,striking:undefined}).length,0);
+assert.equal(collectClassStrikeFlats(runeOwner,{...strikingWeapon,weaponCategory:'unarmed'}).length,0);
+assert.equal(collectClassStrikeFlats({...runeOwner,feats:[]},strikingWeapon).length,0);
+const exemplar7=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',7));
+const exemplarOwner={id:'exemplar7',side:'pc' as const,className:'Exemplar',level:7,feats:exemplar7.feats};
+assert.deepEqual(collectClassStrikeFlats(exemplarOwner,strikingWeapon),[{source:'Spirit Striking',amount:2,type:'spirit'}]);
+assert.equal(collectClassStrikeFlats(exemplarOwner,{...strikingWeapon,weaponCategory:'advanced'}).length,0);
+assert.equal(collectClassStrikeFlats({...exemplarOwner,level:6},strikingWeapon).length,0);

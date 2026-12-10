@@ -1,4 +1,4 @@
-import {collectWeaponGroupPrecision} from '../imports/weaponGroupPrecision';
+import {collectWeaponGroupPrecision,collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -96,6 +96,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
+    const classFlats=collectClassStrikeFlats(attacker,weapon);
+    baseDmg+=classFlats.filter(m=>m.type==='base').reduce((sum,m)=>sum+m.amount,0);
     const empowerment=implementsEmpowerment(attacker,weapon);
     baseDmg+=empowerment;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -173,6 +175,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    for(const contribution of classFlats){
+      const amount=contribution.amount*immediateMultiplier;
+      if(contribution.type!=='base')extraPackets.push({amount,type:contribution.type});
+      runeNotes.push('+'+amount+' '+contribution.source);
+    }
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);

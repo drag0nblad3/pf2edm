@@ -56,3 +56,7 @@ Pinned Slinger's Precision now contributes +2 precision to ordinary non-repeatin
 ## Fixed skill progression
 
 Inventor Expert/Master/Legendary Overdrive grants their exact Crafting rank floors; Exemplar root epithets grant their source-selected trained skills. Native builder and its shadow base share the floor, and validated advancement projects mandatory ranks on the old-level base before elective skill increases, retaining existing higher proficiency. No extra elective slots are spent. Combat components of Overdrive and epithets remain incomplete. Focused regression added; CI required.
+
+## Additional native Strike damage
+
+Runic Optimization (7) uses explicit owned striking rune tiers 1–3 for +2/+3/+4 ordinary weapon damage. The published prose specifies weapons bearing striking runes, so the source formula's no-rune +1 is intentionally not projected. Spirit Striking (7) contributes separately typed spirit damage based on ordinary source class proficiency, not the stored weapon bonus. Both reuse the registry and native critical/packet settlement. Unknown categories and rune tiers fail closed; individual proficiency grants and level-15 greater upgrades remain outside this slice. Focused tests added, exact-head CI pending.
