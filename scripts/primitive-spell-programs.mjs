@@ -21,9 +21,9 @@ function saveProgram(save,branches,packet){
  requireThat(steps.length>1,'Empty save program');
  return steps;
 }
-function sharedSaveSteps(formula,type,statistic,riders,basic=true){
+function sharedSaveSteps(formula,type,statistic,riders,basic=true,persistentByDegree){
  if(riders)requireThat(Object.keys(riders).length===4&&degrees.every(d=>Array.isArray(riders[d])&&riders[d].every(leaf=>['condition.apply','movement.forced'].includes(leaf.primitive))),'Invalid shared-save riders');
- return [{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}},{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([d,m])=>[d,[...(m?[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type,multiplier:m,valueBinding:'prior-shared-roll'}}]:[]),...(riders?.[d]??[])]]))}}];
+ return [{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic}},{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([d,m])=>[d,[...(m?[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type,multiplier:m,valueBinding:'prior-shared-roll',...(persistentByDegree?.[d]?.length?{persistent:persistentByDegree[d]}:{})}}]:[]),...(riders?.[d]??[])]]))}}];
 }
 function areaVitalSteps(rank,energy){
  return [{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:rank+'d8',rollPolicy:'shared-action'}},{primitive:'composition.branch',input:{when:{recipient:{trait:energy==='vitality'?'living':'undead'}},then:[{primitive:'vitality.healing',using:'shared-amount',input:{recipient:'recipient',valueBinding:'prior-shared-roll'}}],otherwise:[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},...[['criticalFailure',2],['failure',1],['success',.5]].map(([degree,multiplier])=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then:[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:energy,multiplier,valueBinding:'prior-shared-roll'}}]}}))]}}];
@@ -75,7 +75,10 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    const profiles={};
    for(let rank=baseRank;rank<=10;rank++){
     const step=Math.floor((rank-baseRank)/height.interval),f=flat+step*df;
-    const steps=sharedSaveSteps((n+step*dn)+'d'+die+(f?'+'+f:''),p.type,save.statistic,review.saveBranches,save.basic);
+    const rider=review.persistentRank;
+    if(rider)requireThat(save.basic&&rider.type===p.type&&Number.isSafeInteger(rider.base)&&rider.base>0&&rider.interval===height.interval&&Number.isSafeInteger(rider.increment)&&rider.increment>0,'Unbound rank-scaled persistent rider');
+    const persistent=rider?{criticalFailure:[{type:rider.type,formula:String(rider.base+step*rider.increment)}]}:undefined;
+    const steps=sharedSaveSteps((n+step*dn)+'d'+die+(f?'+'+f:''),p.type,save.statistic,review.saveBranches,save.basic,persistent);
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value}});
