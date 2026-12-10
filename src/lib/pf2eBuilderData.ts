@@ -1,3 +1,4 @@
+import {necromancerChoiceFeatures} from './rules/spellcasting/necromancerAcquisition';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -195,6 +196,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  if(cls.name==='Necromancer'){
+    feats.push(...necromancerChoiceFeatures(draft.subclassName));
+    if(lvl>=3){addFeat('Inevitable Return','Feature',3);addFeat('Mental Wards','Feature',3);}
+    if(lvl>=5)addFeat('Reflex Expertise','Feature',5);
+    if(lvl>=7){addFeat('Perception Expertise','Feature',7);addFeat('Expert Necromancy','Feature',7);}
+  }
   if(['Inventor','Runesmith','Exemplar','Animist','Necromancer'].includes(cls.name))feats.push(...nativeLiteralClassGrants(cls.name,lvl,feats));
   if(cls.name==='Gunslinger'){
     feats.push(...gunslingerWayFeatures(cls.name,draft.subclassName));
@@ -329,7 +336,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
-    if(['Guardian','Commander','Gunslinger'].includes(cls.name))return Math.max(sourceClassRankFloor(cls.name,lvl)?.[category]??0,dedicationRank) as ProficiencyRank;
+    if(['Guardian','Commander','Gunslinger','Necromancer'].includes(cls.name))return Math.max(sourceClassRankFloor(cls.name,lvl,draft.subclassName)?.[category]??0,dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
   };
@@ -594,6 +601,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const inventory = ensureCharacterInventory(sheet);
   if(cls.name==='Commander')inventory.push(startingCommanderBanner());
   const built={ ...sheet, creationRecord, levelHistory, inventory,
+    ...(cls.name==='Necromancer'?{lores:[...sheet.lores.filter(l=>l.name.toLowerCase()!=='undead lore'),{name:'Undead Lore',profRank:(lvl>=15?8:lvl>=7?6:lvl>=3?4:2) as ProficiencyRank,modifier:mods.int+lvl+(lvl>=15?8:lvl>=7?6:lvl>=3?4:2)}]}:{}),
     ...(cls.name==='Commander'?{lores:withCommanderWarfareLore(sheet.lores,lvl,mods.int),daily:ensureDailyResources(sheet)}:{}) };
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }
