@@ -328,3 +328,23 @@ import {applyCombatHealing as applyRecoveryHealing} from '../src/lib/rules/integ
   assert.equal(applyRecoveryHealing([actor],actor.id,7).state[0].conditions.find(c=>c.name==='Wounded')?.value,wounded+1);
  }
 }
+
+// The action count selects exactly that many living recipients in the
+// published emanation. One paid cast fans out through the same healing leaf.
+{
+ const spell=resolvePrimitiveSpell('Rebuke Death',4,'focus',7,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:7,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],conditions:[]};
+ const ally:import('../src/types/pf2e').Combatant={...saveEnemy,id:'rebuke-dying',side:'pc',x:caster.x+1,y:caster.y,currentHp:0,maxHp:40,conditions:[{name:'Dying',value:1},{name:'Wounded',value:2},{name:'Unconscious'}],traits:[],voidHealing:false};
+ const second={...ally,id:'rebuke-injured',x:caster.x,y:caster.y+1,currentHp:1,conditions:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;assert.ok(option);assert.equal(option.spell.manualOnly,false);
+ const initial=initialCombatantSnapshot([caster,ally,second]);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ const bad=compiledEffectSpellRequest('rebuke-wrong-count',selection,ally.id);assert.equal(previewCompiledEffectSpell(initial,bad,spellGeometry).allowed,false);
+ const result=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('native-rebuke',selection,[ally.id,second.id]),0,spellGeometry,{next:()=>.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Rebuke Death receipt');
+ const [after,healed,other]=result.snapshot.state;
+ assert.equal(after.actionsRemaining,1);assert.equal(after.focusPointsCurrent,0);
+ assert.equal(healed.currentHp,12);assert.equal(other.currentHp,13);
+ assert.equal(healed.conditions.find(c=>c.name==='Wounded')?.value,2);
+ assert.equal(healed.conditions.some(c=>c.name==='Dying'||c.name==='Unconscious'),false);
+}
