@@ -19,6 +19,7 @@ import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceAction
 import { applyAncestryActionChange } from './ancestryActions';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { applyEquipmentChange } from './equipmentActions';
+import {applyDrifterReload} from './reloadingStrike';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
@@ -184,6 +185,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       (s,id,origin,target)=>id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
        id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
+  if(change.type==='equipment.drifter-reload')return applyDrifterReload(state,change);
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize')return applyEquipmentChange(state,change);
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}

@@ -12,6 +12,7 @@ import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler }
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
+import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
@@ -63,6 +64,7 @@ localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
+localEffects.register(createReloadingStrikeHandler(geometry,mutate));
 const rangedStart=createRangedStrikeStart(geometry,mutate);
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
@@ -213,7 +215,8 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if(d.id===QUICK_DRAW&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((d.id===QUICK_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;
     if(d.id===LIGHTNING_SWAP){
        if(Array.isArray(r.choices?.weaponIds)&&r.choices.weaponIds.every(id=>typeof id==='string'))facts['swap.weaponIds']=r.choices.weaponIds;
        if(typeof r.choices?.shield==='boolean')facts['swap.shield']=r.choices.shield;

@@ -102,3 +102,7 @@ CI follow-up: c8fa7731 had 33 successful workflows including installable web bui
 ## Pistolero Raconteur's Reload (Demoralize)
 
 The exact native Pistolero action now reuses the equipment action and manipulation continuation for its reload-first order, then resolves the subordinate Intimidation check with shared check, Will DC, language penalty, condition grant and existing Demoralize target-immunity bookkeeping. The weapon tab exposes this choice. Does not yet implement Create a Diversion, skill Aid/Guidance windows, or all alternative Demoralize skill modes; these unsupported paths are not promoted. New source-owned positive/negative cases added; CI pending.
+
+## Drifter Reloading Strike
+
+Added the source-owned action to the native sequential activity resolver: subordinate melee Strike with ordinary MAP/damage windows, then shared loaded-weapon setter with the explicit free-hand and reload-reaction exceptions. Reload is attempted after a completed Strike regardless of hit or miss, and retains its Manipulate flat check. Weapon tab lists eligible melee selections for the held unloaded reload-1 firearm/crossbow. New ownership cases added; no live transaction test or CI verification yet. Other weapon/reload modes remain deferred.
