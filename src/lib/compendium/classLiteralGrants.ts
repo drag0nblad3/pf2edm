@@ -25,7 +25,7 @@ export function literalClassActionChildren(className:string,grant:Requirement):I
  if(!grant.sourceId)return;
  const targets=classLiteralActionGrantTargets(className,grant.level,grant.sourceId);
  if(!targets)return;
- return targets.flatMap(t=>t?[{id:'class-literal:'+grant.sourceId+':'+t.childId,
+ return targets.flatMap(t=>t?[{id:'class-edge:'+grant.classId+':'+grant.edge+':grant:'+t.childId,
   publishedFeatSourceId:t.childId,name:t.childName,category:'Feature' as const,level:grant.level,
   actions:t.actions as ImportedFeat['actions'],traits:[...t.traits],sourceBook:t.childBook,
   ruleStatus:'resolved' as const,summary:'Granted by '+grant.name}]:[]);
