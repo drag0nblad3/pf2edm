@@ -1,0 +1,116 @@
+{
+  "The Distant Grasp": {
+    "sourceId": "class-features:1rlBo3LcwIuPDCvz",
+    "gifts": {
+      "1": "Kinetic Ram",
+      "2": "Telekinetic Maneuver",
+      "3": "Gravity Well",
+      "4": "Fly",
+      "5": "Telekinetic Haul",
+      "6": "Poltergeist's Fury",
+      "7": "Telekinetic Bombardment",
+      "8": "Falling Sky",
+      "9": "Implosion"
+    },
+    "unique": {
+      "1": "Telekinetic Rend",
+      "6": "Vector Screen",
+      "10": "Dancing Blade"
+    }
+  },
+  "The Infinite Eye": {
+    "sourceId": "class-features:rvpTsj9epRuNH3uB",
+    "gifts": {
+      "1": "Sure Strike",
+      "2": "Augury",
+      "3": "Locate",
+      "4": "Clairvoyance",
+      "5": "Scouting Eye",
+      "6": "Truesight",
+      "7": "True Target",
+      "8": "Unrelenting Observation",
+      "9": "Foresight"
+    },
+    "unique": {
+      "1": "Glimpse Weakness",
+      "6": "Omnidirectional Scan",
+      "10": "Foresee the Path"
+    }
+  },
+  "The Oscillating Wave": {
+    "sourceId": "class-features:5tSR0WzMPFn5s3Xs",
+    "gifts": {
+      "1": "Breathe Fire",
+      "2": "Blazing Bolt",
+      "3": "Fireball",
+      "4": "Ice Storm",
+      "5": "Howling Blizzard",
+      "6": "Frozen Fog",
+      "7": "Volcanic Eruption",
+      "8": "Arctic Rift",
+      "9": "Falling Stars"
+    },
+    "unique": {
+      "1": "Thermal Stasis",
+      "6": "Entropic Wheel",
+      "10": "Redistribute Potential"
+    }
+  },
+  "The Silent Whisper": {
+    "sourceId": "class-features:rdWWlqvxXgfWDaSO",
+    "gifts": {
+      "1": "Mindlink",
+      "2": "Stupefy",
+      "3": "Heroism",
+      "4": "Telepathy",
+      "5": "Synaptic Pulse",
+      "6": "Sending",
+      "7": "Visions of Danger",
+      "8": "Uncontrollable Dance",
+      "9": "Telepathic Demand"
+    },
+    "unique": {
+      "1": "Forbidden Thought",
+      "6": "Shatter Mind",
+      "10": "Contagious Idea"
+    }
+  },
+  "The Tangible Dream": {
+    "sourceId": "class-features:8dAm3ULUqaK4N5a7",
+    "gifts": {
+      "1": "Dizzying Colors",
+      "2": "Invisibility",
+      "3": "Sea of Thought",
+      "4": "Containment",
+      "5": "Etheric Shards",
+      "6": "Scintillating Safeguard",
+      "7": "Project Image",
+      "8": "Confusing Colors",
+      "9": "Resplendent Mansion"
+    },
+    "unique": {
+      "1": "Imaginary Weapon",
+      "6": "Astral Rain",
+      "10": "Hologram Cage"
+    }
+  },
+  "The Unbound Step": {
+    "sourceId": "class-features:FaSY47siV1x6CAQp",
+    "gifts": {
+      "1": "Thoughtful Gift",
+      "2": "Enlarge",
+      "3": "Rally Point",
+      "4": "Translocate",
+      "5": "Strange Geometry",
+      "6": "Collective Transposition",
+      "7": "Momentary Recovery",
+      "8": "Quandary",
+      "9": "Bilocation"
+    },
+    "unique": {
+      "1": "Distortion Lens",
+      "6": "Ghostly Shift",
+      "10": "Tesseract Tunnel"
+    }
+  }
+}

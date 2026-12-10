@@ -1,5 +1,6 @@
-import type {SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
-import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration} from '../restTracking';
+import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
+import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration,type RestClock} from '../restTracking';
 
 /** Authorable estimates, never wall-clock UI timing. Six-second resolution. */
 export const EXPLORATION_TIME={
@@ -15,25 +16,41 @@ const valid=(n:unknown):n is number=>{
 export function actionMinutes(override:number|undefined,fallback:number):number{
  return valid(override)?override:fallback;
 }
-export function dialogueMinutes(option:{skill?:SkillKey;timeMinutes?:number}):number{
- return actionMinutes(option.timeMinutes,option.skill==='diplomacy'?EXPLORATION_TIME.negotiate:EXPLORATION_TIME.dialogue);
+type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:ExplorationHotspot['checkAction']};
+// Preserve explicit campaign time estimates. Full Gather Information and
+// Coerce use their published durations when no estimate was supplied.
+const actionDefaultMinutes=(action:TimedSkillAction['checkAction'],fallback:number)=>action==='gather-information'?120:action==='coerce'?1:fallback;
+const timeRules=[
+ {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
+ {action:'coerce',skill:'intimidation',source:'feats:ar2DUlvDK4LDcH9J',factor:.1}, // Quick Coercion
+] as const;
+function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet){
+ const rule=timeRules.find(r=>r.action===action);
+ if(!rule||!actor||(actor.skills?.[rule.skill]?.profRank??0)<2||!ownsActionSource(actor,rule.source))return minutes;
+ // Round up to the existing six-second clock resolution; never make a
+ // positive-duration activity free.
+ return Math.ceil(gameTimeTicks(minutes)*rule.factor)/10;
 }
-export function hotspotMinutes(h:ExplorationHotspot):number{
+export function dialogueMinutes(option:TimedSkillAction,actor?:CharacterSheet):number{
+ const fallback=option.skill==='diplomacy'?EXPLORATION_TIME.negotiate:EXPLORATION_TIME.dialogue;
+ return skillActivityMinutes(option.checkAction,actionMinutes(option.timeMinutes,actionDefaultMinutes(option.checkAction,fallback)),actor);
+}
+export function hotspotMinutes(h:ExplorationHotspot,actor?:CharacterSheet):number{
  const fallback=/search|rummage|survey|inspect thoroughly/i.test(h.label??'')?EXPLORATION_TIME.search:
  h.skill==='thievery'?EXPLORATION_TIME.disable:
  h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:
  EXPLORATION_TIME.inspect;
- return actionMinutes(h.animalEmpathy?.minutes??h.timeMinutes,fallback);
+ return skillActivityMinutes(h.checkAction,actionMinutes(h.animalEmpathy?.minutes??h.timeMinutes,actionDefaultMinutes(h.checkAction,fallback)),actor);
 }
 /** A normal one-to-three-action Cast a Spell fits into one six-second tick.
  * Longer authored activities supply their own explicit minutes. */
 export function utilityCastMinutes(spell:Pick<SpellEntry,'actions'>,override?:number):number{
  return actionMinutes(override,typeof spell.actions==='number'||spell.actions==='free'?0.1:1);
 }
-export function initialSessionClock(session:Pick<SessionModule,'nodes'|'startNodeId'>){
+export function initialSessionClock(session:Pick<SessionModule,'nodes'|'startNodeId'>,base:RestClock=newRestClock()){
  const start=session.nodes[session.startNodeId];
  const minutes=start?.type==='exploration'&&valid(start.travelMinutes)?start.travelMinutes:0;
- return advanceMinutes(newRestClock(),minutes,minutes>0?`Opening journey: ${start.title} (${formatDuration(minutes)}).`:undefined);
+ return advanceMinutes(base,minutes,minutes>0?`Opening journey: ${start.title} (${formatDuration(minutes)}).`:undefined);
 }
 export interface LeadTimeWindow {hubId:string;leadId:string;startedAtMinutes:number;minimumMinutes:number}
 export function remainingLeadMinutes(window:LeadTimeWindow,nowMinutes:number):number{

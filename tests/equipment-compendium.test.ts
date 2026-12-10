@@ -1,3 +1,5 @@
+import type {CharacterSheet} from '../src/types/pf2e';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
 import {searchEquipment,lookupEquipmentByName,lookupEquipment} from '../src/lib/equipmentCompendium';
 const sword=lookupEquipmentByName('Longsword')!;
@@ -107,3 +109,69 @@ assert.equal(linkAuthoredShield({...val.shield!,equipmentSourceId:undefined,hard
 const basePotion={...val.consumables.find(x=>x.name==='Minor Healing Potion')!,equipmentSourceId:undefined};
 assert.equal(linkAuthoredConsumable({...basePotion,healFormula:'1d10'}).equipmentSourceId,undefined);
 console.log('Authored equipment links preserve native stats, explicit rune provenance, exact structured facts and unresolved aliases');
+
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {linkAuthoredEquipment} from '../src/lib/compendium/authoredEquipmentIdentity';
+const levelOneRoster=createStarterRoster(1);
+const starter=levelOneRoster.find(pc=>pc.id==='iconic-valeros')!;
+assert.ok(starter);
+const backpack=resolveEquipmentReference(undefined,['Backpack'])!;
+assert.ok(backpack);
+assert.equal(starter.equipmentSourceIds?.Backpack,backpack.id);
+const pack=ensureCharacterInventory(starter).find(i=>i.name==='Backpack')!;
+assert.equal(pack.equipmentSourceId,backpack.id);
+assert.equal(pack.priceGp,equipmentUnitPrice(backpack));
+const copied=linkAuthoredEquipment({...starter,equipment:['Backpack','Wayfinder','Unknown custom pack'],equipmentSourceIds:undefined,inventory:undefined});
+assert.deepEqual(copied.equipmentSourceIds,{Backpack:backpack.id});
+const invalidIdentity=ensureCharacterInventory({...copied,equipmentSourceIds:{Backpack:'equipment:missing-test-source'}}).find(i=>i.name==='Backpack')!;
+assert.equal(invalidIdentity.equipmentSourceId,'equipment:missing-test-source');
+assert.equal(invalidIdentity.priceGp,undefined);
+console.log('Iconic starting gear acquisition and exact inventory identity passed');
+
+import {bindInitialIconicArmor,verifiedWornRuneCarrier} from '../src/lib/inventoryArmor';
+import {setInventoryItemCarryState} from '../src/lib/inventoryState';
+const breastplate=verifiedWornRuneCarrier(starter);
+assert.ok(breastplate,'Level-one Valeros owns a verified mundane breastplate');
+assert.deepEqual(breastplate.armorRunes,{potency:0,resilient:0});
+assert.equal(starter.ac,18);
+assert.equal(starter.sheetDetails?.proficiencies?.armor?.medium,2);
+const unarmored=setInventoryItemCarryState(starter,breastplate.id,'stowed');
+assert.ok(unarmored.ok);
+assert.equal(unarmored.sheet.ac,15);
+const reequipped=setInventoryItemCarryState(unarmored.sheet,breastplate.id,'worn');
+assert.ok(reequipped.ok);
+assert.equal(reequipped.sheet.ac,18);
+const opaque={...starter,inventory:undefined,ac:99};
+assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership against an inconsistent authored AC');
+assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
+console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
+
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates,armorSaveCandidates} from '../src/lib/armorCheckRules';
+import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
+{
+ const fighter=createStarterRoster(1).find(p=>p.id==='iconic-valeros')!;
+ const weak={...fighter,attributes:{...fighter.attributes,str:1}};
+ const profile=nativeArmorCheckProfile(weak)!;
+ assert.equal(profile.checkPenalty,-2);
+ assert.equal(nativeArmorSpeed(weak),weak.speedFt-5);
+ const iron=lookupCompendiumFeat('Unburdened Iron')!;
+ assert.ok(iron.sourceId);
+ assert.equal(nativeArmorSpeed({...weak,feats:[...weak.feats,{id:'armor-iron-test',name:iron.n,category:'Ancestry',level:1,publishedFeatSourceId:iron.sourceId} as CharacterSheet['feats'][number]]}),weak.speedFt);
+ assert.equal(nativeArmorSpeed(fighter),fighter.speedFt);
+ assert.equal(challengeModifier(weak,'athletics'),weak.skills.athletics.modifier-2);
+ assert.deepEqual(armorSkillCandidates(profile,1,'medicine'),[]);
+ const chain={...profile,flexible:true,noisy:true,checkPenalty:-1,strength:1};
+ assert.deepEqual(armorSkillCandidates(chain,0,'athletics'),[]);
+ assert.equal(armorSkillCandidates(chain,3,'stealth')[0].value,-1);
+ const inventory=ensureCharacterInventory(weak).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i);
+ assert.equal(nativeArmorSpeed({...weak,inventory}),weak.speedFt);
+ assert.equal(nativeArmorCheckProfile({...weak,source:'pathbuilder'}),undefined);
+}
+
+{
+ const profile={sourceId:'equipment:Gq1cZWSKOtJhKd2p',strength:4,checkPenalty:-3,speedPenalty:-10,flexible:false,noisy:false,bulwark:true as const};
+ assert.equal(armorSaveCandidates(profile,1,'reflex',true)[0].value,2);
+ assert.equal(armorSaveCandidates(profile,4,'reflex',true)[0].value,-1);
+ assert.deepEqual(armorSaveCandidates(profile,1,'reflex',false),[]);
+ assert.deepEqual(armorSaveCandidates(profile,1,'fortitude',true),[]);
+}

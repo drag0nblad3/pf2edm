@@ -8,6 +8,8 @@ import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint
 import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
+import {ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
+import {publishedMonsterSaveCandidates,AUTHORED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {enemyPickupGeometry} from './enemyPhysicalPickup';
 export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
 
@@ -106,6 +108,20 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
     if(actor.defeated)break;
     const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
     const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
+    // The live enemy turn tries native save abilities before ordinary tactical
+    // actions. Exercise the newly admitted authored family via the same route.
+    const authored=[...publishedMonsterSaveCandidates(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike)].find(r=>r.actionId.startsWith(AUTHORED_MONSTER_SAVE_PREFIX)||r.actionId.startsWith(ENEMY_SAVE_CANTRIP_PREFIX));
+    if(authored){
+     sequence++;
+     try{
+      const route=routePublishedMonsterSave(snapshot,authored,strike,rng);
+      if(route.kind!=='native'||route.result.status!=='completed'){ai.add('Authored save ability '+(route.kind==='native'?route.result.status:route.reason));break;}
+      snapshot=route.result.snapshot;
+      const issue=checkpointIssue(snapshot,encounter,actorIn.id,round,sequence);
+      if(issue)persistence.add(issue);
+      continue;
+     }catch(e){ai.add('Authored save ability threw: '+String(e).slice(0,100));break;}
+    }
     let decision;
     try{decision=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,strike.lightSources,strike.darknessZones,geometry as never,()=>rng.next());}
     catch(e){ai.add('AI threw: '+(e instanceof Error?e.message:String(e)).slice(0,100));break;}

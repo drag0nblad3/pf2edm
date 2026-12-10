@@ -3,13 +3,18 @@ import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/con
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature} from '../../bestiary';
+import {packTargetKnown} from './packAnimalSeek';
+import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
+import {bindEnemySaveCantrip,enemySaveCantripId,ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
+import {validAbilityFrequency} from './abilityResources';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 const slug=(s:{name:string;slug?:string|null})=>s.slug??s.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 export const PUBLISHED_MONSTER_SAVE_PREFIX='monster-save:';
+export const AUTHORED_MONSTER_SAVE_PREFIX=PUBLISHED_MONSTER_SAVE_PREFIX+'authored:';
 type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>};
 const records=catalog.records as unknown as CatalogRecord[];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
@@ -22,27 +27,88 @@ export const publishedMonsterSaveIds=(parentId:string)=>records.filter(r=>r.pare
  * built by scripts/build-runtime-monster-save-abilities.mjs). Binding is by
  * the actual encounter placement's compendium root plus the authored
  * ability's name, never by its prose: the mechanics come from the pinned
- * item, and the receipt supplies only an ID and aim. Elite/weak templates
- * and level edits change DCs and damage, so they stay unbound. */
+ * item, and the receipt supplies only an ID and aim. A baked or explicitly
+ * selected encounter template adjusts the pinned profile once, before the
+ * common save/damage pipeline runs. Arbitrary level edits stay unbound. */
 export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
+ if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX))return bindEnemySaveCantrip(actor,id,g);
+ if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  const row=byAction.get(id);
  if(!row||actor.side!=='enemy'||!actor.sourceEnemyId)return;
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(matches.length!==1)return;
  const placed=matches[0],root=lookupCreature(row.parentId);
- if(!root||placed.compendiumId!==row.parentId||placed.appliedTemplate||placed.level!==root.level||root.level!==row.level||actor.level!==root.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ if(!root||placed.compendiumId!==row.parentId||root.level!==row.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ if(placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate))return;
+ const selected=templateForCreature(placed,g.encounter.creatureTemplates,'none');
+ const effective=applySubtierTemplate(placed,selected);
+ const template=effective.appliedTemplate;
+ const delta=template==='elite'?2:template==='weak'?-2:0;
+ const expectedLevel=root.level+(template==='elite'?(root.level<=0?2:1):template==='weak'?(root.level===1?-2:-1):0);
+ if((!placed.appliedTemplate&&placed.level!==root.level)||effective.level!==expectedLevel||actor.level!==effective.level)return;
  const key=slug(row),m=row.mechanics;
  const named=(list:EnemyAbility[]|undefined)=>list?.filter(x=>x.ruleSlug===key&&x.name===row.name)??[];
- const authored=named(placed.abilities),owned=named(actor.abilities);
+ const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
  if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
  if(validateExplicitSaveOutcomes(m.outcomes))return;
- return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify([row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
-  actions:m.actions,traits:[...m.traits],save:m.save,dc:m.dc,magical:m.magical,
-  target:structuredClone(m.target),damage:structuredClone(m.damage),frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes)};
+ // GM Core: adjust offensive DCs by two and damage by two (four for
+ // limited-use abilities). For multi-type damage the source must declare
+ // which packet gets the adjustment; do not apply the bonus to every type.
+ // Preserve the untemplated fingerprint exactly for existing receipts.
+ if(delta&&m.damage.length>1)return;
+ const damage=structuredClone(m.damage);
+ if(delta&&damage.length===1){
+  const bonus=delta*(m.frequency==='unlimited'?1:2),formula=damage[0].formula;
+  damage[0].formula=/^\d+$/.test(formula)?String(Math.max(1,Number(formula)+bonus)):formula+(bonus>0?'+':'')+bonus;
+ }
+ const dc=m.dc+delta;
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(delta?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
+  actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes)};
+}
+
+/** Lower structured campaign ability data to the shared native save profile.
+ * Complete explicit degree tables compose damage, conditions and persistent
+ * damage independently of geometry and resource policy. The compatibility
+ * forms retain their previous semantics. No creature-name dispatch. */
+export function authoredMonsterSaveId(placementId:string,index:number):string{
+ return AUTHORED_MONSTER_SAVE_PREFIX+JSON.stringify([placementId,index]);
+}
+function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
+ if(actor.side!=='enemy'||!actor.sourceEnemyId)return;
+ const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ if(matches.length!==1)return;
+ const placed=matches[0];
+ if(placed.compendiumId||placed.level!==actor.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ const index=placed.abilities.findIndex((_,i)=>authoredMonsterSaveId(placed.id,i)===id);
+ if(index<0)return;
+ const ab=placed.abilities[index],owned=actor.abilities?.[index];
+ if(!owned||!same(ab,owned)||typeof ab.actions!=='number'||!ab.dc||!ab.saveType||!ab.rangeFt)return;
+ // All explicit resource policies use the same encounter ledger as the
+ // legacy action, including a receipt-backed recharge delay.
+ if(ab.frequency!==undefined&&!validAbilityFrequency(ab.frequency))return;
+ const common=['name','description','type','actions','rangeFt','saveType','dc','traits','ruleSlug','frequency','oncePerTargetPerEncounter'];
+ const direct=ab.type==='debuff'&&!!ab.conditionApplied;
+ const area=ab.type==='aoe'&&!!ab.areaShape&&!!ab.areaRadiusFt&&!!ab.damageFormula&&!!ab.damageType&&!ab.oncePerTargetPerEncounter;
+ const legacyBurst=area&&ab.areaShape==='burst'&&ab.frequency!==undefined&&ab.frequency!=='unlimited'&&!ab.conditionApplied;
+ const explicitArea=area&&ab.saveOutcomes!==undefined;
+ const permitted=direct?[...common,'conditionApplied']:explicitArea?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','conditionApplied','persistentDamage','saveOutcomes']:legacyBurst?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','persistentDamage']:[];
+ if(!permitted.length||Object.keys(ab).some(k=>!permitted.includes(k)))return;
+ if(direct&&ab.oncePerTargetPerEncounter!==undefined&&typeof ab.oncePerTargetPerEncounter!=='boolean')return;
+ const failed=direct?[ab.conditionApplied!]:[];
+ const persistent=legacyBurst&&ab.persistentDamage?[{...ab.persistentDamage}]:undefined;
+ const outcomes=explicitArea?structuredClone(ab.saveOutcomes!):{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:legacyBurst?0.5:0,conditions:[]},
+  failure:{damageMultiplier:legacyBurst?1:0,conditions:failed,...(persistent?{persistent}:{})},
+  criticalFailure:{damageMultiplier:legacyBurst?2:0,conditions:failed,...(persistent?{persistent}:{})}} as ReviewedSaveAbility['outcomes'];
+ if(validateExplicitSaveOutcomes(outcomes))return;
+ return {id,source:{id,kind:'creature',name:ab.name,origin:placed.id},revision:catalog.revision,fingerprint:JSON.stringify([g.encounter.id,placed.id,index,ab]),creatureId:placed.id,nativeAbility:ab,authoredIndex:index,review:'complete',
+  actions:ab.actions,traits:[...(ab.traits??[])],save:ab.saveType,dc:ab.dc,magical:(ab.traits??[]).some(t=>['magical','arcane','divine','occult','primal'].includes(t)),frequency:'unlimited',
+  target:area?{kind:'area',shape:ab.areaShape!,rangeFt:ab.rangeFt,sizeFt:ab.areaRadiusFt!,includeOrigin:false}:{kind:'single-hostile',rangeFt:ab.rangeFt},
+  damage:area?[{formula:ab.damageFormula!,type:ab.damageType!}]:[],outcomes};
 }
 
 /** Until shared save-outcome choice windows cover these, preserve their
@@ -76,12 +142,23 @@ export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:A
 export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<ActionRequest>{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(!actor||actor.attacksThisTurn!==0)return;
- const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
- for(const key of byAction.keys()){
+ const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
+ const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
+ const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
+ for(const key of [...byAction.keys(),...authored,...cantrips]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){
+   // Preserve ordinary debuff tactics: don't repeatedly spend actions on an
+   // already-present condition. Selection is a policy, not outcome logic.
+   if(d.authoredIndex!==undefined&&d.target.kind==='single-hostile'&&d.nativeAbility.conditionApplied&&target.conditions.some(c=>c.name===d.nativeAbility.conditionApplied?.name))continue;
    const r=reviewedSaveAbilityRequest(id,actor.id,d.id,d.target.kind!=='area'?{kind:'direct',targetId:target.id}:d.target.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x:target.x,y:target.y}});
+   if(d.target.kind==='multi-hostile')for(const other of targets){
+    if(other.id===target.id)continue;
+    const pair={...r,targetIds:[target.id,other.id]};
+    if(planReviewedSaveAbilityTargets(snapshot.state,actor,d,pair,g)&&previewReviewedSaveAbility(snapshot,d,pair,g).allowed){yield pair;break;}
+   }
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||plan.some(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side))||planIssue(snapshot,d,r,g))continue;
    if(previewReviewedSaveAbility(snapshot,d,r,g).allowed)yield r;

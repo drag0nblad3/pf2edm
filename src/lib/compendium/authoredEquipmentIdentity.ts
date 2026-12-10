@@ -58,8 +58,25 @@ export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
     !Number.isSafeInteger(item.quantity)||item.quantity<0)return item;
  return {...item,equipmentSourceId:source.id};
 }
+/** The iconic sheet itself is the acquisition authority for ordinary gear.
+ * Only exact, unique licensed mundane records; decorated/custom items and
+ * story Wayfinders require a separate identity decision. Structured weapons,
+ * shields and consumables still need their independent mechanical checks. */
+export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipmentSourceIds']{
+ const ids={...pc.equipmentSourceIds};
+ for(const raw of pc.equipment??[]){
+  const label=raw.replace(/\s*\(×\d+\)\s*$/,'');
+  if(!label||ids[label]!==undefined||norm(label)==='wayfinder')continue;
+  const source=resolveEquipmentReference(undefined,[label]);
+  if(!source||norm(source.n)!==norm(label)||!['ORC','OGL'].includes(source.license)||
+     source.l!==0||source.t.some(t=>['magical','invested','artifact','rune'].includes(t))||
+     !(['equipment','armor','backpack','treasure'].includes(source.type)||source.type==='consumable'&&source.category==='other'))continue;
+  ids[label]=source.id;
+ }
+ return Object.keys(ids).length?ids:undefined;
+}
 export function linkAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
  if(pc.source!=='iconic')return pc;
- return {...pc,weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
+ return {...pc,equipmentSourceIds:linkAuthoredGearLabels(pc),weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
   ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})};
 }

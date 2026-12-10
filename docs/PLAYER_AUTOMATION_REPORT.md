@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`dc4f166942`](https://github.com/drag0nblad3/pf2edm/commit/dc4f16694262bf1d2b890d8ce9f90066326fe786). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`3298b3291a`](https://github.com/drag0nblad3/pf2edm/commit/3298b3291a5bc6fab8af8d2ff1d1cf0233543276). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -147,18 +147,21 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - action:agile_shield_grip: 1
 - action:assisting_shot: 1
 - action:battle_medicine: 1
+- action:bon_mot: 1
 - action:brutish_shove: 1
 - action:catfolk_dance: 1
 - action:class_stance: 6
 - action:combat_assessment: 1
 - action:combat_grab: 1
-- action:custom_active: 641
+- action:conceal_spell: 1
+- action:custom_active: 639
 - action:devoted_guardian: 1
 - action:double_slice: 1
 - action:dragging_strike: 1
 - action:dueling_parry: 1
 - action:everstand_stance: 1
 - action:exacting_strike: 1
+- action:fascinating_performance: 1
 - action:furious_finish: 1
 - action:goblin_song: 1
 - action:grasping_reach: 1
@@ -185,7 +188,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - dedication-reminder: 23
 - import:automated: 46
 - import:resolved: 2462
-- manual-fallback: 1442
+- manual-fallback: 1440
 - rank-1:automated: 42
 - rank-1:manual-fallback: 388
 - rank-1:resolved: 474
@@ -194,12 +197,12 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - rank-2:automated: 46
 - rank-2:manual-fallback: 597
 - rank-2:resolved: 716
-- rank-2:reviewed-atomic-direct-save: 10
+- rank-2:reviewed-atomic-direct-save: 11
 - rank-2:save-outcomes: 29
 - rank-3:automated: 48
 - rank-3:manual-fallback: 801
 - rank-3:resolved: 970
-- rank-3:reviewed-atomic-direct-save: 15
+- rank-3:reviewed-atomic-direct-save: 16
 - rank-3:save-outcomes: 36
 - registered-stance: 6
 - scoped-spell-evidence: 36
@@ -207,14 +210,14 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 59; shape-blocked 4592. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 61; shape-blocked 4590. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
 | ActiveEffectLike | yes | 782 | 6 | 211 |
-| FlatModifier | yes | 1580 | 31 | 188 |
+| FlatModifier | yes | 1580 | 33 | 186 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |

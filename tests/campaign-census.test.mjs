@@ -182,7 +182,9 @@ test('census delta lists turned-on occurrences and flags any automated occurrenc
  assert.equal(reordered.turnedOff,0);assert.equal(reordered.removedOwned,0);
  const regression=censusDelta(old,report('head',[spell('slot:0','Heal','spells:heal','manual'),spell('slot:1','Fear','spells:fear','manual')]));
  assert.equal(regression.turnedOff,1);
- assert.equal(censusDelta(base,report('head',[entry('a','manual')])).turnedOff,1);
+ const removed=censusDelta(base,report('head',[entry('a','manual')]));
+ assert.equal(removed.turnedOff,0);assert.equal(removed.removedPlacement,1);
+ assert.match(removed.markdown,/Campaign placement changes/);
 
 });
 
