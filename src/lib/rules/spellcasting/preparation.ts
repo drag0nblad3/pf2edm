@@ -216,7 +216,7 @@ export function advanceKnownDivineFont(previous: SpellcasterProfile, ordinary: S
  * Main-class entitlement only. A multiclass spellcasting pool needs
  * separate acquisition provenance rather than multiplying this grant. */
 export function cantripExpansionBonus(pc:Partial<Pick<CharacterSheet,'className'|'level'|'feats'>>):number{
- const eligible=['bard','cleric','magus','oracle','psychic','sorcerer','witch','wizard'];
+ const eligible=['bard','cleric','magus','oracle','psychic','sorcerer','witch','wizard','necromancer'];
  return eligible.includes(pc.className?.trim().toLowerCase()??'')&&(pc.level??0)>=2&&
   pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='cantrip expansion'&&f.level>=2&&f.level<=(pc.level??0))?2:0;
 }

@@ -22,6 +22,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { sourceClassRankFloor } from './sourceClassProgression';
 import {defaultTaggedClassChoices} from './taggedClassChoices';
+import {recommendedDirge} from './reducedPreparedCasting';
 import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
@@ -160,6 +161,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     ...(cls.name==='Magus'&&level===1?recommendedMagusInitialBook():{}),
     selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
+    ...(cls.name==='Necromancer'?recommendedDirge(level):{}),
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),
     companionKind: isSummoner ? 'eidolon' : isWitch ? 'familiar' : 'animal_companion',
     companionSubtype: isSummoner ? 'Dragon Eidolon' : 'Wolf',

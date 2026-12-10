@@ -2,6 +2,7 @@ import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
 import {allowedExemplars,draconicResistanceOptions,resolveVersatileChoices,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {witchPatron,witchBasicLesson,WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
+import {validDirgeDraft} from '../lib/reducedPreparedCasting';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import { SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, validateBuilderIdentityAndBoosts, validateBuilderSkillChoices } from '../lib/characterBuilderChoices';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -388,6 +389,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   };
 
   const handleFinish = () => {
+    if(!validDirgeDraft(draft)){setFeatError('Choose all distinct occult spells for your dirge. Harm is granted separately.');setStep(4);return;}
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
     const identityIssue = validateBuilderIdentityAndBoosts(draft);
     if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }

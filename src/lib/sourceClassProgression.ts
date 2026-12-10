@@ -33,7 +33,7 @@ export function sourceWeaponSpecializationLevels(className:string):number[]|unde
  * individual categories must use sourceClassRankFloor instead. */
 export function sourceNoncasterProfile(className:string):ClassProgressionProfile|undefined{
  const source=classSourceFacts(className);
- if(!source||source.spellcasting!==0)return;
+ if(!source||source.spellcasting!==0&&!['Animist','Necromancer'].includes(source.name))return;
  const floors=Array.from({length:20},(_,i)=>sourceClassRankFloor(className,i+1));
  if(floors.some(f=>!f))return;
  const first=floors[0]!;
@@ -43,5 +43,5 @@ export function sourceNoncasterProfile(className:string):ClassProgressionProfile
   fortBumpLevels:bumps('fortitude'),refBumpLevels:bumps('reflex'),willBumpLevels:bumps('will'),perceptionBumpLevels:bumps('perception'),
   classDcBumpLevels:bumps('classDC'),weaponSpecLevels:sourceWeaponSpecializationLevels(className)??[],
   startProf:{weapon:start('simple'),armor:start('unarmored'),spell:start('spellcasting'),fort:start('fortitude'),ref:start('reflex'),will:start('will'),perception:start('perception'),classDc:start('classDC')},
-  isFullCaster:false,isBoundedCaster:false,extraSlotsPerRank:0,skillIncreaseEveryLevel:source.advancement.skillIncreaseLevels.includes(2)};
+  isFullCaster:source.spellcasting>0,isBoundedCaster:false,extraSlotsPerRank:0,skillIncreaseEveryLevel:source.advancement.skillIncreaseLevels.includes(2)};
 }

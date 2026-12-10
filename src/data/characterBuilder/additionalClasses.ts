@@ -208,6 +208,9 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
   },
   {
     "name": "Necromancer",
+    "tradition": "occult",
+    "castingType": "prepared",
+    "spellcastingAbility": "int",
     "hpPerLevel": 8,
     "keyAbilities": [
       "int"
