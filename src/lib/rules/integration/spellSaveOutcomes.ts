@@ -75,7 +75,7 @@ export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,
  const issue=validateExplicitSaveOutcomes(table,context.rank,allowForcedMovement);
  if(issue)throw Error(issue);
  if(!degrees.includes(degree)||!context.originId||!context.targetId)throw Error('Invalid outcome context');
- if(degrees.some(d=>(table as SpellSaveOutcomes)[d].persistentRequiresCondition!==undefined||(table as SpellSaveOutcomes)[d].conditions.some(c=>c.expiresWithPersistentType!==undefined)))throw Error('Linked persistent outcome requires native primitive composition');
+ if(degrees.some(d=>(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[d].persistentRequiresCondition!==undefined||(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[d].conditions.some(c=>c.expiresWithPersistentType!==undefined)))throw Error('Linked persistent outcome requires native primitive composition');
  const outcome=(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[degree];
  return {explicit:true,packets:scaleSpellDamagePackets(basePackets,outcome.damageMultiplier),
    conditions:outcome.conditions.map(c=>materializeCondition(c,context.rank??1,{casterId:context.originId,targetId:context.targetId})),
