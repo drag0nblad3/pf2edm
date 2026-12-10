@@ -2,6 +2,7 @@ import type {ImportedFeat} from '../../types/pf2e';
 import {classLevelFeatureRequirements,classLiteralActionGrantTargets} from '../characterSourceFacts';
 import {acquiredClassFeatureEdges,passiveClassEdgeFeat} from './classFeatureIdentity';
 import {classifyImportedFeat} from './characterRules';
+import {resolveTaggedClassChoices,taggedClassChoiceOptions,type TaggedClassChoice} from '../taggedClassChoices';
 
 /** Exact unconditional literal feat grants reviewed against the pinned class-feature
  * documents and feat projection. A printed prerequisite or level does not apply
@@ -24,17 +25,20 @@ export function classLiteralFeatGrantRecords(className:string,level:number,paren
 /** Construct only complete literal acquisition batches. Unsupported choices and
  * other nested grants remain explicit obligations. Ownership does not assert
  * that the granted item's combat behavior is executable. */
-export function directClassFeatureRecords(className:string,level:number){
+export function directClassFeatureRecords(className:string,level:number,choices:readonly TaggedClassChoice[]=[]){
  const edges=acquiredClassFeatureEdges(className,level);
  const records:ImportedFeat[]=[];
  const unresolved:string[]=[];
  for(let at=1;at<=level;at++){
+  const opts=taggedClassChoiceOptions(className,at,records);
+  const selected=resolveTaggedClassChoices(className,at,choices.filter(c=>opts.some(o=>o.sourceId===c.sourceId&&o.flag===c.flag)),records);
   for(const req of classLevelFeatureRequirements(className,at)??[]){
    const edge=edges.find(e=>e.edge===req.edge&&e.id===req.sourceId&&e.classId===req.classId&&e.level===at);
    const parent=edge&&passiveClassEdgeFeat(edge);
    const actions=req.sourceId&&req.grants.length?classLiteralActionGrantTargets(className,at,req.sourceId):undefined;
    const feats=req.sourceId&&req.grants.length?classLiteralFeatGrantRecords(className,at,req.sourceId):undefined;
-   if(!edge||!parent||req.choices.length||req.grants.length&&!actions&&!feats){unresolved.push(req.name);continue;}
+   const tagged=req.sourceId?selected?.get(req.sourceId):undefined;
+   if(!edge||!parent||req.choices.length&&!tagged||req.grants.length&&!actions&&!feats&&!tagged){unresolved.push(req.name);continue;}
    const record={...parent,id:'class-edge:'+edge.classId+':'+edge.edge,summary:'Mandatory class feature acquired at level '+at};
    // Put a granted action before its same-name passive wrapper so legacy
    // display lookups do not mistake a passive parent for the action.
@@ -43,7 +47,7 @@ export function directClassFeatureRecords(className:string,level:number){
     actions:target.actions as ImportedFeat['actions'],traits:[...target.traits],ruleStatus:'resolved',
     publishedFeatSourceId:target.childId,sourceBook:target.childBook,summary:'Granted by '+edge.sourceName,
    });
-   records.push(...(feats??[]),record);
+   records.push(...(feats??[]),...(tagged??[]),record);
   }
  }
  return {records,unresolved};

@@ -21,6 +21,7 @@ import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WIT
 import { ALL_SKILLS } from './pf2eRules';
 import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 import { sourceClassRankFloor } from './sourceClassProgression';
+import {defaultTaggedClassChoices} from './taggedClassChoices';
 import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
@@ -132,6 +133,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     backgroundFreeBoost: bgFree,
     className: cls.name,
     subclassName: cls.subclasses[0],
+    ...(isAdditionalClass(cls.name)?{taggedClassChoices:defaultTaggedClassChoices(cls.name,level)}:{}),
     ...(cls.name==='Wizard'?{wizardThesis:'Spell Substitution' as const}:{}),
     ...(mind ? {psychicSubconscious: 'Gathered Lore' as const} : {}),
     keyAbility: key,

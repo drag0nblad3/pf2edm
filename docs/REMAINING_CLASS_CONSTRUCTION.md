@@ -18,3 +18,7 @@ Next: shared source-owned initial feature grant settlement (literal actions/feat
 ## Direct ownership checkpoint
 
 Initial construction now binds complete passive class edges and exact literal action/feat children; conditional or choice-dependent parents stay unresolved. Shared advancement admits reviewed literal feat grants (Shield Block, Diehard, Inventor, Magical Crafting). Basic feat recommendations, Runesmith's level-one feat slot, and source-floor save metadata are wired. Focused CI invokes the construction/ownership regression. Remaining: ChoiceSet selection persistence and settlement, mixed grants, class-specific combat effects and resources, both caster spell pools, actual full progression. Acquiring a source item does not certify combat execution.
+
+## Tagged choice checkpoint
+
+Commander initial five and level-seven two tactics, Exemplar root epithet and the non-nested dominion option (Peerless under Heaven), and Necromancer grim fascination are now selected by exact pinned source identities. Default draft choices, creation history and existing advancement transactions share selection validation; duplicate and already-owned choices reject. Acquisition only: no prepared tactics, ikon activation or thrall effects are claimed. Nested choices and grants remain blocked. Builder choice editor remains to be wired.

@@ -42,3 +42,28 @@ const runeStage=stageDirectClassFeatures(runesmith,{...runesmith,level:2},create
 assert.ok(runeStage.ok);
 assert.equal(runeStage.unresolved.length,0);
 assert.ok(runeStage.character.feats.some(f=>f.publishedFeatSourceId==='feats:xWY5omyIcILNR7y1'&&f.level===2));
+
+import {defaultTaggedClassChoices,validTaggedConstructionChoices,taggedClassChoiceOptions} from '../src/lib/taggedClassChoices';
+import {resolveClassAdvancementChoices} from '../src/lib/campaigns/classAdvancementChoices';
+import {seedAutomaticLevelDraft} from '../src/lib/campaigns/automaticLevelChoices';
+const commanderDraft=createRecommendedDraft('Commander',1);
+const commander=buildCharacterSheetFromDraft(commanderDraft);
+assert.equal(commander.feats.filter(f=>f.traits?.includes('tactic')).length,5);
+assert.ok(validTaggedConstructionChoices('Commander',1,commanderDraft.taggedClassChoices??[]));
+const duplicate=defaultTaggedClassChoices('Commander',1);
+duplicate[1]={...duplicate[1],value:duplicate[0].value};
+assert.equal(validTaggedConstructionChoices('Commander',1,duplicate),false);
+const commander6={...commander,level:6};
+const commanderPlan=seedAutomaticLevelDraft(commander6)!;
+assert.equal(commanderPlan.classChoices?.length,2);
+const opts=taggedClassChoiceOptions('Commander',7,commander6.feats);
+assert.ok(opts.every(o=>!o.options.includes(duplicate[0].value)));
+assert.ok(resolveClassAdvancementChoices(commander6,7,commanderPlan.classChoices).ok);
+const commanderStage=stageDirectClassFeatures(commander6,{...commander6,level:7},commanderPlan);
+assert.ok(commanderStage.ok);
+assert.equal(commanderStage.unresolved.length,0);
+assert.equal(commanderStage.character.feats.filter(f=>f.traits?.includes('tactic')).length,7);
+const exemplarChoices=defaultTaggedClassChoices('Exemplar',7);
+assert.equal(exemplarChoices.length,2);
+assert.ok(validTaggedConstructionChoices('Exemplar',7,exemplarChoices));
+assert.ok(buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',1)).feats.some(f=>f.publishedFeatSourceId==='class-features:4Y2Bt7bvuOeptAqS'));
