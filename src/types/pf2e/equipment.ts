@@ -97,7 +97,8 @@ export interface InventoryItemEntry {
   wornRuleSourceId?: string;
   /** Linked WeaponAttack ID on CharacterSheet.weapons, when this entry represents a weapon. */
   linkedWeaponId?: string;
-  /** Exact container instance containing this stowed item. */
+  /** Exact container instance containing this stowed item. For a held linked
+   * drink stack, one dose is in hand and the remainder is in this container. */
   containerId?:string;
   /** Explicit Bulk observation, rather than a legacy display fallback. */
   bulkVerified?:boolean;

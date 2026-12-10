@@ -1,4 +1,5 @@
 import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {AUTHORED_ENEMY_HEAL_PREFIX,routeAuthoredEnemyHealing} from './authoredEnemyHealing';
 import {routeNativeHealingConsumable,USE_HEALING_CONSUMABLE} from './nativeHealingConsumable';
 import {routeNativeAuthoredDamageFeat} from './nativeAuthoredDamageFeat';
 import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
@@ -32,6 +33,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId)throw Error('Invalid pending damage item');
    route=routeNativeAuthoredDamageItem(snapshot,id,actorId,targetId,itemId,g,random,decision);
+ }else if(actionId.startsWith(AUTHORED_ENEMY_HEAL_PREFIX)){
+   route=routeAuthoredEnemyHealing(snapshot,request,g,random,decision);
  }else if(actionId.startsWith(PUBLISHED_MONSTER_SAVE_PREFIX)){
    route=routePublishedMonsterSave(snapshot,request,g,random,decision);
  }else if(actionId.startsWith('custom-feat:')){

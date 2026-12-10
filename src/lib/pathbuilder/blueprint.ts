@@ -72,6 +72,28 @@ export function computePathbuilderUpdateMerge(
   incoming: CharacterSheet
 ): { merged: CharacterSheet; diffs: CharacterDiffItem[] } {
   const diffs: CharacterDiffItem[] = [];
+  const merged: CharacterSheet = {
+    ...incoming,
+    id: existing.id,
+    pathbuilderId: incoming.pathbuilderId ?? existing.pathbuilderId,
+    pathbuilderBlueprint: incoming.pathbuilderBlueprint ?? existing.pathbuilderBlueprint,
+    faction: existing.faction,
+    portraitColor: existing.portraitColor,
+    portraitUrl: existing.portraitUrl,
+    tokenArtRequest: existing.tokenArtRequest,
+    physicalDescription: existing.physicalDescription,
+    backgroundSummary: existing.backgroundSummary,
+    personalHooks: existing.personalHooks,
+    explorationActivity: existing.explorationActivity,
+    sessionsPlayed: existing.sessionsPlayed,
+    lastUpdatedAt: new Date().toISOString(),
+  };
+
+  const settled=preserveCampaignCharacterState(existing,merged);
+  if(settled===existing)return {merged:existing,diffs:[{field:'Sync Status',before:'Current campaign state',after:'Update not applied: retained state could not be reconciled safely'}]};
+  // Preview what will actually be committed, not the imported plan.
+  incoming=settled;
+
 
   if (existing.level !== incoming.level) {
     diffs.push({ field: 'Level', before: `Level ${existing.level}`, after: `Level ${incoming.level}` });
@@ -121,23 +143,6 @@ export function computePathbuilderUpdateMerge(
     diffs.push({ field: 'Sync Status', before: 'Up to date', after: 'No mechanical stat changes detected' });
   }
 
-  const merged: CharacterSheet = {
-    ...incoming,
-    id: existing.id,
-    pathbuilderId: incoming.pathbuilderId ?? existing.pathbuilderId,
-    pathbuilderBlueprint: incoming.pathbuilderBlueprint ?? existing.pathbuilderBlueprint,
-    faction: existing.faction,
-    portraitColor: existing.portraitColor,
-    portraitUrl: existing.portraitUrl,
-    tokenArtRequest: existing.tokenArtRequest,
-    physicalDescription: existing.physicalDescription,
-    backgroundSummary: existing.backgroundSummary,
-    personalHooks: existing.personalHooks,
-    explorationActivity: existing.explorationActivity,
-    sessionsPlayed: existing.sessionsPlayed,
-    lastUpdatedAt: new Date().toISOString(),
-  };
-
   diffs.push({ field: 'Campaign inventory & resources', before: 'Current campaign state', after: 'Preserved; new planned equipment is not granted automatically' });
-  return { merged: preserveCampaignCharacterState(existing, merged), diffs };
+  return { merged: settled, diffs };
 }
