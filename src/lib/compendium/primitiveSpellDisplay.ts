@@ -1,7 +1,7 @@
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
-import programs from '../../data/compendium/primitive-spell-actions.json';
+import {primitiveSpellPrograms as programs} from './primitiveSpellPrograms';
 /** A grouped attack is native-only until its full degree/packet behavior is
  * available in every fallback. Do not convert it to a single legacy packet. */
 export function isPrimitiveGroupedAttack(steps:unknown):boolean{
@@ -118,8 +118,10 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
     const c=leaf.input,d=c.duration;
-    if(d!==undefined&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
-    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...(isRecord(d)?{durationRounds:Number(d.value),expiresOn:'caster' as const,expiresAt:'start' as const}:{})});
+    const turn=isRecord(d)&&d.turn==='next'&&(d.owner==='origin'||d.owner==='recipient')&&(d.boundary==='start'||d.boundary==='end');
+    if(d!==undefined&&!turn&&(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1))return spell;
+    const timing=turn&&isRecord(d)?{durationRounds:1,expiresOn:d.owner==='origin'?'caster' as const:'target' as const,expiresAt:d.boundary==='start'?'start' as const:'end' as const}:isRecord(d)?{durationRounds:Number(d.value),expiresOn:'caster' as const,expiresAt:'start' as const}:{};
+    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing});
    }
   }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
