@@ -14,7 +14,7 @@ export interface CombatHealingTransition {
  * (including vitality/void traits), checked costs and settled any reactions.
  * No spell names, target selection, dice, or UI. Preserve the legacy board's
  * Drained cap and shared eidolon HP policy for positive healing. */
-export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean}={}):CombatHealingTransition{
+export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean}={}):CombatHealingTransition{
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount');
  const target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
@@ -27,13 +27,13 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
    const before={...combatVitality(c),maxHp:cap,hp:poolHp};
-   const healed=healHp(before,amount);
+   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery);
    const hp=healed.hp;
    let conditions=c.conditions;
    if(hp>0){
      if(before.dying>0&&healed.dying===0){
        conditions=removeCondition(conditions,'Dying');
-       conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
+       if(healed.wounded>0&&!opts.preserveWoundedOnRecovery)conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
      }
      conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
    }
