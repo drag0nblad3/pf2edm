@@ -3,7 +3,7 @@ import {lookupCreature,instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {dockhandBottleDrawRequest,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';
-import {reviewedStandaloneThrow} from '../src/lib/rules/integration/standaloneThrownProfiles';
+import {reviewedStandaloneThrow,standaloneThrownRecords} from '../src/lib/rules/integration/standaloneThrownProfiles';
 import {npcCombatInventory,npcCombatStockIssue,npcCombatStock} from '../src/lib/rules/integration/npcCombatInventory';
 import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
 import {defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
@@ -51,3 +51,17 @@ const empty=snapshot.state.find(c=>c.id===actor.id)!;
 assert.ok(carriedThrowStockIssue(empty,{encounterId:encounter.id,round:11},dart.id));
 assert.equal(reviewedStandaloneThrow(initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!)?.loaded,true);
 console.log('Mitflit: exact published Dart, native AI/Strike, draw and ten-copy stock passed.');
+
+ // Every generated ordinary profile must execute through the same native route,
+ // whether the source begins with the weapon ready or requires a draw.
+ for(const row of standaloneThrownRecords){
+  const placed=instantiateCreature({compendiumId:row.parentId,id:'compiled-throw',spawnX:0,spawnY:0});
+  const arena={...defenseEncounter('Guard'),id:'compiled-throw:'+row.parentId,gridWidth:16,gridHeight:16,enemies:[placed]};
+  const attacker=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+  const w=reviewedStandaloneThrow(attacker);
+  assert.equal(w?.loaded,row.initiallyReady,row.parentId);
+  assert.deepEqual(strikeGreenlightIssues(attacker,row.weaponId,arena),[],row.parentId);
+  const stock=npcCombatInventory(attacker,arena.id).find(x=>x.quantity===row.quantity&&x.ready===row.initiallyReady);
+  assert.ok(stock,row.parentId);
+ }
+ console.log('Generated standalone throws: source readiness, stock projection and native Draw/Strike execution passed.');
