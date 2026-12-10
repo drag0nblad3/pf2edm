@@ -157,6 +157,7 @@ export function planFrozenAction(session:SessionModule,progress:SavedSessionProg
  }
  if(overcome){
   p.sessionFlags=[...p.sessionFlags,doneFlag];
+  p.simpleHazardStates={...p.simpleHazardStates,[placementId]:{placementId,sourceId:bound.placement.sourceId,phase:'disabled'}};
   const xp=hazardResolutionXp(bound.placement,hazardPartyLevel(p,party)!);
   if(xp&&!p.xpLedger?.some(x=>x.id==='xp-hazard-'+placementId))p.xpLedger=[...(p.xpLedger??[]),{id:'xp-hazard-'+placementId,label:bound.placement.name+' — hazard overcome',xp,category:'combat'}];
   p.frozenEncounter=undefined;

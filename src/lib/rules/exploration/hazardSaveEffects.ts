@@ -50,6 +50,8 @@ export function resolveHazardSaveEffect(d:HazardSaveEffect,state:readonly Combat
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...d.traits,'trap'],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
   const rule=d.rows[check.degree],amount=scaleDamage(base,rule.multiplier);
+  // A zero-damage outcome must never trigger weakness or damage reactions.
+  if(amount===0&&!rule.persistent&&!rule.increase){outcomes.push({actorId:target.id,degree:check.degree,amount:0,hpLost:0});continue;}
   const result=applyCombatDamage(actors,{targetId:target.id,rawDamage:amount,damageType:d.damageType,isCrit:check.degree==='criticalFailure',extra:{magical:d.magical,spell:!!d.spellSourceId,damageSource:{magical:d.magical,ghostTouch:false}}},target.id,roll);
   actors=result.state;
   const after=actors.find(a=>a.id===target.id)!,grants:ConditionInstance[]=[];
