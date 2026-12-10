@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {deriveAreaProgram,discoverAreaPrograms} from '../scripts/primitive-area-source-family.mjs';
+import autoPrograms from '../src/data/compendium/primitive-spell-auto-actions.json';
+import reviewedPrograms from '../src/data/compendium/primitive-spell-actions.json';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
@@ -103,4 +107,26 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   if(cantrip){assert.equal(rider.expiresOnId,foe.id);assert.equal(rider.expiresAt,'end');assert.equal(rider.durationRounds,1);}
   else assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
   assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ }
+
+ // Test source discovery without maintaining a per-content activation list.
+ {
+  const byId=new Map<string,any>(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const row=JSON.parse(line);return [row.id,row];}));
+  const dni=JSON.parse(readFileSync(new URL('../src/data/compendium/content-dni.json',import.meta.url),'utf8'));
+  const integrability=JSON.parse(readFileSync(new URL('../src/data/compendium/integrability-scan.json',import.meta.url),'utf8'));
+  const discovered=discoverAreaPrograms(byId,dni,integrability);
+  for(const row of autoPrograms.records){
+   const source=byId.get(row.sourceId);assert.ok(source,row.name);
+   assert.ok(!reviewedPrograms.records.some(r=>r.sourceId===row.sourceId));
+   assert.equal(discovered.find(r=>r.sourceId===row.sourceId)?.status,'family-complete');
+   // Source identity/name must not be a selector in the family compiler.
+   assert.deepEqual(deriveAreaProgram({...source,id:'fixture:renamed',name:'Another spell'}),deriveAreaProgram(source));
+   const unexpected=structuredClone(source);
+   unexpected.system.description.value=unexpected.system.description.value.replace('</p>',' The target also becomes slowed.</p>');
+   assert.equal(deriveAreaProgram(unexpected).ok,false,'Untranslated rider must block the entire composition');
+   const excluded=discoverAreaPrograms(new Map([[source.id,source]]),{entries:[{id:source.id,status:'DNI'}]},{rows:[]});
+   assert.equal(excluded[0].status,'dni');
+   const strong=discoverAreaPrograms(new Map([[source.id,source]]),{entries:[]},{rows:[{id:source.id,status:'needs-ruling'}]});
+   assert.equal(strong[0].status,'blocked');
+  }
  }
