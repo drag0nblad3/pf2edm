@@ -12,7 +12,7 @@ export function compileAutomaticSpellPrograms(sources,effects,reviews,manifest,g
  const reviewedIds=new Set(reviews.records.map(r=>r.sourceId));
  // Existing explicit review records retain their order and override nonmatching
  // families. The family path does not require a source-specific review record.
- const autoReviews=discovery.filter(r=>r.status==='family-complete'&&!reviewedIds.has(r.sourceId)).map(r=>({sourceId:r.sourceId,sourceFingerprint:hash(sources.get(r.sourceId)),...r.review,...(r.dependencyIds?{dependencies:r.dependencyIds.map(id=>({id,fingerprint:hash(effects.get(id))}))}:{})}));
+ const autoReviews=discovery.filter(r=>r.status==='family-complete'&&!reviewedIds.has(r.sourceId)).map(r=>({sourceId:r.sourceId,sourceFingerprint:hash(sources.get(r.sourceId)),...r.review,...(r.review.dependencyIds?{dependencies:r.review.dependencyIds.map(id=>({id,fingerprint:hash(effects.get(id))}))}:{})}));
  // A failed candidate cannot stop other content from compiling. No partial
  // program is published, and the exact compiler error becomes a worklist item.
  const compileIssues=new Map(),autoRecords=[];
