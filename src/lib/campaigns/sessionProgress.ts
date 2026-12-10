@@ -99,6 +99,7 @@ export interface SavedSessionProgress {
   /** Native settlement receipt per spent hazard; checkpoint owner publishes atomically with vitality. */
   simpleHazardReceipts?:Record<string,TransactionReceipt>;
   pitEncounter?:import('./pitCampaign').PitEncounter;
+  frozenEncounter?:import('./frozenCampaign').FrozenEncounter;
   inlineDialogueResults?: import('./inlineDialogue').InlineDialogueResults;
   convTurnId: string | null;
   convTranscript: ConvLogEntry[];
