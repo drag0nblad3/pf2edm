@@ -1,3 +1,4 @@
+import {standaloneThrownRecords} from './standaloneThrownProfiles';
 import type {Combatant} from '../../../types/pf2e';
 import {abilityResourceCheckpointIssue,spendAbilityResource,validateAbilityResourceState,type AbilityClock,type AbilityFrequency} from './abilityResources';
 
@@ -9,6 +10,7 @@ export const npcCombatStock={
  whiskey:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'z1TGYF24OzHmgdjp',name:'Whiskey',quantity:1},
  dagger:{parentId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',itemId:'tdpHGnPlmLYZnUN4',name:'Daggers',quantity:2,weaponId:'txTtbFycogYKRvZ5'},
  javelin:{parentId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',itemId:'4efOifXa4TffTvDf',name:'Javelins',quantity:3,weaponId:'TS7iVUZNmP0Szdfh'},
+ dart:{parentId:'pathfinder-monster-core:kkAllKGsVCZVGFpf',itemId:'6NikyAbgOET6bEOx',name:'Darts',quantity:10,weaponId:'Fa3Nn9PdJzbO1Fwg'},
  bolt:{parentId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',itemId:'IHyqTYfxD95yGZQe',name:'Crossbow bolts',quantity:10,weaponId:'G5iBcxxzOecJApLi'},
 } as const;
 type StockId=keyof typeof npcCombatStock;
@@ -53,14 +55,29 @@ export function npcCombatStockIssue(actor:Combatant,encounterId?:string,round?:n
   // Older saves may lack a newly reviewed weapon. Do not invent it.
   if(id!=='bolt'&&w&&row?.uses.length===s.quantity&&w.loaded===true)return 'Exhausted enemy stock cannot be loaded';
  }
+ for(const s of standaloneThrownRecords){
+  if(s.quantity===null||s.itemId===null)continue;
+  const key=s.parentId+'/item:'+s.itemId,row=resources?.entries.find(e=>e.key===key);
+  const owned=actor.side==='enemy'&&actor.monsterSaveRoot?.parentId===s.parentId&&actor.monsterSaveRoot.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&actor.monsterSaveRoot.actorId===actor.id&&actor.monsterSaveRoot.placementId===actor.sourceEnemyId&&!!actor.sourceEnemyId;
+  if(row&&(!owned||row.policy.kind!=='scope'||row.policy.scope!=='encounter'||row.policy.limit!==s.quantity))return 'Invalid generated thrown stock policy';
+  if(owned&&row?.uses.length===s.quantity&&actor.weapons.some(w=>w.id===s.weaponId&&w.loaded===true))return 'Exhausted enemy stock cannot be loaded';
+ }
+
 }
 /** Read-only DM view of finite consumables. Enemy ammunition is not inventory. */
 export function npcCombatInventory(actor:Combatant,encounterId:string){
  if(npcCombatStockIssue(actor,encounterId))return [];
- return ids.filter(id=>id!=='bolt'&&ownsStock(actor,id)).flatMap(id=>{
+ const legacy=ids.filter(id=>id!=='bolt'&&ownsStock(actor,id)).flatMap(id=>{
   const s=npcCombatStock[id],weapon='weaponId' in s?actor.weapons.find(w=>w.id===s.weaponId):undefined;
   if('weaponId' in s&&!weapon)return [];
   const remaining=s.quantity-(actor.abilityResources?.entries.find(e=>e.key===npcStockKey(id))?.uses.length??0);
   return [{id,name:s.name,remaining,quantity:s.quantity,...(weapon?{ready:weapon.loaded===true}:{})}];
  });
+ const generated=standaloneThrownRecords.filter(s=>s.parentId===actor.monsterSaveRoot?.parentId&&actor.side==='enemy'&&actor.monsterSaveRoot?.actorId===actor.id&&actor.monsterSaveRoot?.placementId===actor.sourceEnemyId&&!!actor.sourceEnemyId&&!legacy.some(l=>npcCombatStock[l.id].itemId===s.itemId)).flatMap(s=>{
+  const weapon=actor.weapons.find(w=>w.id===s.weaponId);
+  if(!weapon||s.quantity===null||s.itemId===null)return [];
+  const remaining=s.quantity-(actor.abilityResources?.entries.find(e=>e.key===s.parentId+'/item:'+s.itemId)?.uses.length??0);
+  return [{id:s.weaponId,name:s.name,remaining,quantity:s.quantity,ready:weapon.loaded===true}];
+ });
+ return [...legacy,...generated];
 }

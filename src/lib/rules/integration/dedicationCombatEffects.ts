@@ -1,4 +1,4 @@
-import type { CharacterSheet, Combatant, DailyResources } from '../../../types/pf2e';
+import type { Combatant, DailyResources } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 import { hasCondition } from '../combat/conditionState';
 
@@ -51,11 +51,6 @@ export function withMarshalAura(c: Combatant, all: readonly Combatant[], inAura:
   if (c.side !== 'pc' || c.defeated || hasCondition(c, 'Marshal Aura')) return c;
   const source = all.find((a) => isMarshal(a) && (a.id === c.id || inAura(a, MARSHAL_AURA_RADIUS_FT)));
   return source ? { ...c, conditions: [...c.conditions, { name: 'Marshal Aura' as const, sourceId: source.id }] } : c;
-}
-
-/** Sheet-level check used by recovery code outside combat. */
-export function sheetHasFeat(pc: Pick<CharacterSheet, 'feats'>, name: string): boolean {
-  return hasFeat(pc, name);
 }
 
 // ---------------------------------------------------------------------------

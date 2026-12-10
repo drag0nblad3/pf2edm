@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ConditionName } from '../types/pf2e';
 import { getConditionValue, hasCondition } from '../lib/combatEngine';
