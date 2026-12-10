@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Consumable Effect'
   | 'Distracting Feint'
   | 'Off-Guard'
   | 'Frightened'
