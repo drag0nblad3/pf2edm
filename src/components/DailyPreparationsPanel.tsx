@@ -1,3 +1,4 @@
+import {commanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
@@ -63,7 +64,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           spellcasters: pc.spellcasters.map(ensurePreparedSlots),
           feats: pc.feats,
           companions: pc.companions,
-          daily: ensureDailyResources(pc),
+          daily: (()=>{const d=ensureDailyResources(pc);return isCommander(pc)?{...d,squadmateIds:commanderSquadmates(pc,characters,d)}:d;})(),
         },
       ])
     )
@@ -600,7 +601,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
-      <DailyPreparationResources {...{opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}}/>
+      <DailyPreparationResources {...{characters,opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {

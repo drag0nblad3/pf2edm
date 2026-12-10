@@ -8,7 +8,7 @@ import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages'
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
 
-import {selectedCommanderFolio,withCommanderWarfareLore} from './commanderTactics';
+import {selectedCommanderFolio,withCommanderWarfareLore,startingCommanderBanner} from './commanderTactics';
 import {ensureDailyResources} from './dailyResources';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
@@ -584,6 +584,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
+  if(cls.name==='Commander')inventory.push(startingCommanderBanner());
   const built={ ...sheet, creationRecord, levelHistory, inventory,
     ...(cls.name==='Commander'?{lores:withCommanderWarfareLore(sheet.lores,lvl,mods.int),daily:ensureDailyResources(sheet)}:{}) };
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
