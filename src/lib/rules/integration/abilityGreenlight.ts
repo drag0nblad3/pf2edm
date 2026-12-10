@@ -138,7 +138,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);
    if(originAfter?.actionsRemaining!==origin.actionsRemaining-d.actions)issues.push(degree+' action debit differs');
    if(d.authoredIndex!==undefined&&originAfter){
-    if(!originAfter.abilityResources?.entries.length)issues.push('Authored use not recorded');
+    if((ability.oncePerTargetPerEncounter||ability.frequency&&ability.frequency!=='unlimited')&&!originAfter.abilityResources?.entries.length)issues.push('Authored use not recorded');
     if(ability.oncePerTargetPerEncounter&&!enemyAbilityIssue(originAfter,ability,d.authoredIndex,encounter.id,g.round,target.id))issues.push('Target use not limited after save');
    }
    for(const p of outcome.persistent??[]){
