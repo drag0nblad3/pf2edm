@@ -277,3 +277,40 @@ import {applyCombatDamage as applyRegenerationDamage} from '../src/lib/rules/int
  const firstEnd=tickLiveCompiledEffects(burned,[after.id],'end');assert.equal(compiledRegenerationPreventsDeath(firstEnd),false);
  const nextEnd=tickLiveCompiledEffects(firstEnd,[after.id],'end');assert.ok(compiledRegenerationPreventsDeath(nextEnd));assert.equal(settleCompiledRecurringHealing([nextEnd],[after.id])[0].currentHp,30);
 }
+
+// An owned focus cantrip uses the caster's real save DC, not a fabricated
+// statistic. Its separate willing recipient gets healing only after damage.
+{
+ const spell=resolvePrimitiveSpell('Trade Death for Life',0,'focus',3,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:3,className:'Witch',heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],hexCastThisTurn:false,conditions:[],spellcasters:[{...directCaster,tradition:'divine',spellDC:17,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:30,maxHp:30,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const ally={...foe,id:'trade-healing-ally',side:'pc' as const,x:caster.x,y:caster.y+1,currentHp:1,maxHp:30};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.kind,'cantrip');assert.equal(option.casterIndex,-1);
+ assert.ok(primitiveSpellRow(option.spell,caster,1,ally.id)?.nativeOnly);
+ const initial=initialCombatantSnapshot([caster,foe,ally]);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:1 as const};
+ for(const programChoice of [undefined,foe.id,'absent-ally']){
+  const bad=compiledEffectSpellRequest('trade-invalid',{...selection,programChoice},foe.id);
+  assert.equal(previewCompiledEffectSpell(initial,bad,spellGeometry).allowed,false);
+  const rejected=executeCompiledEffectSpell(initial,bad,0,spellGeometry,{next:()=>{throw Error('Invalid cast rolled');}});
+  assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,initial);
+ }
+ for(const natural of [10,20]){
+  const request=compiledEffectSpellRequest('native-trade:'+natural,{...selection,programChoice:ally.id},foe.id);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?(natural-.5)/20:.5});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Trade Death for Life receipt');
+  const [after,target,recipient]=result.snapshot.state;
+  assert.equal(after.actionsRemaining,2);assert.equal(after.focusPointsCurrent,1);assert.equal(after.hexCastThisTurn,true);
+  assert.equal(after.compiledEffects?.recurringHealing?.length??0,0);
+  assert.equal(target.compiledEffects?.recurringHealing?.length??0,0);
+  assert.equal(recipient.currentHp,1);
+  if(natural===10){
+   assert.ok(target.currentHp<30);assert.equal(recipient.compiledEffects?.recurringHealing?.[0].member.amount,2);
+   assert.equal(settleCompiledRecurringHealing(result.snapshot.state,[recipient.id])[2].currentHp,3);
+  }else{
+   assert.equal(target.currentHp,30);assert.equal(recipient.compiledEffects?.recurringHealing?.length??0,0);
+  }
+ }
+}
