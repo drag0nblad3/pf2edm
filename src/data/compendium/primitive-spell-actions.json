@@ -36165,6 +36165,101 @@
         ]
       },
       "secondaryRecipient": "willing-ally"
+    },
+    {
+      "sourceId": "spells:4nHYSMHito1GUXlm",
+      "sourceFingerprint": "546002bfc0dcae35ad562fe71b7504cfc075e0a114cfb83e34b5cbd49f3f25e2",
+      "name": "Rebuke Death",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 4,
+      "cost": 1,
+      "rangeFt": 20,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "cleric",
+        "focus",
+        "healing",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [],
+      "target": "ally",
+      "targetText": "1 living creature per action spent to Cast this Spell",
+      "profiles": {
+        "4": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "3d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "5d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "6d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "7d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "8d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "vitality.healing",
+            "input": {
+              "recipient": "recipient",
+              "formula": "9d6",
+              "recoveryPolicy": "preserve-wounded"
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "actionTargets": true
     }
   ]
 }
