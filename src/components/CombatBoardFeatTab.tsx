@@ -1,3 +1,5 @@
+import {ExemplarSparkActions} from './ExemplarSparkActions';
+import {SHIFT_IMMANENCE,NO_SCAR} from '../lib/rules/integration/exemplarSpark';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -15,6 +17,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
+                            <ExemplarSparkActions context={context}/>
                             <AlchemistOracleActions
                               actor={activeCombatant}
                               actionsRemaining={activeActionsRemaining}
@@ -85,7 +88,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              visibleFeats.map((ft) => (
+                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR).map((ft) => (
                                 <div key={ft.id} className="flex items-stretch gap-1">
                                   <button
                                     type="button"
