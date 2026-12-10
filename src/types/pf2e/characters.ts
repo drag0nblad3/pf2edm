@@ -99,6 +99,8 @@ export interface ImportedFeat {
     | 'widen_spell'
     | 'conceal_spell'
     | 'class_stance'
+    | 'fascinating_performance'
+    | 'bon_mot'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
