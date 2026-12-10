@@ -9,7 +9,7 @@ import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects'
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
-import {selectPrimaryApparition} from '../animistApparitions';
+import {animistApparitions,selectPrimaryApparition} from '../animistApparitions';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
@@ -236,10 +236,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
-  const handleShortRest = () => {
+  const performShortRest = (extraNote?:string) => {
     if (!shortRestCheck.allowed) return;
     const parallelNotes = runParallel10MinRecovery();
     playSfx('heal');
+    if(extraNote)parallelNotes.push(extraNote);
     const line = parallelNotes.length ? `10-minute rest: ${parallelNotes.join('; ')}.` : '10-minute rest (clock +10 min).';
     setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
 
@@ -248,6 +249,23 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
     applyAwakeFatigue(restClock,nextClock);
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+  };
+
+  const handleShortRest=()=>performShortRest();
+
+  /** Refocus permits selecting a different already attuned primary even at
+   * full Focus. Keep live HP, spell expenditure and unrelated roster fields
+   * with their existing owners; pay exactly one ordinary recovery window. */
+  const handleAnimistRefocus=(pcId:string,primaryId:string)=>{
+    if(!shortRestCheck.allowed||!onUpdateCharacter)return;
+    const live=eligible.find(p=>p.id===pcId),pc=party.find(p=>p.id===pcId);
+    if(!live||!pc||live.focusPointsMax<1||pc.animistApparitions?.[0]===primaryId)return;
+    const selection=selectPrimaryApparition(pc,primaryId);
+    if(!selection)return;
+    const apparition=animistApparitions.find(a=>a.id===primaryId);
+    if(!apparition)return;
+    performShortRest(`${pc.name} attunes their primary vessel to ${apparition.name}`);
+    onUpdateCharacter({...pc,...selection});
   };
 
   /** Spell Substitution occupies the wizard's own ten-minute activity. */
@@ -347,5 +365,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     }
     setDailyPrep(null);
   };
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus };
 }
