@@ -43,7 +43,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
  const saveProgram=steps.some(step=>!!step&&typeof step==='object'&&!Array.isArray(step)&&step.primitive==='check.roll'&&typeof step.input==='object'&&step.input!==null&&!Array.isArray(step.input)&&step.input.kind==='save');
  if(saveProgram){
   const canonical=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
-  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate}));
+  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate}));
   if(!equalJson(projection(canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
  return {row,rank,steps};

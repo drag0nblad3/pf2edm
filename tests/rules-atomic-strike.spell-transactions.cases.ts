@@ -252,3 +252,21 @@ import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/
  const expired=Array.from({length:10}).reduce<import('../src/types/pf2e').Combatant[]>((state)=>tickConditionDurations(state,[caster.id],'start').combatants,result.snapshot.state);
  assert.equal(readPrimitiveModifiers(expired[1],'will',['mental']).length,0);
 }
+
+for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,'Enfeebled'],['Stupefy',2,'occult',false,'Stupefied'],['Slow',3,'arcane',false,'Slowed'],['Fear',1,'arcane',false,'Frightened'],['Befuddle',1,'arcane',false,'Confused'],['Updraft',1,'focus',true,'Prone'],['Tempest Surge',1,'focus',true,'Clumsy'],['Spirit Blast',6,'divine',false,undefined]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,focus?1:rank*2-1,focus);
+ const caster={...spellHero,level:focus?1:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:19,slotsMax:(focus?{}:{[rank]:1}) as Record<number,number>,slotsUsed:{},spells:focus?[]:[spell]}]};
+ const target={...saveEnemy,currentHp:500,maxHp:500};
+ const state=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const request=compiledEffectSpellRequest('primitive-save:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ const availability=previewCompiledEffectSpell(state,request,spellGeometry);
+ assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(state,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,0,name);
+ if(expected)assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
+ if(spell.damageFormula)assert.ok(result.snapshot.state[1].currentHp<500,name);
+ assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
+}
