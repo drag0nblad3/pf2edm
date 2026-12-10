@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import type {Combatant,CombatEncounterData,WeaponAttack} from '../src/types/pf2e';
+import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {guardianTauntRequest,tauntAttackModifiers} from '../src/lib/rules/integration/guardianTaunt';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 
-const encounter={id:'guardian-test',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[],terrain:[]} as unknown as CombatEncounterData;
-const tileMap=new Map();
+import {speedEncounter as encounter,speedTiles as tileMap} from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Guardian',1),selectedFeats:[],attachCompanion:false});
 const built=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
 assert.ok(built);
