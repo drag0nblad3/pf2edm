@@ -7,7 +7,9 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {hasCondition} from '../combat/conditionState';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {defenseEffect,type DefenseBinding,type SkillDefensePolicy} from './skillDefenseEffects';
+import {defenseEffect,interactionHistoryModifiers,interactionHistoryCondition,type DefenseBinding,type SkillDefensePolicy,type SkillInteractionHistory} from './skillDefenseEffects';
+const diversionHistory:SkillInteractionHistory={condition:'Diversion Alert',rounds:10,dcBonus:4};
+export const diversionHistoryCondition=(actorId:string)=>interactionHistoryCondition(actorId,diversionHistory);
 const spokenTraits=['mental','auditory','linguistic'];
 /** A chosen line-of-effect opponent known to understand distracting words.
  * Gesture/trick variants require a separate Manipulate window. */
@@ -20,8 +22,7 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
    Number.isFinite(target.perception)&&!checkCreatureLine(actor,target,tileMap).blocked;
 }
 export function diversionAlertDC(target:Combatant,actorId:string):number{
- const alert=target.conditions.some(c=>c.name==='Diversion Alert'&&c.vsId===actorId);
- return resolveCombatPerceptionDC(target,actorId,[{source:'create-a-diversion:alert',type:'circumstance',value:alert?4:0}]).dc;
+ return resolveCombatPerceptionDC(target,actorId,interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert')).dc;
 }
 export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller){
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});
@@ -34,7 +35,7 @@ export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoll
 export const CREATE_DIVERSION='basic:create-a-diversion';
 const diversionPolicy:SkillDefensePolicy={skill:'deception',defense:'perception',shared:true,auditory:true,
  criticalFailureImmunity:false,grants:[],totalThreshold:true,
- interactionHistory:{condition:'Diversion Alert',rounds:10,dcBonus:4},observerGrant:{state:'hidden',rounds:1}};
+ interactionHistory:diversionHistory,observerGrant:{state:'hidden',rounds:1}};
 export const createDiversionDefinition:ActionDefinition={id:CREATE_DIVERSION,
  source:{id:'actions:GkmbTGfg8KcgynOA',kind:'basic',name:'Create a Diversion (Distracting Words)'},automation:'automated',
  traits:{action:spokenTraits.map(id=>({id}))},costs:[{id:CREATE_DIVERSION+':action',resource:'actions',amount:1}],

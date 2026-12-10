@@ -56,6 +56,9 @@ const diverted=dispatchCombatAction(diversionStart,createDiversionRequest('diver
 assert.equal(diverted.route.route,'resolver');
 assert.equal(diverted.snapshot.state[0].actionsRemaining,2);
 assert.equal(draws,1,'one roll shared by all observers');
+const diversionChecks=diverted.snapshot.receipts[0].events.filter(e=>e.type==='check.after'&&e.data.kind==='skill');
+assert.equal(diversionChecks.length,2);
+assert.deepEqual(diversionChecks.map(e=>[e.data.total,e.data.dc]),[[20,16],[20,25]]);
 assert.equal(detectionFor(diverted.snapshot.state[0].conditions,bonTarget.id),'hidden');
 assert.equal(detectionFor(diverted.snapshot.state[0].conditions,sharp.id),'observed');
 assert.equal(detectionFor(diverted.snapshot.state[0].conditions,uninvolved.id),'observed');
