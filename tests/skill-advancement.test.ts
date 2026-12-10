@@ -46,6 +46,15 @@ if(choice.ok){
 assert.equal(mixed.athletics.profRank,0);
 assert.equal(advanceChosenSkills('Fighter',mixed,1,2,deltas,['athletics']).ok,false);
 assert.equal(advanceChosenSkills('Rogue',mixed,1,2,deltas,['athletics']).ok,true);
+const earlyExpert=fixture(1,2);
+for(const className of ['Rogue','Investigator']){
+ const result=advanceChosenSkills(className,earlyExpert,1,2,deltas,['arcana']);
+ assert.equal(result.ok,true);
+ if(result.ok)assert.deepEqual(result.skills.arcana,{profRank:4,modifier:8});
+ assert.equal(advanceChosenSkills(className,fixture(1,4),1,2,deltas,['arcana']).ok,false);
+}
+assert.equal(advanceChosenSkills('Fighter',earlyExpert,1,2,deltas,['arcana']).ok,false);
+assert.equal(advanceSkills(earlyExpert,'int',1,2,deltas,true).skills.arcana.profRank,4);
 assert.equal(advanceChosenSkills('Fighter',mixed,2,3,deltas,[]).ok,false);
 assert.equal(advanceChosenSkills('Fighter',mixed,2,4,deltas,['athletics']).ok,false);
 assert.equal(advanceChosenSkills('Unknown',mixed,2,3,deltas,['athletics']).ok,false);
@@ -72,6 +81,9 @@ if(lore.ok){
  assert.deepEqual(lore.increases,[{lore:'Sailing Lore',fromRank:2,toRank:4}]);
 }
 assert.equal(hero.lores[0].profRank,2);
+const earlyLore=advanceCharacterSkillChoices({...hero,className:'Rogue',level:1,skills:earlyExpert,lores:[{name:'Sailing Lore',profRank:2,modifier:4}]},2,deltas,[{kind:'lore',name:'Sailing'}]);
+assert.equal(earlyLore.ok,true);
+if(earlyLore.ok)assert.deepEqual(earlyLore.lores,[{name:'Sailing Lore',profRank:4,modifier:7}]);
 const newLore=advanceCharacterSkillChoices(hero,3,deltas,[{kind:'lore',name:'Architecture Lore'}]);
 assert.equal(newLore.ok,true);
 if(newLore.ok)assert.deepEqual(newLore.lores[1],{name:'Architecture Lore',profRank:2,modifier:6});
