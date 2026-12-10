@@ -214,3 +214,18 @@ for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual 
  assert.equal(after.compiledEffects?.recurringHealing?.[0].member.amount,4);assert.equal(settleCompiledRecurringHealing(result.snapshot.state,[after.id])[0].currentHp,5);
  assert.equal(buildCastOptions(after).find(o=>o.spell.name===spell.name)?.usable,false);
 }
+
+// Reviewed composition uses the same cast and Sustain ownership machinery.
+{
+ const spell=resolvePrimitiveSpell('Hymn of Healing',1,'focus',3,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:3,className:'Bard',currentHp:1,maxHp:40,tempHp:0,focusPointsCurrent:2,focusPointsMax:2,focusSpells:[spell],compositionUsedThisTurn:false,conditions:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const initial=initialCombatantSnapshot([caster]);
+ const request=compiledEffectSpellRequest('native-hymn',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},caster.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed composition rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Hymn receipt');
+ const after=result.snapshot.state[0];assert.equal(after.focusPointsCurrent,1);assert.equal(after.actionsRemaining,1);assert.equal(after.compositionUsedThisTurn,true);assert.equal(after.tempHp,4);assert.equal(after.compiledEffects?.recurringHealing?.[0].member.temporaryHpOnSustain,4);
+ assert.equal(settleCompiledRecurringHealing([after],[after.id])[0].currentHp,5);
+ const again=compiledEffectSpellRequest('native-hymn-again',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},caster.id);
+ assert.equal(previewCompiledEffectSpell(result.snapshot,again,spellGeometry).allowed,false);
+}
