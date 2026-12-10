@@ -70,11 +70,6 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
   const request=profile.area?compiledAreaSpellRequest('movement:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!:compiledEffectSpellRequest('movement:'+name,selection,foe.id);
   assert.ok(request?.targetIds.includes(foe.id),name);
-  if(policy){
-   assert.ok(profile.nativeOnly,name);
-   assert.ok(!request.targetIds.includes(excluded.id),name);
-   assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[...request.targetIds,excluded.id]},spellGeometry).allowed,false,name);
-  }
   const availability=previewCompiledEffectSpell(initial,request,spellGeometry);
   assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
@@ -107,6 +102,11 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost};
   const request=compiledAreaSpellRequest('automatic-area:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
   assert.ok(request?.targetIds.includes(foe.id),name);
+  if(policy){
+   assert.ok(profile.nativeOnly,name);
+   assert.ok(!request.targetIds.includes(excluded.id),name);
+   assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[...request.targetIds,excluded.id]},spellGeometry).allowed,false,name);
+  }
   const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
   assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
