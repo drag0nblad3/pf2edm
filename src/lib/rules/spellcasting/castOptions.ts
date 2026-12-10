@@ -64,6 +64,10 @@ export interface CasterLike extends ScrollHands {
   focusPointsCurrent?: number;
   hexCastThisTurn?: boolean;
   daily?: DailyResources;
+  equipment?:CharacterSheet['equipment'];
+  inventory?:CharacterSheet['inventory'];
+  weapons?:CharacterSheet['weapons'];
+  arcaneBondItem?:import('./wizardArcaneBond').ArcaneBondItem|null;
 }
 
 /** Shared identity of the existing caster-local daily expenditure counter. */
