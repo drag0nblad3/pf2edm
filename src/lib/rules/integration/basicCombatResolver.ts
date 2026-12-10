@@ -18,7 +18,7 @@ import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
 import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
 import {classPrimitivePorts} from './classPrimitivePorts';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
@@ -190,7 +190,7 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.inEncounter']=!!geometry?.strike;
       facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
     }
-    if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM){
+    if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
       const actor=actorFor(state,r.actorId),strike=geometry?.strike;
       if(typeof r.choices?.nextIkon==='string')facts['exemplar.nextIkon']=r.choices.nextIkon;
       if(actor)facts['trait.raging']=hasCondition(actor,'Raging');

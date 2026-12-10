@@ -16,7 +16,7 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges } from '../core/transactions';
 import { hasCondition,getEffectiveAC } from '../../combatEngine';
 import { effectiveShieldHardness } from '../../playerRules';
-import { resolveDamagePackets } from '../../damagePackets';
+import {resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
@@ -48,9 +48,7 @@ function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:P
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'redirect',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const defender=target(state,plan.targetId)!;
- const attacker=target(state,plan.attackerId);
- const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
- const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
+ const mitigated=resolveCombatDamageMitigation(state,defender,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
  const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);
  if(fam&&plan.packets.some(p=>p.amount>0)){
   const e=event(input,'damage.before',{window:'phase-familiar',amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
@@ -180,7 +178,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  // An already-spent ordinary reaction is not proof of accepting a new shield window.
  const damageAccepted=reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
  // Keep original packets: settle IWR once, then apply hardness.
- if(!damageAccepted){const a=target(state,plan.attackerId);const mitigated=resolveDamagePackets(t,plan.packets,a?.exploitedVulnerability?.targetId===t.id?a.exploitedVulnerability:undefined,plan.damageSource);
+ if(!damageAccepted){const mitigated=resolveCombatDamageMitigation(state,t,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }
