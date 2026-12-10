@@ -19,6 +19,8 @@ import {
 } from '../types/pf2e';
 import { witchPatron,witchBasicLesson,witchFocusCapacity,witchArmamentAttack,WITCH_ARMAMENTS,type WitchArmament } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
+import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
+import { sourceClassRankFloor } from './sourceClassProgression';
 import { getClassFistDie, getStandardSlotsForRankAtLevel, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
@@ -185,9 +187,11 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
   const skills={} as Record<SkillKey,ProficiencyRank>;
   for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
-  return {perception:rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels),
-    saves:{fortitude:getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName)?.fortitude??rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
-      reflex:rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels),
-      will:rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels)},skills};
+  const source=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
+  const floor=(key:string,fallback:ProficiencyRank)=>(source?.[key]??fallback) as ProficiencyRank;
+  return {perception:floor('perception',rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels)),
+    saves:{fortitude:floor('fortitude',getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName)?.fortitude??rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels)),
+      reflex:floor('reflex',rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels)),
+      will:floor('will',rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels))},skills};
 }
 

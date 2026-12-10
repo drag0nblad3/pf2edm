@@ -28,6 +28,9 @@ on:
       - 'src/lib/dailyResources.ts'
       - 'src/components/Roster*.tsx'
       - 'tests/character-*.test.ts'
+      - 'tests/additional-class-construction.test.ts'
+      - 'src/lib/compendium/directClassFeatureGrants.ts'
+      - 'src/data/characterBuilder/additionalClasses.ts'
       - 'src/lib/campaignMerchantTransactions.ts'
       - 'src/lib/merchantStock.ts'
       - 'tests/merchant-stock.test.ts'
@@ -47,6 +50,7 @@ jobs:
       - run: node scripts/build-character-source-facts.mjs --check
       - run: bun tests/character-source-facts.test.ts
       - run: bun tests/character-class-progression-matrix.test.ts
+      - run: bun tests/additional-class-construction.test.ts
       - run: bun tests/skill-advancement.test.ts
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-build-record.test.ts

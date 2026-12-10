@@ -14,3 +14,7 @@ The pinned archive contains 29 classes; native construction previously exposed 2
 | Necromancer | fatal method, grim fascination, grave spells and thralls |
 
 Next: shared source-owned initial feature grant settlement (literal actions/feats and explicit choices); implement ordinary class mechanics through reusable primitives and exact spell pools. Fill actual class feat picks, then create and advance each class from 1 to 8 via the existing validated transaction rather than direct high-level construction. This test probes construction only and is not end-to-end advancement evidence.
+
+## Direct ownership checkpoint
+
+Initial construction now binds complete passive class edges and exact literal action/feat children; conditional or choice-dependent parents stay unresolved. Shared advancement admits reviewed literal feat grants (Shield Block, Diehard, Inventor, Magical Crafting). Basic feat recommendations, Runesmith's level-one feat slot, and source-floor save metadata are wired. Focused CI invokes the construction/ownership regression. Remaining: ChoiceSet selection persistence and settlement, mixed grants, class-specific combat effects and resources, both caster spell pools, actual full progression. Acquiring a source item does not certify combat execution.

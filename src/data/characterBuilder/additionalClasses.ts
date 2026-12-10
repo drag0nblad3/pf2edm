@@ -26,7 +26,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "athletics"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Reactive Shield","Defensive Advance","Aggressive Block"],
     "defaultWeaponId": "mace",
     "defaultArmorId": "breastplate",
     "defaultShieldId": "steel_shield",
@@ -55,7 +55,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "society"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Combat Assessment","Rapid Assessment"],
     "defaultWeaponId": "longsword",
     "defaultArmorId": "breastplate",
     "defaultShieldId": "steel_shield",
@@ -85,7 +85,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "religion"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Sanctified Soul","Lightning Swap"],
     "defaultWeaponId": "longsword",
     "defaultArmorId": "breastplate",
     "defaultShieldId": "steel_shield",
@@ -114,7 +114,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "crafting"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Seek the Hidden Glyphs","Fortifying Knock"],
     "defaultWeaponId": "longsword",
     "defaultArmorId": "breastplate",
     "defaultShieldId": "steel_shield",
@@ -143,7 +143,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "crafting"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Haphazard Repair","Searing Restoration"],
     "defaultWeaponId": "longsword",
     "defaultArmorId": "breastplate",
     "defaultShieldId": "steel_shield",
@@ -170,7 +170,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
     "baseTrainedSkills": 3,
     "autoSkills": [],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Crossbow Crack Shot","Quick Draw"],
     "defaultWeaponId": "crossbow",
     "defaultArmorId": "studded_leather",
     "defaultShieldId": "none",
@@ -199,7 +199,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "religion"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Conceal Spell"],
     "defaultWeaponId": "mace",
     "defaultArmorId": "breastplate",
     "defaultShieldId": "none",
@@ -228,7 +228,7 @@ export const ADDITIONAL_CLASS_OPTIONS: ClassOption[] = [
       "occultism"
     ],
     "autoFeats": [],
-    "recommendedFeats": [],
+    "recommendedFeats": ["Conceal Spell"],
     "defaultWeaponId": "staff",
     "defaultArmorId": "studded_leather",
     "defaultShieldId": "none",

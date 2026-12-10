@@ -9,6 +9,7 @@ import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/character
 import { ancestrySourceFacts } from './characterSourceFacts';
 import { sourceClassRankFloor } from './sourceClassProgression';
 import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
+import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -108,6 +109,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
+  const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl):undefined;
+  if(additionalFeatures){
+    feats.push(...additionalFeatures.records);
+    for(const f of additionalFeatures.records)seen.add(generalSkillFeatIdentity(f.name));
+  }
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {
@@ -529,7 +535,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     sheetDetails: { proficiencies: {
       perception: percProf, classDC: classDCProf,
-      saves: { fortitude: doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels), reflex: rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels), will: rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels) },
+      saves: { fortitude: sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
       armor: armorRanks,
     } },
     skills,
