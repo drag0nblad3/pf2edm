@@ -40,6 +40,20 @@ export function resolveEquipmentReference(id:unknown, labels:unknown[], type?:st
  }
  return undefined;
 }
+/** Published tier variants may be exported with the tier as a prefix.
+ * Explicit IDs remain authoritative; an alias is only a lookup spelling,
+ * never a mechanical inference or a fallback for an invalid explicit ID. */
+export function resolveConsumableReference(id:unknown, label:string):EquipmentRecord|undefined{
+ if(typeof id==='string'&&id.trim())return resolveEquipmentReference(id,[],'consumable');
+ const direct=resolveEquipmentReference(undefined,[label],'consumable');
+ if(direct)return direct;
+ // Do not disambiguate an existing ambiguous direct name with an alias.
+ if(all.some(e=>e.type==='consumable'&&normalize(e.n)===normalize(label)))return;
+ const tier=/^(Minor|Lesser|Moderate|Greater|Major|True) (.+)$/i.exec(label.trim());
+ if(!tier)return;
+ const source=resolveEquipmentReference(undefined,[tier[2]+' ('+tier[1]+')'],'consumable');
+ return source&&['ORC','OGL'].includes(source.license)?source:undefined;
+}
 export function equipmentUnitPrice(e:EquipmentRecord|undefined):number|undefined{
  if(!e||typeof e.priceGp!=='number'||!Number.isFinite(e.priceGp)||e.priceGp<0||!Number.isFinite(e.pricePer)||e.pricePer<=0)return undefined;
  return e.priceGp/e.pricePer;
