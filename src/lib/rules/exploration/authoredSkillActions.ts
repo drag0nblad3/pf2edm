@@ -26,7 +26,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  {skill:'diplomacy',minimumRank:2,source:'feats:IyJyZ1VQxS58Nk6V',minimumLevel:2},
  {skill:'society',minimumRank:2,source:'feats:IyJyZ1VQxS58Nk6V',minimumLevel:2}]},
 };
-export function ownsActionSource(actor:CharacterSheet,source:string,minimumLevel=1){
+export function ownsActionSource(actor:Pick<CharacterSheet,'level'|'feats'>,source:string,minimumLevel=1){
  return actor.level>=minimumLevel&&actor.feats?.some(f=>f.level>=minimumLevel&&f.level<=actor.level&&
  (f.sourceLink?f.sourceLink.documentId===source&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):
  (f.publishedFeatSourceId??f.id)===source))===true;

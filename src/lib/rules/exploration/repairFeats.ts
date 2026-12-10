@@ -1,5 +1,6 @@
 import type {CharacterSheet,DegreeOfSuccess} from '../../../types/pf2e';
-import {assuranceResult,ownsMedicineFeat} from './medicineFeats';
+import {assuranceResult} from './medicineFeats';
+import {rankedActivityTime} from './skillActivityTime';
 import {evaluateCheckDegree} from '../resolution/checks';
 import {canAttemptSkillAction} from './skillActionAccess';
 import {ownsActionSource} from './authoredSkillActions';
@@ -9,8 +10,12 @@ type Crafter=Pick<CharacterSheet,'skills'|'feats'|'level'>&Partial<Pick<Characte
 export function canImproviseRepair(crafter:CharacterSheet):boolean{
  return (crafter.skills?.crafting?.profRank??0)>=2&&ownsActionSource(crafter,'feats:3HChkcD1IRqv4DbA');
 }
-export function repairMinutes(crafter:Crafter):1|10{
- return (crafter.skills?.crafting?.profRank??0)>=2&&ownsMedicineFeat(crafter,'quick repair')?1:10;
+// Player Core Quick Repair: 1 minute at trained/expert, 3 actions at master,
+// 1 action at legendary. Between encounters both action costs fit one clock tick.
+// This does not admit a combat Repair action or spend encounter actions.
+const repairTime={source:'feats:ASy9AKEIRxPYUi5o',skills:['crafting'],minutesByRank:{2:1,4:1,6:.1,8:.1}} as const;
+export function repairMinutes(crafter:Crafter):0.1|1|10{
+ return rankedActivityTime(crafter,'crafting',repairTime)??10;
 }
 export function repairAssurance(crafter:Crafter){
  return assuranceResult(crafter,'crafting',crafter.level,crafter.skills?.crafting?.profRank??0);

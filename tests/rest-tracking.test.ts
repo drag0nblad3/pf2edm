@@ -281,8 +281,14 @@ test('Robust Health grants patient-level circumstance healing and shared one-hou
 
 import {repairMinutes,repairAssurance,repairCheck,repairHpDelta} from '../src/lib/rules/exploration/repairFeats';
 test('Quick Repair and Crafting Assurance use the correct time, degrees and hardness',()=>{
- const crafter={level:3,skills:{crafting:{profRank:2,modifier:8}},feats:[{name:'Quick Repair'},{name:'Assurance (Crafting)'}]} as unknown as Parameters<typeof repairMinutes>[0];
+ const crafter={level:3,skills:{crafting:{profRank:2,modifier:8}},feats:[classifyTimingFeat('Quick Repair','Skill',1),{name:'Assurance (Crafting)'}]} as unknown as Parameters<typeof repairMinutes>[0];
  assert.equal(repairMinutes(crafter),1);
+ const master={...crafter,level:7,skills:{...crafter.skills,crafting:{profRank:6 as const,modifier:14}}};
+ const legendary={...master,level:15,skills:{...master.skills,crafting:{profRank:8 as const,modifier:25}}};
+ assert.equal(repairMinutes(master),.1);
+ assert.equal(repairMinutes(legendary),.1);
+ assert.equal(repairMinutes({...master,feats:[{name:'Quick Repair'}] as typeof master.feats}),10);
+ assert.equal(takeShortRest(newRestClock(),'ranked repair',repairMinutes(master)).totalMinutes,.1);
  assert.equal(repairMinutes({...crafter,feats:[]}),10);
  assert.equal(repairAssurance(crafter),15);
  assert.deepEqual(repairCheck(crafter,14,true),{total:15,degree:'success',rank:2});
