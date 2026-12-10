@@ -227,7 +227,7 @@ import {projectBattlefieldTiles,CRATE_TERRAIN_CHANGE} from '../src/lib/rules/int
 import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
 {
  const dock={...recipient,x:2,y:3,currentHp:100,maxHp:100,actionsRemaining:3};
- const reactor={...hero,x:3,y:3,hasReactiveStrike:true,actionsRemaining:0,attacksThisTurn:2,currentHp:100,maxHp:100};
+ const reactor={...hero,x:3,y:3,hasReactiveStrike:true,actionsRemaining:0,attacksThisTurn:2,currentHp:100,maxHp:100,saves:{fortitude:5,reflex:5,will:5}};
  const enc={...commandEncounter,terrainTiles:[{x:2,y:2,terrain:'cover' as const,objectKind:'crate' as const}],enemies:[commandEncounter.enemies[1]]};
  const tiles=buildTileMap(enc.terrainTiles);
  const g={encounter:enc,tileMap:tiles,strike:{...swigGeometry.strike,encounter:enc,tileMap:tiles,defensiveWindows:true,outcomeWindows:true}};
