@@ -25,7 +25,7 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
   const producer=action.effects.find(e=>e.id===effect.read?.effectId);
   if(!origin||origin.defeated||originId===targetId||!state.some(a=>a.id===targetId)||new Set(state.map(a=>a.id)).size!==state.length||
    action.target.min!==1||action.target.max!==1||effect.scope!=='target'||!producer||producer.type!=='primitive.native-damage'||producer.scope!=='target'||
-   !['damage','hp-lost'].includes(effect.read?.output??'')||!eligible(state,originId,targetId,action.source)||!policy(effect.data))throw Error('Unbound temporary HP recipient or damage receipt');
+   !['damage','hp-lost','capped-damage'].includes(effect.read?.output??'')||!eligible(state,originId,targetId,action.source)||!policy(effect.data))throw Error('Unbound temporary HP recipient or damage receipt');
   return origin;
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
@@ -45,7 +45,7 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
  },bind(op,review,authority){
   const d=op.data;
   if(!authority?.ordinaryTemporaryHp||review.action.target.min!==1||review.action.target.max!==1||op.scope!=='target'||
-   !exact(d,['recipient','rounds','valueOutput','producerId'])||!['damage','hp-lost'].includes(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Temporary HP requires one independently reviewed damage recipient and exact numeric receipt'};
+   !exact(d,['recipient','rounds','valueOutput','producerId'])||!['damage','hp-lost','capped-damage'].includes(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Temporary HP requires one independently reviewed damage recipient and exact numeric receipt'};
   const data={recipient:d.recipient,rounds:d.rounds};
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid temporary HP duration or recipient'};
  }},mutate(state,change){

@@ -59,8 +59,8 @@ const leafContracts={
  // target scope so a save/attack branch can own the complete settlement.
  'vitality.temporary-hp':i=>{
   const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
-  if(!exact(i,['recipient','valueBinding','duration'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost'].includes(i.valueBinding)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)return problem('unsupported-input','Expected bounded temporary HP from an exact damage receipt');
-  return {scope:'target',operation:'vitality.temporary-hp',data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage':'hp-lost'},requires:['prior-native-amount','temporary-hp-policy','duration-policy','owning-application'],input:{kind:'damage-amount',explicit:true}};
+  if(!exact(i,['recipient','valueBinding','duration'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost','prior-capped-damage'].includes(i.valueBinding)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)return problem('unsupported-input','Expected bounded temporary HP from an exact damage receipt');
+  return {scope:'target',operation:'vitality.temporary-hp',data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage':i.valueBinding==='prior-capped-damage'?'capped-damage':'hp-lost'},requires:['prior-native-amount','temporary-hp-policy','duration-policy','owning-application'],input:{kind:'damage-amount',explicit:true}};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
