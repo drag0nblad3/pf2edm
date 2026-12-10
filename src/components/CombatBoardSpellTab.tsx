@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {primitiveCastChoices,requiresPrimitiveCastChoice} from '../lib/compendium/primitiveSpellDisplay';
+import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../lib/compendium/primitiveSpellDisplay';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
 import { heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -11,7 +11,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, canPay, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
+  const { longPressProps, actionTab, reachSpellActive, spellstrikeTarget, setSpellstrikeTarget, pendingSpellCast, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, activeCombatant, combatants, canPay, initiateSpellCast, executeSpellCast, castOptions, pinnedSet, togglePin, spellRanksPresent, visibleCasts } = context;
   const [programChoices,setProgramChoices]=useState<Record<string,string>>({});
   if(!activeCombatant)return null;
   return (<>
@@ -62,9 +62,10 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                               visibleCasts.filter(opt=>!spellstrikeTarget||eligibleSpellstrike(opt)).map((opt) => {
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
-                                const choiceOptions=primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
+                                const secondary=requiresPrimitiveSecondaryRecipient(sp);
+                                const choiceOptions=secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
                                 const programChoice=programChoices[choiceKey];
-                                const choiceReady=!requiresPrimitiveCastChoice(sp)||!!choiceOptions?.some(c=>c.key===programChoice);
+                                const choiceReady=(!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
                                 const isVar=sp.actions==='variable';
                                 const castCosts=availableCastCosts(sp,activeCombatant.level);
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
@@ -122,8 +123,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     {!spellstrikeTarget&&supportsLingeringComposition(sp)&&castOptions.some(o=>o.kind==='focus'&&o.spell.name.toLowerCase()==='lingering composition'&&o.usable)&&(
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
-                                    {choiceOptions&&<select aria-label="Spell effect choice" value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
-                                      <option value="">Choose type</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
+                                    {choiceOptions&&<select aria-label={secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
+                                      <option value="">{secondary?"Choose healing recipient":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{secondary?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
