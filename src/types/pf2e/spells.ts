@@ -232,6 +232,8 @@ export interface DailyResources {
   folio?: string[];
   /** Commander: tactics prepared today. */
   preparedTactics?: string[];
+  /** Stable character IDs explicitly drilled by this commander; self is implicit. */
+  commanderSquadmateIds?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
