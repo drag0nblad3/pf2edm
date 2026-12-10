@@ -3,7 +3,9 @@ import {characterSourceRevision,classLevelFeatureRequirements} from '../../chara
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {combatReactionEligible} from './combatReactionDebit';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
+import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
@@ -79,4 +81,26 @@ export function guardianInterceptOptions(state:readonly Combatant[],guardianId:s
   else if(taunted){const stride=planGroundMovement(state,actor.id,'stride',x,y,g);if(stride.route==='resolver')candidates.push({x,y,mode:'stride',path:stride.path});}
  }
  return candidates;
+}
+
+/** Ordinary adjacent Intercept is a pre-IWR redirect. Movement variants
+ * require the shared delegated movement continuation before admission. */
+const interceptSource={id:INTERCEPT_ATTACK,kind:'class' as const,name:'Intercept Attack'};
+function stationaryIntercept(state:readonly Combatant[],guardianId:string,allyId:string,packets:readonly DamagePacket[]){
+ const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
+ return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&combatReactionEligible(actor,{id:INTERCEPT_ATTACK,traits:['guardian']})&&creatureDistanceFt(actor,ally)<=5&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId);
+}
+export function guardianRedirectCandidates(state:readonly Combatant[],event:RuleEvent):ReactionChoice[]{
+ const packets=event.data.packets as unknown as DamagePacket[];
+ if(event.type!=='damage.before'||event.data.window!=='redirect'||event.actionId!=='basic:strike'||event.instance?.mode!=='ordinary'||event.targetIds.length!==1||!rawPhysicalRedirectPackets(packets))return [];
+ return state.filter(c=>stationaryIntercept(state,c.id,event.targetIds[0],packets)).map(c=>({id:JSON.stringify([event.id,c.id,INTERCEPT_ATTACK]),eventId:event.id,reactorId:c.id,actionId:INTERCEPT_ATTACK}));
+}
+export function guardianRedirectChange(state:readonly Combatant[],choice:ReactionChoice,event:RuleEvent):StateChange{
+ if(!guardianRedirectCandidates(state,event).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId&&c.actionId===choice.actionId))throw Error('Intercept no longer eligible');
+ return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets}};
+}
+export function applyGuardianRedirectChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data,packets=d.packets as unknown as DamagePacket[];
+ if(change.type!=='strike.redirect-recipient'||change.source.id!==INTERCEPT_ATTACK||typeof d.eventId!=='string'||typeof d.originalTargetId!=='string'||change.id!==JSON.stringify([d.eventId,change.entityId,INTERCEPT_ATTACK])+':redirect'||!stationaryIntercept(state,change.entityId,d.originalTargetId,packets))throw Error('Invalid Intercept reaction receipt');
+ return state.map(c=>c.id===change.entityId?spendCombatReaction(c,{id:INTERCEPT_ATTACK,traits:['guardian']}):c);
 }
