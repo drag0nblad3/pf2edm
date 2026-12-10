@@ -1,3 +1,4 @@
+import {newApparitionOptions} from './animistAdvancement';
 import type {AttributeKey,CharacterSheet,SkillKey} from '../../types/pf2e';
 import {createLevelAdvancementDraft,levelAdvancementRequirements,stageLevelSkillChoices,type LevelAdvancementDraft} from './levelAdvancementDraft';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../skillAdvancement';
@@ -19,7 +20,7 @@ export function seedAutomaticLevelDraft(pc:CharacterSheet,selectedBoosts?:readon
     ??pc.weapons.find(w=>c.options.includes(w.group))?.group??c.options.find(o=>!selected.has(o))??'';
    selected.add(value);return {sourceId:c.sourceId,flag:c.flag,value};
  });
- return {...draft,boosts,classChoices};
+ return {...draft,boosts,classChoices,newApparition:newApparitionOptions(pc,draft.toLevel)[0]?.id};
 }
 
 /** Choose training and skill slots against the exact pre-feat projection.
