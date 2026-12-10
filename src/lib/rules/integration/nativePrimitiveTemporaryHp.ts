@@ -15,7 +15,7 @@ const amount=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(
 export interface NativeTemporaryHpReview {readonly ordinaryTemporaryHp:true}
 type Eligible=(state:readonly Combatant[],originId:string,damageTargetId:string,source:RuleSource)=>boolean;
 function policy(v:unknown){
- if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||typeof v.rounds!=='number'||!Number.isSafeInteger(v.rounds)||v.rounds<1||v.rounds>600)return;
+ if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||v.rounds!==null&&(typeof v.rounds!=='number'||!Number.isSafeInteger(v.rounds)||v.rounds<1||v.rounds>600))return;
  if(exact(v,['recipient','rounds','formula'])&&isReviewedAmountFormula(v.formula))return {recipient:v.recipient,rounds:v.rounds,formula:v.formula,multiplier:1};
  if(v.recipient==='origin'&&(exact(v,['recipient','rounds'])||exact(v,['recipient','rounds','multiplier'])&&v.multiplier===.5))return {recipient:v.recipient,rounds:v.rounds,formula:undefined,multiplier:v.multiplier===.5?.5:1};
 }
@@ -70,7 +70,7 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
    if(i!==d.dice.length||rolled!==d.amount)throw Error('Temporary HP roll mismatch');
   }else if(duration.multiplier!==1&&(!amount(d.raw)||Math.floor(d.raw*duration.multiplier)!==d.amount))throw Error('Temporary HP scaling mismatch');
   // Keep the larger existing pool; never stack grants or restore a displaced one.
-  const next=grantCombatTemporaryHp(actor,d.amount,id,d.amount>actor.tempHp,undefined,undefined,{kind:'turns',actorId:String(d.originId),boundary:'start',remaining:duration.rounds});
+  const next=grantCombatTemporaryHp(actor,d.amount,id,d.amount>actor.tempHp,undefined,undefined,duration.rounds===null?undefined:{kind:'turns',actorId:String(d.originId),boundary:'start',remaining:duration.rounds});
   return state.map(a=>a.id===actor.id?next:a);
  }};
 }
