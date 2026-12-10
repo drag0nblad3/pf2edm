@@ -6,7 +6,6 @@ import {
 import { S6_FOGFEN_AMBUSH_ENCOUNTER } from './sessionSixEncounters';
 
 const fogfenMarshMap = FUTURE_SESSION_BATTLEMAPS.fogfenMarshMap;
-const otariReefMap = FUTURE_SESSION_BATTLEMAPS.otariReefMap;
 
 export const nodes: Record<string, SessionNode> = {
     // 1. BRIEFING: THE OTARI DISTRESS BUOY
