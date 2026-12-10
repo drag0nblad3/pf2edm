@@ -247,8 +247,8 @@ import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/
  assert.equal(after.currentHp,19);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
- assert.ok(readPrimitiveModifiers(after,'will',['mental']).some(m=>m.value===2));
- assert.equal(readPrimitiveModifiers(after,'will',['fire']).length,0);
+ assert.ok(readPrimitiveModifiers(after,'will',['mental']).some(m=>m.value===2&&m.applicable!==false));
+ assert.ok(readPrimitiveModifiers(after,'will',['fire']).every(m=>m.applicable===false));
  const expired=Array.from({length:10}).reduce<import('../src/types/pf2e').Combatant[]>((state)=>tickConditionDurations(state,[caster.id],'start').combatants,result.snapshot.state);
  assert.equal(readPrimitiveModifiers(expired[1],'will',['mental']).length,0);
 }
