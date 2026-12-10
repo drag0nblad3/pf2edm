@@ -1,4 +1,5 @@
 import {waterFootprint,reviewedSwimSpeed} from './waterMovement';
+import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {hasCondition} from './conditionState';
@@ -44,7 +45,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step')return;
      cost+=10;
-   }else if(tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim')||blind){
+   }else if(tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim')||blind){
      if(rugged&&!ruggedUsed&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else {if(mode==='step')return;cost+=5;}
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
