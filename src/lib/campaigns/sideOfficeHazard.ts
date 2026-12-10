@@ -8,7 +8,8 @@ import {ancestrySourceFacts} from '../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
 import {availableEncounterWeapons,availableEncounterShield} from '../combatCarriedItems';
 import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
-import {resolveEquipmentReference} from '../equipmentCompendium';
+import {ownedToolkit} from '../equipmentToolkits';
+import {hazardCounteractOptions} from './hazardCounteract';
 import {projectWornSaveState,expectedWornSaveAcquisitions,projectWornSkillState} from '../rules/imports/wornItemModifiers';
 import {resolveVersatileChoices} from '../versatileHeritageChoices';
 import {nativeDiehardAcquisition} from '../rules/integration/dyingState';
@@ -88,10 +89,10 @@ export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionPr
   if(!native)return [];
   const live={...pc,currentHp:progress.partyHp[pc.id],persistentConditions:progress.partyConditions?.[pc.id]??[]};
   const held=initialHeldEquipmentFromSheet(pc,availableEncounterWeapons(pc));
-  const toolkit=ensureCharacterInventory(pc).some(item=>item.quantity===1&&!item.containerId&&
-    resolveEquipmentReference(item.equipmentSourceId,[item.name],'equipment')?.id==='equipment:zvLyCVD8g2PdHJAc'&&
+  const owned=ownedToolkit([pc],'thievery');
+  const toolkit=!!owned&&ensureCharacterInventory(pc).some(item=>item.id===owned.itemId&&item.quantity>=1&&!item.containerId&&
     (item.carryState==='worn'&&held.freeHands>=1||item.carryState==='held'&&(held.heldItemHands?.[item.id]??0)>=2));
   const disable=toolkit&&!!prepareHazardDisable(scene,{states:progress.simpleHazardStates??{},flags:progress.sessionFlags},live,progress.partyConditions??{},{accessAndToolkitReady:true,triggerSettlementReady:true});
-  return [{id:pc.id,name:pc.name,disable}];
+  return [{id:pc.id,name:pc.name,disable,counteracts:hazardCounteractOptions(scene,progress,pc)}];
  });
 }

@@ -53,6 +53,7 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
                 {context.hazardChoices.map(pc=><div key={pc.id} className="flex flex-wrap gap-2">
                   <button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('entry',pc.id)}>{pc.name} · {currentNode.id==='node-s8-corin-cliff-run'?'Enter supply tunnel':'Enter side office'}</button>
                   {pc.disable&&<button type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('disable',pc.id)}>{pc.name} · Disable a Device</button>}
+                  {pc.counteracts.map(c=><button key={c.key+':'+c.rank} type="button" className="px-3 py-2 rounded border" onClick={()=>void context.handleSideOfficeHazard('counteract',pc.id,c.key,c.rank)}>{pc.name} · Dispel Magic (rank {c.rank})</button>)}
                 </div>)}
               </div>}
               {context.hazardMessage&&<p role="status">{context.hazardMessage}</p>}
