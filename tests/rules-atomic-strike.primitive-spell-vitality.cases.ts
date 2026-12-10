@@ -5,7 +5,6 @@ import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEff
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
-import {compiledAllocatedSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 
 // Published Drain Life uses one normal focus cast and the exact native damage
 // receipt. Cap the grant before overkill; temporary HP is not ordinary healing.
