@@ -11,6 +11,7 @@ import { explicitConditionImmunity, explicitEffectTraitImmunities } from './crea
 import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
 import { detectionFor } from '../combat/stealthDetection';
+import type {NumericModifier} from '../resolution/modifiers';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -21,9 +22,18 @@ type DefenseGrant={
   successRounds?:number; criticalSuccessRounds:number;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
+export type SkillInteractionHistory={condition:ConditionInstance['name'];rounds:number;dcBonus:number};
+/** Both native opposed checks and existing composed activities use the same
+ * condition ownership, clock and typed circumstance contribution. */
+export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string):NumericModifier[]{
+ return target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:history.dcBonus}]:[];
+}
+export function interactionHistoryCondition(actorId:string,history:SkillInteractionHistory):ConditionInstance{
+ return {name:history.condition,vsId:actorId,sourceId:actorId,durationRounds:history.rounds,expiresOnId:actorId,expiresAt:'start'};
+}
 export type SkillDefensePolicy={
   skill:SkillKey; defense:SaveKey|'perception'; shared:boolean;
-  interactionHistory?:{condition:ConditionInstance['name'];rounds:number;dcBonus:number};
+  interactionHistory?:SkillInteractionHistory;
   observerGrant?:{state:'hidden';rounds:number};
   totalThreshold?:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
@@ -89,7 +99,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history&&target.conditions.some(k=>k.name===history.condition&&k.vsId===actor.id&&k.sourceId===actor.id)?[{source:definition.source.id+':interaction-history',type:'circumstance',value:history.dcBonus}]:[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history'):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?'success':'failure'):evaluateCheckDegree(natural,total,dc);
         const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
@@ -101,7 +111,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
         if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
         if(history){
-          const condition:ConditionInstance={name:history.condition,vsId:actor.id,sourceId:actor.id,durationRounds:history.rounds,expiresOnId:actor.id,expiresAt:'start'};
+          const condition=interactionHistoryCondition(actor.id,history);
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event('interaction-history:'+tid,'condition.apply',{condition:condition.name,durationRounds:history.rounds}));
         }
