@@ -329,3 +329,22 @@ for(const [natural,expectedDamage,persistent] of [[20,8,true],[8,2,false]] as co
  assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Frightened'));
  assert.ok(!result.snapshot.state[2].conditions.some(c=>c.name==='Frightened'));
 }
+
+// Exact allocation repeats one rolled unit per shard, not one damage event.
+import {compiledAllocatedSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
+{
+ const spell=resolvePrimitiveSpell('Force Barrage',1,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'shard-first',currentHp:100,maxHp:100,tempHp:0,resistances:[{type:'force',value:1}],weaknesses:[],immunities:[]},second={...first,id:'shard-second',x:3,resistances:[]};
+ const initial=initialCombatantSnapshot([caster,first,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Force Barrage')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const};
+ const request=compiledAllocatedSpellRequest('native-shards',selection,[first.id,first.id,second.id]);
+ assert.equal(primitiveSpellRow(option.spell,caster,3)?.allocation?.count,3);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ assert.equal(previewCompiledEffectSpell(initial,compiledAllocatedSpellRequest('short-shards',selection,[first.id]),spellGeometry).allowed,false);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{draws++;return .3;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,3);
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.deepEqual(result.snapshot.state.slice(1).map(a=>a.currentHp),[95,97]);
+ assert.equal(result.snapshot.receipts.at(-1)?.events.filter(e=>e.type==='damage.after').length,2);
+}

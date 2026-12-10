@@ -13,9 +13,10 @@ const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
 const groupedDamage=i=>{
  const packet=p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type);
- if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||!i.packets.length||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
+ if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||!i.packets.length||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
+  i.repeat!==undefined&&(i.repeat!=='allocated-units'||i.packets.length!==1||i.multiplier!==1||i.persistent?.length)||
   i.persistent!==undefined&&(!Array.isArray(i.persistent)||i.persistent.length>8||!i.persistent.every(packet)||new Set(i.persistent.map(p=>p.type)).size!==i.persistent.length))return problem('unsupported-input','Expected explicit grouped damage and independently scaled persistent packets');
- return {scope:'target',operation:'damage.apply',data:{recipient:i.recipient,packets:i.packets,multiplier:i.multiplier,rounding:i.rounding,persistent:i.persistent??[]},requires:['damage-policy','roll-identity','grouped-packet-policy','owning-application'],output:{kind:'damage-amount',aliases:[]}};
+ return {scope:'target',operation:'damage.apply',data:{recipient:i.recipient,packets:i.packets,multiplier:i.multiplier,rounding:i.rounding,persistent:i.persistent??[],...(i.repeat?{repeat:i.repeat}:{})},requires:['damage-policy','roll-identity','grouped-packet-policy','owning-application'],output:{kind:'damage-amount',aliases:[]}};
 };
 const scopeOf=x=>x==='origin'?'action':'target';
 const problem=(code,message)=>({code,message});

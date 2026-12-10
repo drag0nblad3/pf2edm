@@ -10745,6 +10745,207 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:gKKqvLohtrSJj3BM",
+      "sourceFingerprint": "9ce5f7c6b77cfcc1aac4fda4a6127c5948612467a74bc3387fe77f7fef3b1716",
+      "name": "Force Barrage",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 120,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "force",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "damage.combat-application",
+            "input": {
+              "recipient": "recipient",
+              "packets": [
+                {
+                  "formula": "1d4+1",
+                  "type": "force"
+                }
+              ],
+              "multiplier": 1,
+              "rounding": "whole-roll",
+              "repeat": "allocated-units"
+            }
+          }
+        ]
+      },
+      "allocation": {
+        "baseCount": 1,
+        "interval": 2,
+        "increment": 1,
+        "formula": "1d4+1",
+        "type": "force"
+      }
     }
   ]
 }

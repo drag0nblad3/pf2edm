@@ -675,6 +675,16 @@
           ]
         }
       }
+    },
+    {
+      "sourceId": "spells:gKKqvLohtrSJj3BM",
+      "sourceFingerprint": "9ce5f7c6b77cfcc1aac4fda4a6127c5948612467a74bc3387fe77f7fef3b1716",
+      "target": "enemy",
+      "allocation": {
+        "baseCount": 1,
+        "interval": 2,
+        "increment": 1
+      }
     }
   ]
 }
