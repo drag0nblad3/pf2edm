@@ -19,13 +19,13 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                                 key={m.mode}
                                 type="button"
                                 {...longPressProps(() => ({
-                                  title: `${m.label} (1◆)`,
+                                  title: `${m.label} (${m.mode==='long_jump'?2:1}◆)`,
                                   subtitle: 'Movement Action',
                                   badge: m.shortDesc,
                                   accent: 'green',
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
-                                disabled={!canPay(activeCombatant,1,m.mode)}
+                                disabled={!canPay(activeCombatant,m.mode==='long_jump'?2:1,m.mode)}
                                 onClick={() => setMoveMode(moveMode === m.mode&&!moveAssurance ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
                                   moveMode === m.mode&&!moveAssurance

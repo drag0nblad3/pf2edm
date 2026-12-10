@@ -67,9 +67,9 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const actor=state.find(c=>c.id===i.action.context.actorId);
  if(!actor)return result([],[],true);
  const mode=movementMode(i.action.definition.id);
- if(mode!=='quick_jump')return result();
+ if(mode!=='quick_jump'&&mode!=='long_jump')return result();
  const assured=i.action.context.facts['movement.assured']===true;
- const fixed=assured?quickJumpAssurance(actor):undefined;
+ const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',15)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'rolled-skill').total;
@@ -77,7 +77,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
- const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:'Quick Jump · Long Jump',degree,total,dc:15,natural,assured,landingFt:landing?.cell.cost??0})];
+ const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc:15,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
  if(!landing)return result([...changes,...prone],events,true);
  const [x,y]=landing.key.split(',').map(Number);

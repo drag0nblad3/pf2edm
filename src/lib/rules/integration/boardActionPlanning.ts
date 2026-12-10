@@ -23,8 +23,8 @@ export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
 /** Project the already validated route, without spending resources or rolling. */
 export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false,knownTrapKeys:ReadonlySet<string>=new Set(),dmMode=false){
  const movementMode=mode==='sudden_charge'||mode==='running_reload_stride'?'stride':mode==='running_reload_step'?'step':mode;
- const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'?undefined:movementAllowanceFt(actor,actors,movementMode,movementMode==='fly'?reviewedFlySpeed(actor):undefined);
- const airborne=!contactsGroundDuringMove(actor,movementMode),jumping=movementMode==='leap'||movementMode==='quick_jump';
+ const budgetFt=movementMode==='none'||movementMode==='leap'||movementMode==='quick_jump'||movementMode==='long_jump'?undefined:movementAllowanceFt(actor,actors,movementMode,movementMode==='fly'?reviewedFlySpeed(actor):undefined);
+ const airborne=!contactsGroundDuringMove(actor,movementMode),jumping=movementMode==='leap'||movementMode==='quick_jump',runUpJump=movementMode==='long_jump';
  const warnings:RouteWarning[]=[],warned=new Set<string>();
  const knownReactors=actors.filter(a=>a.side==='enemy'&&getEnemyKnowledge(a).knownReactiveStrike&&visiblePlanningTarget(actor,a));
  const points=cell.path.map(key=>{const [x,y]=key.split(',').map(Number);return {...actor,x,y,zFt:getTileElevationFt(x,y,tiles)};});
@@ -32,14 +32,14 @@ export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:Rea
  for(let i=1;i<points.length;i++){
    const from=points[i-1],to=points[i];
    distanceFt+=from.x!==to.x&&from.y!==to.y&&++diagonals%2===0?10:5;
-   if(!hazardsDisabled&&!airborne&&(!jumping||i===points.length-1)){
-     for(const {key:entered,tile} of enteredHazardTiles(actor,jumping?points[0]:from,to,tiles)){
+   if(!hazardsDisabled&&!airborne&&(!jumping||i===points.length-1)&&(!runUpJump||i<=2||i===points.length-1)){
+     for(const {key:entered,tile} of enteredHazardTiles(actor,jumping?points[0]:runUpJump&&i>2?points[2]:from,to,tiles)){
        if((tile.hazardKind==='environmental'||tile.hazardKind==='trap'&&(knownTrapKeys.has(entered)||dmMode))&&!warned.has('hazard:'+entered)){
          warned.add('hazard:'+entered);warnings.push({kind:'hazard',key:entered,label:tile.label??'Environmental hazard'});
        }
      }
    }
-   if(!movementSuppressesReactions(actor,movementMode,cell.cost)&&(!jumping||i===1)){
+   if(!movementSuppressesReactions(actor,movementMode,cell.cost)&&(!jumping||i===1)&&(!runUpJump||i<=3)){
      for(const {reactor} of reactiveStrikeCandidates(actor,from,knownReactors,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},tiles).blocked)){
        if(warned.has('reaction:'+reactor.id))continue;
        warned.add('reaction:'+reactor.id);warnings.push({kind:'reaction',key:cell.path[i-1],label:'Possible reaction: '+reactor.name});
