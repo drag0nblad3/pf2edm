@@ -149,3 +149,23 @@ assert.equal(after.abilityResources?.entries[0].timers[0].readyTurn,4);
 assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
 assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
 console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
+
+import {instantiateCreature} from '../src/lib/bestiary';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {ownsPublishedAttackEphemeral} from '../src/lib/rules/imports/monsterAttackEphemeral';
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-npc-core:FBq4bqtKUBpJUCMU',id:'bandit-ephemeral',spawnX:1,spawnY:1});
+ const encounter={...vault,id:'bandit-ephemeral',enemies:[placed],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor=spawn(encounter)[0];
+ const ability=actor.abilities!.find(a=>a.name==='Dread Striker')!;
+ assert.ok(ownsPublishedAttackEphemeral(actor,ability));
+ const control={...actor,abilities:actor.abilities!.filter(a=>a!==ability)};
+ const frightened={...hero,x:2,y:1,conditions:[{name:'Frightened' as const,value:1}]};
+ const ac=(a:Combatant,t:Combatant)=>getEffectiveAC(t,a,[a,t],new Map(),{ranged:false});
+ assert.equal(ac(actor,frightened).ac,ac(control,frightened).ac-2);
+ assert.equal(ac(actor,{...frightened,conditions:[]}).isOffGuard,false);
+ assert.equal(ac({...actor,monsterSaveRoot:undefined},frightened).isOffGuard,false);
+ assert.deepEqual(abilityGreenlightIssues(actor,ability,encounter),[]);
+}
+console.log('Published Bandit conditional Off-Guard uses the shared registry and native Strike.');
