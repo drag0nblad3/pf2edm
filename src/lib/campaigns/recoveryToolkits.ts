@@ -31,8 +31,8 @@ const wardMedic=medics.filter(a=>wardMedicCapacity(a)>1)
 .sort((a,b)=>mod(b,'medicine')-mod(a,'medicine'))[0];
 const availableCrafters=crafters.filter(a=>repairPractitionerEligible(a,repairKit));
 const bestCrafter = skillActionCandidates(availableCrafters,'crafting',0).sort((a,b)=>mod(b,'crafting')-mod(a,'crafting'))[0];
-const quickCrafter=availableCrafters.filter(a=>repairMinutes(a)===1)
-.sort((a,b)=>mod(b,'crafting')-mod(a,'crafting'))[0];
+const quickCrafter=availableCrafters.filter(a=>repairMinutes(a)<10)
+.sort((a,b)=>repairMinutes(a)-repairMinutes(b)||mod(b,'crafting')-mod(a,'crafting'))[0];
 const assuranceCrafter=availableCrafters.filter(a=>repairAssurance(a)!==undefined)
 .sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
 
