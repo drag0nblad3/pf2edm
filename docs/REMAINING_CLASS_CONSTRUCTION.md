@@ -48,3 +48,7 @@ Commander daily preparation now derives its native folio from acquired class-cho
 ## Daily primary apparition
 
 Daily session preparation now selects a primary from the existing attuned identities; the native owner validates the choice and replaces the exact previous vessel without accumulating focus spells, changing slot counts or changing the focus pool. Full attunement-set replacement is deferred until temporary Lore ownership/removal is represented, and Refocus switching still needs a separate time/action integration. Focused identity regression added; CI pending.
+
+## Weapon-group precision
+
+Pinned Slinger's Precision now contributes +2 precision to ordinary non-repeating crossbow Strikes or 1d4 precision to ordinary non-repeating firearm Strikes through the existing registry and native Strike damage path, not the stored weapon base. Critical multiplication and precision immunity remain with the ordinary damage owner. Exact feature ownership is required. Level 13+ upgrade and combination melee proficiency are not implemented here; the route is bounded below 13. Focused ownership/group/trait tests added, no whole-class promotion.
