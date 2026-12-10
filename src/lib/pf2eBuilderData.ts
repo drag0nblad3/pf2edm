@@ -7,6 +7,8 @@ import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
+import { sourceClassRankFloor } from './sourceClassProgression';
+import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
 
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -80,6 +82,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const heritage = anc.heritages.find((h) => h.name === draft.heritageName) ?? anc.heritages[0];
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
+  const additionalRanks=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
+  const sourceRank=(selector:string,fallback:ProficiencyRank):ProficiencyRank=>(additionalRanks?.[selector]??fallback) as ProficiencyRank;
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
   const mystery = cls.name === 'Oracle' ? oracleMysteryName(draft.subclassName) : undefined;
@@ -294,13 +298,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
   const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
-  const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
+  const percProf = sourceRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + (doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
-    reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
-    will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
+    fortitude: mods.con + lvl + sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
+    reflex: mods.dex + lvl + sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
+    will: mods.wis + lvl + sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
   };
 
   // Armor & AC
@@ -310,6 +314,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
@@ -440,7 +445,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
-  const classDCProf = rankAt(prog.startProf.classDc,prog.classDcBumpLevels);
+  const classDCProf = sourceRank('classDC',rankAt(prog.startProf.classDc,prog.classDcBumpLevels));
   const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =
