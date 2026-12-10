@@ -1,4 +1,4 @@
-import type {Combatant,EnemyAbility,SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
+import type {Combatant,EnemyAbility,SaveKey,SpellSaveOutcomes,SpellEntry} from '../../../types/pf2e';
 import type {Json,RuleSource} from '../core/contracts';
 import {equalJson} from '../core/predicates';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
@@ -31,7 +31,7 @@ export interface ReviewedSaveAbility {
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player'};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
-export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility=>!Object.hasOwn(d,'owner')&&'nativeAbility' in d&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
+export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 export const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
 export type PlayerAbilityBinder=(actor:Combatant)=>OwnedSaveAbility|undefined;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
