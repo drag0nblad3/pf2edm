@@ -22,7 +22,7 @@ interface BoardSecretContext {
   combatants: Combatant[];
   tileMap: Map<string,GridTile>;
   setRecallModalTargetId: (id: string | null) => void;
-  spendActions: (id: string, cost: number) => void;
+  spendActions: (id: string, cost: number, addAttacks?: number, kind?: string) => void;
   setCombatants: (update: (prev: Combatant[]) => Combatant[]) => void;
   showResultBanner: (banner: Omit<CombatResultBanner,'id'>) => void;
   pushLog: (entry: Omit<CombatLogEntry,'id'|'round'>) => void;
@@ -142,7 +142,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
           detail: 'Hide needs cover or concealment from a creature that can currently see you.' });
         return;
       }
-      spendActions(activeCombatant.id, 1);
+      spendActions(activeCombatant.id, 1,0,'hide');
       playSfx('click');
       const natural = rollD20(), stealth = activeCombatant.skills.stealth ?? 0;
       const rolls: string[] = [];
