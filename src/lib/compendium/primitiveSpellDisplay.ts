@@ -50,13 +50,25 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const branches=groupedBranch.input.branches;
   for(const degree of degrees){
    const branch=branches[degree];
-   if(!Array.isArray(branch)||branch.length>1)return spell;
+   if(!Array.isArray(branch)||branch.length>2)return spell;
    if(!branch.length)continue;
    const leaf=branch[0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
    const {packets,multiplier,persistent}=leaf.input;
-   if(!Array.isArray(packets)||packets.length!==1||!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string')))return spell;
-   table[degree]={damageMultiplier:multiplier,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type)}))}:{})};
+   if(!Array.isArray(packets)||packets.length>1||packets.length===1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
+   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
+   const rider=branch[1];
+   if(rider!==undefined){
+    if(!isRecord(rider)||rider.primitive!=='condition.apply'||!isRecord(rider.input)||rider.input.recipient!=='recipient'||typeof rider.input.name!=='string'||!(rider.input.value===null||typeof rider.input.value==='number'&&Number.isSafeInteger(rider.input.value)&&rider.input.value>0))return spell;
+    const c=rider.input,d=c.duration,link=c.lifetimeBinding;
+    if(link!==undefined){
+     if(d!==undefined||!isRecord(link)||link.kind!=='prior-persistent'||typeof link.damageType!=='string'||typeof leaf.result!=='string'||rider.using!==leaf.result||!table[degree].persistent?.some(p=>p.type===link.damageType))return spell;
+     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),expiresWithPersistentType:link.damageType});
+    }else{
+     if(rider.using!==undefined||!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1)return spell;
+     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),durationRounds:Number(d.value),expiresOn:'caster',expiresAt:'start'});
+    }
+   }
   }
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table};
  }
