@@ -46,3 +46,5 @@ for(const ab of authoredAbilities){
  assert.equal(routePublishedMonsterSave(snapshot,reviewedSaveAbilityRequest('authored-over-limit',actor.id,id,choice),g,{next:()=>0.5}).kind,'unsupported',ab.name+' limit survives a successful save / multiple uses');
 }
 console.log('Authored enemy native save activities and scoped resources passed.');
+
+import './monster-rules.standalone-throws.cases';

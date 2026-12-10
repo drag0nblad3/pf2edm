@@ -7,6 +7,7 @@ import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {bindReviewedNumericValue,isReviewedAmountFormula,rollReviewedFormula,type ReviewedValueScope} from './reviewedPrimitiveValues';
 import {applyCombatHealing} from './combatHealing';
+import {vitalityEffectMode,type VitalityPolarity} from '../../spellEffects';
 
 const type='primitive.native-healing';
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid healing evidence');return v;};
@@ -21,6 +22,8 @@ export interface NativeHealingReview{
  /** Independently approved source-instance numeric amount policy. */
  readonly sourceListedAmount?:true;
  readonly sharedHealing?:true;
+ /** Optional physiology requirement supplied only by reviewed source authority. */
+ readonly healingPolarity?:VitalityPolarity;
 }
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
 export interface NativeHealingValueIdentity {
@@ -30,17 +33,20 @@ export type NativeHealingValueScope=(state:readonly Combatant[],identity:NativeH
 /** Native handler and mutation replay for one leaf kind. The action owner
  * supplies the registered definition lookup and actual target eligibility.
  * Literal amounts, prior numeric receipts and reviewed instance fact
- * bindings share the same settlement. Vitality/void choices and recurring
- * stacking remain in their respective native owners. */
+ * bindings share the same settlement. Typed healing validates physiology on
+ * preflight and replay; willingness and targeting remain with the owner. */
 export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,valueScope?:NativeHealingValueScope,formulaBonus?:(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>number,formulaTransform?:(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,formula:string)=>string):{contract:PrimitiveNativeContract<Combatant[],NativeHealingReview>;mutate:MutationPort<Combatant[]>}{
  const policy=(v:unknown)=>{
   if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||typeof v.magical!=='boolean')return;
-  const base={recipient:v.recipient as 'origin'|'recipient',magical:v.magical};
-  if(exact(v,['recipient','formula','magical'])&&(literal(v.formula)||v.formula===null))
+  const polarity=v.healingPolarity;
+  if(Object.hasOwn(v,'healingPolarity')&&polarity!=='vitality'&&polarity!=='void')return;
+  const keys=['recipient','magical',...(polarity?['healingPolarity']:[])];
+  const base={recipient:v.recipient as 'origin'|'recipient',magical:v.magical,healingPolarity:polarity as VitalityPolarity|undefined};
+  if(exact(v,[...keys,'formula'])&&(literal(v.formula)||v.formula===null))
    return {...base,formula:v.formula,listed:false as const,shared:false as const};
-  if(exact(v,['recipient','valueBinding','magical'])&&v.valueBinding==='source-instance-listed-value')
+  if(exact(v,[...keys,'valueBinding'])&&v.valueBinding==='source-instance-listed-value')
    return {...base,formula:null,listed:true as const,shared:false as const};
-  if(exact(v,['recipient','valueBinding','magical'])&&v.valueBinding==='prior-shared-roll')return {...base,formula:null,listed:false as const,shared:true as const};
+  if(exact(v,[...keys,'valueBinding'])&&v.valueBinding==='prior-shared-roll')return {...base,formula:null,listed:false as const,shared:true as const};
  };
  function listedAmount(state:readonly Combatant[],identity:NativeHealingValueIdentity):number{
   const scope=valueScope?.(state,identity),c=scope?.runtime.context,instance=c?.instance;
@@ -53,10 +59,11 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   if(!result.ok||!Number.isSafeInteger(result.value)||result.value<0)throw Error('Unbound or invalid native healing amount');
   return result.value;
  }
- function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource){
+ function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,polarity?:VitalityPolarity){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||origin.defeated||recipient.defeated||!eligible(state,originId,recipientId,source))
    throw Error('Unbound native healing recipient');
+  if(polarity&&vitalityEffectMode(polarity,recipient,true)!=='heal')throw Error('Recipient physiology incompatible with reviewed healing polarity');
   return recipient;
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
@@ -65,7 +72,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   if(!data||(data.formula===null&&!data.listed)!==!!v.effect.read||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    data.recipient==='recipient'&&(v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))||data.recipient==='origin'&&(v.effect.scope==='target'||v.targetId!==undefined))throw Error('Invalid healing invocation');
   const recipientId=data.recipient==='origin'?context.actorId:v.targetId!;
-  target(state,context.actorId,recipientId,context.source);
+  target(state,context.actorId,recipientId,context.source,data.healingPolarity);
   const listed=data.listed?listedAmount(state,{rootId:instance.rootId,action:v.action.definition,effectId:v.effect.id,originId:context.actorId,recipientId}):undefined;
   return {data,recipientId,instance,listed};
  }
@@ -95,20 +102,23 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   handler,fanout:'independent',
   bind(op,_review,authority):{ok:true;data:Readonly<Record<string,Json>>}|{ok:false;reason:string}{
    const d=op.data;
+   const polarity=authority?.healingPolarity;
+   if(polarity!==undefined&&polarity!=='vitality'&&polarity!=='void')return {ok:false,reason:'Invalid reviewed healing polarity'};
+   const typed:Record<string,Json>=polarity?{healingPolarity:polarity}:{};
    if(authority?.ordinaryHealing===true&&authority.sharedHealing===true&&authority.rollPolicy==='individual'&&typeof authority.magical==='boolean'&&
-    exact(d,['recipient','value','valueOutput','producerId'])&&d.recipient==='recipient'&&exact(d.value,['kind'])&&d.value.kind==='prior-shared-roll'&&d.valueOutput==='rolled-amount'&&isNonemptyString(d.producerId))return {ok:true,data:{recipient:'recipient',valueBinding:'prior-shared-roll',magical:authority.magical}};
+    exact(d,['recipient','value','valueOutput','producerId'])&&d.recipient==='recipient'&&exact(d.value,['kind'])&&d.value.kind==='prior-shared-roll'&&d.valueOutput==='rolled-amount'&&isNonemptyString(d.producerId))return {ok:true,data:{recipient:'recipient',valueBinding:'prior-shared-roll',magical:authority.magical,...typed}};
    if(authority?.ordinaryHealing===true&&authority.rollPolicy==='individual'&&typeof authority.magical==='boolean'&&
     exact(d,['recipient','value','valueOutput','producerId'])&&['origin','recipient'].includes(String(d.recipient))&&
     exact(d.value,['kind'])&&((d.value.kind==='prior-damage'&&d.valueOutput==='damage')||(d.value.kind==='prior-hp-lost'&&d.valueOutput==='hp-lost'))&&isNonemptyString(d.producerId))
-     return {ok:true,data:{recipient:d.recipient as string,formula:null,magical:authority.magical}};
+     return {ok:true,data:{recipient:d.recipient as string,formula:null,magical:authority.magical,...typed}};
    if(authority?.ordinaryHealing===true&&authority.rollPolicy==='individual'&&typeof authority.magical==='boolean'&&authority.sourceListedAmount===true&&valueScope&&
     exact(d,['recipient','value'])&&['origin','recipient'].includes(String(d.recipient))&&exact(d.value,['kind'])&&d.value.kind==='source-instance-listed-value')
-     return {ok:true,data:{recipient:d.recipient as string,valueBinding:'source-instance-listed-value',magical:authority.magical}};
+     return {ok:true,data:{recipient:d.recipient as string,valueBinding:'source-instance-listed-value',magical:authority.magical,...typed}};
    if(!authority||authority.ordinaryHealing!==true||authority.rollPolicy!=='individual'||typeof authority.magical!=='boolean'||
     !exact(d,['recipient','value'])||!['origin','recipient'].includes(String(d.recipient))||
     !exact(d.value,['kind','formula'])||d.value.kind!=='formula'||!literal(d.value.formula))
      return {ok:false,reason:'Only independently reviewed ordinary literal/formula healing supported'};
-   return {ok:true,data:{recipient:d.recipient as string,formula:d.value.formula,magical:authority.magical}};
+   return {ok:true,data:{recipient:d.recipient as string,formula:d.value.formula,magical:authority.magical,...typed}};
   }
  },mutate(state,change:StateChange){
   const d=change.data;
@@ -117,7 +127,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify(effect.scope==='target'?[d.transactionId,d.effectId,change.entityId]:[d.transactionId,d.effectId])+':heal'||
    data.recipient==='origin'&&d.originId!==change.entityId)throw Error('Unbound healing change identity');
-  target(state,d.originId as string,change.entityId,change.source);
+  target(state,d.originId as string,change.entityId,change.source,data.healingPolarity);
   if(data.shared!==Object.hasOwn(d,'sharedBase')||data.shared&&(typeof d.sharedBase!=='number'||!Number.isSafeInteger(d.sharedBase)||d.sharedBase<0))throw Error('Invalid shared healing evidence');
   const dice=d.dice;
   let index=0;
