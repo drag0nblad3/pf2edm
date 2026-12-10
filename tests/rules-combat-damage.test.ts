@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Combatant, ConditionInstance } from '../src/types/pf2e';
 import { addOrUpdateCondition } from '../src/lib/combatEngine';
-import { planPersistentDamageTicks, removePersistentDamageType, strongestPersistentConditions, settlePersistentRecovery } from '../src/lib/rules/integration/persistentDamage';
+import { planPersistentDamageTicks, removePersistentDamageType, strongestPersistentConditions } from '../src/lib/rules/integration/persistentDamage';
 import { nominalDamageMean, doubledDamageFormula } from '../src/lib/rules/resolution/damageFormula';
 import { rollFormula } from '../src/lib/pf2eRules';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
