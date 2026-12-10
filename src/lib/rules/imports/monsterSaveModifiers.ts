@@ -1,3 +1,4 @@
+import {standaloneThrownProfile} from '../integration/standaloneThrownProfiles';
 import {isPublishedRangedPrecisionRoot} from '../../monsterRules';
 import {isSedacthyRoot} from '../integration/sedacthy';
 import {isPublishedWaterSenseRoot} from '../integration/impreciseWaterSense';
@@ -23,7 +24,7 @@ import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 import reloadCatalog from '../../../data/compendium/runtime-monster-reload.json';
 import physicalModes from '../../../data/compendium/runtime-monster-physical-modes.json';
 import actionCatalog from '../../../data/compendium/runtime-creature-action-rules.json';
-const isPublishedReloadRoot=(id:string)=>reloadCatalog.revision===catalog.revision&&reloadCatalog.records.some(r=>r.parentId===id)||physicalModes.revision===catalog.revision&&physicalModes.records.some(r=>r.parentId===id&&'initialHands' in r&&[0,1].includes(r.initialHands??-1));
+const isPublishedReloadRoot=(id:string)=>!!standaloneThrownProfile(id)||reloadCatalog.revision===catalog.revision&&reloadCatalog.records.some(r=>r.parentId===id)||physicalModes.revision===catalog.revision&&physicalModes.records.some(r=>r.parentId===id&&'initialHands' in r&&[0,1].includes(r.initialHands??-1));
 
 /** Default-on (AGENTS.md priority 1): every situational save modifier on a
  * pinned bestiary creature's action items whose rule elements are all

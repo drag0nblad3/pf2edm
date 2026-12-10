@@ -180,3 +180,24 @@ assert.deepEqual(monsterStrikeRiders({...sniper,abilities:[...sniper.abilities!,
 assert.deepEqual(monsterStrikeRiders({...sniper,abilities:sniper.abilities!.map(a=>a===edge?{...a,description:a.description.replace('2d6','3d6')}:a)}),[]);
 assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:{...sniper.monsterSaveRoot!,actorId:'other'}}),[]);
 console.log('Published ranged precision rider: exact ownership, off-guard, ranged-only, critical doubling and modified-source refusal.');
+
+// Exact standard published reaction acquisition uses the same existing
+// native window probe as a player-owned Reactive Strike, without granting
+// the reaction or a weapon inside the probe.
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {publishedStandardReactiveStrike,monsterAbilityRuleKey} from '../src/lib/monsterRules';
+import {enemyReactiveStrikeIssues} from '../src/lib/rules/integration/partyMovementReactionGreenlight';
+const reactiveRoot=searchCreatures({maxLevel:7}).find(c=>c.strikes.some(w=>!w.isRanged)&&c.abilities.some(a=>a.action==='reaction'&&monsterAbilityRuleKey({name:a.name,ruleSlug:a.slug})==='reactive-strike'&&/^\[Reference: (?:ReactiveStrike|AttackOfOpportunity)\]$/.test(a.text)));
+assert.ok(reactiveRoot,'No standard published reaction fixture');
+const reactionPlacement=instantiateCreature({compendiumId:reactiveRoot.id,id:'standard-reactive-probe',spawnX:1,spawnY:1});
+const reactionAbility=reactionPlacement.abilities!.find(a=>monsterAbilityRuleKey(a)==='reactive-strike')!;
+assert.ok(publishedStandardReactiveStrike(reactionPlacement.abilities!,reactiveRoot));
+const reactionArena={...vault,enemies:[{...reactionPlacement,hasReactiveStrike:undefined}]};
+const enemyReactor=spawn(reactionArena)[0];
+assert.equal(enemyReactor.hasReactiveStrike,true);
+assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:false}]})[0].hasReactiveStrike,false);
+assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:undefined,abilities:[]}]})[0].hasReactiveStrike,false);
+assert.deepEqual(enemyReactiveStrikeIssues({...enemyReactor,abilities:[]},reactionAbility,reactionArena),['Exact standard published Reactive Strike source unavailable']);
+const nativeReactionIssues=enemyReactiveStrikeIssues(enemyReactor,reactionAbility,reactionArena);
+assert.ok(nativeReactionIssues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'),JSON.stringify(nativeReactionIssues));
+console.log('Published standard enemy Reactive Strike acquisition and shared native probe passed');
