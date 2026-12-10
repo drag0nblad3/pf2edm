@@ -1,3 +1,4 @@
+import {mundaneArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
 import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
@@ -335,7 +336,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     priceGp: equipmentUnitPrice(rec),
     traits: rec?.t,
     equipmentSourceId: rec?.id,
-    armorRunes: category==='armor'&&exact?.type==='armor'&&exact.l===0&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:undefined,
+    armorRunes: category==='armor'&&mundaneArmorRecord(exact)&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:undefined,
     wornRuleSourceId: wornSource?.id,
     notes: input.notes?.trim() || undefined,
   };
