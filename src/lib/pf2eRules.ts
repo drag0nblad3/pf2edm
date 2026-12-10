@@ -84,24 +84,6 @@ export function profRankLabel(rank: number): string {
   return 'U';
 }
 
-export function getBestPcForSkill(
-  party: CharacterSheet[],
-  skill?: SkillKey
-): CharacterSheet | undefined {
-  if (party.length === 0) return undefined;
-  if (!skill) return party[0];
-  let best = party[0];
-  let bestMod = best.skills?.[skill]?.modifier ?? -999;
-  for (let i = 1; i < party.length; i++) {
-    const mod = party[i].skills?.[skill]?.modifier ?? -999;
-    if (mod > bestMod) {
-      best = party[i];
-      bestMod = mod;
-    }
-  }
-  return best;
-}
-
 export function rollDie(sides: number): number {
   return Math.floor(Math.random() * sides) + 1;
 }
@@ -188,17 +170,6 @@ export function computeMAP(
   const agile = hasTrait(normalizeTraits(traits, 'weapon'), 'agile');
   return multipleAttackPenalty({ previousAttacks: attacksThisTurn, onOwnTurn: true,
     agile, flurry: isFlurryTarget ? 'edge' : 'none',candidates });
-}
-
-export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal' | 'two-hand'): number | null {
-  for (const trait of traits) {
-    const lower = trait.toLowerCase();
-    if (lower.includes(keyword)) {
-      const m = lower.match(/d(\d+)/);
-      if (m) return parseInt(m[1], 10);
-    }
-  }
-  return null;
 }
 
 /**
