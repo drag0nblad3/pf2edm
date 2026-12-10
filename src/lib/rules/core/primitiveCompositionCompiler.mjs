@@ -1,7 +1,5 @@
 import {sourceContracts} from './primitiveSourceContracts.mjs';
-// Shared offline/runtime compilation contract. This module lowers candidate
-// syntax, NOT source authority, targeting, resource payment or executable
-// handler registration. No dependency on DOM, Node, or gameplay state.
+// Shared offline/runtime syntax lowering, independent of authority, payment, handlers and gameplay state.
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,required,optional=[])=>record(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
 const text=x=>typeof x==='string'&&x.trim().length>0;
