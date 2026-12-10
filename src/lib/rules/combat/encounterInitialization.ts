@@ -1,3 +1,4 @@
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
@@ -139,14 +140,14 @@ export function initializeEncounterWithExploration(
     let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
-    // The sheet carries final Perception/skill modifiers, not initiative's
-    // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
+    // Stack initiative-only bonuses with final sheet skills.
+    const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
       initiativeStatistic=statistic;
       const die=d20();
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
-      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[])],statistic);
+      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -322,7 +323,8 @@ export function initializeEncounterWithExploration(
       currentHp: downed?0:Math.max(1, pc.currentHp),
       tempHp: pc.tempHp,
       ac: pc.ac,
-      speedFt: pc.speedFt,
+      speedFt: nativeArmorSpeed(pc,armorCheck),
+      ...(armorCheck?{armorCheck}:{}),
       resistances: characterAncestryResistances(pc),
       perception: pc.perception,
       initiative: rolledInitTotal,
