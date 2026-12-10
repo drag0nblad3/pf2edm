@@ -12,6 +12,12 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'effect.damage-defense':i=>{
+  const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
+  const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
+  if(!exact(i,['recipient','defenses','duration'])||i.recipient!=='recipient'||!exact(i.duration,['value','unit'])||!pos(rounds)||rounds>600||!Array.isArray(i.defenses)||!i.defenses.length||i.defenses.length>8||!i.defenses.every(d=>exact(d,['defense','damageType','value'])&&['resistance','weakness'].includes(d.defense)&&types.includes(d.damageType)&&pos(d.value))||new Set(i.defenses.map(d=>d.defense+':'+d.damageType)).size!==i.defenses.length)return issue('Expected fixed typed defense group and duration');
+  return {scope:'target',operation:'defense.timed',data:{recipient:i.recipient,defenses:i.defenses,rounds},requires:['damage-defense-policy','duration-policy','owning-application']};
+ },
  'composition.source-reference':i=>{
   if(!exact(i,['reference','targetId','name','type','referenceStatus','label','relationship'])||![i.reference,i.targetId,i.name].every(text)||
    !['effect','condition','action','feat','spell','equipment','consumable'].includes(i.type)||!['exact-source','name-review'].includes(i.referenceStatus)||
@@ -33,12 +39,16 @@ export const sourceContracts={
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
  'condition.apply':i=>{
-  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding'])||!actor(i.recipient)||
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding'])||!actor(i.recipient)||
    ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
    (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
    Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration)||i.durationBinding!==undefined&&(i.durationBinding!=='owning-effect'||i.duration!=null))
    return issue('Expected source-linked condition and reviewed duration');
-  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]};
+  const link=i.lifetimeBinding;
+  if(link!==undefined&&(!exact(link,['kind','damageType'])||link.kind!=='prior-persistent'||!text(link.damageType)||i.recipient!=='recipient'||i.duration!=null||i.durationBinding!==undefined))return issue('Expected exact prior persistent packet lifetime');
+  const carry=i.valueBinding!==undefined;
+  if(carry&&(i.valueBinding!=='prior-hp-lost'||i.recipient!=='recipient'||link!==undefined))return issue('Expected prior same-recipient HP loss');
+  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i,...(carry?{valueOutput:'hp-lost'}:{})},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[]),...(link?['prior-condition-ownership']:[]),...(carry?['prior-native-amount']:[])],...(link||carry?{input:{kind:'damage-amount',explicit:true}}:{}),output:{kind:carry?'damage-amount':'condition-grant',aliases:[]}};
  },
  'composition.action-restriction':i=>{
   if(!exact(i,['actor','policy','predicate','durationBinding'])||!actor(i.actor)||i.policy!=='prohibit'||!exact(i.predicate,['actionCost'])||i.predicate.actionCost!=='reaction'||i.durationBinding!=='owning-effect-review')return issue('Expected source-bound reaction prohibition');

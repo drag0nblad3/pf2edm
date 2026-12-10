@@ -28,3 +28,15 @@ assert.equal(prepareLearnSpell(failed,wizard.id,option.sourceId,()=>20,'2026-12-
 assert.ok(spellLearningChoices({...failed.roster[0],level:4}).some(s=>s.sourceId===option.sourceId));
 assert.equal(spellLearningChoices({...wizard,className:'Sorcerer'}).length,0);
 assert.equal(prepareLearnSpell({...campaign,treasuryGp:0},wizard.id,option.sourceId,()=>{throw Error('unfunded attempt');},'2026-12-09'),undefined);
+
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+for(const pc of createStarterRoster(1).filter(p=>p.id==='iconic-ezren'||p.id==='iconic-feiya')){
+ const option=spellLearningChoices(pc).find(s=>s.rank===1)!;
+ assert.ok(option,pc.name+' must be able to learn from the main prepared book');
+ const c={...campaign,roster:[pc],activePartyIds:[pc.id]};
+ const plan=prepareLearnSpell(c,pc.id,option.sourceId,()=>20,'2026-12-10')!;
+ assert.ok(plan);
+ const next=settleLearnSpell(c,plan);
+ assert.ok(next.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+ assert.equal(spellLearningChoices({...pc,spellcasters:[...pc.spellcasters,...pc.spellcasters]}).length,0);
+}
