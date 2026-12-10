@@ -42,11 +42,11 @@ export interface PitEncounter {
  heightFt:number;
  breath?:BreathState;
  swam:boolean;
- blockedForce:boolean;
+ jammedDoor:boolean;
  resolved:boolean;
  message:string;
 }
-export type PitAction={kind:'enter';actorId:string;transactionId:string;grabEdge:boolean}|{kind:'force'|'open'|'seek'|'climb'|'swim'|'stand'|'end'}|{kind:'seal';componentId:string};
+export type PitAction={kind:'enter';actorId:string;transactionId:string;grabEdge:boolean}|{kind:'force'|'open'|'seek'|'climb'|'swim'|'stand'|'haul'|'end'}|{kind:'seal';componentId:string};
 function pitArea(scene:ExplorationScene|undefined){
  if(scene?.id!==pitSceneId)return;
  const placement=scene.hazardPlacements?.find(h=>h.id===pitId&&h.sourceId===sourceId);
@@ -125,9 +125,12 @@ export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSh
  const prone=a.persistentConditions?.some(c=>c.name==='Prone');
  if(prone){add({kind:'stand'},'Stand');return options;}
  if(e.state.door==='closed'&&(!inside||e.heightFt>=25)){
-  if(!e.blockedForce)add({kind:'force'},'Force Open (DC 22)');
+  add({kind:'force'},'Force Open (DC 22'+(e.jammedDoor?', jammed −2':'')+')');
   if(kit&&(a.skills.thievery?.profRank??0)>=2)add({kind:'open'},'Disable a Device: open door (DC 22)',2);
  }
+ const hands=initialHeldEquipmentFromSheet(a,availableEncounterWeapons(a));
+ if(!inside&&e.state.door!=='closed'&&e.state.occupants.includes(e.scoutId)&&e.heightFt>=25&&hands.freeHands>=2)
+  add({kind:'haul'},'Pull reachable scout onto the ledge (Athletics DC 15, 2 actions)',2);
  if(inside){
   if(e.heightFt<e.state.routine.meter||e.state.door!=='closed'&&e.heightFt>=30)add({kind:'swim'},'Swim (DC 10)');
   if(e.heightFt>=e.state.routine.meter||e.state.routine.meter<30)add({kind:'climb'},'Climb (DC 15)');
@@ -140,7 +143,7 @@ export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSh
 }
 export function planPitAction(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],action:PitAction,roll:DieRoller):SavedSessionProgress|undefined{
  const scene=session.nodes[progress.currentNodeId],area=scene?.type==='exploration'?pitArea(scene):undefined;
- if(!area||scene.type!=='exploration'||!progress.restClock||hazardPartyLevel(progress,party)===undefined)return;
+ if(!area||scene?.type!=='exploration'||!progress.restClock||hazardPartyLevel(progress,party)===undefined)return;
  const {pit,placement}=area,p=structuredClone(progress);
  if(action.kind==='enter'){
   const choice=pitEntryChoices(scene,p,party).find(c=>c.id===action.actorId);
@@ -157,7 +160,8 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
   }
   const state=activatePitRoutine(pit,{actorId:pc.id,transactionId:action.transactionId,enteredTrapdoor:true,fallSettled:true,outcome:avoided?'avoided':'fell'},roll)!;
   const order=[{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+a.perception}))].sort((a,b)=>b.initiative-a.initiative);
-  p.pitEncounter={state,scoutId:pc.id,order,cursor:0,round:1,actions:3,heightFt:0,swam:false,blockedForce:false,resolved:avoided,message:avoided?'The scout grabs the edge and avoids the fall.':'The trapdoor shuts over the scout.'};
+  p.pitEncounter={state,scoutId:pc.id,order,cursor:0,round:1,actions:3,heightFt:0,swam:false,jammedDoor:false,resolved:avoided,message:avoided?'The scout grabs the edge and avoids the fall.':'The trapdoor shuts over the scout.'};
+  if(!avoided)syncAir(p,p.pitEncounter,pc);
  }else{
   const e=p.pitEncounter;
   if(!e||e.resolved||pitCheckpointIssue(session,p,party.map(a=>a.id))||!pitTurnChoices(p,party).some(c=>equal(c.action,action)))return;
@@ -177,15 +181,22 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
     }
    }
    e.cursor++;if(e.cursor===e.order.length){e.cursor=0;e.round++;p.restClock=advanceMinutes(p.restClock!,.1,'Drowning Pit round');}
-   e.actions=3;e.swam=false;e.blockedForce=false;
+   e.actions=3;e.swam=false;
    e.message='Turn ended.';
   }else{
-   const cost=action.kind==='open'||action.kind==='seal'?2:1;
+   const cost=action.kind==='open'||action.kind==='seal'||action.kind==='haul'?2:1;
    const debit=spendAction({regular:e.actions,quickened:0,quickenedActions:[],reactionAvailable:false},'pit:'+action.kind,cost);
    if(!debit.ok)return;
    e.actions=debit.pool.regular;
    if(action.kind==='stand'){p.partyConditions={...p.partyConditions,[pc.id]:(p.partyConditions?.[pc.id]??[]).filter(c=>c.name!=='Prone')};}
-   else if(action.kind==='climb'||action.kind==='swim'){
+   else if(action.kind==='haul'){
+    const check=resolveCheck({baseModifier:challengeModifier(a,'athletics'),dc:15},roll);
+    if(check.degree==='success'||check.degree==='criticalSuccess'){
+     e.state=settlePitExit(pit,e.state,e.scoutId,true)!;e.heightFt=30;
+     syncAir(p,e,party.find(a=>a.id===e.scoutId)!);
+    }
+    e.message='Rescue: '+check.degree;
+   }else if(action.kind==='climb'||action.kind==='swim'){
     const check=resolveCheck({baseModifier:challengeModifier(a,'athletics'),dc:action.kind==='climb'?climbDc:swimDc},roll);
     if(check.degree==='success'||check.degree==='criticalSuccess'){
      const distance=5+5*Math.floor(pc.speedFt/20)+(check.degree==='criticalSuccess'?5:0);
@@ -205,10 +216,12 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
     const kit=stat==='thievery'?readyToolkit(a):undefined;
     const actor:HazardCheckActor={id:pc.id,currentHp:a.currentHp,statistic:stat,rank:stat==='perception'?hazardPerceptionRank(pc)??0:a.skills[stat].profRank,
      modifier:stat==='perception'?pc.perception+stackModifiers(conditionModifiers(projectCombatConditions({conditions:a.persistentConditions??[]}),{kind:'check',selector:'perception',attribute:'wis'})).total:kit?toolkitCheckModifier(a,stat,kit):challengeModifier(a,stat)};
-    const check=attemptPitComponentCheck(pit,e.state,action,actor,{actorId:pc.id,transactionId:e.state.routine.transactionId,accessAndActionReady:true,consequencesReady:true},roll);
+    if(action.kind==='force'&&e.jammedDoor)actor.modifier-=2;
+    const request=action.kind==='seal'?action:{kind:action.kind as 'seek'|'open'|'force'};
+    const check=attemptPitComponentCheck(pit,e.state,request,actor,{actorId:pc.id,transactionId:e.state.routine.transactionId,accessAndActionReady:true,consequencesReady:true},roll);
     if(!check)return;
     e.state=check.state;e.message=action.kind+': '+check.check.degree;
-    if(action.kind==='force'&&check.check.degree==='criticalFailure')e.blockedForce=true;
+    if(action.kind==='force'&&check.check.degree==='criticalFailure')e.jammedDoor=true;
    }
   }
  }
@@ -227,7 +240,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
   e.resolved=true;e.message='The scout escapes the pit.';
   const level=hazardPartyLevel(p,party)!;
   const id='xp-hazard-'+placement.id;
-  if(!(p.xpLedger??[]).some(x=>x.id===id))p.xpLedger=[...(p.xpLedger??[]),{id,label:placement.name+' — hazard overcome',xp:creatureXp(placement.level,level),category:'combat'}];
+  if(!p.partyConditions?.[e.scoutId]?.some(c=>c.name==='Dead')&&!(p.xpLedger??[]).some(x=>x.id===id))p.xpLedger=[...(p.xpLedger??[]),{id,label:placement.name+' — hazard overcome',xp:creatureXp(placement.level,level),category:'combat'}];
  }
  return p;
 }
