@@ -1079,6 +1079,81 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:Vseo7VIy8mzINUES",
+      "sourceFingerprint": "18de2af2f52f0a125097b0de4b2f609cfa0a3daddcb6134fe860e07c3f6566e3",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "Y4V4JBiCLTGoazyp"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "iCnezETP96bUMaKq",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "fire"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "Y4V4JBiCLTGoazyp"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "iCnezETP96bUMaKq",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "fire"
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }
