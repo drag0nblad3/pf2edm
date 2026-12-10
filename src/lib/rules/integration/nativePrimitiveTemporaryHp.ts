@@ -9,7 +9,7 @@ import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveVa
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 
 const type='primitive.native-temporary-hp';
-const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const exact=(v:unknown,keys:string[]):boolean=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid temporary HP evidence');return v;};
 const amount=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 export interface NativeTemporaryHpReview {readonly ordinaryTemporaryHp:true}
@@ -49,6 +49,7 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
   }
  },bind(op,review,authority){
   const d=op.data;
+  if(!isRecord(d))return {ok:false,reason:'Invalid temporary HP data'};
   if(!authority?.ordinaryTemporaryHp||review.action.target.min!==1||review.action.target.max!==1||op.scope!=='target')return {ok:false,reason:'Temporary HP requires one reviewed recipient'};
   if(exact(d,['recipient','rounds','formula']))return policy(d)?{ok:true,data:d}:{ok:false,reason:'Invalid temporary HP formula'};
   if(!exact(d,['recipient','rounds','valueOutput','producerId',...(Object.hasOwn(d,'multiplier')?['multiplier']:[])])||!['damage','hp-lost','capped-damage'].includes(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Expected exact numeric receipt'};
