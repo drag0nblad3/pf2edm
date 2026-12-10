@@ -47,6 +47,8 @@ export interface CharacterBuilderDraft {
   className: string;
   subclassName: string;
   /** Explicit pinned class-feature choices, distinct from elective class feats. */
+  /** Ordered attuned apparition IDs; the first is primary. */
+  animistApparitions?: string[];
   taggedClassChoices?: import('./taggedClassChoices').TaggedClassChoice[];
   /** Explicit Empiricism methodology training; Arcana is the recommended default. */
   investigatorMethodologySkill?: 'arcana'|'crafting'|'occultism'|'society';

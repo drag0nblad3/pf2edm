@@ -1,3 +1,4 @@
+import {validApparitions} from './animistApparitions';
 import {validTaggedConstructionChoices,taggedStartingSkills} from './taggedClassChoices';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
@@ -234,6 +235,7 @@ export function validateBuilderIdentityAndBoosts(draft: CharacterBuilderDraft): 
   const background = BUILDER_BACKGROUNDS.find(b => b.name === draft.backgroundName);
   if (!background) return {step:1,message:'Choose a valid background.'};
   if (!BUILDER_CLASSES.some(c => c.name === draft.className)) return {step:2,message:'Choose a valid class.'};
+  if(draft.className==='Animist'&&!validApparitions(draft.level,draft.animistApparitions))return {step:2,message:'Choose distinct attuned apparitions, primary first.'};
   if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])) return {step:2,message:'Choose distinct eligible mandatory class features.'};
   const keys = ['str','dex','con','int','wis','cha'];
   const validBoostSet = (boosts: readonly AttributeKey[] | undefined) => boosts?.length === 4 && new Set(boosts).size === 4 && boosts.every(key => keys.includes(key));
