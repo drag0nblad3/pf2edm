@@ -1,3 +1,4 @@
+import {resolveObjectDamage,type ObjectDurability} from '../resolution/objectDurability';
 import type {SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence,resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
 import {fallingDamage} from '../effects/movement';
@@ -51,6 +52,8 @@ export interface PitRoutineState {
  readonly door:'closed'|'opened'|'broken';
  readonly occupants:readonly string[];
  readonly spoutsKnownBy:readonly string[];
+ /** Optional for old saves: only struck components have recorded damage. */
+ readonly componentHp?:Readonly<Record<string,number>>;
 }
 export interface PitfallAuthority {
  readonly transactionId:string;
@@ -70,7 +73,8 @@ export function activatePitRoutine(pit:BoundPitRoutine,authority:PitfallAuthorit
 }
 function validPit(pit:BoundPitRoutine,state:PitRoutineState){
  return validComponentRoutine(pit.routine,state.routine)&&['closed','opened','broken'].includes(state.door)&&
-  [state.occupants,state.spoutsKnownBy].every(ids=>ids.every(Boolean)&&new Set(ids).size===ids.length);
+  [state.occupants,state.spoutsKnownBy].every(ids=>ids.every(Boolean)&&new Set(ids).size===ids.length)&&
+  Object.entries(state.componentHp??{}).every(([id,hp])=>Number.isSafeInteger(hp)&&hp>=0&&(id==='door'?hp<=pit.door.hp:pit.routine.componentIds.includes(id)&&hp<=pit.spout.hp));
 }
 /** The actual spatial owner supplies reach, tools, action budget and
  * consequence handling. Checks themselves are the common hazard check. */
@@ -105,6 +109,26 @@ export function markBrokenPitSpout(pit:BoundPitRoutine,state:PitRoutineState,com
  if(!validPit(pit,state)||!objectSettlementAuthorized||!Number.isSafeInteger(settledHp)||settledHp<0||settledHp>pit.spout.brokenThreshold)return;
  const routine=deactivateRoutineComponent(pit.routine,state.routine,componentId);
  return routine?{...state,routine}:undefined;
+}
+/** Native damage owner supplies a settled hit's post-defense damage, not a
+ * user-entered damage number. The trap retains component durability and
+ * derives flooding/exit changes from the physical result. */
+export function settlePitObjectDamage(pit:BoundPitRoutine,state:PitRoutineState,hit:{transactionId:string;componentId:string;amount:number;strikeSettlementAuthorized:true}){
+ if(!validPit(pit,state)||hit.transactionId!==state.routine.transactionId||hit.strikeSettlementAuthorized!==true||!Number.isSafeInteger(hit.amount)||hit.amount<0)return;
+ const id=hit.componentId,door=id==='door';
+ if(door?state.door!=='closed':!pit.routine.componentIds.includes(id))return;
+ const def=door?pit.door:pit.spout;
+ const object:ObjectDurability={hp:state.componentHp?.[id]??def.hp,maxHp:def.hp,hardness:def.hardness,brokenThreshold:door?Math.floor(def.hp/2):pit.spout.brokenThreshold};
+ if(object.hp===0)return;
+ const damage=resolveObjectDamage(object,hit.amount);
+ let next: PitRoutineState={...state,componentHp:{...state.componentHp,[id]:damage.object.hp}};
+ if(door&&damage.destroyed)next={...next,door:'broken'};
+ if(!door&&damage.broken&&!state.routine.inactiveComponents.includes(id)){
+  const stopped=markBrokenPitSpout(pit,next,id,damage.object.hp,true);
+  if(!stopped)return;
+  next=stopped;
+ }
+ return {state:next,damage};
 }
 export function advancePitRoutine(pit:BoundPitRoutine,state:PitRoutineState,turn:RoutineTurnAuthority){
  if(!validPit(pit,state))return;
