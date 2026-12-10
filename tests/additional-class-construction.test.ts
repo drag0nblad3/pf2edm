@@ -334,3 +334,16 @@ assert.equal(prevented.actor.daily?.ownedPools?.[0].current,0);
 assert.equal(settleDyingRecovery(prevented.actor,'failure').value,3);
 assert.equal(settleDyingRecovery(recovering,'success').actor.daily?.ownedPools?.[0].current,1);
 assert.equal(dyingAfterDamage({...toughActor,daily:guardianSpent},false).value,3);
+
+import {planSessionRecoveryRound,settleTreatmentVitality} from '../src/lib/rules/integration/sessionVitality';
+{
+ const id=guardianThree.id,party=[guardianThree],hp={[id]:0},conditions={[id]:[{name:'Dying' as const,value:2}]},heroPoints={[id]:0};
+ const first=planSessionRecoveryRound(party,hp,conditions,heroPoints,[],()=>5,{[id]:guardianDaily})!;
+ assert.equal(first.conditions[id].find(c=>c.name==='Dying')?.value,2);
+ assert.equal(first.daily[id].ownedPools?.[0].current,0);
+ const second=planSessionRecoveryRound(party,hp,first.conditions,heroPoints,[],()=>5,first.daily)!;
+ assert.equal(second.conditions[id].find(c=>c.name==='Dying')?.value,3);
+ const treatment=settleTreatmentVitality(guardianThree,1,[{name:'Wounded',value:2}],0,5,false,5,{sheet:guardianThree,daily:guardianDaily});
+ assert.equal(treatment.conditions.find(c=>c.name==='Dying')?.value,2);
+ assert.equal(treatment.daily?.ownedPools?.[0].current,0);
+}

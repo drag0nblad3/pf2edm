@@ -1,3 +1,4 @@
+import {settleSheetDailyDying} from './dailyOwnedResources';
 import {nativeDiehardAcquisition} from './dyingState';
 import {projectHeritageDiehard} from './ancestryAuthority';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
@@ -5,7 +6,7 @@ import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {resolveCheck,type DieRoller} from '../resolution/checks';
 import {persistentElapsedCondition} from './elapsedConditions';
 import {applyRageFatigue} from '../../playerRules';
-import type {ConditionInstance,CharacterSheet,Combatant} from '../../../types/pf2e';
+import type {ConditionInstance,CharacterSheet,Combatant,DailyResources} from '../../../types/pf2e';
 import {effectiveMaxHp,finishRest,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
 
 type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
@@ -32,13 +33,21 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  return {hp:after.hp,maxHp:after.maxHp,conditions:next};
 }
 export function sessionDeathMaximum(pc:CharacterSheet):number{return nativeDiehardAcquisition(pc)||projectHeritageDiehard(pc)?5:4;}
-export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,surgeryDamage:number,success:boolean,baseDeath=4){
+export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,surgeryDamage:number,success:boolean,baseDeath=4,dailyAuthority?:{sheet:CharacterSheet;daily:DailyResources|undefined}):{hp:number;conditions:ConditionInstance[];daily?:DailyResources}{
  const before=sessionVitality(pc,hp,conditions);
  if(before.dead)return {hp:0,conditions:[...conditions]};
- const injured=loseHp(before,surgeryDamage,false,true,baseDeath);
- const after=healing>=0?healHp(injured,healing):loseHp(injured,-healing,false,true,baseDeath);
+ let daily=dailyAuthority?.daily;
+ let consumed=false;
+ const prevent=(old:Vitality,next:Vitality)=>{
+  if(!dailyAuthority)return next;
+  const result=settleSheetDailyDying(dailyAuthority.sheet,daily,old,next,baseDeath);
+  if(result.daily){daily=result.daily;consumed=true;}
+  return result.vitality;
+ };
+ const injured=prevent(before,loseHp(before,surgeryDamage,false,true,baseDeath));
+ const after=healing>=0?healHp(injured,healing):prevent(injured,loseHp(injured,-healing,false,true,baseDeath));
  const cleared=success?clearWounded(after,{kind:'treat-wounds',hpRestored:Math.max(0,after.hp-injured.hp)}):after;
- return {hp:cleared.dead?0:cleared.hp,conditions:projectSessionVitality(conditions,cleared)};
+ return {hp:cleared.dead?0:cleared.hp,conditions:projectSessionVitality(conditions,cleared),...(consumed?{daily}:{})};
 }
 
 /** Defeated primary PCs are dead, even when massive damage removed Dying.
@@ -66,16 +75,16 @@ export function sessionRecoveryDc(pc:CharacterSheet,dying:number):number{
 }
 /** Resolve one six-second recovery round for every dying character. The
  * selected heroic recoveries consume all that character's remaining points. */
-export function planSessionRecoveryRound(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,ConditionInstance[]>,heroPoints:Record<string,number>,heroic:readonly string[],roll:DieRoller){
+export function planSessionRecoveryRound(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,ConditionInstance[]>,heroPoints:Record<string,number>,heroic:readonly string[],roll:DieRoller,dailyByPc:Readonly<Record<string,DailyResources>>={}){
  const dying=party.filter(pc=>hp[pc.id]===0&&sessionVitality(pc,0,conditions[pc.id]??[]).dying>0&&!conditions[pc.id]?.some(c=>c.name==='Dead'));
  if(!dying.length||new Set(heroic).size!==heroic.length||heroic.some(id=>!dying.some(pc=>pc.id===id)||!Number.isSafeInteger(heroPoints[id])||heroPoints[id]<1||heroPoints[id]>3))return;
- const next={...conditions},heroes={...heroPoints},messages:string[]=[];
+ const next={...conditions},heroes={...heroPoints},daily={...dailyByPc},messages:string[]=[];
  for(const pc of dying){
   const before=sessionVitality(pc,0,conditions[pc.id]??[]);
   let after:Vitality;
   if(heroic.includes(pc.id)){after=stabilizeVitality(before);heroes[pc.id]=0;messages.push(pc.name+' uses Heroic Recovery.');}
-  else{const dc=sessionRecoveryDc(pc,before.dying),check=resolveCheck({baseModifier:0,dc},roll);after=resolveRecovery(before,check.degree,sessionDeathMaximum(pc));messages.push(pc.name+': '+check.total+' vs DC '+dc+' — '+(after.dead?'Dead':after.dying?'Dying '+after.dying:'Stable'));}
+  else{const dc=sessionRecoveryDc(pc,before.dying),check=resolveCheck({baseModifier:0,dc},roll);const maximum=sessionDeathMaximum(pc),settled=settleSheetDailyDying(pc,daily[pc.id]??pc.daily,before,resolveRecovery(before,check.degree,maximum),maximum);after=settled.vitality;if(settled.daily)daily[pc.id]=settled.daily;messages.push(pc.name+': '+check.total+' vs DC '+dc+' — '+(after.dead?'Dead':after.dying?'Dying '+after.dying:'Stable'));}
   next[pc.id]=projectSessionVitality(conditions[pc.id]??[],after);
  }
- return {conditions:next,heroPoints:heroes,messages};
+ return {conditions:next,heroPoints:heroes,daily,messages};
 }
