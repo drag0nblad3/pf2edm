@@ -1,3 +1,4 @@
+import {useSessionAfflictionBoundary} from './useSessionAfflictionBoundary';
 import {dialogueAttemptKey,dialogueOptionAsked,availableDialogueSpeakers} from '../lib/storyChoices';
 import {companionVitality,type CompanionHpByOwner} from '../lib/campaigns/companionVitality';
 import {useRestAutosave} from './useRestAutosave';
@@ -393,6 +394,7 @@ function useSessionRunnerController({
   const [copiedHandoff, setCopiedHandoff] = useState(false);
   const [inlineDialogueResults,setInlineDialogueResults]=useState<NonNullable<SavedSessionProgress['inlineDialogueResults']>>(()=>savedProgress?.inlineDialogueResults??{});
 
+  const afflictionBoundary=useSessionAfflictionBoundary(campaign,session.id,party,restClock,partyHp,partyConditions,setPartyHp,setPartyConditions,!!settling||!restrictedAuthority.ok);
   const {reset:resetRestAutosave,warning:restAutosaveWarning}=useRestAutosave(campaign,session,party,savedProgress,{
         schemaVersion: session.schemaVersion ?? 0,partyIds:party.map(p=>p.id),dailyPrep,showRecoveryBar,
         trialActiveMs,
@@ -435,7 +437,7 @@ function useSessionRunnerController({
         sessionNotes,
         reflectionAnswers,
         downtimeProgress,
-      },!!settling||!restrictedAuthority.ok);
+      },!!settling||!restrictedAuthority.ok||afflictionBoundary.pending||!!afflictionBoundary.error);
 
   const handleRestartSession = () => {
     clearSessionProgress(campaign.id, session.id);
@@ -857,6 +859,8 @@ function useSessionRunnerController({
 
   const buildCompletedRecord = (debrief: DebriefScene) => buildCompletedSessionRecord({ campaign, session, party, visitedLeadIds, noticedSeeds, totalEarnedXp, lootFound, purchasedConsumablesByPc, consumablesUsedByPc, sessionFlags, trialActiveMs, trialTimingPartial, xpLedger, visitedNodes, adjudicationNotes, storyChoices, reflection }, debrief);
 
+  if(afflictionBoundary.error)return {ok:false as const,element:<div role="alert" className="p-6 space-y-3"><p>Disease settlement failed: {afflictionBoundary.error}. Progress was not overwritten.</p><button type="button" onClick={onExitToLodge}>Return to Grand Lodge</button></div>};
+  if(afflictionBoundary.pending)return {ok:false as const,element:<div role="status" className="p-6">Resolving elapsed disease stages…</div>};
   if (!restrictedAuthority.ok) return {ok:false as const,element:<div role="alert" className="p-6 space-y-3"><p>Restricted spell resources are invalid: {restrictedAuthority.reason}. Session progress was not overwritten.</p><button type="button" onClick={onExitToLodge}>Return to Grand Lodge</button></div>};
 
   if (!currentNode) {
