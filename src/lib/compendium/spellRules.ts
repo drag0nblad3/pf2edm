@@ -26,7 +26,14 @@ export function resolveSpellEntry(
   const hit=lookupCompendiumSpell(rawName);
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
-  return hit?projectPrimitiveSaveSpell(display,hit,effectiveRank):display;
+  if(!hit)return display;
+  // Prefer a complete canonical primitive save projection to stale summaries.
+  if(hit.sv&&!isInnate&&!display.compiledEffect&&!display.rankProfiles&&!display.conditionApplied&&display.ruleStatus!=='custom'){
+    const canonical=spellFromCompendium(hit,{id:display.id,name:display.name,rank:display.rank,tradition:display.tradition,isFocus:display.isFocus,isCantrip:display.isCantrip,isInnate:display.isInnate},effectiveRank);
+    const projected=projectPrimitiveSaveSpell(canonical,hit,effectiveRank);
+    if(projected!==canonical&&projected.saveOutcomes&&!projected.manualOnly)return projected;
+  }
+  return projectPrimitiveSaveSpell(display,hit,effectiveRank);
 }
 
 function resolveSpellDisplay(

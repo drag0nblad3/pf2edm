@@ -91,7 +91,8 @@ for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality L
   const denied=executeCompiledEffectSpell(living,request,0,spellGeometry,{next:()=>{throw Error('Ineligible target rolled');}});
   assert.equal(denied.status,'rejected');assert.equal(denied.snapshot,living);
  }
- assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const available=previewCompiledEffectSpell(initial,request,spellGeometry);
+ assert.ok(available.allowed,name+': '+JSON.stringify(available));
  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
  assert.equal(result.status,'completed',JSON.stringify(result));
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
