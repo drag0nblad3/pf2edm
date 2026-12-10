@@ -18,11 +18,12 @@ export interface NativeRecurringHealingReview {ordinaryRecurringHealing:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
 function definition(source:RuleSource,effect:EffectDefinition,composition=false):CompiledEffectDefinition|undefined{
  const d=effect.data;
- const sustained=d.sustained===true,temp=d.temporaryHpOnSustain;
- if(!(exact(d,['recipient','amount','eligibility','rounds'])||sustained&&(exact(d,['recipient','amount','eligibility','rounds','sustained'])||exact(d,['recipient','amount','eligibility','rounds','sustained','temporaryHpOnSustain'])))||d.recipient!=='recipient'||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600)return;
- const member={id:source.id+'/rule:'+effect.id,kind:'recurring-healing',family:'fast-healing',amount:d.amount,eligibility:d.eligibility,...(temp===undefined?{}:{temporaryHpOnSustain:temp}),...(composition?{composition:true}:{})};
+ const sustained=d.sustained===true,temp=d.temporaryHpOnSustain,regen=d.regeneration;
+ const regenTypes=exact(regen,['deactivationTypes'])?regen.deactivationTypes:undefined;
+ if(!(exact(d,['recipient','amount','eligibility','rounds'])||!sustained&&regenTypes!==undefined&&exact(d,['recipient','amount','eligibility','rounds','regeneration'])||sustained&&(exact(d,['recipient','amount','eligibility','rounds','sustained'])||exact(d,['recipient','amount','eligibility','rounds','sustained','temporaryHpOnSustain'])))||d.recipient!=='recipient'||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600)return;
+ const member={id:source.id+'/rule:'+effect.id,kind:'recurring-healing',family:regenTypes===undefined?'fast-healing':'regeneration',...(regenTypes===undefined?{}:{deactivationTypes:regenTypes}),amount:d.amount,eligibility:d.eligibility,...(temp===undefined?{}:{temporaryHpOnSustain:temp}),...(composition?{composition:true}:{})};
  if(!validCompiledRecurringHealing(member))return;
- const def:CompiledEffectDefinition={source,duration:sustained?{kind:'sustained',maximumSeconds:d.rounds*6}:{kind:'origin-start-or-elapsed',rounds:d.rounds,seconds:d.rounds*6},members:[member]};
+ const def:CompiledEffectDefinition={source,duration:regenTypes!==undefined?{kind:'actor-boundary',subject:'origin',boundary:'end',occurrences:d.rounds+1}:sustained?{kind:'sustained',maximumSeconds:d.rounds*6}:{kind:'origin-start-or-elapsed',rounds:d.rounds,seconds:d.rounds*6},members:[member]};
  return liveCompiledEffectIssue(def)?undefined:def;
 }
 /** One parameterized finite recurring-healing group. Reuse existing compiled effect
