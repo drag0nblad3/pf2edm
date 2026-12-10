@@ -49,10 +49,10 @@ const leafContracts={
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
   if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
-   (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
+   (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost','prior-shared-roll'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
   const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:i.valueBinding};
-  const prior=['prior-damage','prior-hp-lost'].includes(value.kind);
-  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:'damage-amount',explicit:true}}:{})};
+  const prior=['prior-damage','prior-hp-lost','prior-shared-roll'].includes(value.kind);
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||

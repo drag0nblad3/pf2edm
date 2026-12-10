@@ -29,13 +29,15 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
             const degree=save?.data.degree as DegreeOfSuccess|undefined;
             const grants=receipt.changes.filter(c=>c.type==='primitive.native-condition'&&c.entityId===id&&c.data.applied===true);
             const damage=receipt.events.find(e=>e.type==='damage.after'&&e.targetIds.includes(id));
+            const heal=receipt.changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===id);
             if(damage)spawnFloat(target.x,target.y,'-'+Number(damage.data.amount),'hit');
+            if(heal)spawnFloat(target.x,target.y,'+'+Number(heal.data.restored)+' HP','heal');
             const names=target.conditions.filter(c=>grants.some(k=>k.id===c.applicationId+':condition')).map(c=>c.name);
             const immune=receipt.events.some(e=>e.data.immune===true&&e.targetIds.includes(id));
             if(immune)spawnImmunityOverlay(target);
             if(degree)spawnSaveOverlay(target,degree);
             for(const condition of names)spawnFloat(target.x,target.y,condition,'condition');
-            summaries.push(target.name+': '+(immune?'immune':degree?degreeLabel(degree):damage?Number(damage.data.amount)+' '+String(damage.data.damageType)+' damage':'no effect')+(names.length?' · '+names.join(', '):''));
+            summaries.push(target.name+': '+(immune?'immune':heal?'restored '+Number(heal.data.restored)+' HP':degree?degreeLabel(degree)+(damage?' · '+Number(damage.data.amount)+' damage':''):damage?Number(damage.data.amount)+' '+String(damage.data.damageType)+' damage':'no effect')+(names.length?' · '+names.join(', '):''));
           }
           const detail=summaries.join('; ');
           pushLog({actorName:actor.name,side:actor.side,action:name,detail});
