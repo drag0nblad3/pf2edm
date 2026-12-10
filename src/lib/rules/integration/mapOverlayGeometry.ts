@@ -13,3 +13,15 @@ export function mapAreaGeometry(keys:Iterable<string>){
  }
  return {boundary:boundary.join(' '),fill:fill.join(' ')};
 }
+
+/** CSS path in placement-local pixels; disjoint cells have independent subpaths.
+ * The browser clips the sprite's transformed artwork, not the interaction grid. */
+export function spriteCellClipPath(keys:Iterable<string>,left:number,top:number,tilePx:number):string{
+ const paths:string[]=[];
+ for(const key of new Set(keys)){
+  const [x,y]=key.split(',').map(Number);
+  if(!Number.isInteger(x)||!Number.isInteger(y))continue;
+  paths.push('M'+(x*tilePx-left)+' '+(y*tilePx-top)+'h'+tilePx+'v'+tilePx+'h-'+tilePx+'z');
+ }
+ return 'path("'+(paths.join(' ')||'M0 0z')+'")';
+}

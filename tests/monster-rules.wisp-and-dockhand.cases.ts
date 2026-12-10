@@ -182,4 +182,8 @@ assert.deepEqual(nativeFeedHeal.data.dice,[{sides:4,value:1},{sides:4,value:1}])
 
 import {CONDITION_TRANSITION} from '../src/lib/rules/integration/conditionTransitions';
 assert.equal(fearReignite.snapshot.receipts[0].changes.filter(c=>c.type===CONDITION_TRANSITION).length,1);
-for(const d of [dockhandSwigDefinition,wispFeedDefinition])assert.equal(d.effects[0].type,CONDITION_TRANSITION);
+// Swig now performs its subordinate Interacts before applying the benefit.
+for(const d of [dockhandSwigDefinition,wispFeedDefinition]){
+ const conditionIndex=d.effects.findIndex(e=>e.type===CONDITION_TRANSITION);
+ assert.ok(conditionIndex>=0&&conditionIndex<d.effects.findIndex(e=>e.type===ABILITY_SPEND_EFFECT));
+}

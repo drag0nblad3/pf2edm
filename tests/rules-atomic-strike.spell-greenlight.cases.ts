@@ -51,3 +51,24 @@ console.log('Spell greenlight: real level-5 campaign casters execute native comp
   assert.equal(row.route,route,JSON.stringify(row));assert.deepEqual(row.issues,[],JSON.stringify(row));
  }
  console.log('Basic heightened save spells: native cast routes and published rank scaling through effective rank 3.');
+
+ // Published ordinary area casts with complete existing save profiles.
+ import {resolveSpellEntry as resolveAreaContent} from '../src/lib/pf2eCompendium';
+ import {reviewedAtomicDirectSaveSource as areaContentSource} from '../src/lib/pf2eRulesCompendium';
+ import {spellHero as areaContentHero,directCaster as areaContentCaster} from './rules-atomic-strike.spell-transactions.cases';
+ for(const [name,id,rank,level,tradition,formula] of [
+  ['Haunting Hymn','spells:b5BQbwmuBhgPXTyi',0,1,'divine','1d8'],
+  ['Haunting Hymn','spells:b5BQbwmuBhgPXTyi',0,5,'divine','2d8'],
+  ['Feral Shades','spells:Ru9v8U9IRk3LtWx8',2,3,'primal','2d4'],
+  ['Feral Shades','spells:Ru9v8U9IRk3LtWx8',3,5,'primal','3d4'],
+ ] as const){
+  const spell=resolveAreaContent(name,rank,tradition,level);
+  assert.equal(spell.damageFormula,formula,name);
+  assert.equal(areaContentSource(spell,level),id,name);
+  const caster={...areaContentHero,level,spellcasters:[{...areaContentCaster,tradition,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+  const proof=probeCasterSpells(caster).find(p=>p.name===name);
+  assert.ok(proof,name+' missing cast option');
+  assert.equal(proof.route,'area-save',JSON.stringify(proof));
+  assert.deepEqual(proof.issues,[],JSON.stringify(proof));
+ }
+ console.log('Haunting Hymn and Feral Shades: basic native area casts through effective rank 3.');
