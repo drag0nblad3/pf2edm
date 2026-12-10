@@ -118,3 +118,11 @@ assert.ok(settleTauntedHostileAction(taunted,foe.id,[ally.id],true,'taunt-check'
 assert.equal(tauntedEnemy(advanceCombatOwnedEffects(taunted[0],{kind:'turn',actorId:guardianActor.id,boundary:'start'})),undefined);
 assert.ok(guardianInterceptOptions(taunted,guardianActor.id,ally.id,foe.id,[{amount:5,type:'slashing'}],commandGeometry).some(o=>o.mode==='stay'));
 assert.equal(guardianInterceptOptions(taunted,guardianActor.id,ally.id,foe.id,[{amount:5,type:'fire'}],commandGeometry).length,0);
+
+// Multiple Guardians' circumstance penalties are candidates, not additive damage.
+const secondGuardian={...guardianActor,id:'guardian-2',x:0,y:1};
+const withSecond=planGuardianTaunt([...taunted,secondGuardian],secondGuardian.id,foe.id,secondGuardian.id,tauntGeometry,'auditory');
+assert.ok(withSecond);
+assert.equal(guardianTauntContributions(withSecond,foe.id,[ally.id],true).guardians.length,2);
+assert.deepEqual(guardianTauntContributions(withSecond,foe.id,[ally.id,guardianActor.id],true).guardians,[secondGuardian.id]);
+assert.equal(guardianTauntContributions(withSecond,foe.id,[guardianActor.id,secondGuardian.id],true).guardians.length,0);
