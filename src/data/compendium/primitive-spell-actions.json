@@ -34077,6 +34077,170 @@
         ]
       },
       "rangeText": "touch"
+    },
+    {
+      "sourceId": "spells:fAlzXtQAASaJx0mY",
+      "sourceFingerprint": "e43aad64b1cf7fec7e875b77c9e9370aea205ccb23498d3018acf06d3e5f571e",
+      "name": "Life Boost",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "focus",
+        "healing",
+        "hex",
+        "manipulate",
+        "vitality",
+        "witch"
+      ],
+      "traditions": [],
+      "target": "ally",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 2,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 4,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 6,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 8,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 10,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 12,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 14,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 16,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 18,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 20,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round"
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
