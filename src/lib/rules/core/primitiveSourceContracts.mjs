@@ -12,6 +12,11 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'effect.recurring-healing':i=>{
+  const rounds=i.duration?.value;
+  if(!exact(i,['recipient','amount','eligibility','duration'])||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing'].includes(i.eligibility)||!exact(i.duration,['value','unit'])||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite rounds');
+  return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds},requires:['healing-policy','duration-policy','owning-application']};
+ },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
   const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
