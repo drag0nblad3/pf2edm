@@ -114,3 +114,7 @@ Reconciled original head 298beb45 (30 unique commits, 67 changed paths, 589 comm
 ## Reconciled transaction verification
 
 Main moved ten commits after the first reconciliation; the seven changed paths were disjoint from this class branch and synchronized in eef58ee2. Added an end-to-end native Reloading Strike regression using the existing Strike fixture, actual acquired Drifter choice and two occupied hands, covering one paid action, subordinate MAP, reload after either attack outcome, and unowned rejection. Test authored, not executed; CI was queued on inspection. Do not claim a green transaction or merge before evidence.
+
+## Exemplar body-ikon acquisition
+
+The pinned Divine Spark and Ikons feature has one unconditional literal action grant (Shift Immanence) and three tagged ChoiceSet grants. Extended the existing tagged selection projection to handle that exact mixed acquisition shape. Four published body ikons and their exact transcendence child actions are available; native creation requires three distinct choices and grants Shift Immanence exactly once. Weapon and worn ikons are deliberately excluded pending actual free item/owned-equipment binding; their source requirements are not approximated. Body-ikon immanence and transcendence execution, Skin Hard as Horn daily attunement, and initiative Shift remain unimplemented. Construction cases added, CI unverified. Clear a Path still needs authoritative immediately-prior activity MAP evidence; Touch and Go needs physical combination-mode support.

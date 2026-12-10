@@ -64,8 +64,15 @@ assert.ok(commanderStage.ok);
 assert.equal(commanderStage.unresolved.length,0);
 assert.equal(commanderStage.character.feats.filter(f=>f.traits?.includes('tactic')).length,7);
 const exemplarChoices=defaultTaggedClassChoices('Exemplar',7);
-assert.equal(exemplarChoices.length,2);
+assert.equal(exemplarChoices.length,5);
 assert.ok(validTaggedConstructionChoices('Exemplar',7,exemplarChoices));
+const ikonStage=directClassFeatureRecords('Exemplar',1,exemplarChoices.filter(c=>c.sourceId==='class-features:GtxSH6TudkQoKToW'));
+assert.ok(!ikonStage.unresolved.includes('Divine Spark and Ikons'));
+assert.equal(ikonStage.records.filter(f=>f.traits?.includes('ikon')).length,3);
+assert.equal(ikonStage.records.filter(f=>f.traits?.includes('transcendence')).length,3);
+assert.equal(ikonStage.records.filter(f=>f.publishedFeatSourceId==='actions:9cGJBXSJW6EpgibP').length,1);
+const duplicateIkon=exemplarChoices.map(c=>c.flag==='secondIkon'?{...c,value:exemplarChoices.find(x=>x.flag==='firstIkon')!.value}:c);
+assert.equal(validTaggedConstructionChoices('Exemplar',7,duplicateIkon),false);
 assert.ok(buildCharacterSheetFromDraft(createRecommendedDraft('Necromancer',1)).feats.some(f=>f.publishedFeatSourceId==='class-features:4Y2Bt7bvuOeptAqS'));
 
 const gunslinger=buildCharacterSheetFromDraft(createRecommendedDraft('Gunslinger',1));
