@@ -128,7 +128,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&(['1 creature','1 willing creature'].includes(sys.target.value)||['1 creature that is undead or otherwise has void healing','1 living creature'].includes(sys.target.value)&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
-  requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
+  requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack||review.receiptTemporaryHp)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;
   const end=review.lastRank??10;
   requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid rank bound');
@@ -168,11 +168,15 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   const [dice,sides,flat]=formulaParts(p.formula),[delta,deltaSides,deltaFlat]=formulaParts(increments[0]);
   requireThat(sides===deltaSides,'Mixed die heightening requires another primitive');
   const profiles={};
+  if(review.receiptTemporaryHp){
+   const grant=review.receiptTemporaryHp;
+   requireThat(save?.basic===true&&!attack&&!healing&&!review.saveBranches&&!review.damageBranches&&!review.linkedModifiers&&!review.after&&review.target==='enemy'&&['prior-capped-damage','prior-hp-lost','prior-damage'].includes(grant.valueBinding)&&grant.duration&&Object.keys(grant).length===2,'Unsupported receipt-based temporary HP review');
+  }
   const packet=(formula,critical=false)=>healing?{primitive:'vitality.healing',input:{recipient:'recipient',formula}}:{primitive:'damage.combat-application',input:{recipient:'recipient',formula,type:p.type,...(critical?{multiplier:2}:{})}};
   for(let rank=baseRank;rank<=end;rank++){
    const stepsUp=Math.floor((rank-baseRank)/interval),totalFlat=flat+stepsUp*deltaFlat;
    const formula=(dice+stepsUp*delta)+'d'+sides+(totalFlat?'+'+totalFlat:'');
-   const steps=save?saveProgram(save,review.saveBranches,{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:p.type,multiplierBinding:'basic-save-degree'}}):attack?[review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:{criticalFailure:[],failure:[],success:[...review.onSuccess,packet(formula)],criticalSuccess:[...review.onCriticalSuccess,packet(formula,true)]}}}]:[packet(formula),...tail];
+   const steps=review.receiptTemporaryHp?[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:true}},{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([degree,multiplier])=>[degree,multiplier?[{primitive:'damage.combat-application',result:'settled',input:{recipient:'recipient',packets:[{formula,type:p.type}],multiplier,rounding:'whole-roll'}},{primitive:'vitality.temporary-hp',using:'settled',input:{recipient:'origin',...review.receiptTemporaryHp}}]:[]]))}}]:save?saveProgram(save,review.saveBranches,{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:p.type,multiplierBinding:'basic-save-degree'}}):attack?[review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:{criticalFailure:[],failure:[],success:[...review.onSuccess,packet(formula)],criticalSuccess:[...review.onCriticalSuccess,packet(formula,true)]}}}]:[packet(formula),...tail];
    const compiled=compilePrimitiveSteps(steps);
    requireThat(compiled.status==='compiled-unbound'&&!compiled.issues.length,'Uncompilable source '+review.sourceId+' rank '+rank+': '+JSON.stringify(compiled.issues));
    profiles[String(rank)]=steps;
