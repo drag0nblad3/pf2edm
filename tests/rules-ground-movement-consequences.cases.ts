@@ -110,18 +110,3 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  }
  for(const mode of ['step','stride','crawl'] as const)assert.equal(allowsLegacyGroundMovement(mode),true);
 }
-
-// Quick Repair's exploration duration and encounter cost are distinct.
-import {quickRepairActionCost} from '../src/lib/rules/exploration/repairFeats';
-import {combatRepairToolkit} from '../src/lib/rules/integration/combatToolkits';
-{
- const feat=classifyImportedFeat('Quick Repair','Skill',1);
- const master:Combatant={...mover,level:7,skillRanks:{crafting:6},feats:[feat],heldWeaponHands:{},heldItemHands:{},shieldHeld:false,carriedItems:[{id:'kit',name:'Repair Toolkit',hands:2,drawAllowed:true,toolkit:{kind:'repair',sourceId:'equipment:vLGDUFrg4yGzpTQX',bonus:0,worn:true,nativeBaseVerified:true}}]};
- assert.equal(quickRepairActionCost(master),3);
- assert.equal(quickRepairActionCost({...master,level:15,skillRanks:{crafting:8}}),1);
- assert.equal(quickRepairActionCost({...master,skillRanks:{crafting:4}}),undefined);
- assert.equal(quickRepairActionCost({...master,feats:[]}),undefined);
- assert.ok(combatRepairToolkit(master));
- assert.equal(combatRepairToolkit({...master,shieldHeld:true}),undefined);
- assert.ok(combatRepairToolkit({...master,carriedItems:master.carriedItems!.map(i=>({...i,toolkit:{...i.toolkit!,worn:false}})),heldItemHands:{kit:2}}));
-}

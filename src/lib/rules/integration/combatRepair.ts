@@ -38,7 +38,7 @@ function plan(state:readonly Combatant[],actorId:string,targetId:string|undefine
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
  combatActionRestrictions(actor,{id:'repair',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
  target.shieldHeld!==false||shield.currentHp<=0||shield.currentHp>=shield.maxHp||
- !withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked)return;
+ (actorId!==targetId&&(!withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked)))return;
  const kit=combatRepairToolkit(actor);if(!kit||actor.skills?.crafting===undefined)return;
  const item=resolveEquipmentReference(shield.equipmentSourceId,[shield.name],'shield');
  if(!item)return;
