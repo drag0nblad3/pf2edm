@@ -1523,6 +1523,22 @@
         "Tiny-gap movement and wind-area damage remain manual.",
         "Polymorph and form restrictions require GM adjudication."
       ]
+    },
+    {
+      "sourceId": "spells:2Vkd1IxylPceUAAF",
+      "sourceFingerprint": "b0f65ae28956747ffeca4ece65d7668112578fba3cc625ed8e2a89d943114f40",
+      "dependencies": [
+        {
+          "id": "spell-effects:dXq7z633ve4E0nlX",
+          "fingerprint": "587355d1804dc7363f94dd197662d27e44c2b90ea2914073e73acbfe9efb8b11"
+        }
+      ],
+      "target": "ally",
+      "recurringHealing": true,
+      "regeneration": true,
+      "manualFollowups": [
+        "Organ regrowth and reattaching body parts remain manual."
+      ]
     }
   ]
 }
