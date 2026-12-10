@@ -55,7 +55,7 @@ function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan
 }
 function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipRedirect=false):PhaseResult{
  if(!skipRedirect&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalRedirectPackets(plan.packets)){
-  const trigger=event(input,'damage.before',{window:'redirect',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
+  const trigger=event(input,'damage.before',{window:'redirect',responsePolicy:'first-accepted',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'redirect',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const defender=target(state,plan.targetId)!;
