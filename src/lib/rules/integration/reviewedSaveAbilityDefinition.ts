@@ -4,7 +4,7 @@ import {equalJson} from '../core/predicates';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {validAbilityFrequency,type AbilityFrequency} from './abilityResources';
 
-type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
+type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'multi-hostile';rangeFt:number;min:number;max:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
 /** Trusted, reviewed catalog input. Never deserialize a definition from an
  * ActionRequest. Exact native ability binding is a compatibility bridge
  * until Agent A's stable acquisition identity is available on monsters. */
@@ -31,6 +31,7 @@ export interface ReviewedSaveAbility {
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player'};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
+export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility=>!Object.hasOwn(d,'owner')&&'nativeAbility' in d&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 export const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
 export type PlayerAbilityBinder=(actor:Combatant)=>OwnedSaveAbility|undefined;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -51,12 +52,14 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||d.source.kind!=='feat':!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(!validAbilityFrequency(d.frequency)||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
- if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t))||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
- if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
+ if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t)||isEnemySaveSpell(d)&&t==='cantrip')||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
+ if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||(!isEnemySaveSpell(d)&&(d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'))||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
+ if(isEnemySaveSpell(d)&&(!d.nativeAbility.spell?.isCantrip||d.nativeAbility.spell.isSpellAttack||d.nativeAbility.spell.saveType!==d.save||d.frequency!=='unlimited'||!d.magical||!d.id.startsWith('monster-save:cantrip:')))return 'Unsupported native enemy spell policy';
  if(!(isOwnedSaveAbility(d))&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
  if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined&&(!Number.isSafeInteger(d.authoredIndex)||d.authoredIndex<0||d.frequency!=='unlimited'))return 'Invalid authored occurrence policy';
  if(!record(d.target)||!positive(d.target.rangeFt))return 'Invalid target geometry';
  if(d.target.kind==='single-hostile'){if(!exact(d.target,['kind','rangeFt']))return 'Unknown direct target fields';}
+ else if(d.target.kind==='multi-hostile'){if(!isEnemySaveSpell(d)||!exact(d.target,['kind','rangeFt','min','max'])||d.target.min!==1||d.target.max!==2)return 'Unsupported multi-hostile geometry';}
  else if(d.target.kind==='area'){
    if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
  }else return 'Unsupported target kind';
