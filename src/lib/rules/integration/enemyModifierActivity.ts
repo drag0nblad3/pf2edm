@@ -1,4 +1,7 @@
-import type {Combatant,EnemyAbility} from '../../../types/pf2e';
+import type {Combatant,EnemyAbility,CombatEncounterData} from '../../../types/pf2e';
+import {spawnEncounterEnemies} from '../combat/encounterEnemies';
+import {initialCombatantSnapshot} from './basicCombatState';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from './liveCompiledEffects';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,Json,RuleSource,StateChange} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry} from '../core/effectRegistry';
@@ -108,4 +111,29 @@ export function routeEnemyModifier(snapshot:RuleSnapshot<Combatant[]>,request:Ac
  if(!resolver||decision)return {kind:'unsupported' as const,reason:'Unbound enemy modifier activity'};
  if(!snapshot.pending&&!snapshot.receipts.some(r=>r.request.id===request.id)&&!resolver.availability(snapshot,request).allowed)return {kind:'unsupported' as const,reason:'Invalid enemy modifier recipients'};
  return {kind:'native' as const,result:resolver.execute(snapshot,request,snapshot.revision,random)};
+}
+
+/** Execute against a genuinely placed eligible ally; no synthetic grant or
+ * fabricated source is needed to establish the ordinary campaign route. */
+export function enemyModifierGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);if(!placed?.compendiumId)return;
+ const actionId=idFor(placed.compendiumId,ability.ruleSlug??ability.name.toLowerCase().replace(/\s+/g,'-'));
+ const tileMap=new Map(),g={encounter:{...encounter,gridWidth:Math.max(16,encounter.gridWidth??0),gridHeight:Math.max(16,encounter.gridHeight??0)},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const b=bindEnemyModifier(actor,actionId,g);if(!b)return;
+ const allies:Combatant[]=[];spawnEncounterEnemies(allies,encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+ const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const ally=allies.find(c=>recipient(origin,{...c,x:3,y:1,zFt:0,conditions:[]},b,g));
+ if(!ally)return ['No placed eligible allied modifier recipient'];
+ const target={...ally,x:3,y:1,zFt:0,conditions:[]};
+ const snapshot=initialCombatantSnapshot([origin,target]);
+ const request=chooseEnemyModifier(snapshot,origin.id,'enemy-modifier-greenlight',g);
+ if(!request||request.actionId!==actionId)return ['No legal native timed modifier candidate'];
+ try{
+  const routed=routeEnemyModifier(snapshot,request,g,{next:()=>0.5});
+  if(routed.kind!=='native'||routed.result.status!=='completed')return ['Native modifier activity did not complete'];
+  const after=routed.result.snapshot.state,received=after.find(c=>c.id===target.id)!;
+  if(after.find(c=>c.id===origin.id)?.actionsRemaining!==2||liveCompiledModifiers(received,'attack')[0]?.value!==1||liveCompiledModifiers(received,'damage')[0]?.value!==1)return ['Native modifier or action debit missing'];
+  const during=tickLiveCompiledEffects(received,[origin.id],'end'),ended=tickLiveCompiledEffects(during,[origin.id],'end');
+  return liveCompiledModifiers(during,'attack').length===1&&liveCompiledModifiers(ended,'attack').length===0?[]:['Origin-owned expiration missing'];
+ }catch(e){return ['Native modifier activity failed: '+String(e).slice(0,160)];}
 }
