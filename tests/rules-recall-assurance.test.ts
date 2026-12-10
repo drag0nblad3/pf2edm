@@ -20,4 +20,42 @@ assert.ok(!result.logText.includes('DC 15'));
 const invalid=resolveOrganizedPlayRecallKnowledge({...actor,feats:[]},target,'lowest_save',null,fixed);
 assert.equal(invalid.entriesAdded.length,0);
 assert.match(invalid.gmDetail!,/invalid or stale/);
+import {classifyImportedFeat as acquireSkillFeat} from '../src/lib/pf2eCompendium';
+const unmistakable={...actor,level:7,feats:[acquireSkillFeat('Unmistakable Lore','Skill',2)],
+  lores:[{name:'Warfare Lore',modifier:8,profRank:6 as const}]};
+assert.equal(unmistakable.feats[0].publishedFeatSourceId,'feats:XvX1EyxWbbBF32NV');
+const difficult={...target,recallKnowledgeDC:30};
+const attempt=(owner:Combatant,enemy:Combatant,id:string,die:number)=>{
+ const option=getRecallSkillOptions(owner,enemy).find(o=>o.id===id)!;
+ return resolveOrganizedPlayRecallKnowledge(owner,enemy,'lowest_save','highest_save',option,false,
+   {roll:()=>die,next:()=>.5,factId:i=>'fact-'+i});
+};
+const protectedRecall=attempt(unmistakable,difficult,'lore:Warfare Lore',1);
+assert.equal(protectedRecall.settledDegree,'failure');
+assert.equal(protectedRecall.entriesAdded.length,0);
+assert.equal(attempt({...unmistakable,feats:[]},difficult,'lore:Warfare Lore',1).settledDegree,'criticalFailure');
+assert.equal(attempt(unmistakable,difficult,'skill:arcana',1).settledDegree,'criticalFailure');
+const knowledgeable={...unmistakable,lores:[{name:'Warfare Lore',modifier:30,profRank:6 as const}]};
+assert.equal(attempt(knowledgeable,target,'lore:Warfare Lore',15).entriesAdded.length,3);
+assert.equal(attempt({...knowledgeable,lores:[{...knowledgeable.lores[0],profRank:4}]},target,'lore:Warfare Lore',15).entriesAdded.length,2);
+const frightened={...unmistakable,conditions:[{name:'Frightened' as const,value:2}]};
+assert.equal(getRecallSkillOptions(frightened,target).find(o=>o.id==='lore:Warfare Lore')!.modifier,
+ getRecallSkillOptions(unmistakable,target).find(o=>o.id==='lore:Warfare Lore')!.modifier-2);
 console.log('Recall Knowledge Assurance: applicable skills and Lore, fixed proficiency, trusted selection, secret results passed.');
+
+import {tacticalSkillTrainingAllows} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const untrained={...actor,id:'clever',level:5,skills:{athletics:2,deception:1},skillRanks:{athletics:0,deception:0},playerAttributes:{str:2,cha:1},feats:[]} as unknown as Combatant;
+const clever={...untrained,feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
+const improvised={...untrained,feats:[classifyImportedFeat('Untrained Improvisation','General',3)]};
+for(const action of ['feint','disarm']){
+ assert.equal(tacticalSkillTrainingAllows(untrained,action),false);
+ assert.equal(tacticalSkillTrainingAllows(improvised,action),false);
+ assert.equal(tacticalSkillTrainingAllows(clever,action),true);
+}
+assert.equal(tacticalSkillTrainingAllows({...clever,skillRanks:{}},'feint'),false);
+assert.equal(resolveTargetedCombatSkillCheck(clever,'athletics',target,'disarm').total,6);
+assert.equal(resolveTargetedCombatSkillCheck(clever,'deception',target,'feint').total,5);
+assert.equal(clever.skillRanks?.athletics,0);
+assert.equal(clever.skillRanks?.deception,0);
