@@ -4,6 +4,7 @@ import type {SqueezeProgress} from '../rules/exploration/squeeze';
 import {commitHotspotResult} from '../campaignExploration';
 import type {SavedSessionProgress} from './sessionProgress';
 import {restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
+import {STARSTONE_BASIC_SAVE_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** Reserve the actual result synchronously before granting loot, spending a
@@ -56,7 +57,7 @@ export function explorationCheckpointIssue(session:SessionModule,saved:Pick<Save
    if(state.phase==='trigger-pending'&&(!matches.some(row=>row.scene.id===saved.currentNodeId)||Object.hasOwn(receipts,id)))return 'Invalid pending hazard';
    if(state.phase==='spent'){
     const receipt=receipts[id];
-    if(!receipt||receipt.status!=='completed'||receipt.request?.id!==state.transactionId||receipt.request.actorId!==id||receipt.request.targetIds?.length!==1||receipt.request.targetIds[0]!==state.targetId||receipt.request.choices?.sourceId!==h.sourceId)return 'Invalid hazard receipt';
+    if(!receipt||receipt.status!=='completed'||receipt.request?.id!==state.transactionId||receipt.request.actorId!==id||!receipt.request.targetIds?.length||receipt.request.targetIds[0]!==state.targetId||new Set(receipt.request.targetIds).size!==receipt.request.targetIds.length||receipt.request.targetIds.some(target=>!partyIds.includes(target))||receipt.request.targetIds.length!==1&&!STARSTONE_BASIC_SAVE_HAZARD_BINDINGS[id]||receipt.request.choices?.sourceId!==h.sourceId)return 'Invalid hazard receipt';
    }
   }else if(Object.hasOwn(receipts,id))return 'Unexpected hazard receipt';
  }

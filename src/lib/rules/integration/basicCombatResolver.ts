@@ -1,4 +1,5 @@
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
+import {planFirstActionExpiry} from '../effects/firstActionCondition';
 import {createWeaponParryHandler} from './weaponParryAction';
 import {WEAPON_PARRY} from '../traits/weaponParry';
 import {nativeRegenerationIssue,regenerationBasicActionSupported} from './nativeRegenerationAuthority';
@@ -298,7 +299,10 @@ const ports: ResolverPorts<Combatant[]> = {
   },
   mutate:(state,change)=>riderOwner?.ownsChange(change)?riderOwner.apply(state,change):mutate(state,change),
   ...(riderOwner?{settleLifecycle:riderOwner.settle}:{}),
-  finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,geometry?.strike?.turnOwnerId,request,action.definition.source),
+  finalize:(initial,state,request,action)=>[
+    ...planMidTurnStunSettlement(initial,state,geometry?.strike?.turnOwnerId,request,action.definition.source),
+    ...planFirstActionExpiry(initial,state,request,action.definition.source,action.costs.filter(c=>c.resource==='actions').reduce((n,c)=>n+c.amount,0))
+  ],
   effectSupport:effectPorts.effectSupport,
   effectOutcomeSupport:effectPorts.effectOutcomeSupport,
   resolvePhased:effectPorts.resolvePhased,
