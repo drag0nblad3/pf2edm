@@ -55,6 +55,13 @@ const leafContracts={
   const prior=['prior-damage','prior-hp-lost','prior-shared-roll'].includes(value.kind);
   return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
+ // A target-scoped receipt may grant the origin a pool exactly once. Keep
+ // target scope so a save/attack branch can own the complete settlement.
+ 'vitality.temporary-hp':i=>{
+  const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
+  if(!exact(i,['recipient','valueBinding','duration'])||i.recipient!=='origin'||!['prior-damage','prior-hp-lost'].includes(i.valueBinding)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600)return problem('unsupported-input','Expected bounded temporary HP from an exact damage receipt');
+  return {scope:'target',operation:'vitality.temporary-hp',data:{recipient:i.recipient,rounds,valueOutput:i.valueBinding==='prior-damage'?'damage':'hp-lost'},requires:['prior-native-amount','temporary-hp-policy','duration-policy','owning-application'],input:{kind:'damage-amount',explicit:true}};
+ },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
    !['owning-spell','owning-ability','owning-effect','owning-source-review'].includes(i.sourceBinding)||
