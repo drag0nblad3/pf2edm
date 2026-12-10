@@ -2,18 +2,21 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: 5d7f4570352061ae7d64ff8ceb5bf55675c3d5f4
+Input revision: 3dcd7043a9340650832e8e4e9becad4ca8dfe7ca
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 5 | 0 |
-| failed | 1 | 0 |
+| baseline-pass-needs-case | 10 | 0 |
+| dedicated-scoped-pass-needs-case | 2 | 0 |
+| failed | 2 | 0 |
 | never | 85 | 788 |
-| stale | 3520 | 210 |
+| scoped-pass-needs-case | 4 | 0 |
+| stale | 3508 | 210 |
 
 Pending direct changes: 0
 
 ## Current failures and source-review blockers
+- feat:lunge: Error: Unsafe test path tests/rules-atomic-strike.fighter-strikes.cases.ts
 - spell:gravity weapon: Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts
 
 ## How to read this

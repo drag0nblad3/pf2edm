@@ -1,3 +1,4 @@
+import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,routeStrikeSave} from './strikeSaveActivity';
 import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {ALLY_REACTION_STRIKE_PREFIX,routeAllyReactionStrike} from './allyReactionStrike';
@@ -41,6 +42,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    route=routeAllyReactionStrike(snapshot,request,g,random,decision);
  }else if(actionId.startsWith(STRIKE_SAVE_PREFIX)){
    route=routeStrikeSave(snapshot,request,g,random,decision);
+ }else if(actionId.startsWith(ENEMY_MODIFIER_PREFIX)){
+   route=routeEnemyModifier(snapshot,request,g,random,decision);
  }else if(actionId.startsWith(PUBLISHED_MONSTER_SAVE_PREFIX)){
    route=routePublishedMonsterSave(snapshot,request,g,random,decision);
  }else if(actionId.startsWith('custom-feat:')){
