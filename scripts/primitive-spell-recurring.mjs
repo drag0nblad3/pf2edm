@@ -1,5 +1,6 @@
 /** Compile source-linked fixed fast healing, independent of spell identity. */
 export function recurringHealingSpellRow(s,effects,review,checkProgram,requireThat){
+ if(review.secondaryRecipient)return secondaryHealingRow(s,effects,review,checkProgram,requireThat);
  if(review.regeneration)return regenerationRow(s,effects,review,checkProgram,requireThat);
  const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=review.linkedRecipient==='eidolon'?0:sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
  const linked=review.linkedRecipient==='eidolon'&&sys.target.value===''&&sys.range.value===''&&traits.includes('summoner')&&focus&&sys.description.value.includes('Your eidolon gains');
@@ -33,4 +34,18 @@ function regenerationRow(s,effects,review,checkProgram,requireThat){
   checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
  }
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:5,cantrip:false,focus:false,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,rangeText:'touch',manualFollowups:review.manualFollowups};
+}
+
+/** A save packet may grant sustained healing to a separately chosen willing
+ * recipient, but only when the preceding native damage receipt is positive. */
+function secondaryHealingRow(s,effects,review,checkProgram,requireThat){
+ const sys=s.system,traits=sys.traits.value,damage=Object.entries(sys.damage??{}),effect=effects.get(review.dependencies?.[0]?.id),rule=effect?.system?.rules?.[0],duration=effect?.system?.duration;
+ requireThat(review.target==='enemy'&&review.secondaryRecipient==='willing-ally'&&review.dependencies?.length===1&&effect?.type==='effect'&&sys.description.value.includes('Item.'+effect.name+']')&&traits.includes('cantrip')&&traits.includes('hex')&&traits.includes('witch')&&sys.level.value===1&&sys.time.value==='1'&&sys.range.value==='30 feet'&&sys.target.value==='1 creature'&&sys.defense?.save?.basic===true&&sys.defense.save.statistic==='fortitude'&&damage.length===1&&damage[0][1].formula==='1d4'&&damage[0][1].type==='void'&&sys.heightening?.interval===1&&sys.heightening.damage[damage[0][0]]==='1d4'&&effect.system.rules.length===1&&rule.key==='FastHealing'&&rule.value==='@item.level'&&duration?.sustained===true&&duration.unit==='minutes'&&duration.value===1&&sys.duration.sustained===true&&sys.duration.value==='1 minute'&&!sys.area&&!sys.requirements&&!Object.keys(sys.overlays??{}).length,'Unsupported secondary recurring healing source');
+ const profiles={};
+ for(let rank=1;rank<=10;rank++){
+  const branches=Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([degree,multiplier])=>[degree,multiplier?[{primitive:'damage.combat-application',result:'dealt-damage',input:{recipient:'recipient',packets:[{formula:rank+'d4',type:'void'}],multiplier,rounding:'whole-roll'}},{primitive:'effect.recurring-healing',using:'dealt-damage',input:{recipient:'secondary',amount:rank,eligibility:'any',duration:{value:10,unit:'round',sustained:true},valueBinding:'prior-positive-damage'}}]:[]]));
+  const steps=[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},{primitive:'composition.branch',input:{on:'save-degree',branches}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost:1,rangeFt:30,cantrip:true,focus:true,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,secondaryRecipient:review.secondaryRecipient};
 }
