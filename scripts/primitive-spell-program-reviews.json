@@ -1466,6 +1466,18 @@
       ],
       "target": "ally",
       "recurringHealing": true
+    },
+    {
+      "sourceId": "spells:fAlzXtQAASaJx0mY",
+      "sourceFingerprint": "e43aad64b1cf7fec7e875b77c9e9370aea205ccb23498d3018acf06d3e5f571e",
+      "dependencies": [
+        {
+          "id": "spell-effects:NQZ88IoKeMBsfjp7",
+          "fingerprint": "a85d5fbd6ec414da53e08be6f95ec5b9da4b1a90563f809ff92b742fc54cdc5d"
+        }
+      ],
+      "target": "ally",
+      "recurringHealing": true
     }
   ]
 }
