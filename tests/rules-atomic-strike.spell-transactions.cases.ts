@@ -1,6 +1,6 @@
-import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
+import { decodeEncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
 import assert from 'node:assert/strict';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
 import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
@@ -11,7 +11,7 @@ import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEf
 import {getEffectiveAC,getEffectiveAttackBonus,resolveEffectSave,resolveEffectiveSave,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,tickConditionDurations} from '../src/lib/combatEngine';
 import {resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
 import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
-import { sword, hero, enemy, encounter, tileMap, geometry, attack, unsupported, debit, receipt, blocked, identity, checkpoint } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { sword, hero, enemy, encounter, tileMap, geometry, identity, checkpoint } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 
 
