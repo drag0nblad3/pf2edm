@@ -231,6 +231,7 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s6-marsh-tracks',
           label: 'Track the Tide-Needle’s Dragged Skiff Marks Through the Reeds (Survival)',
+          checkAction:'track',
           description: 'Follow bruised sedge and dry sandbar footprints left by Corin’s lookout on the way to the sea caves.',
           skill: 'survival',
           dc: 20,
