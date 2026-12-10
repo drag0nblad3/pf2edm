@@ -26,3 +26,15 @@ assert.equal(skillRetrainingChoices({...pc,skills:{...pc.skills,acrobatics:{prof
 
 const dependent={...classifyImportedFeat('Powerful Leap','Skill',2),prerequisites:'Quick Jump',slot:'Another slot'};
 assert.equal(skillRetrainingChoices({...pc,feats:[old,dependent]}).some(r=>r.oldId===old.id),false);
+
+// Native level history proves what was actually trained at the old slot.
+const older={...pc,level:3,skills:{...pc.skills,acrobatics:{profRank:4 as const,modifier:9}},levelHistory:[{level:3,source:'level-up' as const,recordedAt:'2026-12-09',skillIncreases:[{skill:'Acrobatics',fromRank:2 as const,toRank:4 as const}]}]};
+assert.ok(skillRetrainingChoices(older).some(r=>r.replacements.some(f=>f.name==='Cat Fall')));
+const newlyTrained={...older,skills:{...older.skills,acrobatics:{profRank:2 as const,modifier:7}},levelHistory:[{...older.levelHistory[0],skillIncreases:[{skill:'Acrobatics',fromRank:0 as const,toRank:2 as const}]}]};
+assert.equal(skillRetrainingChoices(newlyTrained).some(r=>r.replacements.some(f=>f.name==='Cat Fall')),false);
+const laterCampaign={...c,roster:[older]};
+const laterPlan=prepareSkillRetraining(laterCampaign,pc.id,selection,7,'2026-12-09');assert.ok(laterPlan);
+const later=settleSkillRetraining(laterCampaign,laterPlan!);
+assert.equal(later.roster[0].feats[0].level,2);
+assert.deepEqual(later.roster[0].skills,older.skills);
+assert.equal(later.roster[0].level,3);
