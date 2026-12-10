@@ -1,5 +1,5 @@
 import type {EffectDefinition} from '../core/contracts';
-import {ATHLETICS_MANEUVER_OUTCOMES} from '../combat/athleticsManeuvers';
+import {ATHLETICS_MANEUVER_OUTCOMES} from '../combat/athleticsOutcomeDefinitions';
 
 /** A subordinate Athletics check with the printed no-MAP exception.
  * The parent action owns the ordinary action cost. */
