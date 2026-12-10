@@ -28,6 +28,8 @@ export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
   persistent?: PersistentDamageComponent[];
+  /** Display-only native persistent lifetime, bound to an exact condition occurrence at execution. */
+  persistentRequiresCondition?: ConditionName;
   forcedMovement?: SpellForcedMovement;
 }
 export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
