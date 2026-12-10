@@ -102,6 +102,6 @@ return createMovementWindowHandler<Combatant[]>({
     if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
     return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
   },
-  mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration),
+  mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap),
 });
 }

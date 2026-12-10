@@ -1,3 +1,4 @@
+import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
@@ -76,11 +77,11 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing',
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;
-  const thicket=action&&skill==='deception'&&c.side==='pc'&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
+  const thicket=action&&skill==='deception'&&c.side==='pc'&&c.skillRanks?.deception===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
   const untrained=Math.max(proficiency,thicket);
   const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing')return resolveContextualFeatCheck(c,action,skill,base,applicable);
@@ -375,11 +376,11 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 /** Resolve an actual effect save, preserving the unmodified roll degree for
  * deductions and applying inherited degree features only once. No trait
  * inference from a creature, damage type, condition name or effect prose. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext}={}){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean}={}){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,
+ const result=resolveEffectSave(c,save,normalized,[...extra,...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock);
@@ -408,5 +409,5 @@ export function resolveTargetedCombatSkillCheck(
  extra:readonly NumericModifier[]=[]
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],kind==='disarm'||kind==='feint'?undefined:'rolled-skill');
+ return resolveCombatSkillCheck(actor,skill,[...extra,...(bonus?[bonus]:[])],'rolled-skill');
 }

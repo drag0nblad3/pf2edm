@@ -260,6 +260,12 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
           dc: 15,
           damageFormula: '2d4',
           damageType: 'electricity',
+          saveOutcomes: {
+            criticalSuccess: { damageMultiplier: 0, conditions: [] },
+            success: { damageMultiplier: 0.5, conditions: [] },
+            failure: { damageMultiplier: 1, conditions: [] },
+            criticalFailure: { damageMultiplier: 2, conditions: [] },
+          },
         },
       ],
       recallKnowledgeDC: 15,

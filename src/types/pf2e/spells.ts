@@ -182,6 +182,8 @@ export interface SpellcasterProfile {
   preparedSlots?: Record<number, PreparedSlot[]>;
   /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
   signatureSpells?: string[];
+  /** Permanent source-backed Divine Access acquisition for native Oracle. */
+  oracleDivineAccess?: import('../../lib/campaigns/oracleDivineAccess').OracleAccessRecord;
   /** Esoteric Polymath: separately recorded learned spells, plus one daily choice. */
   polymathBook?:string[];
   polymathPrepared?:{name:string;rank:number};

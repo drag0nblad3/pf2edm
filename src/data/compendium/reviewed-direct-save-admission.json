@@ -83,7 +83,8 @@
       "id": "spells:4gBIw4IDrSfFHik4",
       "ranks": [
         1,
-        2
+        2,
+        3
       ],
       "kind": "legacy-reviewed-profile"
     },
@@ -91,7 +92,8 @@
       "id": "spells:kBhaPuzLUSwS6vVf",
       "ranks": [
         1,
-        2
+        2,
+        3
       ],
       "kind": "legacy-reviewed-profile"
     },
@@ -133,7 +135,9 @@
     {
       "id": "spells:IxhGEKl63R4QBvkj",
       "ranks": [
-        1
+        1,
+        2,
+        3
       ],
       "kind": "legacy-reviewed-profile"
     },
@@ -156,7 +160,9 @@
     {
       "id": "spells:8TQiFzGf4feoHeH0",
       "ranks": [
-        1
+        1,
+        2,
+        3
       ],
       "kind": "legacy-reviewed-profile"
     },
@@ -271,6 +277,23 @@
       ],
       "kind": "primitive-reviewed-profile",
       "profileFingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980"
+    },
+    {
+      "id": "spells:b5BQbwmuBhgPXTyi",
+      "ranks": [
+        1,
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
+    },
+    {
+      "id": "spells:Ru9v8U9IRk3LtWx8",
+      "ranks": [
+        2,
+        3
+      ],
+      "kind": "legacy-reviewed-profile"
     }
   ]
 }

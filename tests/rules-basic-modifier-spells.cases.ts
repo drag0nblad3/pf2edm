@@ -22,6 +22,7 @@ for(const [name,rank,tradition,selector,bonus,rounds] of [
  assert.ok(spell.compiledEffect,name);
  assert.equal(spell.manualOnly,false);
  assert.equal(refreshPublishedRanked({...spell,manualOnly:true},5).manualOnly,false);
+ assert.equal(refreshPublishedRanked({...spell,manualOnly:true,ruleStatus:'custom'},5).manualOnly,true);
  const sc:SpellcasterProfile={name:'Test',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]};
  const caster:Combatant={...hero,level:5,spellcasters:[sc],conditions:[],reactionAvailable:false,skills:{...hero.skills,deception:3},skillRanks:{...hero.skillRanks,deception:0},playerAttributes:{...hero.playerAttributes,cha:3} as NonNullable<Combatant['playerAttributes']>};
  const ally:Combatant={...hero,id:'buff-ally',x:1,conditions:[],reactionAvailable:false};

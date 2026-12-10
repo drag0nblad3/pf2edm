@@ -1,7 +1,7 @@
 import type { AttributeKey,CharacterSheet,SpellEntry } from '../../types/pf2e';
 import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity} from '../rules/spellcasting/archetypeSlots';
 import { advanceVerifiedCasterRank } from '../characterSheetPresentation';
-import type { ClassProgressionProfile } from '../pf2eClassProgression';
+import { pinnedBoundedSlotCapacity,type ClassProgressionProfile } from '../pf2eClassProgression';
 import { psychicMind } from '../../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../../data/characterBuilder/spellPools';
 import { isPsychicMainCaster } from '../rules/spellcasting/psychicCantrips';
@@ -16,10 +16,10 @@ import { ordinaryFullListCapacity } from './preparedSpellAdvancement';
 import { recommendedWizardLevelSpells,addReviewedWizardCurriculumBook } from '../rules/spellcasting/wizardSpellbook';
 
 /** Advance source-owned spell entries without duplicating actor-wide rank progression. */
-export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[],explicitFullList=false){
+export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,profile:ClassProgressionProfile,iconicPlan:ReturnType<typeof getIconicPlan>,baseAttrs:Record<AttributeKey,number>,attrDeltas:Record<AttributeKey,number>,spellProfBump:number,highlights:string[],explicitFullList=false,explicitCapacity?:Record<number,number>){
  const fromLevel=pc.level;
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
-  const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
+  const highestUnlockedRank = Math.min(profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
   let unlockedSpellRankNote: string | null = null;
   const nativeBloodline = (pc.source === 'builder' || pc.source === 'iconic') && toLevel <= 3
     ? sorcererBloodline(pc.className, pc.subclass ?? '') : undefined;
@@ -38,7 +38,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
   const archetypeRank=Math.max(0,...pc.spellcasters.map(sc=>sc.archetypeDedicationSourceId&&pc.spellcasters.filter(p=>p.archetypeDedicationSourceId===sc.archetypeDedicationSourceId).length===1?reviewedArchetypeSlots(sc,pc.feats,toLevel,skills)?.rank??0:0));
   const sharedRank=Math.max(classRank,archetypeRank,...pc.spellcasters.map(sc=>verifiedRank(sc)??0),pc.spellcasters.some(sc=>sc.castingType==='innate')?(toLevel>=12?4:2):0);
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
-    const psychic = isPsychicMainCaster(pc,sc) && toLevel<=3;
+    const psychic = isPsychicMainCaster(pc,sc) && (toLevel<=3||!!explicitCapacity);
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
     const priorRank=verifiedRank(sc);
     const bump=priorRank===undefined?(sc===mainPool?spellProfBump:0):Math.max(0,sharedRank-priorRank);
@@ -70,17 +70,20 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       !sc.curriculum && !iconicPlan;
     const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
     if(explicitFullList){
-      const capacity=ordinaryFullListCapacity(toLevel);
+      const capacity=explicitCapacity??ordinaryFullListCapacity(toLevel);
       Object.keys(nextSlotsMax).forEach(k=>delete nextSlotsMax[Number(k)]);
       Object.assign(nextSlotsMax,capacity);
       for(const rank of Object.keys(capacity).map(Number))if(!(rank in sc.slotsMax))nextSlotsUsed[rank]=0;
       if(toLevel%2===1)unlockedSpellRankNote='Rank '+highestUnlockedRank+' Spells Unlocked';
-    } else if(psychic){
+    } else if(psychic&&!explicitCapacity){
       nextSlotsMax[1]=2;
       if(toLevel===3){nextSlotsMax[2]=1;nextSlotsUsed[2]=0;unlockedSpellRankNote='Rank 2 Spells Unlocked';}
     } else if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
       nextSlotsMax[10] = 1;
       if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
+    } else if (profile.isFullCaster && highestUnlockedRank===10) {
+      nextSlotsMax[10]=Math.max(1,nextSlotsMax[10]??0);
+      if(toLevel===19){nextSlotsUsed[10]=0;unlockedSpellRankNote='Rank 10 Spell Unlocked';}
     } else if (profile.isFullCaster) {
       const cap = 3 + extraSlots;
       if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
@@ -95,15 +98,12 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
           nextSlotsMax[highestUnlockedRank] = prevSlots + 1;
         }
       }
-    } else if (profile.isBoundedCaster && toLevel % 2 === 1 && highestUnlockedRank >= 2 && (!iconicPlan || toLevel < 19)) {
-      // Bounded caster shifts to top two spell ranks
-      const newMax: Record<number, number> = {
-        [highestUnlockedRank - 1]: 2,
-        [highestUnlockedRank]: 2,
-      };
-      Object.keys(nextSlotsMax).forEach((k) => delete nextSlotsMax[Number(k)]);
-      Object.assign(nextSlotsMax, newMax);
-      unlockedSpellRankNote = `Rank ${highestUnlockedRank} Bounded Slots`;
+    } else if (profile.isBoundedCaster) {
+      const capacity=pinnedBoundedSlotCapacity(toLevel);
+      for(const k of Object.keys(nextSlotsMax))delete nextSlotsMax[Number(k)];
+      Object.assign(nextSlotsMax,capacity);
+      for(const k of Object.keys(nextSlotsUsed))if(!capacity[Number(k)])delete nextSlotsUsed[Number(k)];
+      for(const k of Object.keys(capacity))nextSlotsUsed[Number(k)]??=0;
     }
 
     // Re-resolve cantrips so they auto-heighten to Math.ceil(toLevel / 2)
@@ -117,7 +117,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
     // rank, then gains ordinary repertoire choices up to the slot entitlement.
     // The existing campaign auto-level policy may choose for iconics; player
     // builds retain their known spells and leave elective choices explicit.
-    if (nativeBloodline && sc === nativeSorcererPool) {
+    if (!explicitCapacity && nativeBloodline && sc === nativeSorcererPool) {
       const rank = highestUnlockedRank as 1 | 2;
       const gift = nativeBloodline.gifts[rank];
       if (gift && !heightenedSpells.some(s => s.rank === rank && normalizeRulesName(s.name) === normalizeRulesName(gift))) {
@@ -134,7 +134,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       }
       if (toLevel === 3) highlights.push('Choose one signature spell per known spell rank');
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    } else if(psychic){
+    } else if(psychic&&!explicitCapacity){
       const rank=toLevel===2?1:2;
       const mind=psychicMind(pc.subclass??'');
       const grant=mind?.ranked[rank-1];
@@ -153,7 +153,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
         heightenedSpells.push(...added);
         if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
       }
-    } else if (!iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
+    } else if (!explicitFullList && !iconicPlan && pc.source==='builder' && pc.className==='Wizard' && sc.name==='Wizard (Arcane)' &&
       sc.castingType==='prepared' && sc.tradition==='arcane' && toLevel<=3) {
       const added=recommendedWizardLevelSpells(heightenedSpells,toLevel);
       heightenedSpells.push(...added);
@@ -179,10 +179,11 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
-    if(psychic&&toLevel===3){
+    if(psychic&&!explicitCapacity&&toLevel===3){
       const signatureSpells=[1,2].flatMap(rank=>{const choices=heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip);const chosen=choices.find(s=>sc.signatureSpells?.includes(s.name))??choices[0];return chosen?[chosen.name]:[];});
       return {...ordinary,signatureSpells};
     }
+    if(sc.curriculum&&explicitCapacity)return ordinary;
     if(sc.curriculum){
       // Unsupported or malformed candidate pools retain their prior resource
       // state; the level-aware casting gate rejects stale capacity.

@@ -97,7 +97,10 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'widen_spell'
+    | 'conceal_spell'
     | 'class_stance'
+    | 'fascinating_performance'
+    | 'bon_mot'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
@@ -231,6 +234,8 @@ export interface CompanionProfile {
   /** Known native factory contribution already included in eidolon AC. Not owner authority. */
   eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
   maxHp: number;
+  /** Independent companion vitality; absent on legacy records, eidolons share their owner. */
+  currentHp?: number;
   ac: number;
   speedFt: number;
   perception: number;
@@ -468,6 +473,8 @@ export interface CharacterSheet {
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
   downtimeUsage?: { sessionNumber: number; days: number };
+  /** Published spell source → level at last failed Learn a Spell attempt. */
+  failedSpellLearning?: Record<string,number>;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
