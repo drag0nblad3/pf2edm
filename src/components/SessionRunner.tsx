@@ -676,7 +676,7 @@ function useSessionRunnerController({
       if(!hs.isSecret)playSfx('miss');
     }
 
-    advanceExplorationTime(hotspotMinutes(hs,check?.actor),`Investigate: ${hs.label}`);
+    advanceExplorationTime(hotspotMinutes(hs,check?.actor,check?.actionSkill),`Investigate: ${hs.label}`);
 
   };
 
@@ -778,7 +778,7 @@ function useSessionRunnerController({
       if(!secret)playSfx('miss');
     }
 
-    advanceExplorationTime(dialogueMinutes(opt,actor),`Conversation: ${turn.speakerName}`);
+    advanceExplorationTime(dialogueMinutes(opt,actor,outcome.actionSkill),`Conversation: ${turn.speakerName}`);
     const attempt=dialogueAttemptKey(opt,actor.id);
     setAskedOptionIds(prev=>prev.includes(attempt)?prev:[...prev,attempt]);
 
