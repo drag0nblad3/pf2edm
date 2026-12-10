@@ -1,0 +1,108 @@
+# Remaining class construction (draft)
+
+The pinned archive contains 29 classes; native construction previously exposed 21. This slice adds eight source-backed construction baselines, uses exact category rank floors for weapons/armor and source rank floors for saves/perception/class DC. It is deliberately **not release-ready**: mandatory class-specific starting choices and features are not yet settled, and Animist/Necromancer spell pools are not implemented here. Do not merge until initial acquisition and normal level advancement are working.
+
+| Class | Remaining basic functionality |
+| --- | --- |
+| Guardian | Taunt and Intercept Attack execution, armor-specific benefits |
+| Commander | five initial tactics, banner and drilled reactions |
+| Exemplar | three ikons, immanence and epithets |
+| Runesmith | rune repertoire, trace and invoke effects |
+| Inventor | innovation choices, Overdrive and Explode |
+| Gunslinger | way choice, initial deed, reload activity and precision |
+| Animist | practice, apparition choices and separate spell pools |
+| Necromancer | fatal method, grim fascination, grave spells and thralls |
+
+Next: shared source-owned initial feature grant settlement (literal actions/feats and explicit choices); implement ordinary class mechanics through reusable primitives and exact spell pools. Fill actual class feat picks, then create and advance each class from 1 to 8 via the existing validated transaction rather than direct high-level construction. This test probes construction only and is not end-to-end advancement evidence.
+
+## Direct ownership checkpoint
+
+Initial construction now binds complete passive class edges and exact literal action/feat children; conditional or choice-dependent parents stay unresolved. Shared advancement admits reviewed literal feat grants (Shield Block, Diehard, Inventor, Magical Crafting). Basic feat recommendations, Runesmith's level-one feat slot, and source-floor save metadata are wired. Focused CI invokes the construction/ownership regression. Remaining: ChoiceSet selection persistence and settlement, mixed grants, class-specific combat effects and resources, both caster spell pools, actual full progression. Acquiring a source item does not certify combat execution.
+
+## Tagged choice checkpoint
+
+Commander initial five and level-seven two tactics, Exemplar root epithet and the non-nested dominion option (Peerless under Heaven), and Necromancer grim fascination are now selected by exact pinned source identities. Default draft choices, creation history and existing advancement transactions share selection validation; duplicate and already-owned choices reject. Acquisition only: no prepared tactics, ikon activation or thrall effects are claimed. Nested choices and grants remain blocked. The builder exposes these choices for editing and validates them again at confirmation.
+
+## Gunslinger choice and proficiency checkpoint
+
+Four ordinary ways (Sniper, Drifter, Triggerbrand, Vanguard) select the exact published feature, its two literal class-conditioned actions and the fixed trained skill. Pistolero's nested skill choice and Spellshot archetype remain outside this slice. The pinned weapon-category projection now covers both firearms and crossbows, including advanced categories; no ordinary combat execution of reload/deeds or precision rider is claimed.
+
+## Follow-up
+
+Previous head passed focused character regression and web build. Fixed the two independent census assumptions to account for all 29 class roots and source-reviewed level-five weapon grants; extracted choice fields to respect the existing module budget. Added Pistolero's two legal skill choices, Seer/Liturgist starting practice grants, and Puppeteer/Consume Thrall ownership. Other practice/fatal-method choices require companion, apparition or proficiency mechanics; no claim of execution.
+
+## Ordinary Necromancer spellcasting
+
+The known occult dirge has eight initial cantrips, four chosen rank-one spells and the separately granted Harm. Daily preparation has five cantrips and the reduced one/two slot schedule, with two new known spells per validated advancement. Rank 10, grave spells and thrall mechanics remain separate. Spell-slot table verified against https://pathdb.net/classes/necromancer (Impossible Magic) and reduced prepared schedule against https://pf2e.fyi/class/animist (War of Immortals).
+
+## Animist construction and ordinary advancement checkpoint
+
+All 13 common apparition entries are projected from the pinned archive; select distinct source IDs with the primary first. Ordinary divine preparation and apparition casting own separate capacities and spent slots. Apparition spell acquisition and vessel identities are source-bound; all apparition ranked spells are signature spells. Level-seven attunement selection and both pool projections are connected to the validated advancement path. Newly gained prepared slots remain empty; existing expended slots stay spent. Source-granted Warfare and Undead Lore receive published rank floors. The focused test covers the two-pool transition and third apparition. Still missing: daily attunement switching, Refocus primary switching, vessel same-round restriction, apparition-specific effects, remaining practice choices, and full campaign level-up/play verification. Additional innate/archetype pools are not yet supported by the two-pool advancement transaction; this is an explicit blocker, not a silent resource reset.
+
+Source-size workflow passed on ef2f0e1; latest follow-up requires fresh CI. Previous Necromancer and class census checkpoints passed focused character-system regression and installable web build. Do not merge as a finished eight-class implementation.
+
+## Native daily class resources checkpoint
+
+Commander daily preparation now derives its native folio from acquired class-choice action identities, rather than allowing arbitrary tactic acquisition during daily preparation. Old selections are filtered to owned tactics and retained across level-seven folio growth; the imported-character legacy route is unchanged. Animist apparition ranked signature choices are no longer editable in daily preparation. These changes concern preparation and ownership, not tactical action execution. Focused Commander regression added; exact-head CI required.
+
+## Daily primary apparition
+
+Daily session preparation now selects a primary from the existing attuned identities; the native owner validates the choice and replaces the exact previous vessel without accumulating focus spells, changing slot counts or changing the focus pool. Full attunement-set replacement is deferred until temporary Lore ownership/removal is represented, and Refocus switching still needs a separate time/action integration. Focused identity regression added; CI pending.
+
+## Weapon-group precision
+
+Pinned Slinger's Precision now contributes +2 precision to ordinary non-repeating crossbow Strikes or 1d4 precision to ordinary non-repeating firearm Strikes through the existing registry and native Strike damage path, not the stored weapon base. Critical multiplication and precision immunity remain with the ordinary damage owner. Exact feature ownership is required. Level 13+ upgrade and combination melee proficiency are not implemented here; the route is bounded below 13. Focused ownership/group/trait tests added, no whole-class promotion.
+
+## Fixed skill progression
+
+Inventor Expert/Master/Legendary Overdrive grants their exact Crafting rank floors; Exemplar root epithets grant their source-selected trained skills. Native builder and its shadow base share the floor, and validated advancement projects mandatory ranks on the old-level base before elective skill increases, retaining existing higher proficiency. No extra elective slots are spent. Combat components of Overdrive and epithets remain incomplete. Focused regression added; CI required.
+
+## Additional native Strike damage
+
+Runic Optimization (7) uses explicit owned striking rune tiers 1–3 for +2/+3/+4 ordinary weapon damage. The published prose specifies weapons bearing striking runes, so the source formula's no-rune +1 is intentionally not projected. Spirit Striking (7) contributes separately typed spirit damage based on ordinary source class proficiency, not the stored weapon bonus. Both reuse the registry and native critical/packet settlement. Unknown categories and rune tiers fail closed; individual proficiency grants and level-15 greater upgrades remain outside this slice. Focused tests added, exact-head CI pending.
+
+## Reaper fatal method
+
+The exact Reaper choice now acquires its published feature; its martial weapon and medium armor floors feed the native weapon rank and armor calculation paths, including mundane inventory weapon acquisition and advancement. Later expert floors are recorded from the source. The Puppeteer remains the default. Thrall Teamwork requires the Create Thrall action lifecycle and is not marked executable. Focused choice and rank tests added; CI pending.
+
+## Grave spell acquisitions
+
+Necromancer now receives Necrotic Bomb, the exact selected Grim Fascination grave spell, Create Thrall and Thrall Charge. The two grave cantrips do not consume focus capacity, and the two starting ranked grave spells yield two Focus Points. Source identity and manual-only status are retained by level advancement and cast option projection; ordinary spell targeting must not execute these thrall-dependent spells. This adds actual resource/acquisition state, not the still-missing thrall creation/command/destruction and spell settlement. Tests added, CI pending.
+
+## Thrall transaction foundation
+
+Added source-owned thrall entity placement, exact action debit, range/line-of-effect/occupancy validation, one-minute owner-start duration via the existing duration primitive, optional once-per-round Puppeteer proliferation via the existing ability ledger, owned sacrifice preflight, and Bone/Blood/Spirit profile facts. The pinned class journal is not archived; the published class Thralls section was cross-checked at https://conjurvtt.com/codex/class/75 (Impossible Magic pp. 27–31). Thralls intentionally remain outside the ordinary minion/summon scheduler. This is a tested-by-CI-pending transaction foundation, not yet wired to board targeting, movement, attacks, automatic destruction, healing, or saved encounter state. The two-thrall mode is implemented in the planner; one-thrall plus immediate Command needs nested activity settlement. No manual-only spell promotion. Focused regression cases added.
+
+## Thrall command and destruction settlement
+
+Native ground-route validation and shared action debit now support Command a Thrall to Stride and the Create Thrall one-plus-immediate-Stride mode, including optional Puppeteer extra placement. Command Strike preflight establishes caster spell attack, reach, selected damage type and shared MAP debit without yet rolling or resolving a Strike. Blood fascination uses ordinary healing on exact destruction, including duration expiration; Flesh terrain is emitted as an explicit pending choice. Sparse maps no longer reject implicit open squares. Casting restrictions and unresolved disruption checks fail closed. Published Thralls section verified at https://conjurvtt.com/codex/class/75. No board UI, save persistence, push-through terrain, independent check outcomes, spell reaction handling or target damage settlement enabled yet. Tests added; CI pending.
+
+## Inventor Overdrive
+
+Exact source action actions:3D9kGfwg4LUZBR9A and effect feat-effects:1XlJ9xLzL19GHoOL now connect Crafting versus level DC, one action and once-per-round ledger, scoped one-minute effects and cooldowns, published level 3/7/15 damage increases, separate failure fire packet and critical failure fire self-damage / d4 cooldown. Retry improvements preserve original duration. Board feat activation uses the native shared planner and replays dice on mutation; ordinary Strike settlement consumes the damage contribution. Manipulation reaction windows and regeneration transactions fail closed. No innovation or ally Overdrive propagation. Tests added; CI pending.
+
+## CI repair pass
+
+The first full CI run on efbbdd99 identified a failed Necromancer starting focus pool, Overdrive board dice callback type mismatch, and an oversized character construction regression module. Corrected the exact-grant exception for grave cantrip source identity (the source omits ordinary focus traits), numeric dice return, and split the combat cases into a separate imported module with valid fixture terrain/statistics. Earlier enemy-greenlight duplicate import was reported from the merge-context build and is not modified here; branch is behind main and merge conflicts need separate reconciliation. New CI pending.
+
+## Guardian action foundation
+
+Added exact source-owned Taunt activation, sensory mode, range/line checks, exclusive duration-backed mark, whole-hostile-activity typed circumstance penalty and Off-Guard settlement. Intercept Attack preflight uses existing reaction eligibility and Step/Stride route planning, with 10-foot ordinary and 15-foot taunted-source reach. These are engine helpers with focused cases; not exposed in the UI or promoted to executable until the hostile activity and damage-reaction owners call them with complete target/packet authority. No automatic damage redirection is claimed. CI pending.
+
+## Guardian Taunt live Strike integration
+
+Board feat activation now applies the exact owned mark with a combined audible/visible delivery. Both resolver and legacy Strike entry consume the shared circumstance candidates and settle Off-Guard even on a missed targeting flat check, through the existing transaction/condition boundaries. Ordinary single-target Strikes are the admitted path; full-target DC effects, multi-target activities and splash/area target authority still need an activity-level adapter. Intercept Attack remains preflight only. The board chooses both sensory modes rather than adding a dedicated choice UI. CI pending.
+
+## Gunslinger Covered Reload
+
+Source-owned Sniper Covered Reload (actions:gBhWEy3ToxQeCLQm) uses the existing Take Cover + Reload equipment transaction for a held unloaded reload-1 firearm or crossbow. Registered with the shared equipment resolver and exposed per weapon in the Strike tab. The cover effect settles before the manipulation window, so it survives a disrupted reload. Hide alternative remains manual; no blanket reload reaction suppression. Source-ownership and invalid equipment regressions added, CI pending.
+
+CI follow-up: c8fa7731 had 33 successful workflows including installable web build, and three failures (two from the boardClassActions module budget and one missing fixture Speed in Guardian route enumeration). Extracted additional-class board dispatch to boardAdditionalClassActions and supplied fixture speed/AC/perception. New run pending.
+
+## Pistolero Raconteur's Reload (Demoralize)
+
+The exact native Pistolero action now reuses the equipment action and manipulation continuation for its reload-first order, then resolves the subordinate Intimidation check with shared check, Will DC, language penalty, condition grant and existing Demoralize target-immunity bookkeeping. The weapon tab exposes this choice. Does not yet implement Create a Diversion, skill Aid/Guidance windows, or all alternative Demoralize skill modes; these unsupported paths are not promoted. New source-owned positive/negative cases added; CI pending.
+
+## Drifter Reloading Strike
+
+Added the source-owned action to the native sequential activity resolver: subordinate melee Strike with ordinary MAP/damage windows, then shared loaded-weapon setter with the explicit free-hand and reload-reaction exceptions. Reload is attempted after a completed Strike regardless of hit or miss, and retains its Manipulate flat check. Weapon tab lists eligible melee selections for the held unloaded reload-1 firearm/crossbow. New ownership cases added; no live transaction test or CI verification yet. Other weapon/reload modes remain deferred.
