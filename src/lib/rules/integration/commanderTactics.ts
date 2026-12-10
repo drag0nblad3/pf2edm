@@ -115,7 +115,7 @@ function delegatedInstance(state:readonly Combatant[],s:Selection,p:Choice,paren
  // cross-actor grant. It still uses the same paid reaction and native effect.
  if(actorId!==parent.actorId){
   const costs=delegatedChildCost(state,invocation,def,{authorizeDelegatedChild:()=>commanderTacticIssue(state,s,g)?[{code:'invalid-tactic-grant',ruleId:s.actionId,message:'Unavailable tactic grant'}]:[]});
-  if(costs.issue||(free?costs.costs?.length!==0:costs.costs?.length!==1||costs.costs[0].resource!=='reaction'))throw Error(costs.issue??'Invalid delegated reaction cost');
+  if(costs.issue||(free?costs.costs?.length!==0:costs.costs?.length!==1||costs.costs[0].resource!=='reaction'))throw Error(costs.issue??'Invalid delegated action cost');
  }
  return {id:request.id,rootId:parent.rootId,parentId:parent.id,actorId,actionId:id,mode:free?'subordinate':'reaction'};
 }

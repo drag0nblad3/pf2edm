@@ -5,6 +5,7 @@ import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {planGroundMovement,projectGroundMove,type GroundPlan} from './groundMovement';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import type {StrikeGeometry} from './atomicStrike';
+import {combatLightsForState} from './wispAbilities';
 
 export const GATHER_TO_ME='actions:URxnrN8ji84AoVup';
 export const GATHER_STRIDE='basic:stride';
@@ -63,18 +64,20 @@ type RetreatRoute={x:number;y:number;steps:readonly Route[]};
 export function defensiveRetreatOptions(state:readonly Combatant[],recipientId:string,g:StrikeGeometry):RetreatRoute[]{
  const actor=state.find(c=>c.id===recipientId);
  if(!actor)return [];
- const enemies=state.filter(c=>c.side==='enemy'&&!c.defeated&&
-  !checkCreatureLine(actor,c,g.tileMap).blocked&&getTargetVisibilityState(actor,c,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='observed');
- if(!enemies.length)return [];
+ const foes=state.filter(c=>c.side==='enemy'&&!c.defeated);
+ if(!foes.length)return [];
  const result=new Map<string,RetreatRoute>();
  const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  function walk(working:Combatant[],steps:readonly Route[]){
   if(steps.length===3)return;
   const a=working.find(c=>c.id===recipientId)!;
+  const lights=combatLightsForState(g.lightSources,working);
+  const observed=foes.filter(c=>!checkCreatureLine(a,c,g.tileMap).blocked&&getTargetVisibilityState(a,c,g.encounter,g.tileMap,lights,g.darknessZones).state==='observed');
+  if(!observed.length)return;
   for(const p of pincerStepOptions(working,recipientId,g)){
    const destination={...a,x:p.x,y:p.y,zFt:p.zFt};
-   if(!enemies.some(e=>creatureDistanceFt(a,e)<creatureDistanceFt(destination,e))||
-    enemies.some(e=>creatureDistanceFt(a,e)>creatureDistanceFt(destination,e)))continue;
+   if(!observed.some(e=>creatureDistanceFt(a,e)<creatureDistanceFt(destination,e))||
+    observed.some(e=>creatureDistanceFt(a,e)>creatureDistanceFt(destination,e)))continue;
    const next=[...steps,p],key=p.x+','+p.y,prior=result.get(key);
    if(!prior||prior.steps.length>next.length)result.set(key,{x:p.x,y:p.y,steps:next});
    if(next.length<3)walk(projectGroundMove(working,recipientId,p,geometry),next);
