@@ -1944,6 +1944,5009 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:J7Y7tl0bbdz7TcCc",
+      "sourceFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
+      "name": "Enfeeble",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                    "name": "Enfeebled",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:CQb8HtQ1BPeZmu9h",
+      "sourceFingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad",
+      "name": "Stupefy",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:4koZzrnMXhhosn0D",
+      "sourceFingerprint": "f04d64e715e0fa96b04d4e6ef5514f268f959d817972c32f4080382424915cfa",
+      "name": "Fear",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "emotion",
+        "fear",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                    "name": "Frightened",
+                    "value": 3
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+                    "name": "Fleeing",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                    "name": "Frightened",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                    "name": "Frightened",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                    "name": "Frightened",
+                    "value": 3
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+                    "name": "Fleeing",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                    "name": "Frightened",
+                    "value": 2
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                    "name": "Frightened",
+                    "value": 1
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:WsUwpfmhKrKwoIe3",
+      "sourceFingerprint": "eeb6f970fc375e5768475f54d6a8f1665eabce7a82968d120e00071858d23677",
+      "name": "Slow",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "occult",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                    "name": "Slowed",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:pBevG6bSQOiyflev",
+      "sourceFingerprint": "73ee6ee454d327239ba77900c889075827f6d66646d7dc389c120974467e36a5",
+      "name": "Befuddle",
+      "publication": "Pathfinder Lost Omens Divine Mysteries",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "emotion",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 3,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:yblD8fOR1J8rDwEQ",
+                    "name": "Confused",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+                    "name": "Stupefied",
+                    "value": 1,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:PHVHBbdHeQRfjLmE",
+      "sourceFingerprint": "fe8bd902a0c0f398f455255bdb8652ae01f152ec2a00a23ab820eaf471e546e5",
+      "name": "Spirit Blast",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 6,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "spirit"
+      ],
+      "traditions": [
+        "divine",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "16d6",
+              "type": "spirit",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "18d6",
+              "type": "spirit",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "20d6",
+              "type": "spirit",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "22d6",
+              "type": "spirit",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "24d6",
+              "type": "spirit",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:QozxgBbcmktLKdBs",
+      "sourceFingerprint": "c7a85af8b62dec539e3277994587fb5c265f94099f1bfa139b2fa26f014d3d0e",
+      "name": "Updraft",
+      "publication": "Pathfinder Rage of Elements",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 60,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "air",
+        "concentrate",
+        "focus",
+        "manipulate"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "2d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "6d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "8d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "10d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "12d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "14d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "16d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "18d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:j91X7x0XSomq8d60",
+                    "name": "Prone",
+                    "value": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "20d6",
+              "type": "bludgeoning",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:ho1jSoYKrHUNnM90",
+      "sourceFingerprint": "bdb13c1565b6b14c841dae347f8242e1ff65235206bce8122e6d1bd542fabf01",
+      "name": "Tempest Surge",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "air",
+        "concentrate",
+        "druid",
+        "electricity",
+        "focus",
+        "manipulate"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "1d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "2d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "3d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "4d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "5d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "6d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "7d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "8d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "9d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                    "name": "Clumsy",
+                    "value": 2,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "damage.combat-application",
+            "using": "save-degree",
+            "input": {
+              "recipient": "recipient",
+              "formula": "10d12",
+              "type": "electricity",
+              "multiplierBinding": "basic-save-degree"
+            }
+          }
+        ]
+      }
     }
   ]
 }

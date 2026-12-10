@@ -4,7 +4,8 @@ import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isJson} from '../core/predicates';
-import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {equalJson} from '../core/predicates';
+import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank,resolveSpellDC} from './spellChecks';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
@@ -27,18 +28,24 @@ import data from '../../../data/compendium/primitive-spell-actions.json';
 
 type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview;
 const rows=data.records;
-const ids:NativeConditionReview['identities']={'conditions:TkIyaNPgTZFBCCuh':'Dazzled','conditions:XgEqL1kFApUbl5Z2':'Blinded'};
+const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Doomed","conditions:4D2KBtexWXa6oUMR":"Drained","conditions:9PR9y0bi4JPKnHPR":"Deafened","conditions:AJh5ex99aV6VTggg":"Off-Guard","conditions:HL2l2VRSaQHu9lUw":"Fatigued","conditions:MIRkyAjyBeXivMa7":"Enfeebled","conditions:TBSHQspnbcqxsmjL":"Frightened","conditions:TkIyaNPgTZFBCCuh":"Dazzled","conditions:XgEqL1kFApUbl5Z2":"Blinded","conditions:dfCMdR4wnpbYNTix":"Stunned","conditions:e1XGnhKNSQIm5IXg":"Stupefied","conditions:eIcWbB5o3pP6OIMe":"Immobilized","conditions:fesd1n5eVhpCSS18":"Sickened","conditions:i3OJZU2nk64Df3xm":"Clumsy","conditions:j91X7x0XSomq8d60":"Prone","conditions:sDPxOjQ9kx2RZE8D":"Fleeing","conditions:xYTAsEpcJE1Ccni3":"Slowed","conditions:yblD8fOR1J8rDwEQ":"Confused"};
 /** Exact pinned source, rank and action mode select a declarative program.
  * This file has no spell-name switch and no execution loop. */
 export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number){
  const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
   hit.r!==row.baseRank||cost!==row.cost||String(cost)!==hit.a||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText||
-  spell.manualOnly||spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.saveOutcomes||spell.conditionApplied||
+  spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!isJson(steps)||!Array.isArray(steps))return;
+ const saveProgram=steps.some(step=>!!step&&typeof step==='object'&&!Array.isArray(step)&&step.primitive==='check.roll'&&typeof step.input==='object'&&step.input!==null&&!Array.isArray(step.input)&&step.input.kind==='save');
+ if(saveProgram){
+  const canonical=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
+  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate}));
+  if(!equalJson(projection(canonical),projection(spell)))return;
+ }else if(spell.manualOnly||spell.saveOutcomes)return;
  return {row,rank,steps};
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
