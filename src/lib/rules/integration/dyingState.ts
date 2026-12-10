@@ -1,3 +1,4 @@
+import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
 import {deathThreshold as vitalityDeathThreshold,settleZeroHpDamage,resolveRecovery,effectiveMaxHp,setDrained,setDoomed,stabilizeVitality,type Vitality} from '../effects/vitality';
@@ -38,9 +39,9 @@ export function diehardCheckpointIssue(actor:Combatant,authority?:ReadonlyMap<st
 }
 /** One native death threshold for damage and recovery. Diehard requires a
  * validated heritage grant or general-feat acquisition, never a feat name alone. */
-export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'>>):number {
+export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'className'|'level'|'sourceScopedEffects'>>):number {
  // Heritage grants are projected at encounter creation and validated on restoration.
- if(ownsHeritageDiehard(actor))return 5;
+ if(ownsHeritageDiehard(actor)||scopedClassDyingMaximum(actor)===5)return 5;
  const proof=actor.diehardAcquisition;
  return proof&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId===proof.characterId&&
   actor.id===`comb-pc-${proof.characterId}`&&actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1?5:4;
