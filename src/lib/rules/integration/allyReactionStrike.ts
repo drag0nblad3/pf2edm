@@ -60,8 +60,9 @@ function allyIssue(state:readonly Combatant[],s:Selection,g:StrikeGeometry){
 }
 type Saved={kind:'ally-reaction-strike-v1';activity:ReturnType<typeof createActivity>;selection:Selection;child?:{id:string;continuation:Json}};
 function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
- const b=bindAllyReactionStrike(actor,request.actionId,g),s=selection(request);
- if(!b||!s)return;
+ const b=bindAllyReactionStrike(actor,request.actionId,g),selected=selection(request);
+ if(!b||!selected)return;
+ const s:Selection=selected;
  const registry=new RuleRegistry(),effects=new EffectRegistry<Combatant[]>(),windows=createStrikeWindows(g);
  const definition:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:[]},costs:[{id:b.source.id+':actions',resource:'actions',amount:b.actions}],target:{kind:'creature',min:1,max:1},effects:[{id:b.source.id+':sequence',type:EFFECT,data:{}}]};
  registry.registerAction(definition);
