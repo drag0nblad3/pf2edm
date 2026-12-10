@@ -1,5 +1,6 @@
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
+import { ADDITIONAL_CLASS_OPTIONS } from './additionalClasses';
 import { MONK_FIRST_LEVEL_FEATS, MAGUS_HYBRID_STUDIES, KINETIC_GATES, SUMMONER_LINK_FOCUS_SPELL } from '../../lib/earlyClassFeatures';
 import { SORCERER_BLOODLINES } from '../../lib/rules/spellcasting/sorcererAcquisition';
 import { RESEARCH_FIELD_NAMES } from '../../lib/alchemistClass';
@@ -477,4 +478,5 @@ export const BUILDER_CLASSES: ClassOption[] = [
     portraitColor: '#4E9DA6',
     roleSummary: 'CON-based elemental channeler unleashing unlimited Elemental Blasts.',
   },
+  ...ADDITIONAL_CLASS_OPTIONS,
 ];

@@ -412,6 +412,8 @@ export interface CharacterSheet {
   lores: Array<{ name: string; modifier: number; profRank: ProficiencyRank }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
+  /** Ordered source IDs for daily Animist attunement (first is primary). */
+  animistApparitions?: string[];
   spellcasters: SpellcasterProfile[];
   focusPointsMax: number;
   focusPointsCurrent: number;

@@ -1,3 +1,5 @@
+import {classSkillRankFloors} from './classSkillFloors';
+import {classLoreFloors} from './animistApparitions';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -7,6 +9,9 @@ import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
+import { acquiredClassChoiceRanks,sourceClassRankFloor } from './sourceClassProgression';
+import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
+import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -80,6 +85,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const heritage = anc.heritages.find((h) => h.name === draft.heritageName) ?? anc.heritages[0];
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
+  const additionalRanks=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
+  const sourceRank=(selector:string,fallback:ProficiencyRank):ProficiencyRank=>(additionalRanks?.[selector]??fallback) as ProficiencyRank;
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
   const mystery = cls.name === 'Oracle' ? oracleMysteryName(draft.subclassName) : undefined;
@@ -104,6 +111,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
+  const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices):undefined;
+  if(additionalFeatures){
+    feats.push(...additionalFeatures.records);
+    for(const f of additionalFeatures.records)seen.add(generalSkillFeatIdentity(f.name));
+  }
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {
@@ -245,8 +257,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
     baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
-      : isTrained ? (heritageExpert||lvl >= 3 && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
+      : isTrained ? (heritageExpert||lvl >= 3 && !isAdditionalClass(cls.name) && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }
+  for(const [skill,rank] of Object.entries(classSkillRankFloors(cls.name,lvl,feats)) as [SkillKey,ProficiencyRank][])
+    baseSkillRanks[skill]=Math.max(baseSkillRanks[skill],rank) as ProficiencyRank;
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -294,13 +308,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
   const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
-  const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
+  const percProf = sourceRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + (doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
-    reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
-    will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
+    fortitude: mods.con + lvl + sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
+    reflex: mods.dex + lvl + sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
+    will: mods.wis + lvl + sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
   };
 
   // Armor & AC
@@ -310,6 +324,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
@@ -440,7 +455,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
-  const classDCProf = rankAt(prog.startProf.classDc,prog.classDcBumpLevels);
+  const classDCProf = sourceRank('classDC',rankAt(prog.startProf.classDc,prog.classDcBumpLevels));
   const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =
@@ -501,6 +516,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    ...(cls.name==='Animist'?{animistApparitions:draft.animistApparitions}:{}),
     thaumaturgeImplementWeaponId:cls.name==='Thaumaturge'&&draft.subclassName==='Weapon Implement'&&w1&&eligibleImplementWeapon(w1)?w1.id:undefined,
     championBlessing,
     wizardThesis,
@@ -524,7 +540,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     sheetDetails: { proficiencies: {
       perception: percProf, classDC: classDCProf,
-      saves: { fortitude: doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels), reflex: rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels), will: rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels) },
+      saves: { fortitude: sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
       armor: armorRanks,
     } },
     skills,
@@ -568,6 +584,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     sessionsPlayed: [],
   });
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
+  sheet.lores=classLoreFloors(sheet);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
