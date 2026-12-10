@@ -1,0 +1,857 @@
+{
+  "schemaVersion": 1,
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "assessment": {
+    "scannedDescriptions": 60905,
+    "sourceScanCounts": {
+      "scanned": 60905,
+      "not-integrable": 361,
+      "needs-ruling": 738,
+      "likely-not-integrable": 913,
+      "suspect": 8294
+    },
+    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded.",
+    "reviewedNotDni": [
+      {
+        "name": "Migration",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Return Beacon",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Translate",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Clairvoyance",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Clairaudience",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Prying Survey",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Pulse of Civilization",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Ignite Ambition",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Locate",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      }
+    ]
+  },
+  "entries": [
+    {
+      "id": "abomination-vaults-bestiary:Mk6Uo4Vt1HkG9EvL#MZelOTUvBCjq2zbz",
+      "root": "abomination-vaults-bestiary:Mk6Uo4Vt1HkG9EvL",
+      "ability": "Draft Contract",
+      "name": "Urevian: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "actions:9pLCYNlHGvVdxN8w",
+      "name": "Widdershins Thrice",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires narrative questions or off-map information."
+    },
+    {
+      "id": "actions:QWAWf8NDKpo1mzLE",
+      "name": "Enter Seat Of Power",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires transit to a personal demiplane."
+    },
+    {
+      "id": "actions:xccOiNL2W1EtfUYl",
+      "name": "Pointed Question",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires narrative questions or off-map information."
+    },
+    {
+      "id": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI#MTe5oaN8qxo4KYFm",
+      "root": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI",
+      "ability": "Demiplane Lair",
+      "name": "Vazgorlu: Demiplane Lair",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI#Z875mlZme0MfKkqS",
+      "root": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI",
+      "ability": "Redirect Portal",
+      "name": "Vazgorlu: Redirect Portal",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "familiar-abilities:qTxH8mSOvc4PMzrP",
+      "name": "Kinspeech",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted animal dialogue rather than a bounded combat or exploration outcome."
+    },
+    {
+      "id": "feats:3vjOXL9ZD4ibaJL6",
+      "name": "Green Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:4w73cxvqhGRiozsK",
+      "name": "Bear Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:646yQ0IDwe9BqHtv",
+      "name": "Cattle Speech",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:8cy4XIaSoL3UtpFq",
+      "name": "Consult the Spirits (Rivethun Emissary)",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:BBL0DR1wgNNpxYlx",
+      "name": "Flock as One",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:Bp02C07s4RTS4vsV",
+      "name": "Reconstruct the Scene",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:dbbX170jFFMi8sac",
+      "name": "Worm Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:f8gIyes8j3A5GEzy",
+      "name": "Seat of Power",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:fvYwsHM9O1twQa5N",
+      "name": "Consult the Spirits",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:gbBUxaWSD4nA9X7d",
+      "name": "Craft Runewell",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:GEvaoKgQteMrd4ub",
+      "name": "Reptile Speaker",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:N7CM5CmHuZ1cylV9",
+      "name": "Plot the Future",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:p5Bmj3d0uAGnrzIn",
+      "name": "Read Psychometric Resonance",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:QLd6SsRDR47hbGMa",
+      "name": "Speak with the Sleeping",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:Qwwq282yeMkAC0Fp",
+      "name": "Small Speak",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:shDyS87L0eiabyHw",
+      "name": "Grave's Voice",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:Sq9muixjFptJO8Ae",
+      "name": "Witch's Hut",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:tBRhYPGTb30qP34t",
+      "name": "Read the Roots",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:uFxUj8OgX04w5MXp",
+      "name": "Interrogate",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:VDiMapgJoFI3CCol",
+      "name": "Ratspeak",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:yaacOmfmBuGDcNOs",
+      "name": "Skittertalk",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:yTUIiE9LXBZaA7aG",
+      "name": "Whodunnit?",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feybound-bestiary:U1M2zBQDdujMnLaj#uAczaOxW2ybdDBQC",
+      "root": "feybound-bestiary:U1M2zBQDdujMnLaj",
+      "ability": "True Love's Bond",
+      "name": "Frog Prince: True Love's Bond",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires reading an arbitrary answer from a target or subjective judgment of personal motives."
+    },
+    {
+      "id": "hells-destiny-bestiary:1wH5Zqnq5SuSMtQw#TzNeLGCVqEmBo8Kj",
+      "root": "hells-destiny-bestiary:1wH5Zqnq5SuSMtQw",
+      "ability": "Draft Contract",
+      "name": "Mareshiah: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "hells-destiny-bestiary:p7FX9rZtabV2TezU#lvdyUaq9OJumS7az",
+      "root": "hells-destiny-bestiary:p7FX9rZtabV2TezU",
+      "ability": "Telescopic Scrying",
+      "name": "Athervox: Telescopic Scrying",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1",
+      "name": "Window Alarm",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Its only action transmits a live mental image to remote key holders; use an authored alert trigger instead."
+    },
+    {
+      "id": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1#UMkhRg9k4NOyFdlr",
+      "name": "Window Alarm: Signal the Keys",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires transmitting mental images of a remote scene to arbitrary key holders.",
+      "root": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1",
+      "ability": "Signal the Keys"
+    },
+    {
+      "id": "howl-of-the-wild-bestiary:f0Xp9Z8UH2cRlvOT#GAUIJvPlnsI5pN4c",
+      "root": "howl-of-the-wild-bestiary:f0Xp9Z8UH2cRlvOT",
+      "ability": "Anemone Transport",
+      "name": "Decapod Dinghy: Anemone Transport",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "kingmaker-bestiary:OhuPV1g5LfejhtAz#GcSM5ZkG8OONvY0G",
+      "root": "kingmaker-bestiary:OhuPV1g5LfejhtAz",
+      "ability": "Fey Conduit",
+      "name": "The Horned Hunter: Fey Conduit",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "one-shot-bestiary:3QyqHIuAXE3YVLUh#RiTHbEGvltSHb56S",
+      "root": "one-shot-bestiary:3QyqHIuAXE3YVLUh",
+      "ability": "Draft Contract",
+      "name": "Phistophilus: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "pathfinder-bestiary-3:Lqm3acjjbLKuRUCf#vkAopqi1PCG6CvnD",
+      "root": "pathfinder-bestiary-3:Lqm3acjjbLKuRUCf",
+      "ability": "Flame Jump",
+      "name": "Peri: Flame Jump",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-bestiary-3:Pvuvyd4RKVyiVWlJ#m2xn36z0bizgQRSl",
+      "root": "pathfinder-bestiary-3:Pvuvyd4RKVyiVWlJ",
+      "ability": "Polyglot",
+      "name": "Mezlan: Polyglot",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "pathfinder-bestiary-3:sgZGrUQrfH3QPdXF#alAwSazDkJZWiv6r",
+      "root": "pathfinder-bestiary-3:sgZGrUQrfH3QPdXF",
+      "ability": "Cooperative Scrying",
+      "name": "Caulborn: Cooperative Scrying",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "pathfinder-monster-core-2:8O1z1xSgpykJEUBI#dlr9wG2QDkhnZtiI",
+      "root": "pathfinder-monster-core-2:8O1z1xSgpykJEUBI",
+      "ability": "Swim the Dead Roads",
+      "name": "Spawning Soulrider (Fiend): Swim the Dead Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-monster-core-2:NnEnGsSuxgP1eY5Z#dlr9wG2QDkhnZtiI",
+      "root": "pathfinder-monster-core-2:NnEnGsSuxgP1eY5Z",
+      "ability": "Swim the Dead Roads",
+      "name": "Spawning Soulrider (Monitor): Swim the Dead Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-monster-core-2:O9CiNSi930iKgIDK#JcWNWj6ans0QVfeA",
+      "root": "pathfinder-monster-core-2:O9CiNSi930iKgIDK",
+      "ability": "Window to the Soul",
+      "name": "Divoynik: Window to the Soul",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires reading an arbitrary answer from a target or subjective judgment of personal motives."
+    },
+    {
+      "id": "pathfinder-monster-core-2:vpXcLtLPWNRGSQWA#hVTC4rrt8IWJq51F",
+      "root": "pathfinder-monster-core-2:vpXcLtLPWNRGSQWA",
+      "ability": "Green Tongue",
+      "name": "Green Man: Green Tongue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "pathfinder-monster-core-2:ZTH7qmzEVshknw41#dlr9wG2QDkhnZtiI",
+      "root": "pathfinder-monster-core-2:ZTH7qmzEVshknw41",
+      "ability": "Swim the Dead Roads",
+      "name": "Spawning Soulrider (Celestial): Swim the Dead Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-monster-core:3QyqHIuAXE3YVLUh#RiTHbEGvltSHb56S",
+      "root": "pathfinder-monster-core:3QyqHIuAXE3YVLUh",
+      "ability": "Draft Contract",
+      "name": "Phistophilus: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "pathfinder-monster-core:jTszZSs0K6vOqidM#axdkeSbnyjnpjO2h",
+      "root": "pathfinder-monster-core:jTszZSs0K6vOqidM",
+      "ability": "Speaker of the Oceans",
+      "name": "Azarketi Tide Tamer: Speaker of the Oceans",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "pathfinder-npc-core:MKwLXGzr48qU0hZR#H8PMiZFsy2MQfLN2",
+      "root": "pathfinder-npc-core:MKwLXGzr48qU0hZR",
+      "ability": "Gather Converts",
+      "name": "Cult Leader: Gather Converts",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires unscripted manipulation of NPC beliefs or allegiance."
+    },
+    {
+      "id": "pathfinder-npc-core:u1Np0sUKfkTxrNT1#QC9XTxcZnqyYC6zU",
+      "root": "pathfinder-npc-core:u1Np0sUKfkTxrNT1",
+      "ability": "Persistent Lies",
+      "name": "Despot: Persistent Lies",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires unscripted manipulation of NPC beliefs or allegiance."
+    },
+    {
+      "id": "prey-for-death-bestiary:CYCW0cTo1Ycgy44F#vkAopqi1PCG6CvnD",
+      "root": "prey-for-death-bestiary:CYCW0cTo1Ycgy44F",
+      "ability": "Flame Jump",
+      "name": "Rhysaphine: Flame Jump",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "prey-for-death-bestiary:KQxkuDXkMv4JueTd#m2xn36z0bizgQRSl",
+      "root": "prey-for-death-bestiary:KQxkuDXkMv4JueTd",
+      "ability": "Polyglot",
+      "name": "Niesha: Polyglot",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "spells:2oH5IufzdESuYxat",
+      "name": "Illusory Object",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Arbitrary player-authored visual or sensory content; bounded authored effects remain eligible."
+    },
+    {
+      "id": "spells:41TZEjhO6D1nWw2X",
+      "name": "Augury",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:4cv1cuBHjYmVfBGI",
+      "name": "Wisdom of the Winds",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:53Kw9WQtvrEtABEu",
+      "name": "Compel True Name",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:5bTt2CvYHPvaR7QQ",
+      "name": "Interplanar Teleport",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:5LYi9Efs6cko4GGL",
+      "name": "Object Reading",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:5ZW1w9f4gWlSIuWA",
+      "name": "Teleportation Circle",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:69L70wKfGDY66Mk9",
+      "name": "Teleport",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:6dDtGIUerazSHIOu",
+      "name": "Wish",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:6s0UW4bujggma9TC",
+      "name": "Fabricated Truth",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:7DN13ILADW2N9Z1t",
+      "name": "Commune",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:7ymYZ89WNBqGxWuh",
+      "name": "Peer Into the Past",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Recreates arbitrary historic scenes, actors and objects; not limited to events stored by this game."
+    },
+    {
+      "id": "spells:8MAHUK6jphbME4BR",
+      "name": "Mindscape Door",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires entering and exiting arbitrary immersive mental environments."
+    },
+    {
+      "id": "spells:8NK5HtDxM3Qktu8H",
+      "name": "The Parrot's Whisper",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:9BnhadUO8FMLmeZ3",
+      "name": "Mind Probe",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:BBvV7qoXGdw09q1C",
+      "name": "Speak with Animals",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:bqx1tJeOZq1Ufhcc",
+      "name": "Recall Past Life",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires generating a previous identity, memories and personality."
+    },
+    {
+      "id": "spells:dQGn0eAyvYMDdj0h",
+      "name": "Destroy Mindscape",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary mindscape anchors, memories and inhabitants not represented by game state."
+    },
+    {
+      "id": "spells:F1qxaqsEItmBura2",
+      "name": "Nature's Pathway",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:FM3SmEW8N1FCRjqt",
+      "name": "Talking Corpse",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:GP3wewkQXEPrLxYj",
+      "name": "Subconscious Suggestion",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:gsYEuWv04XTDxe91",
+      "name": "Call Spirit",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:h8zxY9hTeHtWsBVW",
+      "name": "Alter Reality",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:i06YFOtfGfpUvcD7",
+      "name": "Wind Whispers",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Spreads arbitrary rumors and changes their reception across a settlement."
+    },
+    {
+      "id": "spells:k1apwY0ROoMKlvLt",
+      "name": "Scrying Ripples",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires remote scenes, destinations or information not represented in game state."
+    },
+    {
+      "id": "spells:KHnhPHL4x1AQHfbC",
+      "name": "Mind Reading",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:lMf0bP8ziuzMAVb5",
+      "name": "Invent Code",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires generating a new language and handling arbitrary coded speech and documents."
+    },
+    {
+      "id": "spells:M7leucozfgQXW0eV",
+      "name": "Unsealing of Secrets",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:MLNeD5sAunV0E23j",
+      "name": "Primal Phenomenon",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:nnYxDWU3Vzg9WenB",
+      "name": "Fire's Pathway",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:pkcOby5prOausy1k",
+      "name": "Read Omens",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:Pp88ueeq4AlkaL6g",
+      "name": "Construct Mindscape",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates an arbitrary imagined village-scale environment with open-ended access rules."
+    },
+    {
+      "id": "spells:Q690d3mw3TUrKX7E",
+      "name": "Geas",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:qvwIwJ9QBihy8R0t",
+      "name": "Speak with Plants",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:qwlh6aDgi86U3Q7H",
+      "name": "Suggestion",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:r784cIz17eWujtQj",
+      "name": "Scrying",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires remote scenes, destinations or information not represented in game state."
+    },
+    {
+      "id": "spells:R9xqCBblkS5KE4y7",
+      "name": "Sending",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:RCbLd7dfquHnuvrZ",
+      "name": "False Vision",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires remote scenes, destinations or information not represented in game state."
+    },
+    {
+      "id": "spells:rsZ5c0AUyywe5yoK",
+      "name": "Retrocognition",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires psychic impressions and clues about unrecorded historic events."
+    },
+    {
+      "id": "spells:rwCh2qTYPA44KEoK",
+      "name": "Dream Council",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:sYd3hqv2ZQqa0PSc",
+      "name": "Sky Signs",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Requires creating arbitrary atmospheric symbols and interpreting their meaning for different audiences."
+    },
+    {
+      "id": "spells:Ucf8eynbZMfUucjE",
+      "name": "Illusory Scene",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Arbitrary player-authored visual or sensory content; bounded authored effects remain eligible."
+    },
+    {
+      "id": "spells:vPWMEyVTreMOoFnm",
+      "name": "Planar Palace",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:VVAZPCvd4d90qVA1",
+      "name": "Secret Page",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Requires arbitrary replacement text and password-controlled manipulation of unmodeled written documents."
+    },
+    {
+      "id": "spells:WRmh1aKEo0dI0NJs",
+      "name": "Corpse Communion",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires retrieving unscripted memories and lore from a corpse."
+    },
+    {
+      "id": "spells:YfJTXyVGzLhM6V8U",
+      "name": "Miracle",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:yM3KTTSAIHhyuP14",
+      "name": "Dream Message",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:ZwwIUavMbEwcZz35",
+      "name": "Create Demiplane",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "stolen-fate-bestiary:J7QJMfQZlOd7DOq5#ivEKcQic3OZFUuxy",
+      "root": "stolen-fate-bestiary:J7QJMfQZlOd7DOq5",
+      "ability": "Grant Wish",
+      "name": "Markish Aghayarea: Grant Wish",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires open-ended wish adjudication."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:4l5JArUXizR8CdMM#hVTC4rrt8IWJq51F",
+      "root": "wardens-of-wildwood-bestiary:4l5JArUXizR8CdMM",
+      "ability": "Green Tongue",
+      "name": "Zibik: Green Tongue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "name": "Eyelet",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "The individual creature is primarily a surveillance recorder and remote signal relay; its Wing Strike is incidental. Use a different scout enemy or an explicitly authored alarm."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS#3RdH0BSKjEWxLdrC",
+      "name": "Eyelet: Witness",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires recording and transmitting arbitrary perceived events to a distant scrying station.",
+      "root": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "ability": "Witness"
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS#ArpN6UNgYzqboCqf",
+      "root": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "ability": "Send Signal",
+      "name": "Eyelet: Send Signal",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4#3RdH0BSKjEWxLdrC",
+      "name": "Eyelet Swarm: Witness",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires recording and transmitting arbitrary perceived events to a distant scrying station.",
+      "root": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4",
+      "ability": "Witness"
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4#ArpN6UNgYzqboCqf",
+      "root": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4",
+      "ability": "Send Signal",
+      "name": "Eyelet Swarm: Send Signal",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    }
+  ]
+}
