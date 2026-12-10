@@ -198,3 +198,28 @@ const selfResult=executeCompiledEffectSpell(initialCombatantSnapshot([selfCaster
 assert.equal(selfResult.status,'completed',JSON.stringify(selfResult));
 assert.equal(selfResult.snapshot.state[0].compiledEffects?.groups.length,1);
 console.log('Atomic reviewed effect casts: ranked binding, exact debit, self/ally targeting, disruption, replay and rejection passed.');
+
+// Heightened Fear is a published five-target cast, not a two-target Electric Arc.
+import {resolveSpellEntry as resolveHeightenedFear} from '../src/lib/pf2eCompendium';
+import {reviewedAtomicDirectSaveSource as heightenedFearSource} from '../src/lib/pf2eRulesCompendium';
+{
+ const spell=resolveHeightenedFear('Fear',3,'arcane',5);
+ assert.deepEqual(spell.targetCount,{min:1,max:5});
+ assert.equal(heightenedFearSource(spell,5),'spells:4koZzrnMXhhosn0D');
+ assert.equal(heightenedFearSource({...spell,targetCount:{min:1,max:6}},5),undefined);
+ const caster={...spellHero,level:5,spellcasters:[{...directCaster,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const foes=Array.from({length:6},(_,i)=>({...saveEnemy,id:'fear-target-'+i,x:1+i%3,y:Math.floor(i/3)}));
+ const before=initialCombatantSnapshot([caster,...foes]);
+ const choice={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:3,actionCost:2 as const};
+ const cast=directSaveSpellRequest('heightened-fear',choice,foes.slice(0,5).map(f=>f.id));
+ assert.equal(canRouteDirectSaveSpell(before,cast,spellGeometry,spell),true);
+ const result=executeDirectSaveSpell(before,cast,0,spellGeometry,{next:()=>.1});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ for(const target of result.snapshot.state.slice(1,6))assert.ok(target.conditions.some(c=>c.name==='Frightened'&&c.value===3),target.id);
+ assert.deepEqual(result.snapshot.state[6].conditions,[]);
+ const rejected=executeDirectSaveSpell(before,directSaveSpellRequest('heightened-fear-too-many',choice,foes.map(f=>f.id)),0,spellGeometry,{next:()=>{throw Error('Invalid target count must not roll');}});
+ assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,before);
+}
+console.log('Heightened Fear: five native recipients, one action/slot debit, sixth target rejected.');
