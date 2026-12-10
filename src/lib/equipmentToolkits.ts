@@ -32,6 +32,7 @@ function accessible(items:readonly InventoryItemEntry[],item:InventoryItemEntry)
 export function ownedToolkit(party:readonly CharacterSheet[],kind:ToolkitKind):OwnedToolkit|undefined{
  let best:OwnedToolkit|undefined;
  for(const owner of party){
+  if(!Array.isArray(owner.weapons)||!Array.isArray(owner.consumables)||!Array.isArray(owner.equipment))continue;
   const items=ensureCharacterInventory(owner);
   for(const item of items){
    const id=item.equipmentSourceId,source=id?lookupEquipment(id):undefined;
