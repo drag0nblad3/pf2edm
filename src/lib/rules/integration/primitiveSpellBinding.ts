@@ -7,6 +7,7 @@ import {isJson,isRecord,equalJson} from '../core/predicates';
 import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank,resolveSpellDC} from './spellChecks';
+import {championDevotionStatistic} from '../progression/champion';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
 import {nativePrimitiveTimedModifier,type NativeTimedModifierReview} from './nativePrimitiveTimedModifier';
@@ -60,6 +61,13 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
+/** Focus options have no slot-caster index. Reuse the primary casting
+ * statistic (or the existing class-owned devotion statistic), never a
+ * fabricated DC for an actor without casting authority. */
+function ownedSpellStatistic(actor:Combatant,plan:Debit){
+ const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
+ return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'?0:-1];
+}
 /** Geometry owns recipients, not request choices. Include the origin by
  * default, consistent with the board's ordinary Heal/Harm emanation mode.
  * Resolve the origin last within each effect group. Simultaneous settlement
@@ -81,7 +89,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  if(damaging&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
  if(profile.row.traits.includes('attack')){
-  const sc=caster.spellcasters?.[plan.casterIndex];
+  const sc=ownedSpellStatistic(caster,plan);
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||caster.heroPoints>0||profile.row.traits.includes('sanctified')&&caster.traits?.some(t=>['holy','unholy'].includes(t)))return 'Attack statistic, fortune or sanctification not migrated';
   // Failed targeting must still count as an attack. Retain the existing route
   // until the native gate has that shared attack-attempt transition.
@@ -104,7 +112,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  };
  const attack=nativePrimitiveSpellAttack(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
-  const sc=origin.spellcasters?.[plan.casterIndex];if(!sc)return;
+  const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   const ac=getEffectiveAC(target,origin,[...state],g.tileMap,{ranged:true,effectClock});
   return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
@@ -129,7 +137,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}));
  const save=nativePrimitiveSave(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
-  const sc=origin.spellcasters?.[plan.casterIndex];if(!sc)return;
+  const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   return {ordinaryRollAuthorized:true,dc:resolveSpellDC(origin,sc.spellDC,sc.ability).total};
  });
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
