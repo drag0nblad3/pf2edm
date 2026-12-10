@@ -53,12 +53,14 @@ export function hazardCounteractOptions(scene:ExplorationScene,progress:SavedSes
 }
 export function resolveHazardCounteract(scene:ExplorationScene,progress:SavedSessionProgress,pc:CharacterSheet,key:string,rank:number,roll:DieRoller){
  const prepared=prepareHazardCounteract(scene,progress,pc,key,rank);
- if(!prepared||'strike' in prepared.area.hazard)return;
+ if(!prepared)return;
  const {area,state,plan,modifier,modifiers,conditions}=prepared;
+ const hazard=area.hazard;
+ if('strike' in hazard)return;
  const spellcasters=plan.resources.spellcasters!;
  const disruption=rollSpellDisruption({conditions},plan.spell,roll);
  if(!disruption.success)return {area,state,spellcasters,check:undefined,counteracted:false,disrupted:true};
- const check=resolveCheck({baseModifier:modifier,modifiers,dc:area.hazard.counteract.dc},roll);
- const result=counteract(rank,{kind:'spell',rank:area.hazard.counteract.rank,dc:area.hazard.counteract.dc},check.degree);
+ const check=resolveCheck({baseModifier:modifier,modifiers,dc:hazard.counteract.dc},roll);
+ const result=counteract(rank,{kind:'spell',rank:hazard.counteract.rank,dc:hazard.counteract.dc},check.degree);
  return {area,state,spellcasters,check,counteracted:result.counteracted,disrupted:false};
 }
