@@ -30,6 +30,7 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
             const grants=receipt.changes.filter(c=>c.type==='primitive.native-condition'&&c.entityId===id&&c.data.applied===true);
             const damage=receipt.events.find(e=>e.type==='damage.after'&&e.targetIds.includes(id));
             const heal=receipt.changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===id);
+            const moved=Number(receipt.changes.find(c=>c.type==='primitive.native-forced-movement'&&c.entityId===id)?.data.distanceFt??0);
             if(damage)spawnFloat(target.x,target.y,'-'+Number(damage.data.amount),'hit');
             if(heal)spawnFloat(target.x,target.y,'+'+Number(heal.data.restored)+' HP','heal');
             const names=target.conditions.filter(c=>grants.some(k=>k.id===c.applicationId+':condition')).map(c=>c.name);
@@ -37,7 +38,7 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
             if(immune)spawnImmunityOverlay(target);
             if(degree)spawnSaveOverlay(target,degree);
             for(const condition of names)spawnFloat(target.x,target.y,condition,'condition');
-            summaries.push(target.name+': '+(immune?'immune':heal?'restored '+Number(heal.data.restored)+' HP':degree?degreeLabel(degree)+(damage?' · '+Number(damage.data.amount)+' damage':''):damage?Number(damage.data.amount)+' '+String(damage.data.damageType)+' damage':'no effect')+(names.length?' · '+names.join(', '):''));
+            summaries.push(target.name+': '+(immune?'immune':heal?'restored '+Number(heal.data.restored)+' HP':degree?degreeLabel(degree)+(damage?' · '+Number(damage.data.amount)+' damage':''):damage?Number(damage.data.amount)+' '+String(damage.data.damageType)+' damage':'no effect')+(names.length?' · '+names.join(', '):'')+(moved?' · moved '+moved+' ft':''));
           }
           const detail=summaries.join('; ');
           pushLog({actorName:actor.name,side:actor.side,action:name,detail});
@@ -56,9 +57,10 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           const healing=receipt.changes.find(c=>c.type==='primitive.native-healing');
           const restored=Number(healing?.data.restored??0);
           const modifier=receipt.changes.some(c=>c.type==='primitive.native-timed-modifier');
+          const moved=Number(receipt.changes.find(c=>c.type==='primitive.native-forced-movement')?.data.distanceFt??0);
           const amount=Number(damage?.data.amount??0),kind=String(damage?.data.damageType??'force');
           const kinds=Array.isArray(damage?.data.damageTypes)?damage.data.damageTypes.join('/'):kind;
-          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'');
+          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'')+(moved?' · moved '+moved+' ft':'');
           if(target){
             if(damage){const col=vfxColorForDamageType(kind);spawnFloat(target.x,target.y,'-'+amount,degree==='criticalSuccess'?'crit':'hit');spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:kind,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalSuccess',diceCount:effectiveVfxDiceCount(2,degree==='criticalSuccess')},760);}
             else if(healing)spawnFloat(target.x,target.y,'+'+restored+' HP','heal');
@@ -67,7 +69,7 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
             for(const condition of granted)spawnFloat(target.x,target.y,condition,'condition');
             focusActionAndReturn([actor,target],900);
           }
-          playSfx(healing?'heal':damage||modifier||granted.length?'hit':'miss');pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
+          playSfx(healing?'heal':damage||modifier||granted.length||moved?'hit':'miss');pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
           showResultBanner({actorName:actor.name,actionName:name,headline:degree?degreeLabel(degree):name+' resolved',detail,tone:healing?'heal':damage||modifier?'hit':'info'});
           return true;
         }

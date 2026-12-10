@@ -1,4 +1,4 @@
-import {partyRecoveryToolkit,recoveryCandidates} from '../lib/campaigns/recoveryToolkits';
+import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../lib/campaigns/recoveryToolkits';
 import {FamiliarFocusControl} from './FamiliarFocusControl';
 import {toolkitCheckModifier} from '../lib/equipmentToolkits';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
@@ -18,8 +18,9 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
   const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
   const eligible=liveParty.filter(canParticipate);
   const healingKit=partyRecoveryToolkit(liveParty,'healing'),repairKit=partyRecoveryToolkit(liveParty,'repair');
-  const hasHealingTools=!!healingKit,hasRepairTools=!!repairKit;
-  const medics=hasHealingTools?eligible:[],crafters=hasRepairTools?eligible:[];
+  const hasHealingTools=!!healingKit;
+  const medics=hasHealingTools?eligible:[],crafters=eligible.filter(a=>repairPractitionerEligible(a,repairKit));
+  const hasRepairTools=crafters.length>0;
   const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
   return (<>
       {showRecoveryBar && (
@@ -30,7 +31,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               <p className="text-xs text-[#9CA3AF]">
                 10-minute rests run in parallel: while one medic Treats Wounds or Repairs a shield, allies Refocus (+1 Focus) and gather vials.
               </p>
-              {(!hasHealingTools||!hasRepairTools)&&<p className="text-[11px] text-[#E5B85C]">{!hasHealingTools?"Treat Wounds requires a carried healer’s toolkit. ":""}{!hasRepairTools?"Repair requires a carried repair toolkit.":""}</p>}
+              {(!hasHealingTools||!hasRepairTools)&&<p className="text-[11px] text-[#E5B85C]">{!hasHealingTools?"Treat Wounds requires a carried healer’s toolkit. ":""}{!hasRepairTools?"Repair requires a carried repair toolkit or an eligible character with Improvise Tool.":""}</p>}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#9DB4FF]">
                 <span className="inline-flex items-center gap-1">
                   <Clock className="w-3 h-3" /> {formatClock(restClock)}
