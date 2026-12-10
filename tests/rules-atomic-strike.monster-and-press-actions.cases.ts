@@ -1,11 +1,11 @@
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
-import type {SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
-import {getEffectiveAC,getEffectiveAttackBonus,resolveEffectSave,resolveEffectiveSave,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,tickConditionDurations} from '../src/lib/combatEngine';
+import type {SpellEntry} from '../src/types/pf2e';
+import {getEffectiveAC,resolveEffectSave,tickConditionDurations} from '../src/lib/combatEngine';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {reviewedBosunPike,bosunPikeShift,bosunRootId,FORCED_STEP_EFFECT,applyPikeForcedStep} from '../src/lib/rules/integration/bosunPike';
@@ -17,8 +17,7 @@ import {computeReachableCells} from '../src/lib/combatEngine';
 import {dockhandSwigRequest,dockhandSwigIssue} from '../src/lib/rules/integration/dockhandSwig';
 import {dockhandSwigModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
 import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import { sword, hero, enemy, encounter, tileMap, geometry, attack, pending, receipt, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { fist } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } from './rules-atomic-strike.spell-transactions.cases';
 
 

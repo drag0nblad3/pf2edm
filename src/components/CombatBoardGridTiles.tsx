@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import { isActiveMapObjective } from '../lib/battleMapSpriteResolver';
 import { tileKey } from '../lib/combatEngine';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';

@@ -6,7 +6,7 @@ import {createBoardMovementHandler} from './boardMovementHandler';
 import { planMidTurnStunSettlement } from './combatTurnSettlement';
 import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {createEquipmentModeHandler} from './equipmentModeEffects';
-import { EXPLOIT_VULNERABILITY, createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
+import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
