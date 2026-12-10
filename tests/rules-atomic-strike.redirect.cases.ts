@@ -151,15 +151,20 @@ import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integrati
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([exemplar,target]),req,0,g,rng).snapshot.revision,0);
 }
 
+import {projectCommanderBanner,COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
 import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules/integration/commanderTactics';
 {
  const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
- const commander:Combatant={...hero,id:'commander',className:'Commander',feats:sheet.feats,daily:{preparedTactics:['Strike Hard!'],commanderSquadmateIds:['ally-sheet']},x:0,y:1};
+ const heldSheet={...sheet,inventory:sheet.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};
+ const commander:Combatant={...hero,id:'commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(heldSheet),carriedItems:ordinaryCombatItems(heldSheet),heldItemHands:{[COMMANDER_BANNER_ITEM]:1},daily:{preparedTactics:['Strike Hard!'],commanderSquadmateIds:['ally-sheet']},x:0,y:1};
  const ally:Combatant={...hero,id:'ally',sourceCharacterId:'ally-sheet',actionsRemaining:2,attacksThisTurn:2};
  const encounter={...defensiveGeometry.encounter,id:'tactics-encounter'};
  const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
  const request=commanderTacticRequest('strike-hard', {commanderId:commander.id,actionId:STRIKE_HARD,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:sword.id}],targetId:enemy.id});
  const initial=initialCombatantSnapshot([commander,ally,enemy]);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...commander,heldItemHands:{}},ally,enemy]),request,0,g,rng).snapshot.revision,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...commander,commanderBanner:undefined},ally,enemy]),request,0,g,rng).snapshot.revision,0);
  const result=dispatchCombatAction(initial,request,0,g,rng);
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
  assert.equal(result.snapshot.state.find(c=>c.id===commander.id)?.actionsRemaining,1);
@@ -175,7 +180,7 @@ import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules
 
 {
  const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
- const commander={...hero,id:'reload-commander',className:'Commander',feats:sheet.feats,daily:{preparedTactics:['Reload!'],commanderSquadmateIds:['reload-ally']},x:0,y:1};
+ const commander={...hero,id:'reload-commander',className:'Commander',feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),daily:{preparedTactics:['Reload!'],commanderSquadmateIds:['reload-ally']},x:0,y:1};
  const crossbow:WeaponAttack={...sword,id:'crossbow',name:'Crossbow',group:'crossbow',isRanged:true,reload:1,loaded:false,handsRequired:2,traits:[]};
  const ally={...hero,id:'reload-ally',sourceCharacterId:'reload-ally',weapons:[crossbow],heldWeaponHands:{crossbow:2},shieldHeld:false,freeHands:0};
  const encounter={...defensiveGeometry.encounter,id:'reload-tactic'};

@@ -1,4 +1,4 @@
-import {commanderTacticIds,commanderPrepared,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction} from './commanderTactics';
+import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction} from './commanderTactics';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
 import {planFirstActionExpiry} from '../effects/firstActionCondition';
@@ -204,7 +204,7 @@ const ports: ResolverPorts<Combatant[]> = {
     if(commanderTacticIds.includes(d.id)){
       facts['commander.bannerConfirmed']=r.choices?.bannerConfirmed===true;
       const actor=actorFor(state,r.actorId);
-      facts['trait.tacticAvailable']=!!actor&&geometry?.strike?.turnOwnerId===actor.id&&commanderPrepared(actor,d.id)&&r.choices?.bannerConfirmed===true;
+      facts['trait.tacticAvailable']=!!actor&&geometry?.strike?.turnOwnerId===actor.id&&commanderPrepared(actor,d.id)&&commanderTacticBannerReady(actor,d.id)&&r.choices?.bannerConfirmed===true;
       if(Array.isArray(r.choices?.recipients))facts['commander.recipients']=r.choices.recipients;
     }
     if(d.id===BOSUN_COMMAND){

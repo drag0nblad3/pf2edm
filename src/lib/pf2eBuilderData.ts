@@ -60,6 +60,7 @@ import { auditDraftArchetypes } from './characterBuilderDefaults';
 import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
 import { mundaneWeaponProfile } from './inventoryWeapon';
 import { ensureCharacterInventory } from './inventoryState';
+import {initialCommanderBanner} from './rules/integration/commanderBanner';
 import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -589,7 +590,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet.lores=classLoreFloors(sheet);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
-  const inventory = ensureCharacterInventory(sheet);
+  const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];
   const built={ ...sheet, creationRecord, levelHistory, inventory };
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }

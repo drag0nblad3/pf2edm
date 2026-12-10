@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {commanderPrepared,commanderSignalRecipients,commanderTacticIssue,commanderTacticRequest,STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC} from '../lib/rules/integration/commanderTactics';
+import {commanderBannerReady} from '../lib/rules/integration/commanderBanner';
 import {wieldedParryWeapon} from '../lib/rules/traits/weaponParry';
 export function CommanderTacticActions({context}: {context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,selectedTarget,canPay,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence}=context;
@@ -19,7 +20,7 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
  const run=(actionId:string,recipients:{recipientId:string;weaponId?:string;drilled?:boolean}[],targetId?:string)=>{
   const selection={commanderId:a.id,actionId,recipients,targetId,bannerConfirmed:true};
   if(commanderTacticIssue(storedCombatants,selection,g))return;
-  if(!window.confirm(actionId===STRIKE_HARD?'Confirm your visible, held or wielded banner and the chosen squadmate’s consent.':'Confirm your visible banner in your possession and all selected squadmates’ consent.'))return;
+  if(!window.confirm('Confirm the selected squadmates consent to the tactic.'))return;
   dispatchBoardTransaction(commanderTacticRequest('board:tactic:'+(++pilotSequence.current),selection),boardStrikeGeometry());
  };
  return <div className="rounded border border-[#D4A24C]/40 p-2 space-y-2 text-xs">
@@ -33,6 +34,6 @@ export function CommanderTacticActions({context}: {context:TacticalBoardViewCont
   <button className="border rounded p-2 disabled:opacity-40" type="button" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:SHIELDS_UP,bannerConfirmed:true,recipients:choices},g)} onClick={()=>run(SHIELDS_UP,choices)}>Signal selected squadmates</button></div>}
   {commanderPrepared(a,RELOAD_TACTIC)&&<div className="space-y-1"><p>Reload! (1◆) · choose willing squadmates and unloaded weapons</p>{allies.map(b=><label key={b.id} className="block">{b.name}<select className="ml-2 rounded bg-[#11141B] p-1" value={reloads[b.id]??''} onChange={e=>setReloads(old=>({...old,[b.id]:e.target.value}))}><option value="">Decline</option>{b.weapons.filter(w=>w.isRanged&&w.reload===1&&w.loaded===false).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>)}
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!!commanderTacticIssue(storedCombatants,{commanderId:a.id,actionId:RELOAD_TACTIC,bannerConfirmed:true,recipients:reloadChoices},g)} onClick={()=>run(RELOAD_TACTIC,reloadChoices)}>Signal reload</button></div>}
-  <p className="text-[#9CA3AF]">Banner positioning is confirmed manually. Shield cantrip responses remain manual.</p>
+  <p className="text-[#9CA3AF]">{commanderBannerReady(a)?'Banner present. Brandish requires it held.':'No visible owned banner; draw or wear your banner before using tactics.'} Shield cantrip responses remain manual.</p>
  </div>;
 }
