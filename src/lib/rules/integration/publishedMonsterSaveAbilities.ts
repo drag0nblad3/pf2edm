@@ -18,8 +18,6 @@ type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level
 const records=catalog.records as unknown as CatalogRecord[];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
-/** Default-on IDs a placed creature root can bind (generated catalog). */
-export const publishedMonsterSaveIds=(parentId:string)=>records.filter(r=>r.parentId===parentId).map(actionId);
 
 /** Default-on (AGENTS.md plan step 3): every bestiary save ability the
  * generic Foundry reader consumed in full (runtime-monster-save-abilities.json,
