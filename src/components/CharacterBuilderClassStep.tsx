@@ -20,6 +20,7 @@ import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBook
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName } from '../lib/rulesFilter';
 import { druidOrder } from '../lib/classFeatSlots';
+import { druidVoiceOfNatureOptions, resolveDruidVoiceOfNature } from '../lib/druidVoiceOfNature';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderClassStep({context}: {context:CharacterBuilderViewContext}) {
@@ -134,9 +135,10 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
 
               {order && <div className="space-y-1">
                 <label className="block text-xs font-medium text-[#B4BAC6]">Voice of Nature</label>
-                <select value={draft.druidVoiceOfNature ?? 'Animal Empathy'} onChange={e=>setDraft({...draft,druidVoiceOfNature:e.target.value as 'Animal Empathy'|'Plant Empathy'})} className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                  <option>Animal Empathy</option><option>Plant Empathy</option>
+                <select value={resolveDruidVoiceOfNature(draft.druidVoiceOfNature,draft.selectedFeats) ?? ''} onChange={e=>setDraft({...draft,druidVoiceOfNature:e.target.value})} className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                  {druidVoiceOfNatureOptions(draft.selectedFeats).map(n=><option key={n}>{n}</option>)}
                 </select>
+                <p className="text-xs text-[#B4BAC6]">Animal Empathy and Plant Empathy are not implemented in this game, so Voice of Nature grants a 1st-level druid feat instead.</p>
                 <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
               </div>}
               {selectedClass.name==='Wizard'&&(

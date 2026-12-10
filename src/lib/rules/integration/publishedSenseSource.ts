@@ -12,7 +12,7 @@ export function ownedSenseSource(actor:Combatant):SenseSource|undefined{
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;
  return publishedSenseSource(root.parentId);
 }
-export function impreciseRange(source:SenseSource|undefined,type:'scent'|'wavesense'):number|undefined{
+export function impreciseRange(source:SenseSource|undefined,type:'scent'|'wavesense'|'tremorsense'):number|undefined{
  const rows=source?.senses?.filter(s=>s.type===type)??[];
  const s=rows[0];
  return rows.length===1&&s.acuity==='imprecise'&&Number.isSafeInteger(s.range)&&s.range!>0?s.range:undefined;

@@ -7,13 +7,13 @@ import {wornSkillModifiers} from '../imports/wornItemModifiers';
 
 /** Immutable source facts attached to the existing carried-item authority. */
 export interface CombatToolkitFacts {
- kind:ToolkitKind;
+ kind:Exclude<ToolkitKind,'craft'>;
  sourceId:string;
  bonus:number;
  worn:boolean;
  nativeBaseVerified:boolean;
 }
-const skills:Record<ToolkitKind,SkillKey>={healing:'medicine',repair:'crafting',thievery:'thievery'};
+const skills:Record<CombatToolkitFacts['kind'],SkillKey>={healing:'medicine',repair:'crafting',thievery:'thievery'};
 const attributes={healing:'wis',repair:'int',thievery:'dex'} as const;
 export function projectCombatToolkit(pc:CharacterSheet,item:InventoryItemEntry):CombatToolkitFacts|undefined{
  if(item.quantity!==1||item.containerId||item.carryState==='dropped')return;

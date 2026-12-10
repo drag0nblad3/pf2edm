@@ -1,3 +1,5 @@
+import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
+import { druidOrder } from './classFeatSlots';
 import { restoreImportedArmorInventory } from './inventoryArmor';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
@@ -73,7 +75,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   }
   if (d.clericDomain) c['Deity Domain'] = `${d.clericDomain.domain} (${d.clericDomain.deityId})`;
   set('Sanctification', d.clericSanctification?.choice);
-  set('Voice of Nature', d.druidVoiceOfNature);
+  set('Voice of Nature', d.className === 'Druid' && druidOrder(d.className, d.subclassName) ? resolveDruidVoiceOfNature(d.druidVoiceOfNature, d.selectedFeats) : undefined);
   set('Order Explorer', d.druidExploredOrder);
   set('Witch Initial Hex', d.witchInitialHex);
   if (d.witchLesson) c['Witch Lesson'] = d.witchLessonSpell ? `${d.witchLesson} (${d.witchLessonSpell})` : d.witchLesson;

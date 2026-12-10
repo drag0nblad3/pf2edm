@@ -121,6 +121,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Exact published spell and fixed rank inscribed on an owned scroll. */
+  scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
   equipmentSourceId?: string;
   id: string;
@@ -462,6 +464,8 @@ export interface CharacterSheet {
   /** Durable external art request; cleared by a manual replacement or cancellation. */
   tokenArtRequest?: TokenArtRequest;
   externalRuleRequests?: ExternalRuleRequest[];
+  /** Player rechoices of Do Not Implement picks; the original name is kept. */
+  dniReplacements?: import('../../lib/dniRechoice').DniReplacementRecord[];
   // Player-authored story identity (preserved across Pathbuilder re-imports!)
   physicalDescription: string;
   backgroundSummary: string;
