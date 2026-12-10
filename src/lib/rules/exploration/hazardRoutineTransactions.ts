@@ -47,6 +47,8 @@ export interface RoutineEncounterAuthority extends HazardBoard{
   * including critical-failure consequences. The check modifier and rank
   * below are taken from the live native actor, not user input. */
  disableAccess?:(actor:Combatant,stat:'thievery'|'religion')=>boolean;
+ /** Optional native owned-toolkit projection from the source sheet. */
+ disableModifier?:(actor:Combatant,stat:'thievery'|'religion',base:number)=>number;
 }
 /** No ad hoc state writes: every accepted turn, effect or paid disable
  * publishes a native receipt. The enclosing board/persistence owner must
@@ -124,7 +126,8 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   if(!debit.ok)return;
   const rank=actor.skillRanks?.[stat];
   if(rank!==0&&rank!==2&&rank!==4&&rank!==6&&rank!==8)return;
-  const checkActor:HazardCheckActor={id:actor.id,currentHp:actor.currentHp,statistic:stat,rank,modifier:resolveCombatSkillCheck(actor,stat,[],'rolled-skill').total};
+  const base=resolveCombatSkillCheck(actor,stat,[],'rolled-skill').total;
+  const checkActor:HazardCheckActor={id:actor.id,currentHp:actor.currentHp,statistic:stat,rank,modifier:authority.disableModifier?.(actor,stat,base)??base};
   if(d.kind==='moving'&&routine?.kind==='moving'){
    const result=disableMovingHazard(d.value,routine.value,checkActor,true,roll);
    if(!result)return;routine={kind:'moving',value:result.state};disabled=result.disabled;check={actorId:actor.id,degree:result.check.degree};
