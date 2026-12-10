@@ -32,7 +32,7 @@ for(const [root,count,map] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',2,2],
 }
 console.log('Published Strike series source and native grouped MAP cases.');
 // A sequential series uses ordinary MAP even when all three attacks target one creature.
-for(const root of ['pathfinder-monster-core:nMC9d7ORMz3cdaHa','pathfinder-monster-core:qlxVPpwVFw5qIVQM','pathfinder-monster-core:aYDbWuOj66nve8r4']){
+for(const root of ['pathfinder-monster-core:nMC9d7ORMz3cdaHa','pathfinder-monster-core:qlxVPpwVFw5qIVQM','pathfinder-monster-core:aYDbWuOj66nve8r4','pathfinder-monster-core:2SixuEUfKpEyfOEY']){
  const placed=instantiateCreature({compendiumId:root,id:'frenzy-monster',spawnX:2,spawnY:2});
  const encounter={id:'frenzy-test',title:'Frenzy',subtitle:'Test',description:'Test',severity:'Moderate',xpReward:80,gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[]} satisfies CombatEncounterData;
  const a=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
@@ -41,6 +41,16 @@ for(const root of ['pathfinder-monster-core:nMC9d7ORMz3cdaHa','pathfinder-monste
  const b=bindPublishedStrikeSeries(a,g.strike);
  assert.equal(b?.mapTiming,'sequential',root);
  const state=[a,t],selection=choosePublishedStrikeSeries(a,state,g.strike);
+ // The printed venom and Predatory Grab riders are not ordinary damage.
+ // Preserve exact source binding while refusing execution until both riders work.
+ if(root==='pathfinder-monster-core:aYDbWuOj66nve8r4'){
+  assert.ok(a.weapons.some(w=>w.attackEffects?.includes('predatory-grab')));
+  assert.ok(a.weapons.some(w=>w.attackEffects?.includes('jungle-drake-venom')));
+  assert.equal(selection,undefined);
+  const start=initialCombatantSnapshot(state),req=publishedStrikeSeriesRequest('blocked-frenzy',a.id,{targetIds:[t.id],weaponIds:b!.weaponIds});
+  assert.equal(dispatchCombatAction(start,req,0,g,{next:()=>{throw Error('Unsupported rider rolled');}}).snapshot.revision,0);
+  continue;
+ }
  assert.ok(selection,root+' native same-target selection');
  assert.deepEqual(selection.targetIds,[t.id]);
  const start=initialCombatantSnapshot(state),done=dispatchCombatAction(start,publishedStrikeSeriesRequest('frenzy',a.id,selection),0,g,{next:()=>0.75});
