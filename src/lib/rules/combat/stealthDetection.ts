@@ -55,3 +55,9 @@ export interface StealthShelter { cover: number; concealed: boolean }
 export const sheltered = (s: StealthShelter) => s.cover >= 2 || s.concealed;
 /** Hide and Sneak add +2 for standard cover and +4 for greater cover. */
 export const coverStealthBonus = (s: StealthShelter) => s.cover >= 4 ? 4 : s.cover >= 2 ? 2 : 0;
+
+/** Turn-bound observer detection is lost on an incompatible action. Ordinary
+ * Hide and Sneak state is deliberately not matched. */
+export function isActionBoundDetection(c:ConditionInstance,actorId:string):boolean{
+ return isDetection(c)&&!!c.vsId&&c.sourceId===actorId&&c.expiresOnId===actorId&&c.expiresAt==='end'&&c.durationRounds===1;
+}
