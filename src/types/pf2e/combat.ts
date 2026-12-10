@@ -129,7 +129,8 @@ export type ConditionName =
   | 'Scamper'
   | 'Chronicle Boon'
   | 'Action Restriction'
-  | 'Deferred Condition';
+  | 'Deferred Condition'
+  | 'Consumable Effect';
 
 export interface ConditionInstance {
   name: ConditionName;
