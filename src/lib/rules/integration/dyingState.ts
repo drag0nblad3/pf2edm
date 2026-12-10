@@ -1,4 +1,4 @@
-import {spendCombatDailyOwnedResource} from './dailyOwnedResources';
+import {settleDailyDyingPrevention,spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
@@ -75,10 +75,7 @@ export function deathThreshold(actor:Combatant):number {
 /** A source-owned daily cap is settled before lethal threshold evaluation.
  * The original vitality transition owns the resulting debit and condition. */
 function preventDyingIncrease(actor:Combatant,before:Vitality,after:Vitality):{vitality:Vitality;daily?:DailyResources}{
- if(before.dead||after.dying<3||after.dying<=before.dying||!classDiehardGrant(actor))return {vitality:after};
- const daily=spendCombatDailyOwnedResource(actor,toughToKill,'tough-to-kill',1);
- if(!daily)return {vitality:after};
- return {daily,vitality:{...after,dying:2,dead:2>=vitalityDeathThreshold(after,dyingMaximum(actor))}};
+ return settleDailyDyingPrevention(before,after,dyingMaximum(actor),()=>classDiehardGrant(actor)?spendCombatDailyOwnedResource(actor,toughToKill,'tough-to-kill',1):undefined);
 }
 export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=false):{value:number;dead:boolean;wasDying:boolean;daily?:DailyResources} {
  const wasDying=hasCondition(actor,'Dying');

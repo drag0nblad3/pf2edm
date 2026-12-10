@@ -14,7 +14,7 @@ export function SessionVitalityGate({context:c}:{context:SessionRunnerViewContex
  const [heroic,setHeroic]=useState<string[]>([]),[log,setLog]=useState<string[]>([]),[aid,setAid]=useState<EmergencyAction[]>([]);
  const last=useRef<Record<string,unknown>|null>(null);
  const patients=dying(c);
- const state={party:c.party,hp:c.partyHp,conditions:c.partyConditions,heroPoints:c.partyHeroPoints,used:c.consumablesUsedByPc,casters:c.partyCasters};
+ const state={party:c.party,hp:c.partyHp,conditions:c.partyConditions,heroPoints:c.partyHeroPoints,used:c.consumablesUsedByPc,casters:c.partyCasters,daily:c.partyDaily};
  const options=emergencyOptions(state);
  const actions=aid.filter(a=>options.some(o=>JSON.stringify(o.action)===JSON.stringify(a)));
  const selected=heroic.filter(id=>patients.some(pc=>pc.id===id)&&(c.partyHeroPoints[id]??0)>0&&!actions.some(a=>a.targetId===id));
@@ -23,7 +23,7 @@ export function SessionVitalityGate({context:c}:{context:SessionRunnerViewContex
   const result=planEmergencyRound(state,actions,selected,rollDie);
   if(!result)return;
   last.current=c.partyConditions;
-  c.setPartyHp(result.hp);c.setPartyConditions(result.conditions);c.setPartyHeroPoints(result.heroPoints);c.setConsumablesUsedByPc(result.used);if(result.casters)c.setPartyCasters(result.casters);
+  c.setPartyHp(result.hp);c.setPartyConditions(result.conditions);c.setPartyHeroPoints(result.heroPoints);c.setPartyDaily(result.daily);c.setConsumablesUsedByPc(result.used);if(result.casters)c.setPartyCasters(result.casters);
   c.advanceClockWithFatigue(.1,'Recovery round');setLog(result.messages);setHeroic([]);setAid([]);
  };
  return <section className="p-5 max-w-xl mx-auto space-y-3 rounded-xl border border-red-400/40">

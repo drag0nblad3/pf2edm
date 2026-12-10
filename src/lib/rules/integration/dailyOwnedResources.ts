@@ -1,3 +1,4 @@
+import {deathThreshold,type Vitality} from '../effects/vitality';
 import type {CharacterSheet,Combatant,DailyResources} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {ownedResourceId,reconcileOwnedResources,spendOwnedResources,recoverOwnedResources,type OwnedResourceDefinition} from './ownedSpecialResources';
@@ -54,4 +55,15 @@ export function recoverDailyOwnedResources(sheet:CharacterSheet,daily:DailyResou
 export function spendCombatDailyOwnedResource(actor:Combatant,sourceId:string,slug:string,amount:number):DailyResources|undefined{
  if(!actor.daily||!actor.sourceCharacterId)return;
  return spendDailyPool(actor.sourceCharacterId,actor.daily,combatDailyOwnedResourceDefinitions(actor),sourceId,slug,amount);
+}
+
+/** Only a genuine increase to Dying 3+ spends the daily source. The
+ * existing transition still determines the actual death threshold. */
+export function settleDailyDyingPrevention(before:Vitality,after:Vitality,baseDeath:number,spend:()=>DailyResources|undefined):{vitality:Vitality;daily?:DailyResources}{
+ if(before.dead||after.dying<3||after.dying<=before.dying)return {vitality:after};
+ const daily=spend();
+ return daily?{daily,vitality:{...after,dying:2,dead:2>=deathThreshold(after,baseDeath)}}:{vitality:after};
+}
+export function settleSheetDailyDying(pc:CharacterSheet,daily:DailyResources|undefined,before:Vitality,after:Vitality,baseDeath:number){
+ return settleDailyDyingPrevention(before,after,baseDeath,()=>daily&&spendDailyOwnedResource(pc,daily,'class-features:U9t3cmF4eXFiF7oI','tough-to-kill',1));
 }
