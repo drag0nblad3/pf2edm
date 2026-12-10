@@ -192,3 +192,32 @@ assert.equal(armorCast.snapshot.state.find(c=>c.id===armorCastHero.id)?.spellcas
 assert.equal(armorCast.snapshot.receipts[0].events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,1);
 assert.equal(executeDirectSaveSpell(JSON.parse(JSON.stringify(armorCast.snapshot)),armorCastRequest,0,armorCastGeometry,{next:()=>{throw Error('Bone Armor duplicate replay rolled');}}).status,'replayed');
 console.log('Native direct save spell triggers Bone Armor in the same paid receipt and replays without rerolling.');
+
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounters';
+import {authoredEnemyHealingId,authoredEnemyHealingIssues,chooseAuthoredEnemyHealing} from '../src/lib/rules/integration/authoredEnemyHealing';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+{
+ const enc={...STAKE_CLIMAX_ENCOUNTER,ambientLight:'bright' as const,terrainTiles:[]};
+ const enemies=initializeCombatants([],enc,[]).filter(c=>c.side==='enemy');
+ const source=enemies.find(c=>c.sourceEnemyId==='s4-cabal-surveyor')!;
+ const index=source.abilities!.findIndex(a=>a.healingTarget!==undefined),ability=source.abilities![index];
+ assert.ok(ability);assert.deepEqual(authoredEnemyHealingIssues(source,ability,enc),[]);
+ const origin={...source,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
+ const construct=enemies.find(c=>c.sourceEnemyId==='s4-alpha-siege-hound')!;
+ const recipient={...construct,x:4,y:1,zFt:0,currentHp:1,conditions:[]};
+ const g={encounter:enc,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id};
+ const initial=initialCombatantSnapshot([origin,recipient]);
+ const req=chooseAuthoredEnemyHealing(initial,origin.id,'mend-one',g)!;
+ assert.ok(req);assert.equal(req.actionId,authoredEnemyHealingId(origin.sourceEnemyId!,index));
+ const first=routeNativeDamageRequest(initial,req,g,{next:()=>.5});
+ assert.ok(first?.route.kind==='native'&&first.route.result.status==='completed');
+ assert.equal(first.route.result.snapshot.state[1].currentHp,26);
+ assert.equal(first.route.result.snapshot.state[0].actionsRemaining,1);
+ const reset=(s:typeof initial)=>({...s,state:s.state.map(a=>a.id===origin.id?{...a,actionsRemaining:3}:a)});
+ const second=routeNativeDamageRequest(reset(first.route.result.snapshot),{...req,id:'mend-two'},g,{next:()=>.5});
+ assert.ok(second?.route.kind==='native'&&second.route.result.status==='completed');
+ assert.equal(routeNativeDamageRequest(reset(second.route.result.snapshot),{...req,id:'mend-three'},g,{next:()=>{throw Error('Exhausted healing must not roll');}})?.route.kind,'unsupported');
+ const wrong=initialCombatantSnapshot([origin,{...recipient,traits:['human']}]);
+ assert.equal(routeNativeDamageRequest(wrong,req,g,{next:()=>{throw Error('Invalid recipient must not roll');}})?.route.kind,'unsupported');
+ console.log('Authored allied construct healing: shared effect, two-use ledger, action debit and invalid recipient rejection.');
+}
