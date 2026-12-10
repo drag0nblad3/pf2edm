@@ -1,5 +1,6 @@
 import {checkedDie,type DieRoller} from '../resolution/checks';
-import {spendAction,type ActionPool} from '../resolution/resources';
+import {spendAction,componentActionBudget,increaseBoundedMeter} from '../resolution/resources';
+import {isNextOwnedRound} from '../combat/initiativeOrder';
 
 /** A reviewed component-driven routine: each active component supplies one
  * action and contributes a fixed amount to a bounded environmental meter.
@@ -53,8 +54,10 @@ export interface RoutineTurnAuthority {
 }
 export function componentRoutineStatus(d:ComponentRoutineDefinition,s:ComponentRoutineState){
  if(!validComponentRoutine(d,s))return;
- const active=d.componentIds.filter(id=>!s.inactiveComponents.includes(id));
- return {active,full:s.meter===d.meter.maximum,halted:!active.length||s.meter===d.meter.maximum};
+ const budget=componentActionBudget(d.componentIds.map(id=>({id,actions:1})),s.inactiveComponents);
+ if(!budget)return;
+ const active=budget.active.map(g=>g.id),full=s.meter===d.meter.maximum;
+ return {active,full,halted:!budget.pool.regular||full};
 }
 /** Only the exact initiative turn can run, once per round. A disabled
  * component contributes no actions; stop immediately at meter capacity.
@@ -62,9 +65,11 @@ export function componentRoutineStatus(d:ComponentRoutineDefinition,s:ComponentR
 export function advanceComponentRoutine(d:ComponentRoutineDefinition,s:ComponentRoutineState,turn:RoutineTurnAuthority){
  const status=componentRoutineStatus(d,s);
  if(!status||turn.placementId!==d.placementId||turn.transactionId!==s.transactionId||
-    turn.turnOwnerId!==d.placementId||turn.round!==s.lastRound+1)return;
+    !isNextOwnedRound(d.placementId,s.lastRound,turn))return;
  let meter=s.meter;
- let pool:ActionPool={regular:status.halted?0:status.active.length,quickened:0,quickenedActions:[],reactionAvailable:false};
+ const budget=componentActionBudget(d.componentIds.map(id=>({id,actions:1})),s.inactiveComponents);
+ if(!budget)return;
+ let pool={...budget.pool,regular:status.halted?0:budget.pool.regular};
  const steps:{componentId:string;before:number;after:number}[]=[];
  for(const id of status.active){
   if(meter===d.meter.maximum||!pool.regular)break;
@@ -72,7 +77,9 @@ export function advanceComponentRoutine(d:ComponentRoutineDefinition,s:Component
   if(!spent.ok)return;
   pool=spent.pool;
   const before=meter;
-  meter=Math.min(d.meter.maximum,meter+d.meter.perAction);
+  const advanced=increaseBoundedMeter({current:meter,maximum:d.meter.maximum},d.meter.perAction);
+  if(!advanced)return;
+  meter=advanced.pool.current;
   steps.push({componentId:id,before,after:meter});
  }
  return {state:{...s,lastRound:turn.round,meter},steps};

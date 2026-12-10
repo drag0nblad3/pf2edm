@@ -2,7 +2,10 @@
  * through shared resolver; elapsed seconds are campaign time, not wall time. */
 export type SaveDegree = 'criticalSuccess' | 'success' | 'failure' | 'criticalFailure';
 export interface AfflictionStage {
+  /** Fixed seconds, or seconds per die result for a rolled stage interval. */
   intervalSeconds: number;
+  intervalDie?: 4|6|8|10|12;
+  terminal?: true;
   effectIds: readonly string[];
 }
 export interface AfflictionDefinition {
@@ -27,11 +30,11 @@ export interface AfflictionTransition {
    /** Only remove stage-bound grants, never conditions with their own recovery or duration. */
   removeStageEffects: boolean;
   applyStage?: number;
-  reason: 'resisted' | 'onset' | 'progressed' | 'recovered' | 'expired' | 'unchanged';
+  reason: 'resisted' | 'onset' | 'progressed' | 'recovered' | 'expired' | 'unchanged' | 'terminal';
 }
 function validate(def: AfflictionDefinition, now: number) {
   if (!Number.isFinite(now) || now < 0 || !def.stages.length ||
-    def.stages.some(s => !Number.isFinite(s.intervalSeconds) || s.intervalSeconds <= 0) ||
+    def.stages.some((s,i) => !Number.isSafeInteger(s.intervalSeconds) || (s.terminal===true ? i!==def.stages.length-1||i<2||s.intervalSeconds!==0||s.intervalDie!==undefined : s.intervalSeconds<=0 || s.intervalDie!==undefined&&![4,6,8,10,12].includes(s.intervalDie))) ||
     [def.onsetSeconds,def.maximumSeconds].some(n => n !== undefined && (!Number.isFinite(n) || n < 0)))
     throw new Error('Invalid affliction timing');
 }
@@ -41,22 +44,32 @@ function expired(def: AfflictionDefinition, state: AfflictionState, now: number)
 function ended(reason: 'recovered' | 'expired' | 'resisted', removeStageEffects: boolean): AfflictionTransition {
   return {state:null,removeStageEffects,reason};
 }
-export function exposeAffliction(def: AfflictionDefinition, instanceId: string, now: number, degree: SaveDegree): AfflictionTransition {
+type IntervalRoll=(sides:number)=>number;
+/** Roll once on entering a stage; nextSaveAt is the committed absolute
+ * deadline. A restore or early clock query never rerolls that interval. */
+function interval(stage:AfflictionStage,roll?:IntervalRoll):number{
+  if(stage.terminal)throw Error('Terminal affliction stage has no interval');
+  if(stage.intervalDie===undefined)return stage.intervalSeconds;
+  const n=roll?.(stage.intervalDie);
+  if(!Number.isSafeInteger(n)||n!<1||n!>stage.intervalDie)throw Error('Affliction stage interval roll required');
+  return stage.intervalSeconds*n!;
+}
+export function exposeAffliction(def: AfflictionDefinition, instanceId: string, now: number, degree: SaveDegree,roll?:IntervalRoll): AfflictionTransition {
   validate(def,now);
   if (degree === 'success' || degree === 'criticalSuccess') return ended('resisted',false);
   const stage = Math.min(def.stages.length,degree === 'criticalFailure' ? 2 : 1);
   const onsetPending = (def.onsetSeconds ?? 0) > 0;
   const state = {instanceId,definitionId:def.id,stage,onsetPending,startedAt:now,
-    nextSaveAt:now+(onsetPending ? def.onsetSeconds! : def.stages[stage-1].intervalSeconds),consecutiveSuccesses:0};
+    nextSaveAt:now+(onsetPending ? def.onsetSeconds! : interval(def.stages[stage-1],roll)),consecutiveSuccesses:0};
   return {state,removeStageEffects:false,...(!onsetPending ? {applyStage:stage}:{}),reason:onsetPending?'onset':'progressed'};
 }
 /** At onset the initial stage takes effect, without a second save. */
-export function advanceAffliction(def: AfflictionDefinition, state: AfflictionState, now: number, degree?: SaveDegree, recoveryRule?: 'strong-blooded-dwarf'): AfflictionTransition {
+export function advanceAffliction(def: AfflictionDefinition, state: AfflictionState, now: number, degree?: SaveDegree, recoveryRule?: 'strong-blooded-dwarf',roll?:IntervalRoll): AfflictionTransition {
   validate(def,now);
   if (state.definitionId !== def.id || state.stage < 1 || state.stage > def.stages.length) throw new Error('Invalid affliction state');
   if (expired(def,state,now)) return ended('expired',!state.onsetPending);
   if (now < state.nextSaveAt) return {state,removeStageEffects:false,reason:'unchanged'};
-  if (state.onsetPending) return {state:{...state,onsetPending:false,nextSaveAt:state.nextSaveAt+def.stages[state.stage-1].intervalSeconds},removeStageEffects:false,applyStage:state.stage,reason:'progressed'};
+  if (state.onsetPending) return {state:{...state,onsetPending:false,nextSaveAt:state.nextSaveAt+interval(def.stages[state.stage-1],roll)},removeStageEffects:false,applyStage:state.stage,reason:'progressed'};
   if (!degree) throw new Error('Affliction save required');
   let delta = degree === 'criticalFailure' ? 2 : degree === 'failure' ? 1 : degree === 'criticalSuccess' ? -2 : -1;
   let consecutiveSuccesses = 0;
@@ -70,10 +83,11 @@ export function advanceAffliction(def: AfflictionDefinition, state: AfflictionSt
   }
   const stage = Math.min(def.stages.length,state.stage+delta);
   if (stage <= 0) return ended('recovered',true);
+  if (def.stages[stage-1].terminal) return {state:null,removeStageEffects:true,applyStage:stage,reason:'terminal'};
   // A failed save at the highest stage repeats effects; a first virulent
   // success holds the stage without triggering new stage entry.
-  if (delta === 0) return {state:{...state,consecutiveSuccesses,nextSaveAt:state.nextSaveAt+def.stages[stage-1].intervalSeconds},removeStageEffects:false,reason:'unchanged'};
-  return {state:{...state,stage,consecutiveSuccesses,nextSaveAt:state.nextSaveAt+def.stages[stage-1].intervalSeconds},removeStageEffects:true,applyStage:stage,reason:'progressed'};
+  if (delta === 0) return {state:{...state,consecutiveSuccesses,nextSaveAt:state.nextSaveAt+interval(def.stages[stage-1],roll)},removeStageEffects:false,reason:'unchanged'};
+  return {state:{...state,stage,consecutiveSuccesses,nextSaveAt:state.nextSaveAt+interval(def.stages[stage-1],roll)},removeStageEffects:true,applyStage:stage,reason:'progressed'};
 }
 /** Additional exposure to the same poison can increase its stage, but does not
  * reset onset, maximum duration, or the existing interval clock. Other
@@ -82,5 +96,6 @@ export function repeatPoisonExposure(def: AfflictionDefinition, state: Afflictio
   if (def.kind !== 'poison' || state.definitionId !== def.id) throw new Error('Not the same poison');
   if (degree === 'success' || degree === 'criticalSuccess') return {state,removeStageEffects:false,reason:'unchanged'};
   const stage=Math.min(def.stages.length,state.stage+(degree==='criticalFailure'?2:1));
+  if(def.stages[stage-1].terminal)return {state:null,removeStageEffects:!state.onsetPending,applyStage:stage,reason:'terminal'};
   return {state:{...state,stage,consecutiveSuccesses:0},removeStageEffects:!state.onsetPending,...(!state.onsetPending?{applyStage:stage}:{}),reason:'progressed'};
 }

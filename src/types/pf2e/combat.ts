@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Affliction'
   | 'Distracting Feint'
   | 'Off-Guard'
   | 'Frightened'
@@ -129,10 +130,15 @@ export type ConditionName =
   | 'Scamper'
   | 'Chronicle Boon'
   | 'Action Restriction'
-  | 'Deferred Condition';
+  | 'Deferred Condition'
+  | 'Consumable Effect';
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
+  affliction?: import('../../lib/rules/integration/afflictionConditions').PersistentAffliction;
+  /** A condition granted by an exact affliction effect group. */
+  afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   /** Source-owned allowlist; absence means no additional action restriction. */

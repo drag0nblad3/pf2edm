@@ -1,3 +1,6 @@
+import {settleDowntimeAfflictions} from './lib/campaigns/campaignAfflictions';
+import {SeededRandom} from './lib/rules/core/transactionSupport';
+import {dieRollerFromRandom} from './lib/rules/resolution/checks';
 import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
 import {sessionLaunchIssue,partyForSessionLaunch} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
@@ -616,14 +619,16 @@ export default function App() {
     if (afterSessionNumber === 0 || !Number.isInteger(days) || days < 1 || days > availableDays || !incomeSkillData(pc,skill)?.eligible) return null;
 
     const result = runEarnIncomeCheck(pc,skill,taskLevel,days,afterSessionNumber,useAssurance);
-    updateActiveCampaign(prev=>settleDowntimeActivity(prev,result.record,used));
+    const diseaseSeed=Math.floor(Math.random()*0x100000000);
+    updateActiveCampaign(prev=>settleDowntimeAfflictions(prev,settleDowntimeActivity(prev,result.record,used),dieRollerFromRandom(new SeededRandom(diseaseSeed))));
     return result;
   };
 
   const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
     const settle=planDowntimeProject(campaign,pcId,kind,days,description,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
     if(!settle)return false;
-    updateActiveCampaign(settle);
+    const diseaseSeed=Math.floor(Math.random()*0x100000000);
+    updateActiveCampaign(prev=>settleDowntimeAfflictions(prev,settle(prev),dieRollerFromRandom(new SeededRandom(diseaseSeed))));
     return true;
   };
 

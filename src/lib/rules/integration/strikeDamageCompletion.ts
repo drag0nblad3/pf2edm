@@ -1,0 +1,48 @@
+import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
+import type {ActionInstance,RandomSource,Json,StateChange,RuleEvent} from '../core/contracts';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import type {BoneArmorPlan} from './ruggedTravel';
+import type {StrikeSplashFollowup} from './strikeSplashSettlement';
+import {settleStrikeAffliction,type StrikeAfflictionPlan} from './strikeAffliction';
+import {crashHitChange} from './exemplarCrash';
+import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {mitigationEventFields} from '../combat/attackVfx';
+import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {applyStrikeChange} from './strikeChanges';
+import {strikeSource,INTIMIDATING_STRIKE,STRIKE} from './atomicStrike';
+
+const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
+function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
+ return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
+}
+export interface PendingStrikeDamage { crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan }
+export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority){
+ const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
+ const roll=dieRollerFromRandom(random);
+ const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,magicShieldHardness:plan.magicShieldHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor}};
+ const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
+ const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
+ const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance})}};
+ const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
+ const events=[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})];
+ for(const h of preview.boneArmor?.hits??[]){
+   const react=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(instance,phase,h.targetId,data),id:instance.id+':bone-armor:'+phase+':'+h.targetId,actorId:plan.targetId,actionId:'creature:bone-armor'});
+   events.push(react('check.degree',{degree:h.degree,saveType:'reflex'}),react('damage.after',{amount:h.amount,hpLost:h.hpLost}));
+ }
+ const defender=preview.state.find(c=>c.id===plan.targetId);
+ if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
+   const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
+   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
+     const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
+     const settled=applyStrikeChange(preview.state,rider);
+     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
+     return {changes:[change,rider],events,state:settled,trace:[]};
+   }
+ }
+ const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
+ const changes=crash?[change,crash]:[change],settled=crash?applyStrikeChange(preview.state,crash):preview.state;
+ if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random);return {changes:[...changes,...affliction.changes],events:[...events,...affliction.events],state:affliction.state,trace:[]};}
+ return {changes,events,state:settled,trace:[]};
+}
