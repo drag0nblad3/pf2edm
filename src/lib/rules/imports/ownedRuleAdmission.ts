@@ -44,12 +44,12 @@ export function translateVitalityDiceOverride(rule:Record<string,unknown>){
   return {code:translated.code??'unmapped-dice-predicate'} as const;
  return {sides:Number(die.slice(1)),predicate:translated.predicate} as const;
 }
-export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid'] as const;
+export const CONTEXTUAL_ACTIONS=['climb','tumble-through','escape','aid','gather-information','decipher-writing'] as const;
 export const contextualActionOptions=()=>new Map<string,string>(CONTEXTUAL_ACTIONS.map(a=>['action:'+a,'action:'+a]));
 export const initiativeOptions=()=>new Map<string,string>(['perception','stealth','deception'].flatMap<[string,string]>(s=>[
  [s,'initiative:'+s],['check:statistic:base:'+s,'initiative:'+s]
 ]));
-const contextualSkillSelectors=['skill-check','athletics','acrobatics'];
+const contextualSkillSelectors=['skill-check','athletics','acrobatics','diplomacy','arcana','occultism','religion','society'];
 // An explicit positive action conjunct confines the broad skill domain to
 // a connected native roll consumer.
 const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='string'&&contextualActionOptions().has(x));
