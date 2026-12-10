@@ -79,4 +79,4 @@ export function npcCombatInventory(actor:Combatant,encounterId:string){
   return [{id:s.weaponId,name:s.name,remaining,quantity:s.quantity,ready:weapon.loaded===true}];
  });
  return [...legacy,...generated];
-}}
+}
