@@ -9,6 +9,7 @@ function ownsDrill(pc:CharacterSheet){
  const edge=classLevelFeatureRequirements('Commander',1)?.find(e=>e.sourceId===tacticsSource);
  return !!edge&&pc.feats.some(f=>f.id==='class-edge:'+edge.classId+':'+edge.edge&&f.publishedFeatSourceId===tacticsSource&&f.level===1);
 }
+export function commanderDrillAvailable(pc:CharacterSheet){return ownsDrill(pc)&&(nativeCommanderFolio(pc)?.length??0)>=preparedTacticLimit(pc.level);}
 export function commanderSquadmates(pc:CharacterSheet,party:readonly CharacterSheet[],daily:DailyResources|undefined){
  if(!ownsDrill(pc))return [];
  const allowed=new Set(party.filter(c=>c.id!==pc.id).map(c=>c.id));
