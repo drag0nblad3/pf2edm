@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../.
 import type {NumericModifier} from '../resolution/modifiers';
 import links from '../../../data/compendium/feats-source-links.json';
 
-type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'attributes'>;
+type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>;
 type SkillContext={action:'demoralize'|'coerce';skill:SkillKey;physicalMenace:boolean;targetLevel:number;degree?:DegreeOfSuccess};
 type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStrength?:number;actions:readonly SkillContext['action'][];
  physicalMenace?:true;circumstance?:number;increased?:{rank:number;strength:number;value:number};ignoreLanguagePenalty?:true;
@@ -21,7 +21,7 @@ function owns(owner:Owner,rule:ActionRule){
 /** Source identity and explicit action context produce ordinary modifier and
  * condition contributions; the consumer still owns checks and action costs. */
 export function skillActionContributions(actor:Owner,context:SkillContext){
- const rank=actor.skillRanks?.intimidation??0,strength=actor.attributes?.str??0;
+ const rank=actor.skillRanks?.intimidation??0,strength=actor.playerAttributes?.str??0;
  const modifiers:NumericModifier[]=[],grants:ConditionInstance[]=[];
  let ignoreLanguagePenalty=false;
  for(const rule of rules){
