@@ -1,15 +1,10 @@
-import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, lingeringCompositionOutcome, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
-import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
-import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
+import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
+import {eligibleSpellstrike} from '../lib/playerRules';
+import { heightenSpell, slotSummary } from '../lib/spellcasting';
+import {availableCastCosts} from '../lib/rules/integration/spellCastVariants';
+import { CombatActionFilter, PinButton } from './CombatActionFilter';
 import {
-  buildCombatantInspect,
-  buildConsumableInspect,
-  buildFeatInspect,
   buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
 } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 

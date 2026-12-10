@@ -5,7 +5,7 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
-import {decodeEncounterCheckpoint,saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Worn source ownership'});
 const keys=['fortitude','reflex','will'] as const;
 const encounter={id:'worn-source-ownership',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;

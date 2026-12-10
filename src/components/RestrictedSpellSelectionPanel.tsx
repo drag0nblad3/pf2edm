@@ -1,4 +1,4 @@
-import React,{useId} from 'react';
+import {useId} from 'react';
 import type {CharacterBuilderDraft} from '../lib/pf2eBuilderData';
 import {restrictedSpellSelectionOptions,restrictedSpellSelectionScope,resolveRestrictedSpellSelection,
  type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';

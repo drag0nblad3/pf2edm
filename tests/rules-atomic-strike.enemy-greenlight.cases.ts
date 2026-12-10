@@ -150,7 +150,6 @@ assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
 assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
 console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
 
-import {instantiateCreature} from '../src/lib/bestiary';
 import {monsterStrikeRiders,monsterStrikeRiderApplies,publishedMonsterStrikeRider} from '../src/lib/monsterRules';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 // Source-owned passive precision: exercise the real published NPC spawn,
@@ -201,3 +200,61 @@ assert.deepEqual(enemyReactiveStrikeIssues({...enemyReactor,abilities:[]},reacti
 const nativeReactionIssues=enemyReactiveStrikeIssues(enemyReactor,reactionAbility,reactionArena);
 assert.ok(nativeReactionIssues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'),JSON.stringify(nativeReactionIssues));
 console.log('Published standard enemy Reactive Strike acquisition and shared native probe passed');
+
+import {getEffectiveAC} from '../src/lib/combatEngine';
+import {enemyEphemeralAbilityFamily,publishedEnemyOffGuard} from '../src/lib/rules/imports/enemyEphemeralOffGuard';
+for(const [rootId,label,family] of [
+ ['pathfinder-npc-core:FBq4bqtKUBpJUCMU','Dread Striker','frightened'],
+ ['pathfinder-npc-core:liMzj39g48s8ZtIf','Surprise Attack','opening'],
+ ['pathfinder-monster-core:wNkS1ArFjS6ZsrPS',"Predator's Advantage",'bleeding'],
+] as const){
+ const placement=instantiateCreature({compendiumId:rootId,id:'ephemeral-'+family,spawnX:1,spawnY:1});
+ const enc={...vault,enemies:[placement]};
+ const owner:Combatant={...spawn(enc)[0],x:1,y:1,zFt:0,firstRoundActive:true,firstTurnStarted:true,conditions:[]};
+ const ability=owner.abilities!.find(a=>a.name===label)!;
+ assert.ok(ability,label);
+ assert.equal(enemyEphemeralAbilityFamily(owner,ability),family,label);
+ if(family==='frightened')assert.deepEqual(abilityGreenlightIssues(owner,ability,enc),[],label+' native Strike census');
+ const target:Combatant={...hero,x:2,y:1,zFt:0,ac:20,firstRoundActive:true,firstTurnStarted:false,conditions:family==='frightened'?[{name:'Frightened',value:1}]:family==='bleeding'?[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'}]:[]};
+ const unowned={...owner,abilities:owner.abilities!.filter(a=>a!==ability)};
+ const active=getEffectiveAC(target,owner,[owner,target],new Map(),{ranged:true});
+ const control=getEffectiveAC(target,unowned,[unowned,target],new Map(),{ranged:true});
+ assert.equal(active.isOffGuard,true,label);
+ assert.equal(control.isOffGuard,false,label);
+ assert.equal(active.ac,control.ac-2,label);
+ const options=new Set(family==='frightened'?['frightened']:[]);
+ assert.equal(publishedEnemyOffGuard({...owner,monsterSaveRoot:undefined},target,[owner,target],options),false);
+ assert.equal(publishedEnemyOffGuard({...owner,abilities:[...owner.abilities!,ability]},target,[owner,target],options),false);
+ const inactive={...target,firstTurnStarted:true,conditions:[]};
+ assert.equal(getEffectiveAC(inactive,owner,[owner,inactive],new Map(),{ranged:true}).isOffGuard,false,label);
+}
+console.log('Published enemy ephemeral Off-Guard: fear, opening and bleeding share attacker-relative AC; exact ownership and inactive predicates checked');
+
+import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {radialFollowupRequest,reviewedRadialFollowupWeapon,chooseRadialFollowup} from '../src/lib/rules/integration/radialStrikeFollowup';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:1AZoRkLec47xrTqY',id:'waterfall-followup',spawnX:1,spawnY:1});
+ const enc={...vault,id:'waterfall-followup',gridWidth:12,gridHeight:8,terrainTiles:[],terrainModifications:[],enemies:[placed],flagEffects:[],pcSpawns:[]};
+ const a={...spawn(enc)[0],actionsRemaining:3,conditions:[]};
+ const t={...hero,x:a.x+footprintWidth(a)+1,y:a.y,zFt:a.zFt,currentHp:100,maxHp:100,ac:1,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false};
+ const tileMap=new Map();
+ const g={encounter:enc,tileMap,strike:{...geometry.strike,encounter:enc,tileMap,turnOwnerId:a.id}};
+ const w=a.weapons[0];assert.ok(reviewedRadialFollowupWeapon(a,w));
+ const start=initialCombatantSnapshot([a,t]),rng={next:()=>0.999999};
+ const hit=dispatchCombatAction(start,strikeRequest('wave-hit',a.id,t.id,w.id),0,g,rng);
+ assert.equal(hit.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(hit.route));
+ const owner=hit.snapshot.state.find(c=>c.id===a.id)!;
+ assert.equal(owner.lastStrikeHit?.targetId,t.id);
+ assert.equal(chooseRadialFollowup(owner,hit.snapshot.state,g.strike),'toward');
+ for(const direction of ['away','toward'] as const){
+  const result=dispatchCombatAction(hit.snapshot,radialFollowupRequest('wave-'+direction,a.id,t.id,direction),hit.snapshot.revision,g,{next:()=>0.5});
+  assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
+  const moved=result.snapshot.state.find(c=>c.id===t.id)!,after=result.snapshot.state.find(c=>c.id===a.id)!;
+  assert.ok(direction==='away'?moved.x>t.x:moved.x<t.x);
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.attacksThisTurn,owner.attacksThisTurn);
+  assert.equal(after.lastStrikeHit,undefined);
+ }
+}
+console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');
