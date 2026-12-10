@@ -1,3 +1,4 @@
+import {cleanPenaltyDefinition} from './compiledPenaltyInteract';
 import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
@@ -168,3 +169,5 @@ registry.registerAction(fascinatingPerformanceDefinition);
 registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
+
+registry.registerAction(cleanPenaltyDefinition);

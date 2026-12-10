@@ -1,3 +1,4 @@
+import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/contracts';
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
@@ -31,6 +32,7 @@ const byAction=new Map(records.map(r=>[actionId(r),r]));
 export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
  if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX))return bindEnemySaveCantrip(actor,id,g);
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
+ if(id===FILTH_WAVE_ACTION)return bindPublishedPenaltySave(actor,id,g);
  const row=byAction.get(id);
  if(!row||actor.side!=='enemy'||!actor.sourceEnemyId)return;
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
@@ -144,7 +146,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
- for(const key of [...byAction.keys(),...authored,...cantrips]){
+ for(const key of [...byAction.keys(),FILTH_WAVE_ACTION,...authored,...cantrips]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){

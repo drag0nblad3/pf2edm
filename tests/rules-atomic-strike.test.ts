@@ -42,3 +42,4 @@ import './rules-atomic-strike.manipulate-sequence.cases';
 import './rules-atomic-strike.campaign-bomb.cases';
 import './rules-atomic-strike.published-strike-series.cases';
 import './rules-compiled-penalty-recovery.cases';
+import './rules-atomic-strike.penalty-interact.cases';

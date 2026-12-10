@@ -9,8 +9,8 @@ import type {GroundGeometry} from './groundMovement';
 import {combatActionRestrictions} from './combatConditionProjection';
 
 export const MANIPULATE_SEQUENCE='activity.manipulate-sequence';
-type Step='draw-carried-consumable'|'consume-carried-consumable';
-const supported=new Set<Step>(['draw-carried-consumable','consume-carried-consumable']);
+type Step='draw-carried-consumable'|'consume-carried-consumable'|'recover-penalty';
+const supported=new Set<Step>(['draw-carried-consumable','consume-carried-consumable','recover-penalty']);
 /** A pre-effect sequence for activities whose intermediate interactions
  * have no independently modelled persistent mutation. The subsequent
  * registered effects own the actual resource expenditure and outcome.
