@@ -346,7 +346,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     const result=resolveInlineDialogue(opt,eligible,actor.id,rollD20);
     if(!result)return;
     handledInline.current.add(key);
-    onAdvanceTime?.(dialogueMinutes(opt),`Conversation: ${marker.npcName||marker.label}`);
+    onAdvanceTime?.(dialogueMinutes(opt,actor),`Conversation: ${marker.npcName||marker.label}`);
     if(opt.choice)onRecordChoice?.(opt.choice,actor,marker.npcName||marker.label);
     if(result.succeeded)onGrantFlagsSeedsLoot({rewardId:key,flags:opt.setsFlag?[opt.setsFlag]:undefined,seeds:opt.noticesSeedId?[opt.noticesSeedId]:undefined,loot:opt.lootFound?{...opt.lootFound,assignedToPcId:actor.id}:undefined});
     if(!result.secret)playSfx(result.succeeded?'hit':'miss');
@@ -804,7 +804,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
                               hsCheck?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
-                          : `Inspect with ${hsActor.name}`} · {formatDuration(hotspotMinutes(activeHotspot))}
+                          : `Inspect with ${hsActor.name}`} · {formatDuration(hotspotMinutes(activeHotspot,hsCheck?.actor))}
                         {dmMode && activeHotspot.isSecret && (
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}

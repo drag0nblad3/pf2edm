@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
@@ -26,7 +27,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  if(name==='Vomit Swarm'){
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
-  for(const id of request.targetIds){const sick=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
+  for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
  }
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
 }
@@ -56,7 +57,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  // Use a clear straight line with two legal squares beyond the target.
  for(const [name,rank,focus,damage] of [['Pushing Gust',1,true,0],['Gale Blast',0,false,2],['Pummeling Rubble',1,false,4]] as const){
   const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'arcane',1,focus);
-  const caster={...spellHero,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'divine' as const:'arcane' as const,spellDC:30,slotsMax:focus||!rank?{}:{1:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+  const caster:Combatant={...spellHero,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'divine' as const:'arcane' as const,spellDC:30,slotsMax:focus||!rank?{}:{1:1},slotsUsed:{},spells:focus?[]:[spell]}]};
   const foe={...saveEnemy,x:1,y:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
   const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
   assert.ok(option,name);const profile=primitiveSpellRow(option.spell,caster,2);
