@@ -19,7 +19,7 @@ export function hasPrimitiveTimedDefense(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&s.primitive==='effect.damage-defense');
 }
 export function hasPrimitiveRecurringHealing(steps:unknown):boolean{
- return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&s.primitive==='effect.recurring-healing');
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.recurring-healing'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveRecurringHealing(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveRecurringHealing))));
 }
 function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}|undefined{
  if(!isRecord(leaf)||leaf.primitive!=='movement.forced'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||(leaf.input.direction!=='away'&&leaf.input.direction!=='toward')||typeof leaf.input.feet!=='number'||!Number.isSafeInteger(leaf.input.feet)||leaf.input.feet<5||leaf.input.feet>60||leaf.input.feet%5)return;
@@ -34,6 +34,9 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
 type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'>>;
 function choiceRow(spell:ChoiceSpell){
  return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&!spell.isCantrip);
+}
+export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
@@ -105,6 +108,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     }else if(branch.length!==2||grant.using!==leaf.result||!['prior-capped-damage','prior-hp-lost','prior-damage'].includes(String(grant.input.valueBinding)))return spell;
     continue;
    }
+   if('secondaryRecipient' in row&&branch.length===2&&hit.b&&isRecord(grant)&&grant.primitive==='effect.recurring-healing'&&isRecord(grant.input)&&grant.input.recipient==='secondary'&&grant.input.valueBinding==='prior-positive-damage'&&grant.using===leaf.result)continue;
    if(carriesLoss||hit.b)return spell;
    const priorLink=leaf.input.lifetimeBinding;
    if(before!== (priorLink!==undefined))return spell;
