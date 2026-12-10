@@ -14,7 +14,9 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt};
 }
 export function primitiveTargetMaximum(row:unknown,rank:number):number{
- if(!isRecord(row)||!isRecord(row.targetHeightening))return 1;
+ if(!isRecord(row))return 1;
+ if(typeof row.sharedTargets==='number'&&Number.isSafeInteger(row.sharedTargets)&&row.sharedTargets>=2)return row.sharedTargets;
+ if(!isRecord(row.targetHeightening))return 1;
  const h=row.targetHeightening;
  return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
 }
@@ -32,6 +34,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  const max=primitiveTargetMaximum(row,rank);
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
  if(spell.saveOutcomes)return spell;
+ if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
+  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
+ }
  const check=steps[0];
  if(!isRecord(check)||check.primitive!=='check.roll'||!isRecord(check.input)||check.input.kind!=='save'||check.input.statistic!==hit.sv||check.input.basic!==!!hit.b)return spell;
  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};

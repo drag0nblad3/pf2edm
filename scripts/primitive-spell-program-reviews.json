@@ -703,6 +703,12 @@
         "energy": "void",
         "rangedBonus": 8
       }
+    },
+    {
+      "sourceId": "spells:kBhaPuzLUSwS6vVf",
+      "sourceFingerprint": "b2b5c88fd1ca2f92936dc5b623174f4a85b1e332286fdd3c77d15c50a118b1a2",
+      "target": "enemy",
+      "sharedTargets": 2
     }
   ]
 }
