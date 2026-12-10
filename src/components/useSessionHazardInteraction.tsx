@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
-import {sideOfficeProjection,sideOfficeChoices,sideOfficeSceneId} from '../lib/campaigns/sideOfficeHazard';
+import {sideOfficeProjection,sideOfficeChoices,supportedSoloHazardScene,soloHazardPlacement,supplyTunnelSceneId} from '../lib/campaigns/sideOfficeHazard';
 import {executeCampaignHazardAttempt,resolvePendingCampaignHazard} from '../lib/campaigns/hazardInteraction';
 import {pendingHazardIssue} from '../lib/campaigns/explorationAttempts';
 import {loadSessionProgress,type SavedSessionProgress} from '../lib/campaigns/sessionProgress';
@@ -14,10 +14,11 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   const pendingHazard=!!pendingHazardIssue(simpleHazardStates);
 
   const handleSideOfficeHazard=async(kind:'entry'|'disable'|'resume',actorId?:string)=>{
-    if(hazardLock.current||currentNode?.type!=='exploration'||currentNode.id!==sideOfficeSceneId)return;
+    if(hazardLock.current||currentNode?.type!=='exploration'||!supportedSoloHazardScene(currentNode.id))return;
     const choice=hazardChoices.find(p=>p.id===actorId),actor=party.find(p=>p.id===actorId);
     if(kind==='resume'?!pendingHazard:!choice||!actor||pendingHazard||kind==='disable'&&!choice.disable)return;
-    if(!window.confirm('Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
+    const tunnel=currentNode.id===supplyTunnelSceneId;
+    if(!window.confirm(tunnel?'Send one agent into the optional supply tunnel while the others wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
     hazardLock.current=true;
     flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
     try{
@@ -31,7 +32,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
       const projector=sideOfficeProjection((damage,hardness)=>window.confirm('Shield Block: incoming physical damage '+damage+', Hardness '+hardness+'. Use the reaction?'));
       if(kind==='resume'){
         const result=await resolvePendingCampaignHazard(campaignId,session,progress,party,projector,random);
-        adoptHazard(result.progress);setHazardMessage('The spear launcher is spent.');
+        adoptHazard(result.progress);setHazardMessage('The hazard is spent.');
       }else{
         const transactionId=crypto.randomUUID();
         // Access is the authored solo entry or safe-side socket action, not a
@@ -42,8 +43,8 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
           {kind,actor,transactionId,authority:{accessAndToolkitReady:true,triggerSettlementReady:true}};
         const result=await executeCampaignHazardAttempt(campaignId,session,progress,party,request,projector,random,adoptHazard);
         adoptHazard(result.progress);
-        const phase=result.progress.simpleHazardStates?.['hazard-s2-vaelen-spear']?.phase;
-        setHazardMessage(phase==='disabled'?'The spear launcher is disabled.':phase==='spent'?'The spear launcher is spent.':'The socket remains armed; you may try again or leave.');
+        const phase=result.progress.simpleHazardStates?.[soloHazardPlacement(currentNode.id)!]?.phase;
+        setHazardMessage(phase==='disabled'?'The hazard is disabled.':phase==='spent'?'The hazard is spent.':'The hazard remains armed; you may try again or leave.');
       }
     }catch(error){setHazardMessage(String(error));}
     finally{hazardLock.current=false;setHazardBusy(false);}
@@ -54,7 +55,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
 }
 
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){
-  if(context.hazardBusy)return <div role="status" className="p-6">Resolving side-office approach…</div>;
+  if(context.hazardBusy)return <div role="status" className="p-6">Resolving optional hazard…</div>;
   if(context.pendingHazard)return <section className="p-6 space-y-3"><h2>Resolve the reserved hazard</h2><p>{context.hazardMessage||'The trap has triggered. Settle its response before continuing.'}</p><button type="button" onClick={()=>void context.handleSideOfficeHazard('resume')}>Resolve trap</button><button type="button" onClick={context.onRestoreRest}>Reload last rest</button></section>;
   return null;
 }

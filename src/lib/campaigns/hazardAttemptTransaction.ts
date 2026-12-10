@@ -2,7 +2,7 @@ import type {CharacterSheet,SessionModule} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import {loadSessionProgress,saveSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
-import {hazardSearchArea,attemptCampaignHazardDisable} from './hazardSearch';
+import {campaignHazardArea,attemptCampaignHazardDisable} from './hazardSearch';
 import {initialSimpleHazardState,restoreSimpleHazardState,reserveSimpleHazardTrigger} from '../rules/exploration/hazardState';
 import {advanceMinutes,isFatiguedFromAwakeTime} from '../restTracking';
 import {equalJson} from '../rules/core/predicates';
@@ -23,7 +23,7 @@ export function planHazardAttempt(session:SessionModule,progress:SavedSessionPro
   (progress.partyIds&&!progress.partyIds.includes(id))||progress.sessionFlags.includes(attemptFlag(tx))||
   Object.values(progress.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending')||
   Object.values(progress.squeezeProgress??{}).some(s=>s.stuck))return;
- const area=hazardSearchArea(scene);if(!area)return;
+ const area=campaignHazardArea(scene);if(!area)return;
  const raw=progress.simpleHazardStates?.[area.placementId];
  const state=raw===undefined?initialSimpleHazardState(area.hazard):restoreSimpleHazardState(area.hazard,raw);
  if(!state||progress.simpleHazardReceipts?.[area.placementId])return;
@@ -57,7 +57,7 @@ export async function commitHazardAttempt(campaignId:string,session:SessionModul
   result=planHazardAttempt(session,current,request,roll);
   if(!result)throw Error('Hazard attempt unavailable');
   if(party){
-   const scene=session.nodes[current.currentNodeId],area=scene.type==='exploration'?hazardSearchArea(scene):undefined;
+   const scene=session.nodes[current.currentNodeId],area=scene.type==='exploration'?campaignHazardArea(scene):undefined;
    if(!area||hazardPartyLevel(current,party)===undefined)throw Error('Invalid hazard reward party');
    if(result.progress.simpleHazardStates?.[area.placementId]?.phase==='disabled'){
     const rewarded=awardHazardResolutionXp(result.progress,area.placement,party);
