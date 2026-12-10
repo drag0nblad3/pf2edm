@@ -401,3 +401,25 @@ import {primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveS
  assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
  assert.deepEqual(result.snapshot.state.map(a=>a.currentHp),[23,23,14]);
 }
+
+// Explicit nonbasic saves settle immediate damage and persistent riders once.
+for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
+ ['Puff of Poison',0,'arcane',false,4,'4d4'],
+ ['Combustion',3,'focus',true,16,'4d6'],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,5,focus);
+ const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:'arcane' as const,spellDC:25,slotsMax:{},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly,name);
+ const request=compiledEffectSpellRequest('primitive-persistent-save:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.15});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[1].currentHp,100-expectedDamage);
+ assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'),name);
+ assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
+ assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent?.[0]?.formula,expectedPersistent,name);
+ if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+}
