@@ -16,6 +16,7 @@ import {enemyRetchDefinition} from './enemyRetch';
 import { morayJawsDefinition } from './morayJaws';
 import { wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict';
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
+import {ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import { wolfKnockdownDefinition } from './packAnimals';
 import { astralPounceDefinition } from './astralPounce';
 import { astralBlinkDefinition } from './astralBlink';
@@ -57,6 +58,7 @@ const definition: ActionDefinition = {
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
 registry.registerAction(weaponParryDefinition);
+for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},
  costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(DEVOTED_GUARDIAN+':ward',{operation:'grant-target',name:'Devoted Guardian',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:'held-shield-protection'})]});
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
