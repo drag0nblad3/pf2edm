@@ -1,8 +1,13 @@
+import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
+import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
+import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
+import {getEffectiveAC} from '../combat/statistics';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
+import {enemySaveCantripId} from './publishedEnemySaveSpells';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
@@ -10,7 +15,7 @@ import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passive
 import {rollFormula} from '../../pf2eRules';
 import {scaleSpellDamagePackets} from '../../spellEffects';
 import {maneuverGreenlightIssues} from './maneuverGreenlight';
-import {ruggedTravelGreenlightIssues} from './ruggedTravelGreenlight';
+import {ruggedTravelGreenlightIssues,forestPassageGreenlightIssues} from './ruggedTravelGreenlight';
 import {wispVisibilityGreenlightIssues} from './wispVisibilityGreenlight';
 import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
@@ -157,7 +162,28 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  return [...new Set(issues)];
 }
 
+/** Verify the target-local contribution at the shared attack statistic
+ * boundary, then exercise the ordinary native Strike with that contribution. */
+function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const attacker={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]} as Combatant;
+ const control={...attacker,abilities:attacker.abilities?.filter(a=>a!==ability)};
+ const target={...probeTarget(attacker,2,false),saves:{fortitude:0,reflex:0,will:0},skills:{},conditions:[{name:'Frightened' as const,value:1}]};
+ const g=arena(encounter),ac=(a:Combatant,t:Combatant)=>getEffectiveAC(t,a,[a,t],g.tileMap,{ranged:false});
+ if(ac(attacker,target).ac!==ac(control,target).ac-2||!ac(attacker,target).isOffGuard||ac(control,target).isOffGuard||
+    ac(attacker,{...target,conditions:[]}).isOffGuard)return ['Conditional Off-Guard did not resolve in the shared attack statistic'];
+ const weapon=attacker.weapons.find(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
+ if(!weapon)return ['No ordinary native Strike to verify the contribution'];
+ const calibrated={...target,ac:weapon.attackBonus+22};
+ const without=strikeDamage(control,weapon,[],calibrated,encounter),withRule=strikeDamage(attacker,weapon,[],calibrated,encounter);
+ if(typeof without!=='number'||typeof withRule!=='number')return ['Conditional attack probe: '+(typeof without==='string'?without:withRule)];
+ if(withRule<=without)return ['Conditional Off-Guard did not improve native Strike outcome'];
+ return [];
+}
+
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
+ if(modifier!==undefined)return modifier;
+ if(enemyEphemeralAbilityFamily(actor,ability)==='frightened')return ephemeralAttackIssues(actor,ability,encounter);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
@@ -167,6 +193,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
  if(maneuver!==undefined)return maneuver;
+ if(key==='forest-passage')return forestPassageGreenlightIssues(actor,ability,encounter);
  if(key==='rugged-travel')return ruggedTravelGreenlightIssues(actor,ability,encounter);
  if(key==='glow'||key==='go-dark')return wispVisibilityGreenlightIssues(actor,ability,encounter);
  if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
@@ -176,8 +203,28 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(ability.type==='passive'&&(RIDER_FAMILY.has(key)||publishedMonsterStrikeRider(ability)?.weaponScope==='ranged'))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(placed){
+  if(placed.compendiumId){
+   const g=arena(encounter).strike;g.turnOwnerId=actor.id;
+   const id=STRIKE_SAVE_PREFIX+JSON.stringify([placed.compendiumId,ability.ruleSlug??key]);
+   const bound=bindStrikeSave(actor,id,g);
+   if(bound){
+    const origin={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+    const target={...probeTarget(origin,3,false),ac:10,saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
+    const initial=initialCombatantSnapshot([origin,target]);
+    const request=chooseStrikeSave(initial,origin.id,'strike-save-greenlight',g);
+    if(!request||request.actionId!==id)return ['No native Strike/save candidate'];
+    try{
+     let rolls=0;
+     const routed=routeNativeDamageRequest(initial,request,g,{next:()=>rolls++===0?.999999:0});
+     if(routed?.route.kind!=='native'||routed.route.result.status!=='completed')return ['Native Strike/save did not complete'];
+     const result=routed.route.result,after=result.snapshot.state.find(c=>c.id===target.id),owner=result.snapshot.state.find(c=>c.id===origin.id);
+     if(!after||after.currentHp>=target.currentHp||!after.conditions.some(c=>c.name==='Stunned')||owner?.actionsRemaining!==1||owner.attacksThisTurn!==1)return ['Strike/save ordinary outcome differs'];
+     return [];
+    }catch(e){return ['Native Strike/save failed: '+String(e).slice(0,120)];}
+   }
+  }
   const index=actor.abilities?.indexOf(ability)??-1;
-  const id=placed.compendiumId?PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug:index>=0?authoredMonsterSaveId(placed.id,index):undefined;
+  const id=placed.compendiumId?(ability.type==='spell'&&ability.spell?.isCantrip?enemySaveCantripId(placed.id,ability.name):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
   if(id&&bindPublishedMonsterSave(actor,id,arena(encounter).strike))return saveIssues(actor,ability,encounter,id);
  }
  return undefined;

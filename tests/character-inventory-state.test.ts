@@ -1,6 +1,5 @@
 import './character-inventory-rune.cases';
 import './character-inventory-combat.cases';
-import { inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
 import { containerCapacityIssue } from '../src/lib/inventoryContainers';
 import { setInventoryContainer } from '../src/lib/inventoryState';
 import { bindImportedArmorRunes, bindTransferredArmorRunes, verifiedWornRuneCarrier } from '../src/lib/inventoryArmor';
@@ -8,7 +7,6 @@ import { reconcileConsumableInventory } from '../src/lib/inventorySynthesis';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { purchaseInventoryItem, readRecordedWallet, walletCopper } from '../src/lib/characterWallet';
 import { lookupEquipmentByName, equipmentUnitPrice } from '../src/lib/equipmentCompendium';
-import { resolveEquipmentReference } from '../src/lib/equipmentCompendium';
 import { availableHands } from '../src/lib/playerEquipmentRules';
 import assert from 'node:assert/strict';
 import {

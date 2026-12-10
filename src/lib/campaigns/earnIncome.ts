@@ -6,20 +6,10 @@ import {stackModifiers} from '../rules/resolution/modifiers';
 import {assuranceResult} from '../rules/exploration/medicineFeats';
 import {loreAssuranceResult} from '../rules/exploration/skillTrainingFeats';
 import {
-  AttributeKey,
-  CampaignState,
   CampaignVaultItem,
   CharacterSheet,
-  CompletedSessionRecord,
-  ConsumableItem,
-  DebriefScene,
   DowntimeActivityRecord,
   ProficiencyRank,
-  SessionCompletionExtras,
-  SessionModule,
-  SessionValidationReport,
-  SkillKey,
-  SpellEntry,
 } from '../../types/pf2e';
 import { getLevelDC, rollD20 } from '../pf2eRules';
 import { resolveEarnIncomeTask,type EarnIncomeTask } from '../rules/exploration/earnIncome';

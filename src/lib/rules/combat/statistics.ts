@@ -5,54 +5,41 @@ import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
 export {isOffGuardAgainst,creatureCoverBonus,isFlankedBy,surpriseAttackApplies,callowMayOffGuard} from './defensiveGeometry';
 import { heldImplementBonus } from '../integration/thaumaturge';
 import { stanceAcModifiers, stanceFortitudeBonus } from '../../earlyClassFeatures';
-import {feintAttackOffGuard,overextendingFeintPenalty} from '../integration/feintAttackEffects';
+import {overextendingFeintPenalty} from '../integration/feintAttackEffects';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, strikeRangeIncrement, mastermindOffGuard, unbalancingBlowOffGuard, scoundrelFeintOffGuard, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
-import { meleeReachFt } from './sizeEffects';
+import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, strikeRangeIncrement, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
-import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
-import { creatureDistanceFt, withinCreatureReach, occupiedSquareKeys, oppositeSides } from './gridGeometry';
+import { creatureDistanceFt } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
-import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
-import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, ownsSureFeet, heritageSeekModifiers } from '../../ancestryHeritageRules';
-import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers, ownsAncestryFeat } from '../../ancestryFeatEffects';
+import {liveCompiledModifiers,thicketUntrainedDeception} from '../integration/liveCompiledEffects';
+import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, heritageSeekModifiers } from '../../ancestryHeritageRules';
+import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
-import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
+import { monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
-import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
+import {wornSkillModifiers} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
 import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
-import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
-import { effectiveConditions,conditionModifiers } from '../effects/conditions';
+import { projectCombatConditions } from '../integration/combatConditionProjection';
+import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
-import { ownedCombatFlatModifiers,resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from '../imports/runtimeModifiers';
+import { ownedCombatFlatModifiers,resolveContextualFeatCheck,type ContextualFeatAction } from '../imports/runtimeModifiers';
 import {
-  CharacterSheet,
   Combatant,
-  CombatEncounterData,
-  ConditionInstance,
-  ConditionName,
-  DarknessZone,
-  EnemyStatblock,
   GridTile,
-  LightLevel,
-  MapLightSource,
   WeaponAttack,
 } from '../../../types/pf2e';
-import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, templateForCreature } from '../../pf2eRules';
-import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
-import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct, conditionWithinSourceReach } from './conditionState';
-import { hasHuntPrey, hasSurpriseAttack } from '../integration/dedicationCombatEffects';
-import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
+import { computeMAP, evaluateDegreeOfSuccess } from '../../pf2eRules';
+import type { DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
+import { hasCondition, getConditionValue, conditionWithinSourceReach } from './conditionState';
 
 type PenaltyTag=CombatPenaltyTag;
 /** Compatibility exports; condition semantics and stacking have a single owner. */
@@ -81,7 +68,9 @@ export function resolveCombatSkillCheck(
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;
-  const applicable:NumericModifier[]=proficiency?[...candidates,{source:'Untrained Improvisation',type:'proficiency',value:proficiency}]:candidates;
+  const thicket=action&&skill==='deception'&&c.side==='pc'&&c.skillRanks?.deception===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
+  const untrained=Math.max(proficiency,thicket);
+  const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing')return resolveContextualFeatCheck(c,action,skill,base,applicable);
   const result=stackModifiers(applicable);
   return {base,total:base+result.total,trace:result.trace,issues:[]};

@@ -1,3 +1,5 @@
+import {thicketUntrainedDeception} from '../integration/liveCompiledEffects';
+import type {CompiledEffectState} from '../effects/compiledEffects';
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
@@ -8,6 +10,17 @@ function choice(name:string,feat:string,extra?:string):string|undefined{
  const match=n===feat?e:n.startsWith(feat+' (')&&n.endsWith(')')?n.slice(feat.length+2,-1).trim():
    n.startsWith(feat+':')?n.slice(feat.length+1).trim():n.startsWith(feat+' - ')?n.slice(feat.length+3).trim():undefined;
  return match&&(!e||e===match)?match:undefined;
+}
+export const RECALL_KNOWLEDGE_SKILLS:readonly SkillKey[]=['arcana','crafting','medicine','nature','occultism','religion','society'];
+export function automaticKnowledgeChoice(name:string,extra?:string):{skill:SkillKey}|{lore:string}|undefined{
+ const selected=choice(name,'automatic knowledge',extra);
+ if(!selected)return;
+ const skill=RECALL_KNOWLEDGE_SKILLS.find(s=>s===selected);
+ if(skill)return {skill};
+ if(/\s+lore$|^lore[: ]/.test(selected)){
+  const lore=loreIdentity(selected);
+  if(lore&&lore!=='lore')return {lore};
+ }
 }
 export function skillTrainingChoice(name:string,extra?:string):SkillKey|undefined{
  const selected=choice(name,'skill training',extra);
@@ -70,7 +83,7 @@ export function loreAssuranceResult(owner:{level:number;lores?:readonly {name:st
 /** Player Core trained-only encounter skill actions used on the tactical
  * board: Feint (Deception) and Disarm (Athletics). Untrained Improvisation
  * does not let you use trained actions. */
-export function tacticalSkillTrainingAllows(actor:SkillActionOwner&{skillRanks?:Partial<Record<string,number>>},kind:string):boolean{
+export function tacticalSkillTrainingAllows(actor:SkillActionOwner&{compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>},kind:string):boolean{
  const skill=kind==='feint'?'deception':kind==='disarm'?'athletics':undefined;
- return !skill||canAttemptSkillAction(actor,actor.skillRanks?.[skill],2);
+ return !skill||canAttemptSkillAction(actor,actor.skillRanks?.[skill],2)||kind==='feint'&&actor.skillRanks?.deception===0&&thicketUntrainedDeception(actor);
 }

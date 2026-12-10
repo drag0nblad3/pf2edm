@@ -1,3 +1,5 @@
+import {publishedStrikeSeriesRequest} from './publishedStrikeSeries';
+import {radialFollowupRequest} from './radialStrikeFollowup';
 import {weaponParryRequest} from './weaponParryAction';
 import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant} from '../../../types/pf2e';
@@ -50,6 +52,8 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   }
   case 'swig':return dockhandSwigRequest(id,actor.id);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
+  case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
+  case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
   case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;

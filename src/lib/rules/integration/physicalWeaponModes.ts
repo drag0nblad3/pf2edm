@@ -99,7 +99,6 @@ const pairs=publishedPhysicalRecords;
 const byRoot=new Map(pairs.map(p=>[p.parentId,p]));
 export const isPublishedPhysicalThrowId=(id:string)=>pairs.some(p=>p.thrown.id===id);
 export const isPublishedPhysicalMeleeId=(id:string)=>pairs.some(p=>p.melee.id===id);
-export function publishedPhysicalThrowProfile(parentId:string){return byRoot.get(parentId)?.thrown;}
 function sameProfile(source:Profile,w:WeaponAttack){
  return source.id===w.id&&source.name===w.name&&source.isRanged===w.isRanged&&source.reload===w.reload&&
  source.rangeIncrementFt===w.rangeIncrementFt&&source.reachFt===w.reachFt&&source.attackBonus===w.attackBonus&&

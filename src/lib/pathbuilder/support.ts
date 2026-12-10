@@ -3,39 +3,16 @@ import { readRecordedWallet } from '../characterWallet';
 import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
 import {
   AttributeKey,
-  CharacterDiffItem,
   CharacterSheet,
-  ClericDoctrineChoice,
-  CompanionProfile,
   ConsumableItem,
-  CharacterImportReport,
   ImportedFeat,
   ProficiencyRank,
-  SpellEntry,
-  SpellcasterProfile,
   WeaponAttack,
   WeaponGroup,
 } from '../../types/pf2e';
 import {
-  computeProfAtLevel,
-  computeSneakAttack,
-  estimatePathbuilderGearValueGp,
-  getArchetypeSlotsForRankAtLevel,
-  getFreeArchetypeSlotCount,
-  getClassProgressionProfile,
-  getClassWeaponRank,
   isFighterWeaponGroup,
   type WeaponProficiencyCategory,
-  getReviewedEarlyClericRanks,
-  getExpectedWealthGp,
-  getMaxArmorPotencyAtLevel,
-  getMaxResilientBonusAtLevel,
-  getMaxSkillRankAtLevel,
-  getMaxStrikingDiceAtLevel,
-  getMaxWeaponPotencyAtLevel,
-  getSkillIncreaseBudgetAtLevel,
-  getStandardSlotsForRankAtLevel,
-  getWeaponSpecializationBonus,
 } from '../pf2eClassProgression';
 import { resolveEquipmentReference, resolveConsumableReference, isPublishedBomb, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
 

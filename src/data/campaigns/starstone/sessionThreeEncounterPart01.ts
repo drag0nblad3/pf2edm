@@ -1,21 +1,17 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { instantiateCreature } from '../../../lib/bestiary';
 import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 
 export const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
 export const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
 const smugglerPierMap = FUTURE_SESSION_BATTLEMAPS.smugglerPierMap;
 const clockworkQuarterMap = FUTURE_SESSION_BATTLEMAPS.clockworkQuarterMap;
-const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
 /**
  * 24x32 (3:4 portrait) Clockwork Quarter Pyrite Foundry Workshop Flip-Mat.
