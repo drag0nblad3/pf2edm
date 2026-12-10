@@ -138,6 +138,30 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
  assert.equal(resolveDamagePackets(tickLiveCompiledEffects(after,[caster.id],'start'),packets).total,30);
 }
 
+// Explicit selected damage defense: one cast, one slot, two allied recipients.
+{
+ const spell=resolvePrimitiveSpell('Resist Energy',4,'arcane',7);
+ const caster={...spellHero,level:7,heroPoints:0,resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,slotsMax:{4:1},slotsUsed:{},spells:[spell]}]};
+ const ally={...saveEnemy,id:'resist-ally',side:'pc' as const,x:caster.x+1,y:caster.y,resistances:[],weaknesses:[],immunities:[],conditions:[]};
+ const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.deepEqual(option.spell.targetCount,{min:1,max:2});
+ const selection={actorId:caster.id,optionKey:option.key,rank:4,actionCost:2 as const};
+ assert.equal(primitiveSpellRow(option.spell,caster,2),undefined);
+ assert.ok(primitiveSpellRow(option.spell,caster,2,'fire')?.nativeOnly);
+ for(const programChoice of [undefined,'force']){
+  const request=compiledEffectSpellRequest('invalid-selected-defense',{...selection,programChoice},[caster.id,ally.id]);
+  assert.equal(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,false);
+ }
+ const request=compiledEffectSpellRequest('native-selected-defense',{...selection,programChoice:'fire'},[caster.id,ally.id]);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed defense rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing selected defense receipt');
+ const [after,target]=result.snapshot.state;
+ assert.equal(after.actionsRemaining,1);assert.equal(after.spellcasters?.[0].slotsUsed[4],1);
+ for(const recipient of [after,target])assert.equal(resolveDamagePackets(recipient,[{type:'fire',amount:15},{type:'cold',amount:15}]).total,20);
+ assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replayed dice');}}).status,'replayed');
+}
+
 import {settleCompiledRecurringHealing} from '../src/lib/rules/integration/compiledRecurringHealing';
 // Acquired prepared spells exercise the same source-owned recurring leaf.
 for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual Renewal',4,8,4]] as const){

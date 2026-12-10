@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {observeSpatialOccupancy,spatialDwell} from '../src/lib/rules/combat/spatialOccupancy';
+const initial=observeSpatialOccupancy('gallery',undefined,[],0)!;
+const entry=observeSpatialOccupancy('gallery',initial.state,['a','b','c'],0)!;
+assert.deepEqual(entry.entered,['a','b','c']);
+assert.deepEqual(spatialDwell(entry.state,6)?.actorIds,[]);
+const elapsed=observeSpatialOccupancy('gallery',entry.state,['a','b','c'],6)!;
+assert.deepEqual(spatialDwell(elapsed.state,6),{actorIds:['a','b','c'],seconds:6});
+const exit=observeSpatialOccupancy('gallery',elapsed.state,['a','c'],7)!;
+assert.deepEqual(exit.exited,['b']);
+const reentry=observeSpatialOccupancy('gallery',exit.state,['a','b','c'],8)!;
+assert.deepEqual(spatialDwell(reentry.state,6)?.actorIds,['a','c']);
+assert.deepEqual(spatialDwell(observeSpatialOccupancy('gallery',reentry.state,['a','b','c'],14)!.state,6)?.actorIds,['a','b','c']);
+assert.equal(observeSpatialOccupancy('gallery',reentry.state,['a','a'],14),undefined);
+assert.equal(observeSpatialOccupancy('gallery',reentry.state,['a'],7),undefined);
+console.log('Spatial occupancy: complete membership transitions and continuous dwell reset after exit.');
