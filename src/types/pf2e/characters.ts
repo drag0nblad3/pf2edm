@@ -119,6 +119,8 @@ export interface ImportedFeat {
 }
 
 export interface ConsumableItem {
+  /** Exact published spell and fixed rank inscribed on an owned scroll. */
+  scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
   equipmentSourceId?: string;
   id: string;
