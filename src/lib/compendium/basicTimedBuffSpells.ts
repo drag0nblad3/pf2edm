@@ -1,33 +1,48 @@
+import {primitiveSpellPrograms} from './primitiveSpellPrograms';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SpellEntry,SpellRankProfile,SpellCastVariant} from '../../types/pf2e';
 import type {CompiledEffectDefinition} from '../rules/effects/compiledEffects';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
 
 const saves=['fortitude','reflex','will'];
-const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 type Row={name:string;book:string;base:number;seconds:number;target:'self'|'singleAlly';selectors:string[];value:number;traits:string[];targetText?:string;duration:string};
 export const THICKET_SOURCE='spells:X56VdA98VedAfGTU';
 const PROTECTION_SOURCE='spells:gMODOGamz88rgHuf';
 const TAILWIND_SOURCE='spells:KcLVELhCUcKXxiKE';
-const HEROISM_SOURCE='spells:KqvqNAfGIE5a9wSv';
-const FLEET_SOURCE='spells:aEM2cttJ2eYcLssW';
 const rows:Readonly<Record<string,Row>>={
  [PROTECTION_SOURCE]:{name:'Protection',book:'Pathfinder Player Core',base:1,seconds:60,target:'singleAlly',selectors:['ac',...saves],value:1,traits:['concentrate','manipulate'],targetText:'1 willing creature',duration:'1 minute'},
- [HEROISM_SOURCE]:{name:'Heroism',book:'Pathfinder Player Core',base:3,seconds:600,target:'singleAlly',selectors:['attack','perception',...saves,...skills],value:1,traits:['concentrate','manipulate','mental'],targetText:'1 creature',duration:'10 minutes'},
- [FLEET_SOURCE]:{name:'Fleet Step',book:'Pathfinder Player Core',base:1,seconds:60,target:'self',selectors:['land-speed'],value:30,traits:['concentrate','manipulate'],duration:'1 minute'},
  [TAILWIND_SOURCE]:{name:'Tailwind',book:'Pathfinder Player Core',base:1,seconds:3600,target:'self',selectors:['land-speed'],value:10,traits:['air','concentrate','manipulate'],duration:'1 hour'},
  [THICKET_SOURCE]:{name:'Thicket of Knives',book:'Pathfinder Impossible Magic',base:1,seconds:60,target:'self',selectors:['deception'],value:2,traits:['concentrate','illusion','manipulate','visual'],duration:'1 minute'},
 };
-export function isBasicTimedBuffSource(id:string|undefined):boolean{return !!id&&Object.hasOwn(rows,id);}
+// Generated complete programs replace manual value tables; the existing
+// rank-profile and compiled-effect transaction remain the activation owner.
+const generated=primitiveSpellPrograms.records.filter(r=>'linkedBuff' in r&&r.linkedBuff===true);
+function generatedBuff(sourceId:string|undefined){
+ if(!sourceId)return;
+ return generated.find(r=>r.sourceId===sourceId);
+}
+function generatedBuffRow(sourceId:string|undefined):Row|undefined{
+ const p=generatedBuff(sourceId);
+ if(!p||p.cost!==2||p.focus||p.cantrip||p.target!=='self'&&p.target!=='ally')return;
+ const step=(p.profiles as Record<string,unknown>)[String(p.baseRank)];
+ if(!Array.isArray(step)||step.length!==1)return;
+ const input=step[0]?.input;
+ if(!input||step[0]?.primitive!=='effect.check-modifier'||input.type!=='status'||!Array.isArray(input.selector)||!input.duration)return;
+ const seconds=input.duration.value*(input.duration.unit==='minute'?60:6);
+ return {name:p.name,book:p.publication,base:p.baseRank,seconds,target:p.target==='self'?'self':'singleAlly',selectors:input.selector,value:input.value,traits:p.traits,targetText:p.targetText||undefined,duration:input.duration.value+' '+input.duration.unit+(input.duration.value===1?'':'s')};
+}
+export function isBasicTimedBuffSource(id:string|undefined):boolean{return !!id&&(Object.hasOwn(rows,id)||!!generatedBuffRow(id));}
 /** Exact published roots; rank data, not new executors. Ordinary casts use the
  * existing modifier recipient graph and origin-turn duration. The optional
  * rank-3 Protection area and campaign-clock carryover are not certified. */
 export function basicTimedBuffSpell(hit:CompendiumSpell|null,rawName:string,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean):SpellEntry|undefined{
- const sourceId=hit?.sourceId,row=sourceId&&Object.hasOwn(rows,sourceId)?rows[sourceId]:undefined;
+ const sourceId=hit?.sourceId,row=generatedBuffRow(sourceId)??(sourceId&&Object.hasOwn(rows,sourceId)?rows[sourceId]:undefined);
  if(!hit||!sourceId||!row||isFocus||!Number.isSafeInteger(rank)||rank<row.base||rank>10||hit.rm!==1||hit.n!==row.name||rawName.trim().toLowerCase()!==row.name.toLowerCase()||hit.src!==row.book||hit.r!==row.base||hit.a!=='2'||hit.du!==row.duration||hit.tg!==row.targetText||(row.target==='self'?!!hit.rng:hit.rng!=='touch')||hit.sv||hit.atk||hit.dm||hit.ar||hit.fo||(!isInnate&&!hit.tr.includes(tradition))||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const profiles:SpellRankProfile[]=Array.from({length:11-row.base},(_,index)=>{
   const r=row.base+index,seconds=sourceId===TAILWIND_SOURCE&&r>=2?28800:row.seconds;
-  const value=sourceId===HEROISM_SOURCE?(r>=9?3:r>=6?2:1):row.value;
+  const profile=(generatedBuff(sourceId)?.profiles as Record<string,unknown>|undefined)?.[String(r)];
+  const generatedInput=Array.isArray(profile)?profile[0]?.input:undefined;
+  const value=generatedInput?.value??row.value;
   const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:row.name,origin:row.book},duration:{kind:'origin-start-or-elapsed',seconds,rounds:seconds/6},
    members:[{id:sourceId+'/rule:timed-status',kind:'modifier',selectors:row.selectors,type:'status',value,predicate:{all:[]},requiresEffectTraits:false}]};
   const variant:SpellCastVariant={actions:2,targetType:row.target,rangeFt:row.target==='self'?0:5,compiledEffect};
