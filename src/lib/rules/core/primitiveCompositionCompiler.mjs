@@ -11,6 +11,13 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'];
 const stats=['fortitude','reflex','will'];
 const formula=x=>typeof x==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:[+-][0-9]{1,4})?|[0-9]{1,4})$/.test(x);
 const damageTypes=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','positive','negative'];
+const groupedDamage=i=>{
+ const packet=p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type);
+ if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||!i.packets.length||i.packets.length>8||!i.packets.every(packet)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
+  i.repeat!==undefined&&(i.repeat!=='allocated-units'||i.packets.length!==1||i.multiplier!==1||i.persistent?.length)||
+  i.persistent!==undefined&&(!Array.isArray(i.persistent)||i.persistent.length>8||!i.persistent.every(packet)||new Set(i.persistent.map(p=>p.type)).size!==i.persistent.length))return problem('unsupported-input','Expected explicit grouped damage and independently scaled persistent packets');
+ return {scope:'target',operation:'damage.apply',data:{recipient:i.recipient,packets:i.packets,multiplier:i.multiplier,rounding:i.rounding,persistent:i.persistent??[],...(i.repeat?{repeat:i.repeat}:{})},requires:['damage-policy','roll-identity','grouped-packet-policy','owning-application'],output:{kind:'damage-amount',aliases:[]}};
+};
 const scopeOf=x=>x==='origin'?'action':'target';
 const problem=(code,message)=>({code,message});
 /** Each handler describes exactly one primitive, with no access to sibling
@@ -19,19 +26,33 @@ const problem=(code,message)=>({code,message});
 const leafContracts={
  ...sourceContracts,
  'check.roll':(i)=>{
+  if(i.kind==='amount'){
+   if(!exact(i,['kind','actor','formula','rollPolicy'])||i.actor!=='origin'||!formula(i.formula)||i.rollPolicy!=='shared-action')return problem('unsupported-input','Expected explicit shared amount roll');
+   return {scope:'action',operation:'roll.shared-amount',data:{formula:i.formula},requires:['roll-identity','shared-roll-policy'],output:{kind:'shared-amount',aliases:[]}};
+  }
+  if(i.kind==='attack'){
+   if(!exact(i,['kind','statistic','actor','rangeMode'],['reduceCircumstanceAC'])||i.statistic!=='spell-attack'||i.actor!=='origin'||i.rangeMode!=='ranged'||i.reduceCircumstanceAC!==undefined&&(!integer(i.reduceCircumstanceAC)||i.reduceCircumstanceAC<0||i.reduceCircumstanceAC>4))return problem('unsupported-input','Expected ordinary ranged spell attack');
+   return {scope:'target',operation:'check.spell-attack',data:{rangeMode:i.rangeMode,reduceCircumstanceAC:i.reduceCircumstanceAC??0},requires:['current-roll-scope','attack-statistic','multiple-attack-penalty'],output:{kind:'degree',values:degrees,aliases:['spell-attack-degree']}};
+  }
   if(!exact(i,['kind','statistic','actor'],['basic','dc','dcBinding','checkBinding','optional'])||i.kind!=='save'||!actor(i.actor)||i.actor==='origin'||!(stats.includes(i.statistic)||i.statistic===null)||i.basic!==undefined&&typeof i.basic!=='boolean'||i.optional!==undefined&&typeof i.optional!=='boolean')return problem('unsupported-input','Expected recipient save');
   const retry=i.checkBinding==='owning-effect-original-save-review';
   if(retry&&(Object.hasOwn(i,'dc')||Object.hasOwn(i,'dcBinding')||i.basic===true)||!retry&&Object.hasOwn(i,'checkBinding')||!retry&&i.statistic===null||Object.hasOwn(i,'dc')&&i.dc!==null&&Object.hasOwn(i,'dcBinding'))return problem('unsupported-input','Conflicting save bindings');
   if(!retry&&i.dc!==undefined&&i.dc!==null&&!integer(i.dc)||!retry&&i.dcBinding!==undefined&&i.dcBinding!=='requires-review')return problem('unsupported-input','Unsupported DC binding');
   return {scope:'target',operation:'check.save',data:{actor:i.actor,statistic:i.statistic,basic:i.basic??false,...(i.optional===true?{optional:true}:{}),dc:retry?{kind:'original-save'}:integer(i.dc)?{kind:'literal',value:i.dc}:{kind:'reviewed-dc'}},requires:retry?['original-save','current-roll-scope']:['current-roll-scope',...(!integer(i.dc)?['reviewed-dc']:[])],output:{kind:'degree',values:degrees,aliases:retry?['retry-save-degree','defender-degree','recipient-save-degree']:['defender-degree','recipient-save-degree']}};
  },
+ 'effect.check-modifier':i=>{
+  const selectors={'AC':['ac'],'Perception checks':['perception'],'Fortitude saves':['fortitude'],'Reflex saves':['reflex'],'Will saves':['will'],'saving throws':['fortitude','reflex','will'],'attack rolls':['attack']};
+  const rounds=i.duration?.unit==='round'||i.duration?.unit==='rounds'?i.duration.value:i.duration?.unit==='minute'||i.duration?.unit==='minutes'?i.duration.value*10:0;
+  if(!exact(i,['recipient','value','type','selector','duration'],['effectTrait'])||i.recipient!=='recipient'||!integer(i.value)||!i.value||Math.abs(i.value)>20||!['status','circumstance'].includes(i.type)||!Object.hasOwn(selectors,i.selector)||!exact(i.duration,['value','unit'])||!integer(rounds)||rounds<1||rounds>600||i.effectTrait!==undefined&&(!text(i.effectTrait)||!selectors[i.selector].every(s=>stats.includes(s))))return problem('unsupported-input','Expected finite typed check modifier');
+  return {scope:'target',operation:'modifier.timed',data:{recipient:i.recipient,selectors:selectors[i.selector],value:i.value,type:i.type,rounds,effectTrait:i.effectTrait??null},requires:['modifier-policy','duration-policy','owning-application']};
+ },
  'effect.duration':i=>exact(i,['policy'])&&i.policy==='end-owning-effect'?{scope:'target',operation:'effect.remove-owning',data:{},requires:['owning-application']}:problem('unsupported-input','Duration declaration is not an effect removal'),
  'vitality.healing':i=>{
   if(!exact(i,['recipient'],['formula','valueBinding'])||!actor(i.recipient)||Object.hasOwn(i,'formula')===Object.hasOwn(i,'valueBinding')||
-   (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
+   (Object.hasOwn(i,'formula')?!formula(i.formula):!['source-instance-listed-value','prior-damage','prior-hp-lost','prior-shared-roll'].includes(i.valueBinding)))return problem('unsupported-input','Expected one reviewed healing amount');
   const value=Object.hasOwn(i,'formula')?{kind:'formula',formula:i.formula}:{kind:i.valueBinding};
-  const prior=['prior-damage','prior-hp-lost'].includes(value.kind);
-  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:'damage-amount',explicit:true}}:{})};
+  const prior=['prior-damage','prior-hp-lost','prior-shared-roll'].includes(value.kind);
+  return {scope:scopeOf(i.recipient),operation:'vitality.healing',data:{recipient:i.recipient,value,...(prior?{valueOutput:value.kind==='prior-damage'?'damage':value.kind==='prior-shared-roll'?'rolled-amount':'hp-lost'}:{})},requires:['healing-policy',...(value.kind==='formula'?['roll-identity']:prior?['prior-native-amount']:['source-instance-listed-value'])],...(prior?{input:{kind:value.kind==='prior-shared-roll'?'shared-amount':'damage-amount',explicit:true}}:{})};
  },
  'composition.immunity-window':i=>{
   if(!exact(i,['recipient','sourceBinding','duration'],['outcomePolicy'])||i.recipient!=='recipient'||
@@ -42,7 +63,7 @@ const leafContracts={
   return {scope:'target',operation:'effect.immunity-window',data:{recipient:i.recipient,sourceBinding:i.sourceBinding,duration:i.duration,outcomePolicy:i.outcomePolicy??'current-scope-review'},requires:['immunity-source-scope','duration-policy','owning-application','outcome-policy']};
  },
  'damage.persistent-apply':i=>exact(i,['recipient','formula','type'])&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)?{scope:scopeOf(i.recipient),operation:'damage.persistent',data:{recipient:i.recipient,formula:i.formula,type:i.type},requires:['damage-policy','owning-application','persistent-recovery-policy']}:problem('unsupported-input','Expected literal persistent damage packet'),
- 'damage.combat-application':i=>exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding'])&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{output:{kind:'damage-amount',aliases:[]}})}:problem('unsupported-input','Expected literal damage packet'),
+ 'damage.combat-application':i=>exact(i,['recipient','type','multiplier','valueBinding'])&&i.recipient==='recipient'&&damageTypes.includes(i.type)&&[0.5,1,2].includes(i.multiplier)&&i.valueBinding==='prior-shared-roll'?{scope:'target',operation:'damage.apply',data:{recipient:i.recipient,type:i.type,multiplier:i.multiplier,valueOutput:'rolled-amount'},requires:['damage-policy','shared-roll-policy'],input:{kind:'shared-amount',explicit:true}}:Object.hasOwn(i,'packets')?groupedDamage(i):exact(i,['recipient','multiplier','damageBinding'])&&i.recipient==='recipient'&&[0,0.5,1,2].includes(i.multiplier)&&i.damageBinding==='owning-action-damage'?{scope:'target',operation:'damage.scale-owning',data:{recipient:i.recipient,multiplier:i.multiplier},requires:['owning-damage-packets','shared-roll-policy'],input:{alias:'recipient-save-degree',kind:'degree'},requiresGate:true}:exact(i,['recipient','formula','type'],['multiplierBinding','formulaBinding','multiplier'])&&(i.multiplier===undefined||i.multiplier===2&&i.multiplierBinding===undefined)&&(i.formulaBinding===undefined||i.formulaBinding===null)&&actor(i.recipient)&&formula(i.formula)&&damageTypes.includes(i.type)&&(i.multiplierBinding===undefined||i.multiplierBinding==='basic-save-degree')?{scope:scopeOf(i.recipient),operation:'damage.apply',data:{recipient:i.recipient,formula:i.formula,type:i.type,...(i.multiplier===2?{multiplier:2}:{}),...(i.multiplierBinding?{scale:'basic-save-degree'}:{})},requires:['damage-policy','roll-identity'],...(i.multiplierBinding?{input:{alias:'recipient-save-degree',kind:'degree',basic:true}}:{output:{kind:'damage-amount',aliases:[]}})}:problem('unsupported-input','Expected literal damage packet'),
 };
 /** Registry admits only independently declared single-operation contracts.
  * No special case for a spell, prose family or whole subtree. */
@@ -184,7 +205,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(leaf.requiresGate&&!gate){fail(p,id,'outcome-scope-required','Owning packet scaling requires an explicit degree branch');continue;}
    if(Object.hasOwn(step,'using')&&!leaf.input){fail(p,id,'invalid-value-reference','Leaf does not consume a prior result');continue;}
    const reference=leaf.input?env.get(step.using??leaf.input.alias):undefined;
-   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||leaf.input.explicit&&!step.using||reference.scope!==leaf.scope&&!(leaf.input.kind==='damage-amount'&&reference.scope==='target'&&leaf.scope==='action')||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
+   if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||leaf.input.explicit&&!step.using||reference.scope!==leaf.scope&&!(leaf.input.kind==='damage-amount'&&reference.scope==='target'&&leaf.scope==='action')&&!(leaf.input.kind==='shared-amount'&&reference.scope==='action'&&leaf.scope==='target')||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
    if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
    const effectId=namespace+':'+p;
    const op={id:effectId,type:leaf.operation,scope:leaf.scope,requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};

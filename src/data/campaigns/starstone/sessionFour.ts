@@ -3,26 +3,9 @@ import { nodes as nodes1 } from './sessionFourNodes01';
 import { nodes as nodes2 } from './sessionFourNodes02';
 import { nodes as nodes3 } from './sessionFourNodes03';
 import {
-  CombatEncounterData,
   ForeshadowingSeed,
-  GridTile,
   SessionModule,
 } from '../../../types/pf2e';
-import {
-  FULLBODY_TOKEN_ASSETS,
-  FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
-} from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-
-import { WOLF_GULLY_ENCOUNTER, RAIDER_CAMP_ENCOUNTER, CARAVAN_AMBUSH_ENCOUNTER, WATCHFORT_BREACH_ENCOUNTER, STAKE_CLIMAX_ENCOUNTER } from './sessionFourEncounters';
-
-const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
-const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;
-const cairnlandsWagonCampMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap;
 
 const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
   {

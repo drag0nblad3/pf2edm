@@ -6,13 +6,6 @@ import {
   S26_MASTERMIND_SANCTUM_ENCOUNTER,
 } from './sessionTwentySixEncounters';
 
-/**
- * Act VII · Session 26 Nodes (Part 1: Nexus Entry through Mastermind Sanctum)
- * Crown of the First Age (GRAND CAMPAIGN FINALE · Level 20)
- */
-
-const starstoneNexusMap = FUTURE_SESSION_BATTLEMAPS.starstoneNexusMap;
-
 export const nodes: Record<string, SessionNode> = {
   // 1. OPENING BRIEFING: ENTERING THE FIRST AGE HARMONIC NEXUS
   'node-s26-nexus-threshold': {

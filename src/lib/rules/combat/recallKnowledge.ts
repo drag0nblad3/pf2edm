@@ -6,7 +6,7 @@ import {loreAssuranceResult} from '../exploration/skillTrainingFeats';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
 import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
-import { ALL_SKILLS, formatMod, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
+import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge } from './enemyDeduction';
 import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
 import { outwitSkillBonus,activeSkillStratagem } from '../../playerRules';

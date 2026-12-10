@@ -1,14 +1,7 @@
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Sparkles,
-  UserCheck,
   Wand2,
-  X,
 } from 'lucide-react';
-import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { formatMod } from '../lib/pf2eRules';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderPreview({context}: {context:CharacterBuilderViewContext}) {

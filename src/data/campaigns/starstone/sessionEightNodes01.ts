@@ -5,14 +5,10 @@ import {
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import {
-  S8_CLIFF_SEACAVE_ENCOUNTER,
-  S8_SEA_CISTERN_ENCOUNTER,
   S8_SEAWALL_LOCK_ENCOUNTER,
 } from './sessionEightEncounters';
 
 const escadarSeawallLockMap = FUTURE_SESSION_BATTLEMAPS.escadarSeawallLockMap;
-const escadarSeaCisternMap = FUTURE_SESSION_BATTLEMAPS.escadarSeaCisternMap;
-const escadarCliffSeacaveMap = FUTURE_SESSION_BATTLEMAPS.escadarCliffSeacaveMap;
 const escadarFortressMap = FUTURE_SESSION_BATTLEMAPS.escadarFortressMap;
 
 export const nodes: Record<string, SessionNode> = {

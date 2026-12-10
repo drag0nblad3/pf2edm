@@ -143,6 +143,38 @@ import {rollFormula} from '../src/lib/pf2eRules';
 }
 console.log('Weak/Elite published saves share source DC, limited-use damage adjustment, cost, targeting and outcome settlement.');
 
+import {enemySaveCantripId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+{
+ // Actual pinned Merfolk Wavecaller has one unambiguous primal casting
+ // entry (DC 18), both cantrips and no ranked slot debit for either.
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:IxezJU9rIKKyd3LY',id:'wavecaller-fixture',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'wavecaller-cantrips',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const one={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false};
+ const two={...one,id:'second-recipient',x:3,y:2};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const initial=initialCombatantSnapshot([actor,one,two]);
+ for(const name of ['Electric Arc','Frostbite']){
+  const id=enemySaveCantripId(placement.id,name);
+  const bound=bindPublishedMonsterSave(actor,id,g);
+  assert.ok(bound,name+' exact source binding');
+  assert.equal(bound.dc,18);
+  const request=[...publishedMonsterSaveCandidates(initial,actor.id,'wavecaller:'+name,g)].find(r=>r.actionId===id);
+  assert.ok(request,name+' legal AI cast');
+  assert.equal(request.targetIds.length,name==='Electric Arc'?2:1);
+  const routed=routeNativeDamageRequest(initial,request,g,{next:()=>0.5});
+  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+  const result=routed.route.result;
+  assert.equal(result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);
+  assert.equal(result.snapshot.state.find(c=>c.id===actor.id)?.attacksThisTurn,0);
+  assert.equal(result.snapshot.state.find(c=>c.id===actor.id)?.abilityResources,undefined);
+  for(const recipient of request.targetIds)assert.ok(result.snapshot.state.find(c=>c.id===recipient)!.currentHp<100);
+  assert.equal(bindPublishedMonsterSave({...actor,abilities:actor.abilities?.map(a=>a.name===name?{...a,dc:99}:a)},id,g),undefined);
+ }
+}
+console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
+
 import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
 {
  const scout='pathfinder-monster-core:qRUezfNovWdrZtdt',speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';

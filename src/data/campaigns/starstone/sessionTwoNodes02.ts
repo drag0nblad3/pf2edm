@@ -1,9 +1,9 @@
 import type { SessionNode } from '../../../types/pf2e';
-import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
+import { NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
 import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
 import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
 import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-import { PRECIPICE_FOUNTAIN_ENCOUNTER, LANTERN_ALLEY_AMBUSH_ENCOUNTER, TOWNHOUSE_UPPER_ENCOUNTER, SUNKEN_LANTERN_CLIMAX_ENCOUNTER } from './sessionTwoEncounters';
+import { LANTERN_ALLEY_AMBUSH_ENCOUNTER } from './sessionTwoEncounters';
 
 export const nodes: Record<string, SessionNode> = {
     'node-s2-prec-hub': {

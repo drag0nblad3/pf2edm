@@ -15,7 +15,7 @@ import {streetWatcherRootId} from '../integration/keenEyes';
 import {guardRootId} from '../integration/guardWeapons';
 import {dockhandRootId} from '../integration/dockhandSwig';
 import {wispRootId} from '../integration/wispSpellImmunity';
-import type {Combatant,CombatEncounterData,EnemyAbility,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
 import type {RuleContext,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import type {NumericModifier} from '../resolution/modifiers';

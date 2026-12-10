@@ -1,4 +1,4 @@
-import type { CompiledEffectDefinition, CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
+import type { CompiledEffectDefinition } from '../../lib/rules/effects/compiledEffects';
 import type { AttributeKey, SaveKey, DegreeOfSuccess, ProficiencyRank } from './core';
 import type { DamageComponent } from './equipment';
 import type { ConditionName } from './combat';
