@@ -178,6 +178,8 @@ export interface ConditionInstance {
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
   damageFormula?: string;
+  /** Scale each deferred persistent damage roll, not its dice count. */
+  persistentMultiplier?: 0.5;
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
