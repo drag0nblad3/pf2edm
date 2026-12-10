@@ -153,6 +153,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleFolio = (name: string, max: number) =>
     updateDaily((d) => {
+      if(pc.source==='builder')return d;
       const folio = d.folio ?? [];
       if (folio.includes(name)) return { ...d, folio: folio.filter((n) => n !== name), preparedTactics: (d.preparedTactics ?? []).filter((n) => n !== name) };
       return folio.length >= max ? d : { ...d, folio: [...folio, name] };
@@ -160,6 +161,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const togglePrepared = (name: string, max: number) =>
     updateDaily((d) => {
+      if(!(d.folio??[]).includes(name))return d;
       const list = d.preparedTactics ?? [];
       if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };
       return list.length >= max ? d : { ...d, preparedTactics: [...list, name] };

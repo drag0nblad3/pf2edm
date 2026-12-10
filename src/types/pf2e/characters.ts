@@ -366,8 +366,6 @@ export interface CharacterLevelChoiceRecord {
 }
 
 export interface CharacterSheet {
-  /** Exact owned tactic action IDs selected in the last daily drill. */
-  commanderPreparedTactics?: string[];
   sheetDetails?: CharacterSheetDetails;
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';

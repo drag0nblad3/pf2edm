@@ -233,10 +233,10 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
-              tactics show on the commander’s Feats tab in combat.
+              tactics are selected from the acquired folio. Native tactic execution and squad selection are not yet complete.
             </p>
             {folio.length === 0 ? (
-              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty. Add the tactics you know below.</p>
+              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty.</p>
             ) : (
               <div className="flex flex-wrap gap-1">
                 {folio.map((n) => {
@@ -254,20 +254,20 @@ export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,
                       >
                         {n}
                       </button>
-                      <button
+                      {pc.source!=='builder'&&<button
                         type="button"
                         title="Remove from folio"
                         onClick={() => toggleFolio(n, maxFolio)}
                         className="px-1.5 py-1 min-h-[30px] rounded-r-full border border-l-0 border-white/15 text-[11px] text-[#6B7280] hover:text-white"
                       >
                         ×
-                      </button>
+                      </button>}
                     </span>
                   );
                 })}
               </div>
             )}
-            {folio.length < maxFolio && (
+            {pc.source!=='builder'&&folio.length < maxFolio && (
               <details className="text-[11px]">
                 <summary className="cursor-pointer text-[#B4BAC6]">Add tactics to the folio</summary>
                 <input

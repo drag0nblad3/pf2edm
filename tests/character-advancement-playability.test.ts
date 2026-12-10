@@ -128,7 +128,8 @@ for(const className of names){
    const lore=next.lores.find(l=>l.name==='Warfare Lore');
    assert.ok(lore&&lore.profRank>=(target>=7?6:target>=3?4:2));
    assert.equal(next.feats.filter(f=>f.id.startsWith('commander-tactic:')).length,target>=7?7:5);
-   assert.deepEqual(next.commanderPreparedTactics,actor.commanderPreparedTactics);
+   assert.deepEqual(next.daily?.preparedTactics,actor.daily?.preparedTactics);
+   assert.equal(next.daily?.folio?.length,target>=7?7:5);
   }
   if(className==='Thaumaturge'&&target===7){
    const parent=next.feats.find(f=>f.publishedFeatSourceId==='class-features:Obm4ItMIIr0whYeO');

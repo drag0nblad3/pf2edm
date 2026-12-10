@@ -36,9 +36,14 @@ export function defaultCommanderFolio(level:number){
  const entries=[...basic.slice(0,5),...(level>=7?expert.slice(0,2):[])];
  return entries.flatMap((entry,i)=>{const record=tacticRecord(entry,i<5?1:7);return record?[record]:[];});
 }
-export function defaultPreparedCommanderTactics(level:number){
- const folio=defaultCommanderFolio(level);
- return folio.slice(0,level>=7?4:3).map(f=>f.publishedFeatSourceId!);
+/** Native folios are acquired action sources. The daily ledger contains
+ * names for the existing UI, but a name alone cannot add a native tactic. */
+export function ownedCommanderTacticNames(pc:Pick<CharacterSheet,'source'|'className'|'level'|'feats'>):string[]{
+ if(pc.source!=='builder'||pc.className!=='Commander'||!pc.feats.some(f=>f.publishedFeatSourceId===COMMANDER_TACTICS&&f.category==='Feature'))return [];
+ return pc.feats.flatMap(f=>{
+  const entry=all.find(e=>f.publishedFeatSourceId==='actions:'+e[1]&&f.name===e[0]&&f.id==='commander-tactic:'+e[1]);
+  return entry&&f.category==='Feature'&&f.level<=pc.level&&(f.level===7||f.level===1&&basic.some(e=>e[1]===entry[1]))&&tacticRecord(entry,f.level)?[entry[0]]:[];
+ }).filter((n,i,a)=>a.indexOf(n)===i);
 }
 function pairs(pc:CharacterSheet){
  if(pc.source!=='builder'||pc.className!=='Commander'||pc.level!==6||!pc.feats.some(f=>f.publishedFeatSourceId===COMMANDER_TACTICS&&f.category==='Feature'))return [];

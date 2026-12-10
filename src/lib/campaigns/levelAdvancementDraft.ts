@@ -18,6 +18,7 @@ import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
 
 import {classSaveChoiceEdge,settleClassSaveChoice} from '../classSaveChoices';
 
+import {ensureDailyResources} from '../dailyResources';
 import {expertTacticEdge,settleExpertTactics} from '../commanderTactics';
 import {implementAdeptEdge,settleImplementAdept} from './implementAdeptAdvancement';
 
@@ -198,7 +199,7 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     const updated=addMandatoryFeatures(blessing?.character??fork?.character??second?.character??(adept?adept.character:undefined)??saveChoice??character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
     if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):'')+(adept&&adept.child.summary.includes('manually')?' (manual benefit)':''));
-    character=updated;
+    character=commander?{...updated,daily:ensureDailyResources(updated)}:updated;
   }
   return {ok:true as const,character,highlights,unresolved};
 }
