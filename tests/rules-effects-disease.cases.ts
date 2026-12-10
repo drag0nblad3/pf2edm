@@ -165,3 +165,15 @@ const lodgeDeath=settleDowntimeAfflictions(lodgeOne,advanceLodge(lodgeOne,4),()=
 assert.equal(lodgeDeath.roster[0].currentHp,0);
 assert.ok(lodgeDeath.roster[0].persistentConditions?.some(c=>c.name==='Dead'));
 console.log('Lodge shared elapsed clock: disease advancement, parallel downtime and death passed.');
+
+import {settlePersistentAfflictionTreatment} from '../src/lib/rules/integration/afflictionConditions';
+const treatmentMedic={id:'comb-pc-medic',sourceCharacterId:'medic',side:'pc',name:'Medic',level:5,currentHp:40,maxHp:40,conditions:[],skills:{medicine:12},skillRanks:{medicine:4},feats:[],weapons:[],defeated:false} as unknown as Combatant;
+const treatmentWork={practitionerId:treatmentMedic.id,startedAt:time1,completedAt:time1+28800,natural:10,toolkit:{ownerId:'medic',itemId:'kit',sourceId:'equipment:s1vB3HdXjMigYAnY',bonus:0 as const},activityAuthorized:true as const};
+const treatmentAttempt=settlePersistentAfflictionTreatment(at2.conditions,'victim',exposure.instanceId,treatmentMedic,treatmentWork)!;
+assert.equal(treatmentAttempt.treatment.value,2);
+assert.equal(settlePersistentAfflictionTreatment(treatmentAttempt.conditions,'victim',exposure.instanceId,treatmentMedic,treatmentWork),undefined);
+assert.equal(persistentAfflictionIssue(JSON.parse(JSON.stringify(treatmentAttempt.conditions)),'victim'),undefined);
+const treatedStage=advancePersistentAfflictions(treatmentAttempt.conditions,'victim',time1+86400,input=>{assert.equal(input.modifiers[0]?.value,2);return 'failure';},()=>1);
+assert.ok(!treatedStage.conditions.some(c=>c.affliction?.treatment));
+advancePersistentAfflictions(treatedStage.conditions,'victim',time1+2*86400,input=>{assert.deepEqual(input.modifiers,[]);return 'success';},()=>1);
+console.log('Persistent disease treatment: exact next-save contribution, single attempt, serialization and expiry passed.');
