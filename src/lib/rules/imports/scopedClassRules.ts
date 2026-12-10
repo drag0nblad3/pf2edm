@@ -5,7 +5,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import {translateRule} from './foundryTranslation.mjs';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
-import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {exclusiveScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {FeatRuleCatalog} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -14,6 +14,8 @@ type ScopedClassOwner=Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'classN
 export const SHIFT_IMMANENCE='actions:9cGJBXSJW6EpgibP';
 export const NO_SCAR='actions:JdpUaQeNwoVr2VHL';
 export const MOMENT_UNENDING='actions:kAwE9YqU6GH1cD7W';
+export const CRASH_AGAINST_ME='actions:Cu7P7NB3XH67mi1N';
+export const CRASH_REVERBERATION=CRASH_AGAINST_ME+':reverberation';
 export const NEXT_SUCCESSFUL_STRIKE='next-successful-strike';
 const parentId='class-features:GtxSH6TudkQoKToW';
 export const scarId='class-features:9mYcuun58wYNL1Ci';
@@ -120,8 +122,23 @@ export function scopedIncomingAttackModifiers(attacker:Combatant,target:Combatan
 /** The event owner supplies critical-hit evidence; no resistance on a
  * critical hit, even if immunity prevented the damage multiplier. */
 export function scopedSkinResistance(actor:ScopedClassOwner&Pick<Combatant,'daily'>,criticalHit:boolean):{type:string;value:number}|undefined{
+ const crash=crashResistance(actor);
+ if(crash)return crash;
  const type=actor.daily?.exemplarSkinDamageType;
  if(criticalHit||!type||!skinAttunements.includes(type)||empoweredBodyIkon(actor)!==skinId)return;
  const value=Math.floor((actor.level??0)/2);
  return value>0?{type,value}:undefined;
+}
+
+/** Full-level resistance is owned by the transcendence, not the spark that
+ * has already moved to another ikon. Its attunement is locked at activation. */
+export function crashResistance(actor:ScopedClassOwner):{type:string;value:number}|undefined{
+ if(!ownsBodyTranscendence(actor,CRASH_AGAINST_ME,skinId))return;
+ const mark=exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,CRASH_AGAINST_ME);
+ if(mark?.targetId!==actor.id||mark.duration.kind!=='turns'||mark.duration.actorId!==actor.id||mark.duration.boundary!=='start'||mark.duration.remaining!==1||!skinAttunements.some(t=>t===mark.option))return;
+ return {type:mark.option,value:actor.level!};
+}
+export function crashWeaponModifiers(actor:Combatant,weaponId:string):NumericModifier[]{
+ return actor.sourceScopedEffects?.some(e=>isValidScopedEffect(e)&&e.ownerId===actor.id&&e.sourceId===CRASH_REVERBERATION&&e.option===weaponId&&e.duration.kind==='turns'&&e.duration.actorId===actor.id&&e.duration.boundary==='start'&&e.duration.remaining===1)?
+  [{source:CRASH_AGAINST_ME,type:'circumstance',value:-2}]:[];
 }

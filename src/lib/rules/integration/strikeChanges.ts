@@ -1,3 +1,5 @@
+import {applyCrashReverberation} from './exemplarCrash';
+import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
 import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
@@ -144,6 +146,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
    return state.map(c=>c.id===actor.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
  }
+ if(change.type==='strike.crash-reverberation'){
+   if(change.source.id!==CRASH_AGAINST_ME||typeof d.targetId!=='string'||typeof d.weaponId!=='string')throw Error('Invalid Crash Against Me receipt');
+   return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
+ }
  if(change.type==='strike.check'){
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
@@ -160,7 +166,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const incoming=deduceBaseTargetFromRoll(Number(d.nat),Number(d.total),d.degree as Parameters<typeof deduceBaseTargetFromRoll>[2],Number(d.ac)-target.ac);
      next=updateCombatantsWithEnemyIntel(next,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
-   return next;
+   return d.hit===false&&(d.degree==='failure'||d.degree==='criticalFailure')&&typeof d.targetId==='string'&&typeof d.weaponId==='string'?applyCrashReverberation(next,change.entityId,d.targetId,d.weaponId):next;
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');

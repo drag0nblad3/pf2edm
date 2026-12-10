@@ -9,8 +9,8 @@ import {applyCombatHealing} from './combatHealing';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE,scarId,gazeId,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
-export {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,NEXT_SUCCESSFUL_STRIKE,scarId,gazeId,skinId,skinAttunements,CRASH_AGAINST_ME,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
+export {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CRASH_AGAINST_ME,NEXT_SUCCESSFUL_STRIKE,ownedBodyIkons,empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRules';
 export const CAPTIVATING_CHARM='actions:jTfJzj1yfmPLsxmj';
 export const eyeId='class-features:Em5gwwyVHql9cSW2';
 const transcendence='class:exemplar:transcendence';
@@ -23,6 +23,8 @@ const shiftTraits=['divine','exemplar'];
 const scarTraits=['concentrate','divine','healing','transcendence','vitality'];
 const momentSource={id:MOMENT_UNENDING,kind:'class',name:'A Moment Unending'} as const;
 const momentTraits=['concentrate','prediction','transcendence'];
+const crashTraits=['transcendence'];
+const crashSource={id:CRASH_AGAINST_ME,kind:'class',name:'Crash Against Me'} as const;
 const charmTraits=['concentrate','emotion','mental','transcendence','visual'];
 function definition(id:string,source:ActionDefinition['source'],traits:string[]):ActionDefinition{
  return {id,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:id+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:id+':resolve',type:'exemplar.spark',data:{}}]};
@@ -39,8 +41,8 @@ const charmDefinition:ActionDefinition={
    data:{recipient:'recipient',conditionId:'conditions:AdPVz7rbaVSRxHFg',name:'Fascinated',value:null,duration:{kind:'next-turn-boundary',subject:'origin',boundary:'start'},hostileExpiry:'recipient'}},
   {id:CAPTIVATING_CHARM+':spark',type:'exemplar.spark',data:{}}
  ]};
-export const exemplarSparkDefinitions=[definition(SHIFT_IMMANENCE,shiftSource,shiftTraits),definition(NO_SCAR,scarSource,scarTraits),definition(MOMENT_UNENDING,momentSource,momentTraits),charmDefinition];
-export type ExemplarSparkAction=typeof SHIFT_IMMANENCE|typeof NO_SCAR|typeof MOMENT_UNENDING|typeof CAPTIVATING_CHARM;
+export const exemplarSparkDefinitions=[definition(SHIFT_IMMANENCE,shiftSource,shiftTraits),definition(NO_SCAR,scarSource,scarTraits),definition(MOMENT_UNENDING,momentSource,momentTraits),definition(CRASH_AGAINST_ME,crashSource,crashTraits),charmDefinition];
+export type ExemplarSparkAction=typeof SHIFT_IMMANENCE|typeof NO_SCAR|typeof MOMENT_UNENDING|typeof CAPTIVATING_CHARM|typeof CRASH_AGAINST_ME;
 export function exemplarSparkRequest(id:string,actorId:string,actionId:ExemplarSparkAction,nextIkon:string,targetId?:string):ActionRequest{
  return {id,actorId,actionId,targetIds:targetId?[targetId]:[],choices:{nextIkon}};
 }
@@ -48,19 +50,22 @@ export function exemplarSparkIssue(actor:Combatant,actionId:string,next:unknown,
  const list=ownedBodyIkons(actor),current=empoweredBodyIkon(actor);
  if(!list.length||actor.id!==ownerId||actor.defeated||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Requires native Exemplar on their own turn';
  if(typeof next!=='string'||next===(current??'soul')||next!=='soul'&&!list.some(f=>f.publishedFeatSourceId===next))return 'Choose a different owned ikon';
- const traits=actionId===SHIFT_IMMANENCE?shiftTraits:actionId===MOMENT_UNENDING?momentTraits:actionId===CAPTIVATING_CHARM?charmTraits:scarTraits;
+ const traits=actionId===SHIFT_IMMANENCE?shiftTraits:actionId===MOMENT_UNENDING?momentTraits:actionId===CAPTIVATING_CHARM?charmTraits:actionId===CRASH_AGAINST_ME?crashTraits:scarTraits;
  if(combatActionRestrictions(actor,{id:actionId,traits}).length||actionDisruption(projectCombatConditions(actor),{id:actionId,traits}))return 'Action restricted';
  if(actionId===SHIFT_IMMANENCE)return roundUseIssue(actor,SHIFT_IMMANENCE,clock);
  if(actionId===MOMENT_UNENDING){
   if(current!==gazeId||next==='soul'||!ownsBodyTranscendence(actor,MOMENT_UNENDING,gazeId))return 'Requires empowered Gaze Sharp as Steel and a different owned ikon';
  }else if(actionId===CAPTIVATING_CHARM){
   if(current!==eyeId||next==='soul'||!ownsBodyTranscendence(actor,CAPTIVATING_CHARM,eyeId,2))return 'Requires empowered Eye-Catching Spot and a different owned ikon';
+ }else if(actionId===CRASH_AGAINST_ME){
+  const type=actor.daily?.exemplarSkinDamageType;
+  if(current!==skinId||next==='soul'||!type||!skinAttunements.includes(type)||!ownsBodyTranscendence(actor,CRASH_AGAINST_ME,skinId))return 'Requires empowered and attuned Skin Hard as Horn and a different owned ikon';
  }else if(actionId!==NO_SCAR||current!==scarId||next==='soul'||actor.voidHealing||!ownsBodyTranscendence(actor,NO_SCAR,scarId))return 'Requires empowered Scar of the Survivor and a different owned ikon';
  return roundUseIssue(actor,transcendence,clock);
 }
 export function applyExemplarSparkChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const actor=state.find(c=>c.id===change.entityId),d=change.data,id=change.source.id;
- if(change.type!=='exemplar.spark'||!actor||(id!==SHIFT_IMMANENCE&&id!==NO_SCAR&&id!==MOMENT_UNENDING&&id!==CAPTIVATING_CHARM)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.nextIkon!=='string')throw Error('Invalid Exemplar spark receipt');
+ if(change.type!=='exemplar.spark'||!actor||(id!==SHIFT_IMMANENCE&&id!==NO_SCAR&&id!==MOMENT_UNENDING&&id!==CAPTIVATING_CHARM&&id!==CRASH_AGAINST_ME)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.nextIkon!=='string')throw Error('Invalid Exemplar spark receipt');
  const clock={encounterId:d.encounterId,round:d.round};
  if(exemplarSparkIssue(actor,id,d.nextIkon,clock,actor.id))throw Error('Unavailable Exemplar spark receipt');
  const dice=d.dice;
@@ -70,6 +75,7 @@ export function applyExemplarSparkChange(state:readonly Combatant[],change:State
  return next.map(c=>{
   if(c.id!==actor.id)return c;
   const shifted=setSpark(spendRoundUse(c,id===SHIFT_IMMANENCE?SHIFT_IMMANENCE:transcendence,clock),d.nextIkon as string);
+  if(id===CRASH_AGAINST_ME)return {...shifted,sourceScopedEffects:replaceExclusiveScopedEffect(shifted.sourceScopedEffects??[],actor.id,id,{targetId:actor.id,option:actor.daily!.exemplarSkinDamageType!,duration:{kind:'turns',actorId:actor.id,boundary:'start',remaining:1}})};
   if(id!==MOMENT_UNENDING)return shifted;
   // Two owner turn ends: this turn and the next. A repeat refreshes, never stacks.
   return {...shifted,sourceScopedEffects:replaceExclusiveScopedEffect(shifted.sourceScopedEffects??[],actor.id,id,{targetId:actor.id,option:NEXT_SUCCESSFUL_STRIKE,duration:{kind:'turns',actorId:actor.id,boundary:'end',remaining:2}})};

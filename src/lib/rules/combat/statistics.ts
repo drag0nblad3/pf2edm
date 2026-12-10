@@ -1,5 +1,5 @@
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
-import {scopedClassModifiers} from '../imports/scopedClassRules';
+import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -279,6 +279,7 @@ export function getEffectiveAttackBonus(
   const candidates:NumericModifier[]=[
     ...owned.candidates,
     ...kickback.attack,
+    ...crashWeaponModifiers(attacker,weapon.id),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},

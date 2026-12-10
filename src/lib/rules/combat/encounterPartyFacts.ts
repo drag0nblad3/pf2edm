@@ -1,3 +1,5 @@
+import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
+import {projectCommanderBanner} from '../integration/commanderBanner';
 import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
 import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
 import type {GroundGeometry} from '../integration/groundMovement';
@@ -46,3 +48,5 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
   return deed.actor;
  });
 }
+
+export const classEquipmentFacts=(pc:CharacterSheet)=>({arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc)});

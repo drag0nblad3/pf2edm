@@ -1,5 +1,3 @@
-import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
-import {projectCommanderBanner} from '../integration/commanderBanner';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
@@ -26,7 +24,7 @@ import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
 import { resolveEquipmentReference } from '../../equipmentCompendium';
-import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy, settleClassInitiative } from './encounterPartyFacts';
+import { explicitlyDowned, attackProfRankFor, hasCritSpecializationFor, initializeDailyAlchemy, settleClassInitiative, classEquipmentFacts } from './encounterPartyFacts';
 import { wornArmorCategories } from '../../inventoryArmor';
 import { classifyNativeClassFeature, acquiredClassFeatureEdges } from '../../compendium/classFeatureIdentity';
 
@@ -339,7 +337,7 @@ export function initializeEncounterWithExploration(
       lores: [...(pc.lores ?? []).filter(l=>pc.className.trim().toLowerCase()!=='thaumaturge'||!/^esoteric(?: lore)?$/i.test(l.name.trim())),...(pc.className.trim().toLowerCase()==='thaumaturge'?[esotericLore(pc.level,pc.attributes.cha)]:[])].map(l=>({name:l.name,modifier:l.modifier,profRank:l.profRank})),
       weapons: playerWeapons,
       ...held,
-      carriedItems,commanderBanner:projectCommanderBanner(pc),
+      carriedItems,
       unpackedItemIds:initialPackedDoseIds(carriedItems,held.heldItemHands),
       packedEquipmentLinks:packedEquipmentLinks(pc),
       combatBulkBasis:combatBulkBasis(pc),
@@ -356,7 +354,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      arcaneBondItem:projectArcaneBondItem(pc),
+      ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
       formulaBook: pc.formulaBook ? [...pc.formulaBook] : undefined,

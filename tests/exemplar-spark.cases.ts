@@ -83,8 +83,9 @@ import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifie
  assert.equal(resolveInitiativeModifier(pistolero,0,[{source:'other',type:'circumstance',value:3}],'perception').trace.some(t=>t.applied&&t.modifier.source==='actions:EeM0Czaep7G5ZSh5'),false);
 }
 
+import {applyCrashReverberation,crashHitChange} from '../src/lib/rules/integration/exemplarCrash';
 import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses';
-import {scopedSkinResistance} from '../src/lib/rules/imports/scopedClassRules';
+import {scopedSkinResistance,CRASH_AGAINST_ME,crashResistance,crashWeaponModifiers} from '../src/lib/rules/imports/scopedClassRules';
 {
  const seer=buildCharacterSheetFromDraft(createRecommendedDraft('Animist',9));
  const defense=ownedDamageDefenses({...seer,side:'pc'});
@@ -98,6 +99,19 @@ import {scopedSkinResistance} from '../src/lib/rules/imports/scopedClassRules';
  assert.equal(scopedSkinResistance(active,true),undefined);
  assert.equal(scopedSkinResistance(skinActor,false),undefined);
  assert.equal(scopedSkinResistance({...active,daily:{}},false),undefined);
+ const crashed=applyExemplarSparkChange([active],change(CRASH_AGAINST_ME,scar,1))[0];
+ assert.equal(empoweredBodyIkon(crashed),scar);
+ assert.deepEqual(scopedSkinResistance(crashed,true),{type:'piercing',value:3});
+ assert.equal(crashResistance({...crashed,sourceScopedEffects:advanceScopedEffects(crashed.sourceScopedEffects??[],{kind:'turn',actorId:crashed.id,boundary:'start'}).active}),undefined);
+ const spear={...weapon,id:'spear',damageType:'piercing'};
+ const assailant={...enemy,weapons:[spear,weapon]};
+ const repelled=applyCrashReverberation([crashed,assailant],assailant.id,crashed.id,spear.id)[1];
+ assert.ok(repelled.conditions.some(c=>c.name==='Off-Guard'));
+ assert.deepEqual(crashWeaponModifiers(repelled,spear.id),[{source:CRASH_AGAINST_ME,type:'circumstance',value:-2}]);
+ assert.deepEqual(crashWeaponModifiers(repelled,weapon.id),[]);
+ assert.deepEqual(crashWeaponModifiers({...repelled,sourceScopedEffects:advanceScopedEffects(repelled.sourceScopedEffects??[],{kind:'turn',actorId:repelled.id,boundary:'start'}).active},spear.id),[]);
+ assert.equal(crashHitChange([crashed,assailant],{targetId:crashed.id,rawDamage:3,damageType:'piercing',extra:{attackerId:assailant.id,packets:[{type:'piercing',amount:3}],strike:true,physicalAttack:true}},spear.id,0,'hit')?.type,'strike.crash-reverberation');
+ assert.equal(crashHitChange([crashed,assailant],{targetId:crashed.id,rawDamage:5,damageType:'piercing',extra:{attackerId:assailant.id,packets:[{type:'piercing',amount:5}],strike:true,physicalAttack:true}},spear.id,2,'hit'),undefined);
 }
 
 import {criticalSpecializationActive} from '../src/lib/rules/integration/criticalSpecialization';
