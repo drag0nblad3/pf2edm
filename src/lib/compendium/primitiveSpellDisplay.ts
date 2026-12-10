@@ -56,7 +56,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const branches=groupedBranch.input.branches;
   for(const degree of degrees){
    const branch=branches[degree];
-   if(!Array.isArray(branch)||branch.length>2)return spell;
+   if(!Array.isArray(branch)||branch.length>3)return spell;
    if(!branch.length)continue;
    const before=isRecord(branch[0])&&branch[0].primitive==='condition.apply';
    const leaf=branch[before?1:0];
@@ -64,12 +64,17 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    const {packets,multiplier,persistent}=leaf.input;
    if(!Array.isArray(packets)||packets.length>1||packets.length===1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
    table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
-   const rider=branch[before?0:1];
-   if(isRecord(rider)&&rider.primitive==='vitality.temporary-hp'){
-    if(before||rider.using!==leaf.result||!isRecord(rider.input)||rider.input.recipient!=='origin'||!['prior-capped-damage','prior-hp-lost','prior-damage'].includes(String(rider.input.valueBinding)))return spell;
+   const rider=branch[before?0:1],grant=branch.at(-1);
+   const carriesLoss=branch.length===3;
+   if(isRecord(grant)&&grant.primitive==='vitality.temporary-hp'){
+    if(before||!isRecord(grant.input)||grant.input.recipient!=='origin'||typeof leaf.result!=='string')return spell;
+    if(carriesLoss){
+     if(hit.b||!isRecord(rider)||rider.primitive!=='condition.apply'||rider.using!==leaf.result||typeof rider.result!=='string'||grant.using!==rider.result||grant.input.valueBinding!=='prior-total-hp-lost'||!isRecord(rider.input)||rider.input.recipient!=='recipient'||rider.input.valueBinding!=='prior-hp-lost'||typeof rider.input.name!=='string'||typeof rider.input.value!=='number'||!Number.isSafeInteger(rider.input.value)||rider.input.value<=0||rider.input.duration!==undefined||rider.input.lifetimeBinding!==undefined)return spell;
+     table[degree].conditions.push({name:rider.input.name as ConditionName,value:rider.input.value});
+    }else if(branch.length!==2||grant.using!==leaf.result||!['prior-capped-damage','prior-hp-lost','prior-damage'].includes(String(grant.input.valueBinding)))return spell;
     continue;
    }
-   if(hit.b)return spell;
+   if(carriesLoss||hit.b)return spell;
    const priorLink=leaf.input.lifetimeBinding;
    if(before!== (priorLink!==undefined))return spell;
    if(rider!==undefined){

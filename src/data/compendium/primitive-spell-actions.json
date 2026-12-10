@@ -30866,6 +30866,1258 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:D6T17BdazhNy3KPm",
+      "sourceFingerprint": "8db7ac4127ee111e7ce302467f48a53ba7813da27d578019e719fe5d4f2825d9",
+      "name": "Soul Siphon",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 1,
+      "cost": 1,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "focus",
+        "manipulate",
+        "oracle",
+        "void"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 living creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 2,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "settled",
+                    "result": "combined-loss",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:4D2KBtexWXa6oUMR",
+                      "name": "Drained",
+                      "value": 1,
+                      "valueBinding": "prior-hp-lost"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "combined-loss",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-total-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "settled",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "void"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "vitality.temporary-hp",
+                    "using": "settled",
+                    "input": {
+                      "recipient": "origin",
+                      "valueBinding": "prior-hp-lost",
+                      "duration": null
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }

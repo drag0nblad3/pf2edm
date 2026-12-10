@@ -70,3 +70,26 @@ import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTempo
  assert.equal(draws,7);assert.equal(result.snapshot.state[1].currentHp,79);assert.equal(result.snapshot.state[0].tempHp,10);
  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
 }
+
+// The published focus spell combines one damage receipt and Drained's actual
+// vitality loss. Temporary HP does not count absorption or overkill.
+{
+ const spell=resolvePrimitiveSpell('Soul Siphon',1,'focus',1,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:1,heroPoints:0,tempHp:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:17,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,level:2,currentHp:30,maxHp:30,tempHp:1,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[],saves:{fortitude:0,reflex:0,will:0}};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ for(const [natural,degree,damageLoss,conditionLoss] of [[2,'criticalFailure',5,4],[10,'failure',2,2],[18,'success',0,0],[20,'criticalSuccess',0,0]] as const){
+  const request=compiledEffectSpellRequest('native-soul-siphon:'+degree,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:1},target.id);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?(natural-.5)/20:.5});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Soul Siphon receipt');
+  const [after,foe]=result.snapshot.state;
+  assert.equal(result.receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+  assert.equal(draws,degree==='criticalSuccess'?1:2);assert.equal(foe.currentHp,30-damageLoss-conditionLoss);
+  assert.equal(after.tempHp,damageLoss+conditionLoss);assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,2);
+  assert.equal(after.temporaryHpTurnDuration,undefined);
+  assert.equal(result.receipt.events.filter(e=>e.type==='damage.after').length,degree==='criticalSuccess'?0:1);
+  assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+ }
+}
