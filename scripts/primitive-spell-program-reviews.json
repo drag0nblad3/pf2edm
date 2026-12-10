@@ -1154,6 +1154,75 @@
           ]
         }
       }
+    },
+    {
+      "sourceId": "spells:Oj36W4SwlVBMMdiX",
+      "sourceFingerprint": "5b2c3540deb3e185c2f11dcaa9910fcb77725c8c700d95fac25128b5d15db358",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "cold"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 0.5
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
