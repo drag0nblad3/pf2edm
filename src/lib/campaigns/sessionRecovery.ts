@@ -9,6 +9,7 @@ import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects'
 import {planWizardSubstitution,type WizardSubstitutionSelection} from '../rules/spellcasting/wizardSubstitution';
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
+import {validCommanderDrill} from '../commanderDrill';
 import {animistApparitions,selectPrimaryApparition} from '../animistApparitions';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
@@ -236,9 +237,9 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
-  const performShortRest = (extraNote?:string) => {
+  const performShortRest = (extraNote?:string,busyPcId?:string) => {
     if (!shortRestCheck.allowed) return;
-    const parallelNotes = runParallel10MinRecovery();
+    const parallelNotes = runParallel10MinRecovery(busyPcId);
     playSfx('heal');
     if(extraNote)parallelNotes.push(extraNote);
     const line = parallelNotes.length ? `10-minute rest: ${parallelNotes.join('; ')}.` : '10-minute rest (clock +10 min).';
@@ -266,6 +267,13 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     if(!apparition)return;
     performShortRest(`${pc.name} attunes their primary vessel to ${apparition.name}`);
     onUpdateCharacter({...pc,...selection});
+  };
+
+  const handleCommanderDrill=(id:string,tactics:string[],squadmates:string[])=>{
+    const pc=eligible.find(p=>p.id===id);
+    if(!shortRestCheck.allowed||!pc||!validCommanderDrill(pc,liveParty,tactics,squadmates))return;
+    setPartyDaily(prev=>({...prev,[id]:{...prev[id],preparedTactics:[...tactics],commanderSquadmateIds:[...squadmates]}}));
+    performShortRest(pc.name+' drills new tactics and squadmates',id);
   };
 
   /** Spell Substitution occupies the wizard's own ten-minute activity. */
@@ -324,6 +332,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
+    for(const pc of party.filter(p=>p.source==='builder'&&p.className==='Commander')){
+      const d=patches[pc.id]?.daily;
+      if(!d||!validCommanderDrill(pc,party,d.preparedTactics??[],d.commanderSquadmateIds??[]))return;
+    }
     // Validate the primary against the character's owned attunement, not the UI.
     const primaries = new Map<string,NonNullable<ReturnType<typeof selectPrimaryApparition>>>();
     for(const [id,patch] of Object.entries(patches)){
@@ -365,5 +377,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     }
     setDailyPrep(null);
   };
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleWizardSubstitution, handleAnimistRefocus, handleCommanderDrill };
 }
