@@ -1,7 +1,7 @@
 import type {CharacterSheet,Combatant,ExplorationScene} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import type {HazardActorProjector} from './hazardInteraction';
-import {hazardSearchArea,prepareHazardDisable} from './hazardSearch';
+import {campaignHazardArea,prepareHazardDisable} from './hazardSearch';
 import {getEffectiveAC} from '../combatEngine';
 import {characterAncestryResistances} from '../ancestryHeritageRules';
 import {ancestrySourceFacts} from '../characterSourceFacts';
@@ -22,12 +22,16 @@ import {projectCombatConditions} from '../rules/integration/combatConditionProje
  * No arbitrary overworld-map coordinate or implicit party-wide movement. */
 export const sideOfficeSceneId='node-s2-townhouse-entry';
 const placementId='hazard-s2-vaelen-spear';
+export const supplyTunnelSceneId='node-s8-corin-cliff-run';
+const runePlacementId='hazard-s8-citadel-fireball-rune';
+export function supportedSoloHazardScene(id:string){return id===sideOfficeSceneId||id===supplyTunnelSceneId;}
+export const soloHazardPlacement=(id:string)=>id===sideOfficeSceneId?placementId:id===supplyTunnelSceneId?runePlacementId:undefined;
 const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frightened','Clumsy','Enfeebled','Sickened','Stupefied','Off-Guard','Encumbered']);
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
  * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
 export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean):HazardActorProjector=>(progress,hazard,pc)=>{
- if(progress.currentNodeId!==sideOfficeSceneId||hazard.placementId!==placementId||!progress.restClock)return;
+ if(hazard.placementId!==soloHazardPlacement(progress.currentNodeId)||!progress.restClock)return;
  const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
     pc.companions?.some(c=>c.kind==='eidolon')||
@@ -60,15 +64,20 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
  const effectiveAc=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true}).ac;
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
- const blockReady=raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
+ const basicSave=!('strike' in hazard);
+ // A living scout enters alone, with the remaining party and independent
+ // companions waiting outside the authored 40-foot safe boundary. The
+ // sensor is 20 feet in radius and the burst is centered on the scout.
+ if(basicSave&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing||pc.companions?.length))return;
+ const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
  return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true,
-  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})}};
+  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};
 };
 export const ordinarySideOfficeProjection=sideOfficeProjection();
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
- const area=hazardSearchArea(scene);
- if(scene.id!==sideOfficeSceneId||area?.placementId!==placementId||Object.values(progress.squeezeProgress??{}).some(s=>s.stuck))return [];
- const phase=progress.simpleHazardStates?.[placementId]?.phase??'hidden';
+ const area=campaignHazardArea(scene);
+ if(!area||area.placementId!==soloHazardPlacement(scene.id)||Object.values(progress.squeezeProgress??{}).some(s=>s.stuck))return [];
+ const phase=progress.simpleHazardStates?.[area.placementId]?.phase??'hidden';
  if(!['hidden','discovered'].includes(phase))return [];
  return party.flatMap(pc=>{
   const native=ordinarySideOfficeProjection(progress,area.hazard,pc);

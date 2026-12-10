@@ -204,3 +204,20 @@ assert.equal(projectHazardCheckpoint(runeProjected.progress,rune,runeBefore,rune
 assert.equal(projectHazardCheckpoint({...runeParent,partyHp:{...runeParent.partyHp,[runePeerId]:89}},rune,runeBefore,runeSettled),undefined);
 assert.equal(runeParent.partyHp[runePeerId],90);
 console.log('Basic save hazard checkpoint: all affected roster IDs, atomic vitality and spent receipt, stale second victim rejected.');
+
+import {campaignHazardArea} from '../src/lib/campaigns/hazardSearch';
+import {sideOfficeChoices} from '../src/lib/campaigns/sideOfficeHazard';
+const runeSession=campaign.sessions.find(s=>s.nodes['node-s8-corin-cliff-run'])!;
+const runeScene=runeSession.nodes['node-s8-corin-cliff-run'] as ExplorationScene;
+const runeScout={...levelTwo,level:8,companions:[],tempHp:0,maxHp:100,currentHp:90,ancestry:'Human',heritage:'Versatile Human',skills:{...levelTwo.skills,thievery:{modifier:17,profRank:4 as const}},explorationActivity:'Search' as const};
+const runeScoutProgress={...progress,currentNodeId:runeScene.id,partyIds:[actor.id],partyHp:{[actor.id]:90},partyConditions:{[actor.id]:[]},simpleHazardStates:{[rune.placementId]:{placementId:rune.placementId,sourceId:rune.sourceId,phase:'discovered' as const}}};
+assert.equal(campaignHazardArea(runeScene)?.placementId,rune.placementId);
+assert.ok(sideOfficeChoices(runeScene,runeScoutProgress,[runeScout]).some(c=>c.id===runeScout.id));
+const runeEntry=planHazardAttempt(runeSession,runeScoutProgress,{kind:'entry',actor:runeScout,transactionId:'solo-rune',pressureConfirmed:true,triggerSettlementReady:true},never)!;
+assert.ok(runeEntry);
+const soloReady=pendingHazardStrike(runeSession,runeEntry.progress,[runeScout],ordinarySideOfficeProjection)!;
+assert.equal(soloReady.native.basicArea?.recipients.length,1);
+assert.equal(soloReady.native.basicArea?.triggeringActorId,'comb-pc-'+runeScout.id);
+const soloResolution=settleReservedBasicSaveHazard(soloReady.snapshot,rune,0,soloReady.native.basicArea!,{next:()=>.1})!;
+assert.ok(projectHazardCheckpoint(runeEntry.progress,rune,soloReady.snapshot,soloResolution));
+console.log('Fireball Rune optional approach: source-backed reservation, single scout outside-party geometry, native settlement.');
