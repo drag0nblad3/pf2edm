@@ -1,3 +1,4 @@
+import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
 import {ownedRecoveryDcReduction} from '../imports/ownedVitalityRuntime';
 import {heritageRecoveryCheckDC} from '../../ancestryHeritageRules';
@@ -9,12 +10,27 @@ import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} fro
 import {generalFeatSlots} from '../../generalFeatSlots';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 
-/** Native builder selection, not an independently reviewed compiler source.
- * Require the exact printing and an exclusive legal general slot. */
+const guardianDiehard='feats:I0BhPWqYf1bbzEYg';
+const toughToKill='class-features:U9t3cmF4eXFiF7oI';
+type DiehardOwner=Partial<Pick<Combatant,'className'|'level'|'feats'>>;
+function classDiehardGrant(owner:DiehardOwner){
+ if(owner.className!=='Guardian'||typeof owner.level!=='number'||owner.level<3||owner.level>20||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')return;
+ const edge=classLevelFeatureRequirements('Guardian',3)?.find(g=>g.sourceId===toughToKill);
+ if(!edge||edge.choices.length||edge.grants.length!==1||edge.grants[0].uuid!=='Compendium.pf2e.feats-srd.Item.Diehard')return;
+ const parent='class-edge:'+edge.classId+':'+edge.edge;
+ const child='class-grant:'+edge.classId+':'+edge.edge+':'+guardianDiehard;
+ const matches=(owner.feats??[]).filter(f=>f.id===child&&f.name==='Diehard'&&f.publishedFeatSourceId===guardianDiehard&&f.actions==='passive'&&f.level===3&&f.category==='Feature'&&!f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===guardianDiehard&&f.sourceLink.revision===characterSourceRevision));
+ if(matches.length!==1||owner.feats?.filter(f=>f.id===parent&&f.publishedFeatSourceId===toughToKill&&f.level===3&&f.actions==='passive'&&f.category==='Feature').length!==1)return;
+ return {featId:child,slotLabel:parent};
+}
+/** Native builder selection or an exact mandatory class grant. A legal
+ * general slot or source-bound acquisition edge owns the benefit. */
 export function nativeDiehardAcquisition(sheet:CharacterSheet):DiehardAcquisition|undefined{
  if(sheet.source!=='builder'||!sheet.id||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20)return;
  const source=lookupCompendiumFeat('Diehard');
  if(!source?.rm||source.n!=='Diehard'||source.l!==1||source.c!=='general'||source.a!=='p'||source.pre||source.ra)return;
+ const classGrant=classDiehardGrant(sheet);
+ if(classGrant)return {characterId:sheet.id,...classGrant};
  const matches=sheet.feats.filter(f=>f.name.trim().toLowerCase()==='diehard');
  if(matches.length!==1)return;
  const feat=matches[0];
@@ -35,16 +51,22 @@ export function diehardCheckpointIssue(actor:Combatant,authority?:ReadonlyMap<st
  if(!expected||!actual||actor.side!=='pc'||actor.masterCombatantId||
     actor.id!==`comb-pc-${expected.characterId}`||actor.sourceCharacterId!==expected.characterId||
     actual.characterId!==expected.characterId||actual.featId!==expected.featId||actual.slotLabel!==expected.slotLabel||
-    Object.keys(actual).length!==3||dyingMaximum(actor)!==5)return 'Diehard acquisition differs from authoritative encounter input';
+    Object.keys(actual).length!==3||!hasProvenDiehard(actor))return 'Diehard acquisition differs from authoritative encounter input';
 }
-/** One native death threshold for damage and recovery. Diehard requires a
- * validated heritage grant or general-feat acquisition, never a feat name alone. */
-export function dyingMaximum(actor:Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'className'|'level'|'sourceScopedEffects'>>):number {
- // Heritage grants are projected at encounter creation and validated on restoration.
- if(ownsHeritageDiehard(actor)||scopedClassDyingMaximum(actor)===5)return 5;
+type DeathOwner=Pick<Combatant,'id'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'diehardAcquisition'|'feats'|'playerAncestry'|'playerHeritage'|'heritageDiehard'|'className'|'level'|'sourceScopedEffects'>>;
+function hasProvenDiehard(actor:DeathOwner):boolean{
  const proof=actor.diehardAcquisition;
- return proof&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId===proof.characterId&&
-  actor.id===`comb-pc-${proof.characterId}`&&actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1?5:4;
+ if(!proof||actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==proof.characterId||actor.id!==`comb-pc-${proof.characterId}`)return false;
+ if(proof.slotLabel.startsWith('class-edge:')){
+  const grant=classDiehardGrant(actor);
+  return !!grant&&grant.featId===proof.featId&&grant.slotLabel===proof.slotLabel;
+ }
+ return actor.feats?.filter(f=>f.id===proof.featId&&f.name==='Diehard'&&f.slot===proof.slotLabel&&f.category==='General').length===1;
+}
+/** One native death threshold for damage and recovery. Every increase must
+ * be from a validated heritage, feat, class grant or live scoped rule. */
+export function dyingMaximum(actor:DeathOwner):number {
+ return ownsHeritageDiehard(actor)||scopedClassDyingMaximum(actor)===5||hasProvenDiehard(actor)?5:4;
 }
 export function deathThreshold(actor:Combatant):number {
  return vitalityDeathThreshold({doomed:getConditionValue(actor,'Doomed')},dyingMaximum(actor));
