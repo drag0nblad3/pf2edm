@@ -7,6 +7,7 @@ import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures, publishedBravery, publishedStandardReactiveStrike } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
 import { enemyCreatureSize, lookupCreature } from '../../bestiary';
+import { enemyPublicDescription } from '../../enemyDescriptions';
 import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -51,6 +52,7 @@ export function spawnEncounterEnemies(
       monsterHunterCreatureKey:JSON.stringify(rawEnemy.campaignCreatureId?.trim()?['campaign',rawEnemy.campaignCreatureId.trim()]:['encounter',encounter.id,rawEnemy.id,idx]),
       monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
+      description: enemyPublicDescription({...enemy,size},enemy.compendiumId?lookupCreature(enemy.compendiumId)?.name:undefined),
       side: 'enemy',
       level: enemy.level,
       traits: [...enemy.traits],
