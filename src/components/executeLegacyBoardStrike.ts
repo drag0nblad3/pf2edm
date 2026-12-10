@@ -1,4 +1,5 @@
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
+import {scopedIncomingAttackModifiers} from '../lib/rules/imports/scopedClassRules';
 import {effectiveShieldHardness} from '../lib/playerRules';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
 import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
@@ -206,7 +207,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
       ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options?.nonlethal,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
-      extraModifiers:[...taunt.modifiers,{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],
+      extraModifiers:[...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],
     });
     let bonus=atkRes.bonus;
     if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
