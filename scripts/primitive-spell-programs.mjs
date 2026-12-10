@@ -27,6 +27,9 @@ function saveProgram(save,branches,packet){
 function sharedSaveSteps(formula,type,statistic){
  return [{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula,rollPolicy:'shared-action'}},{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic,actor:'recipient',basic:true}},{primitive:'composition.branch',input:{on:'save-degree',branches:Object.fromEntries([['criticalFailure',2],['failure',1],['success',.5],['criticalSuccess',0]].map(([d,m])=>[d,m?[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type,multiplier:m,valueBinding:'prior-shared-roll'}}]:[]]))}}];
 }
+function areaVitalSteps(rank,energy){
+ return [{primitive:'check.roll',result:'shared-amount',input:{kind:'amount',actor:'origin',formula:rank+'d8',rollPolicy:'shared-action'}},{primitive:'composition.branch',input:{when:{recipient:{trait:energy==='vitality'?'living':'undead'}},then:[{primitive:'vitality.healing',using:'shared-amount',input:{recipient:'recipient',valueBinding:'prior-shared-roll'}}],otherwise:[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},...[['criticalFailure',2],['failure',1],['success',.5]].map(([degree,multiplier])=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree},then:[{primitive:'damage.combat-application',using:'shared-amount',input:{recipient:'recipient',type:energy,multiplier,valueBinding:'prior-shared-roll'}}]}}))]}}];
+}
 function vitalSteps(rank,energy,bonus){
  const formula=rank+'d8',healTrait=energy==='vitality'?'living':'undead';
  return [{primitive:'composition.branch',input:{when:{recipient:{trait:healTrait,willing:true}},then:[{primitive:'vitality.healing',input:{recipient:'recipient',formula:formula+(bonus?'+'+bonus*rank:'')}}],otherwise:[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:energy,multiplierBinding:'basic-save-degree'}}]}}];
@@ -91,12 +94,13 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    const v=review.vitality,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],overlays=Object.values(sys.overlays??{}).map(o=>o.system);
    requireThat(review.target==='physiology'&&sys.time.value==='1 to 3'&&sys.range.value==='varies'&&baseRank===1&&!attack&&!cantrip&&!focus&&ps.length===1&&p.formula==='1d8'&&p.type===v.energy&&['vitality','void'].includes(v.energy)&&p.kinds.includes('damage')&&p.kinds.includes('healing')&&sys.defense?.save?.basic===true&&sys.defense.save.statistic==='fortitude'&&sys.heightening?.interval===1&&sys.heightening.damage[id]==='1d8'&&v.rangedBonus===8,'Unsupported vitality profile');
    requireThat(overlays.some(o=>o.time?.value==='1'&&o.range?.value==='touch')&&overlays.some(o=>o.time?.value==='2'&&o.range?.value==='30 feet'&&o.damage?.[id]?.formula==='1d8+8'&&o.heightening?.damage?.[id]==='1d8+8'),'Unbound vitality mode');
-   const profiles={},rangedProfiles={};
+   requireThat(overlays.some(o=>o.time?.value==='3'&&o.area?.type==='emanation'&&o.area.value===30&&o.target?.value==='all living and undead creatures'),'Unbound vitality emanation');
+   const profiles={},rangedProfiles={},areaProfiles={};
    for(let rank=1;rank<=10;rank++){
     const touch=vitalSteps(rank,v.energy,0),ranged=vitalSteps(rank,v.energy,v.rangedBonus);
-    checkProgram(touch,review.sourceId,rank);checkProgram(ranged,review.sourceId,rank);profiles[String(rank)]=touch;rangedProfiles[String(rank)]=ranged;
+    checkProgram(touch,review.sourceId,rank);checkProgram(ranged,review.sourceId,rank);const area=areaVitalSteps(rank,v.energy);checkProgram(area,review.sourceId,rank);profiles[String(rank)]=touch;rangedProfiles[String(rank)]=ranged;areaProfiles[String(rank)]=area;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt:30,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,vitality:v,rangedProfiles});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost:1,rangeFt:30,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,vitality:v,rangedProfiles,areaProfiles});
    continue;
   }
   if(review.allocation){

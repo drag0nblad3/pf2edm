@@ -383,3 +383,21 @@ for(const [name,undead,side] of [['Heal',false,'pc'],['Heal',true,'enemy'],['Har
  assert.deepEqual(result.snapshot.state.slice(1).map(a=>a.currentHp),[92,96]);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
 }
+
+import {primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveSpellBinding';
+// Heal emanation rolls once, heals both living sides and damages undead.
+{
+ const spell=resolvePrimitiveSpell('Heal',1,'divine',1);
+ const caster={...spellHero,level:1,heroPoints:0,className:'Cleric',spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{1:1},slotsUsed:{},spells:[spell]}],currentHp:20,maxHp:50};
+ const ally={...saveEnemy,id:'area-living',side:'pc' as const,currentHp:20,maxHp:50,tempHp:0,traits:[],resistances:[],weaknesses:[],immunities:[]},undead={...ally,id:'area-undead',side:'enemy' as const,x:3,voidHealing:true,traits:['undead']};
+ const initial=initialCombatantSnapshot([caster,ally,undead]),option=buildCastOptions(caster).find(o=>o.spell.name==='Heal')!;
+ const profile=primitiveSpellRow(option.spell,caster,3);assert.ok(profile?.emanation);
+ const ids=primitiveEmanationTargets(initial.state,caster,profile,spellGeometry)!;assert.deepEqual(ids,[ally.id,undead.id,caster.id]);
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const},request=compiledEffectSpellRequest('native-area-heal',selection,ids);
+ assert.equal(previewCompiledEffectSpell(initial,compiledEffectSpellRequest('omit-area-heal',selection,[ally.id]),spellGeometry).allowed,false);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.3,.01][draws++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,2);
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.deepEqual(result.snapshot.state.map(a=>a.currentHp),[23,23,14]);
+}

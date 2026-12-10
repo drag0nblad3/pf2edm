@@ -19,7 +19,7 @@ import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
 import {getEffectiveAC,getTargetVisibilityState} from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
-import {validateSpellPoint} from './spellTargeting';
+import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {ProjectileRule} from './spellAllocation';
@@ -39,11 +39,11 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
  const allocated=row&&'allocation' in row?row.allocation:undefined;
  const vital=row&&'vitality' in row?row.vitality:undefined;
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
-  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':hit.rng!==row.rangeFt+' feet')||hit.tg!==row.targetText||
+  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':hit.rng!==row.rangeFt+' feet')||hit.tg!==row.targetText||
   spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
   !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
- const rank=effectiveSpellRank(spell,caster.level),steps=((vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)];
+ const rank=effectiveSpellRank(spell,caster.level),steps=((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)];
  if(!isJson(steps)||!Array.isArray(steps))return;
  const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
  const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
@@ -55,16 +55,28 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
  const nativeOnly=isPrimitiveGroupedAttack(steps);
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:allocation?.count??primitiveTargetMaximum(row,rank)};
+ const emanation=!!vitality&&cost===3;
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:emanation?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
+/** Geometry owns recipients, not request choices. Include the origin by
+ * default, consistent with the board's ordinary Heal/Harm emanation mode.
+ * Resolve the origin last so self-damage cannot interrupt other recipients. */
+export function primitiveEmanationTargets(state:readonly Combatant[],caster:Combatant,profile:BoundPlan,g:StrikeGeometry):string[]|undefined{
+ if(!profile.emanation||!profile.vitality)return;
+ const area=resolveSpellArea({targetType:'emanation',rangeFt:profile.rangeFt,areaRadiusFt:profile.rangeFt},caster,undefined,profile.rangeFt,g.encounter,g.tileMap,true);
+ if(!area)return;
+ const energy=profile.vitality.energy;
+ const ids=spellAreaTargets(area,state,caster.id,true).filter(target=>vitalityRecipientMode(energy,target,target.side===caster.side,true)!=='none').map(target=>target.id);
+ return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
+}
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry){
- if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side)==='none':profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.emanation&&caster.id!==target.id&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!target.voidHealing&&!target.traits?.includes('undead'))return 'Requires undead or void-healing recipient';
  if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>a.masterCombatantId===caster.id||a.masterCombatantId===target.id))return 'Linked actors not migrated';
  if(g.reviewedAuras||g.regeneration?.grants.length||state.some(a=>a.regenerationState||a.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
- const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side)==='damage':profile.row.target==='enemy';
+ const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='damage':profile.row.target==='enemy';
  if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  if(damaging&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
  if(profile.row.traits.includes('attack')){
@@ -82,7 +94,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  * interruption, eligibility, receipts and publication. */
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>){
  const {row,rank,steps}=profile,spell=plan.spell;
- const traits=[...new Set([...row.traits,...(profile.vitality&&profile.cost===2?['concentrate']:[])])];
+ const traits=[...new Set([...row.traits,...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:'creature',min:1,max:profile.maxTargets},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
@@ -119,7 +131,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const sc=origin.spellcasters?.[plan.casterIndex];if(!sc)return;
   return {ordinaryRollAuthorized:true,dc:resolveSpellDC(origin,sc.spellDC,sc.ability).total};
  });
- const sharedRoll=nativePrimitiveSharedRoll(lookup,(_state,_origin,_source,formula)=>profile.shared?formula:undefined);
+ const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();
  native.register('roll.shared-amount',sharedRoll.contract);
  native.register('check.spell-attack',attack.contract);
@@ -132,7 +144,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const operations=compilePrimitiveSteps(steps,{namespace:actionId}).operations;
  const durations:NonNullable<NativeConditionReview['durations']>=Object.fromEntries(operations.filter(o=>o.type==='condition.apply'&&o.data.duration).map(o=>[o.id,{kind:'explicit',policy:{roundPolicy:'origin-start-or-elapsed'}}]));
  const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const,...(profile.shared?{targetOrder:'effect-major' as const}:{})}:{})};
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const}:{}),recipientPredicates:true,ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
  if(!result.ok)return;
  // All leaves depend on the existing target eligibility producer. Their
  // other dependencies remain untouched and are evaluated by EffectRegistry.
