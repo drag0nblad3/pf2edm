@@ -1,7 +1,7 @@
 import type { SessionNode } from '../../../types/pf2e';
 import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.jpg';
 import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import { VAULT_CLIMAX_ENCOUNTER, PUDDLES_DOCKS_ENCOUNTER, CAIRNLANDS_CAUSEWAY_ENCOUNTER, AZLANTI_SANCTUM_ENCOUNTER } from './sessionOneEncounters';
+import { VAULT_CLIMAX_ENCOUNTER } from './sessionOneEncounters';
 
 export const nodes: Record<string, SessionNode> = {
     'node-cairnlands-approach': {

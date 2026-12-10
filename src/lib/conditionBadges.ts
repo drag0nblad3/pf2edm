@@ -26,19 +26,6 @@ export interface CombatantConditionSummary {
   persistentDamages: PersistentDamageBadge[];
 }
 
-export function modTypeShort(t?: ModifierKind): string {
-  switch (t) {
-    case 'status':
-      return 'Status';
-    case 'circumstance':
-      return 'Circ';
-    case 'item':
-      return 'Item';
-    default:
-      return '';
-  }
-}
-
 export function modTypeLetter(t?: ModifierKind): string {
   switch (t) {
     case 'status':

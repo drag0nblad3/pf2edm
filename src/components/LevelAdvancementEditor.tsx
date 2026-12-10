@@ -1,5 +1,5 @@
 import {newApparitionOptions} from '../lib/campaigns/animistAdvancement';
-import React,{useMemo,useState} from 'react';
+import {useMemo,useState} from 'react';
 import type {AttributeKey,CampaignState,CharacterSheet,SkillKey} from '../types/pf2e';
 import {ALL_SKILLS} from '../lib/pf2eRules';
 import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvancementDraft} from '../lib/campaigns/levelAdvancementDraft';

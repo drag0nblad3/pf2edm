@@ -12,7 +12,6 @@ import {
  */
 
 const ascendantCourtMap = FUTURE_SESSION_BATTLEMAPS.ascendantCourtMap;
-const starstoneChasmMap = FUTURE_SESSION_BATTLEMAPS.starstoneChasmMap;
 
 export const nodes: Record<string, SessionNode> = {
   // 1. OPENING BRIEFING: THE DECEMVIRATE AT THE ASCENDANT COURT

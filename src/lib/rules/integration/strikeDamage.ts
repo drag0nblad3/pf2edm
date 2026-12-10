@@ -20,7 +20,7 @@ import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
 import { rogueSneakAttackWeaponEligible } from './sneakAttack';
 import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnimals';
-import { monsterStrikeRiders } from '../../monsterRules';
+import { monsterStrikeRiders, monsterStrikeRiderApplies } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { hasCriticalHitImmunity,supportedAdditionalDamage } from '../../damagePackets';
 import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
@@ -139,6 +139,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
     if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
     for(const rider of monsterStrikeRiders(attacker)){
+      if(!monsterStrikeRiderApplies(rider,weapon))continue;
       if(rider.predicate==='pack'&&(weapon.id===DIRE_WOLF_JAWS_ID||attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId))&&!reviewedPackAttack(attacker))continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
       if(!eligible)continue;

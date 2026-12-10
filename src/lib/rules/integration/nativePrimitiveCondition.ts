@@ -30,7 +30,7 @@ export interface NativeConditionReview {
 // These conditions have intrinsic recovery in the native engine. Conditions
 // such as Off-Guard, Clumsy or Slowed may instead inherit the owning effect's
 // lifetime; absent that authority, do not assume they last indefinitely.
-const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened']);
+const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued']);
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
@@ -79,10 +79,10 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
-export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
- function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource){
+export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
+ function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,settling=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
-  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||origin.defeated||recipient.defeated||
+  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||(!settling||!finishPaidArea)&&(origin.defeated||recipient.defeated)||
    !eligible(state,originId,recipientId,source))throw Error('Unbound native condition recipient');
   return recipient;
  }
@@ -96,18 +96,21 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   // delegates these to advanceDuration; no extra group or timer is registered.
   return {...data.condition,durationRounds:duration.remaining,expiresOnId:duration.actorId,expiresAt:duration.boundary};
  }
- function invoke(state:readonly Combatant[],v:EffectInvocation){
+ function invoke(state:readonly Combatant[],v:EffectInvocation,settling=false){
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
   const registered=lookup(v.action.definition.id);
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    data.recipient==='recipient'&&(v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))||data.recipient==='origin'&&(v.effect.scope==='target'||v.targetId!==undefined))throw Error('Invalid condition invocation');
   const recipientId=data.recipient==='origin'?context.actorId:v.targetId!;
-  target(state,context.actorId,recipientId,context.source);
-  materialize(state,context.actorId,recipientId,context.source,data);
+  const recipient=target(state,context.actorId,recipientId,context.source,settling);
+  if(!recipient.defeated)materialize(state,context.actorId,recipientId,context.source,data);
   return {data,recipientId,instance};
  }
  function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,applicationId:string){
-  const recipient=target(state,originId,recipientId,action.source);
+  const recipient=target(state,originId,recipientId,action.source,true);
+  // A paid simultaneous area has already validated its living recipients.
+  // If its preceding damage defeats one, skip that rider, not the cast.
+  if(recipient.defeated)return {state:[...state],applied:false};
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   if(explicitEffectTraitImmunities(recipient,traits).length||explicitConditionImmunity(recipient,data.condition))
    return {state:[...state],applied:false};
@@ -119,7 +122,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   type,targetScoped:true,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-condition-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v){
-   const {data,recipientId,instance}=invoke(state,v);
+   const {data,recipientId,instance}=invoke(state,v,true);
    const applicationId=v.occurrenceId;
    const result=transition(state,v.action.definition,v.action.context.actorId,recipientId,data,applicationId);
    return {status:'continue',events:[],trace:[],changes:[{id:applicationId+':condition',type,entityId:recipientId,source:v.action.definition.source,

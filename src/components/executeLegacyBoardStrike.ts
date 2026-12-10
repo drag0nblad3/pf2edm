@@ -1,156 +1,64 @@
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
-import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment} from '../lib/playerRules';
+import {effectiveShieldHardness} from '../lib/playerRules';
 import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
 import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
-import {maneuverDefenseDC,strikeLethality,nativeNonlethal,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
-import {sustainedHexCondition,lifeBoostCondition,witchConditionValue,planFreeWitchHex,planCompiledCackle,phaseFamiliarCandidate,planPhaseFamiliar,evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
-import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { buildAreaWaveCells, cellsForCombatant, computeVfxDurationMs, countFormulaDice, countSpellDice, defenseOverlayItemsFromEventData, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType, type DefenseOverlayItem } from '../lib/rules/combat/attackVfx';
-import { weaponGripTraits, canDemoralizeWhileRaging, demoralizeHasIntimidatingGlare, recordedDragonRageType, spiritRageGhostTouch, elementalRageChoices, canSecondWind, recordSuperstitionWitness } from '../lib/playerRules';
-import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
+import {maneuverDefenseDC,strikeLethality} from '../lib/rules/combat/statistics';
+import {phaseFamiliarCandidate} from '../lib/rules/integration/witchHexEffects';
+import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
+import { cellsForCombatant, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
+import { spiritRageGhostTouch } from '../lib/playerRules';
+import {consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
 import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
-import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
+import {GUARD_CROSSBOW_ID} from '../lib/rules/integration/guardWeapons';
 import {isPublishedReloadWeaponId} from '../lib/rules/integration/publishedReloadStock';
-import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
-import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
-import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
+import {isReviewedThrownWeaponId} from '../lib/rules/integration/dockhandBottle';
+import {isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
+import {revealWispShock} from '../lib/rules/integration/wispVisibility';
 import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
 import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
-import {recordBasicFeint,consumeFeintAttackEffects,ownsOverextendingFeint,recordOverextendingFeint,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
+import {consumeFeintAttackEffects,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Flame,
-  Footprints,
-  Gavel,
-  Heart,
-  Layers,
-  LocateFixed,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Swords,
-  Wind,
-  X,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
-import {
-  CharacterSheet,
   Combatant,
-  CombatEncounterData,
-  CombatLogEntry,
-  ConditionInstance,
-  SkillKey,
-  ConditionName,
-  DarknessZone,
-  DegreeOfSuccess,
-  FloatingText,
-  ImportedFeat,
-  MapLightSource,
-  PendingHeroReroll,
-  CombatObjective,
-  PendingReaction,
-  RecallQuestionKey,
-  SaveKey,
-  SpellEntry,
-  SpellcasterProfile,
-  DailyResources,
   WeaponAttack,
 } from '../types/pf2e';
 import {
   addOrUpdateCondition,
-  resolveRolledEffectSave,
-  buildTileMap,
   cannotAct,
-  checkLineAndCover,
-  getAreaCoverBonus,
-  resolveCombatPerceptionDC,
   getEffectiveSkill,
-  resolveCombatSkillCheck,
-  isOffGuardAgainst,
   isShieldBroken,
-  statusBonus,
-  statusPenalty,
-  tickConditionDurations,
   unseenStateFor,
-  computeReachableCells,
-  computeSquareLightLevel,
-  decideEnemyAction,
-  findOpenTileNear,
-  getBurstCells,
-  getConeCells,
   getConditionValue,
   getEffectiveAC,
   getEffectiveAttackBonus,
   getEffectiveSave,
-  resolveAthleticsDefenseDC,
-  getEmanationCells,
-  getLineCells,
-  getPf2eDistanceFt3D,
   getTargetVisibilityState,
-  getTileElevationFt,
   hasCondition,
-  initializeEncounterWithExploration,
-  isFlankedBy,
   removeCondition,
-  tileKey,
-  occupiedSquareKeys,
-  creatureDistanceFt, withinCreatureReach, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
+  creatureDistanceFt, withinCreatureReach, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
-  dcBoundToModBound,
-  deduceBaseTargetFromRoll,
-  deduceSaveModFromHiddenSave,
-  formatEnemyAcLabel,
-  formatEnemyHpStatus,
-  formatNumericBound,
-  getEnemyKnowledge,
-  getEnemyWoundStatus,
-  getRecallEscalationInfo,
-  mergeBound,
-  RecallSkillOption,
-  resolveOrganizedPlayRecallKnowledge,
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import {
   computeMAP,
-  degreeColorClass,
   degreeLabel,
   evaluateDegreeOfSuccess,
-  extractCritTraitDie,
   formatMod,
-  getLevelDC,
   rollD20,
   rollDie,
   rollFormula,
-  rollSecretCheck,
-  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage, resolveDamagePackets } from '../lib/damagePackets';
+import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, ironCommandEligible, ironCommandDecision, grandeurReveal, championDevotionStatistic, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
-import {eligibleSpellstrike,devisedForStrike,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,swashbucklerBravado,rangerPrecisionDice,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
+import { CHAMPION_REACTIONS, championHitTargetEligible, ironCommandEligible } from '../lib/rules/progression/champion';
+import {devisedForStrike,consumeGuidance,investigatorWeapon,stratagemAttributeDelta,canOfferReaction,championReactionInRange} from '../lib/playerRules';
 import {
-  CombatResultBanner,
-  CombatResultOverlay,
-  CombatVfxEvent,
-  CombatVfxLayer,
-  PersistentDamageIcon,
-  SpellTargetPromptIcon,
-  StatModifierIcon,
   vfxColorForDamageType,
 } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';

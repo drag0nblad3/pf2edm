@@ -6,7 +6,7 @@ import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry'
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
-import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
+import { hasCondition } from '../../combatEngine';
 import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playerRules';
 import {occupiedReviewedGrabLimb} from './monsterGrab';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';

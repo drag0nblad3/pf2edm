@@ -1,4 +1,3 @@
-import React from 'react';
 import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';

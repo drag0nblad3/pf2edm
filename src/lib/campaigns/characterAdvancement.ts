@@ -25,19 +25,8 @@ import {advanceAdditionalLores} from '../rules/exploration/skillTrainingFeats';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP } from '../iconicLevelPlans';
 import {
   AttributeKey,
-  CampaignState,
-  CampaignVaultItem,
   CharacterSheet,
-  CompletedSessionRecord,
-  ConsumableItem,
-  DebriefScene,
-  DowntimeActivityRecord,
-  ProficiencyRank,
-  SessionCompletionExtras,
-  SessionModule,
-  SessionValidationReport,
   SkillKey,
-  SpellEntry,
 } from '../../types/pf2e';
 import { classifyImportedFeat, resolveSpellEntry } from '../pf2eCompendium';
 import { normalizeRulesName } from '../pf2eRulesCompendium';
