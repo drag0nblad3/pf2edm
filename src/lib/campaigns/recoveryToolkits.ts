@@ -1,12 +1,17 @@
 import {skillActionCandidates} from '../rules/exploration/skillActionAccess';
 import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery} from '../rules/exploration/medicineFeats';
-import {repairMinutes,repairAssurance} from '../rules/exploration/repairFeats';
+import {repairMinutes,repairAssurance,canImproviseRepair} from '../rules/exploration/repairFeats';
 import {treatWoundsImmunityMinutes,wardMedicCapacity} from '../restTracking';
 import type {CharacterSheet} from '../../types/pf2e';
 import {ownedToolkit,toolkitCheckModifier,type OwnedToolkit} from '../equipmentToolkits';
 
 export type RecoveryToolkit='healing'|'repair';
 export const partyRecoveryToolkit=(party:readonly CharacterSheet[],kind:RecoveryToolkit)=>ownedToolkit(party,kind);
+
+/** Ordinary repair permission is shared by selection and actual settlement. */
+export function repairPractitionerEligible(actor:CharacterSheet,kit?:OwnedToolkit):boolean{
+ return !!actor.skills?.crafting&&(!!kit||canImproviseRepair(actor));
+}
 
 /** Shared ordinary recovery candidate selection using the same available kits as settlement. */
 export function recoveryCandidates(medics:CharacterSheet[],crafters:CharacterSheet[],hp:number,healingKit?:OwnedToolkit,repairKit?:OwnedToolkit){
@@ -24,10 +29,11 @@ const continualMedic=medics.filter(a=>treatWoundsImmunityMinutes(a)===10)
 .sort((a,b)=>mod(b,'medicine')-mod(a,'medicine'))[0];
 const wardMedic=medics.filter(a=>wardMedicCapacity(a)>1)
 .sort((a,b)=>mod(b,'medicine')-mod(a,'medicine'))[0];
-const bestCrafter = skillActionCandidates(crafters,'crafting',0).sort((a,b)=>mod(b,'crafting')-mod(a,'crafting'))[0];
-const quickCrafter=crafters.filter(a=>repairMinutes(a)===1)
+const availableCrafters=crafters.filter(a=>repairPractitionerEligible(a,repairKit));
+const bestCrafter = skillActionCandidates(availableCrafters,'crafting',0).sort((a,b)=>mod(b,'crafting')-mod(a,'crafting'))[0];
+const quickCrafter=availableCrafters.filter(a=>repairMinutes(a)===1)
 .sort((a,b)=>mod(b,'crafting')-mod(a,'crafting'))[0];
-const assuranceCrafter=crafters.filter(a=>repairAssurance(a)!==undefined)
+const assuranceCrafter=availableCrafters.filter(a=>repairAssurance(a)!==undefined)
 .sort((a,b)=>(repairAssurance(b)??0)-(repairAssurance(a)??0)||repairMinutes(a)-repairMinutes(b))[0];
 
  return {bestMedic,assuranceMedic,natureMedic,natureAssuranceMedic,surgeryMedic,continualMedic,wardMedic,bestCrafter,quickCrafter,assuranceCrafter};

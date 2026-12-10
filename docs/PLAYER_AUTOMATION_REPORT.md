@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`321a59d30f`](https://github.com/drag0nblad3/pf2edm/commit/321a59d30f242fd4cd67e054fd2c9669f3736fbf). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`36c92793e4`](https://github.com/drag0nblad3/pf2edm/commit/36c92793e4f26ae12d05a1422bdd778e66d52041). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,25 +9,25 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3611 | 3 | 0 | 171 | 3 | 3 | 3431 |
-| familiar/familiar | 79 | 0 | 0 | 0 | 0 | 0 | 79 |
+| All playable | 3548 | 3 | 0 | 178 | 3 | 3 | 3361 |
+| familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| feat/ancestry | 977 | 0 | 0 | 62 | 0 | 0 | 915 |
-| feat/archetype | 668 | 0 | 0 | 60 | 0 | 0 | 608 |
-| feat/class | 674 | 3 | 0 | 10 | 0 | 3 | 658 |
+| feat/ancestry | 964 | 0 | 0 | 62 | 0 | 0 | 902 |
+| feat/archetype | 664 | 0 | 0 | 60 | 0 | 0 | 604 |
+| feat/class | 667 | 3 | 0 | 10 | 0 | 3 | 651 |
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
-| feat/skill | 162 | 0 | 0 | 0 | 0 | 0 | 162 |
-| spell/cantrip | 120 | 0 | 0 | 7 | 0 | 0 | 113 |
-| spell/focus | 292 | 0 | 0 | 9 | 3 | 0 | 280 |
-| spell/ranked | 606 | 0 | 0 | 22 | 0 | 0 | 584 |
+| feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
+| spell/cantrip | 117 | 0 | 0 | 10 | 0 | 0 | 107 |
+| spell/focus | 292 | 0 | 0 | 10 | 3 | 0 | 279 |
+| spell/ranked | 577 | 0 | 0 | 25 | 0 | 0 | 552 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | ancestry/aiuvarin | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/anadi | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
+| ancestry/anadi | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/android | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/ardande | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
+| ancestry/ardande | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/athamaru | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/automaton | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | ancestry/awakened-animal | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
@@ -44,7 +44,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/dromaar | 4 | 0 | 0 | 1 | 0 | 0 | 3 |
 | ancestry/duskwalker | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/dwarf | 28 | 0 | 0 | 8 | 0 | 0 | 20 |
-| ancestry/elf | 32 | 0 | 0 | 6 | 0 | 0 | 26 |
+| ancestry/elf | 31 | 0 | 0 | 6 | 0 | 0 | 25 |
 | ancestry/fadrim | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/faun | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/fetchling | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
@@ -64,61 +64,61 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | ancestry/kitsune | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/kobold | 22 | 0 | 0 | 8 | 0 | 0 | 14 |
 | ancestry/leshy | 18 | 0 | 0 | 6 | 0 | 0 | 12 |
-| ancestry/lizardfolk | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
-| ancestry/merfolk | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| ancestry/minotaur | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
+| ancestry/lizardfolk | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
+| ancestry/merfolk | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| ancestry/minotaur | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/naari | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/nagaji | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/nephilim | 47 | 0 | 0 | 0 | 0 | 0 | 47 |
-| ancestry/nymph | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| ancestry/nymph | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
 | ancestry/orc | 18 | 0 | 0 | 5 | 0 | 0 | 13 |
 | ancestry/oread | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/poppet | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| ancestry/ratfolk | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
+| ancestry/ratfolk | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/reflection | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/samsaran | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/sarangay | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/shisk | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/shoony | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/skeleton | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/sprite | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
+| ancestry/sprite | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/strix | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/suli | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/surki | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
+| ancestry/surki | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/sylph | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/talos | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/tanuki | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/tengu | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
-| ancestry/tripkee | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
+| ancestry/tripkee | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/undine | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/vanara | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/vishkanya | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
+| ancestry/vishkanya | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | ancestry/wayang | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/yaksha | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/yaoguai | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| cantrip/arcane | 57 | 0 | 0 | 6 | 0 | 0 | 51 |
-| cantrip/divine | 34 | 0 | 0 | 2 | 0 | 0 | 32 |
-| cantrip/occult | 40 | 0 | 0 | 2 | 0 | 0 | 38 |
-| cantrip/primal | 46 | 0 | 0 | 5 | 0 | 0 | 41 |
+| cantrip/arcane | 55 | 0 | 0 | 8 | 0 | 0 | 47 |
+| cantrip/divine | 31 | 0 | 0 | 4 | 0 | 0 | 27 |
+| cantrip/occult | 37 | 0 | 0 | 3 | 0 | 0 | 34 |
+| cantrip/primal | 43 | 0 | 0 | 7 | 0 | 0 | 36 |
 | class/alchemist | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
 | class/animist | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | class/barbarian | 29 | 0 | 0 | 0 | 0 | 3 | 26 |
-| class/bard | 32 | 0 | 0 | 0 | 0 | 0 | 32 |
+| class/bard | 31 | 0 | 0 | 0 | 0 | 0 | 31 |
 | class/champion | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | class/cleric | 29 | 0 | 0 | 0 | 0 | 0 | 29 |
 | class/commander | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| class/druid | 31 | 0 | 0 | 0 | 0 | 0 | 31 |
+| class/druid | 29 | 0 | 0 | 0 | 0 | 0 | 29 |
 | class/exemplar | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | class/fighter | 40 | 1 | 0 | 4 | 0 | 0 | 35 |
 | class/guardian | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | class/gunslinger | 21 | 0 | 0 | 0 | 0 | 0 | 21 |
 | class/inventor | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
-| class/investigator | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
-| class/kineticist | 50 | 0 | 0 | 0 | 0 | 0 | 50 |
+| class/investigator | 22 | 0 | 0 | 0 | 0 | 0 | 22 |
+| class/kineticist | 48 | 0 | 0 | 0 | 0 | 0 | 48 |
 | class/magus | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
 | class/monk | 35 | 0 | 0 | 6 | 0 | 0 | 29 |
 | class/necromancer | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
-| class/oracle | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
+| class/oracle | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | class/psychic | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | class/ranger | 32 | 2 | 0 | 0 | 0 | 0 | 30 |
 | class/rogue | 33 | 1 | 0 | 0 | 0 | 0 | 32 |
@@ -129,10 +129,10 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 424 | 0 | 0 | 19 | 0 | 0 | 405 |
-| ranked/divine | 228 | 0 | 0 | 6 | 0 | 0 | 222 |
-| ranked/occult | 353 | 0 | 0 | 13 | 0 | 0 | 340 |
-| ranked/primal | 350 | 0 | 0 | 13 | 0 | 0 | 337 |
+| ranked/arcane | 402 | 0 | 0 | 21 | 0 | 0 | 381 |
+| ranked/divine | 215 | 0 | 0 | 7 | 0 | 0 | 208 |
+| ranked/occult | 329 | 0 | 0 | 15 | 0 | 0 | 314 |
+| ranked/primal | 340 | 0 | 0 | 15 | 0 | 0 | 325 |
 
 ## Archive roots (separate denominator, not playable coverage)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -147,19 +147,21 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - action:agile_shield_grip: 1
 - action:assisting_shot: 1
 - action:battle_medicine: 1
+- action:bon_mot: 1
 - action:brutish_shove: 1
 - action:catfolk_dance: 1
 - action:class_stance: 6
 - action:combat_assessment: 1
 - action:combat_grab: 1
 - action:conceal_spell: 1
-- action:custom_active: 640
+- action:custom_active: 635
 - action:devoted_guardian: 1
 - action:double_slice: 1
 - action:dragging_strike: 1
 - action:dueling_parry: 1
 - action:everstand_stance: 1
 - action:exacting_strike: 1
+- action:fascinating_performance: 1
 - action:furious_finish: 1
 - action:goblin_song: 1
 - action:grasping_reach: 1
@@ -185,37 +187,37 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 - action:widen_spell: 1
 - dedication-reminder: 23
 - import:automated: 46
-- import:resolved: 2462
-- manual-fallback: 1441
-- rank-1:automated: 42
-- rank-1:manual-fallback: 388
-- rank-1:resolved: 474
+- import:resolved: 2432
+- manual-fallback: 1394
+- rank-1:automated: 44
+- rank-1:manual-fallback: 372
+- rank-1:resolved: 463
 - rank-1:reviewed-atomic-direct-save: 5
-- rank-1:save-outcomes: 23
-- rank-2:automated: 46
-- rank-2:manual-fallback: 597
-- rank-2:resolved: 716
-- rank-2:reviewed-atomic-direct-save: 10
-- rank-2:save-outcomes: 29
-- rank-3:automated: 48
-- rank-3:manual-fallback: 801
-- rank-3:resolved: 970
-- rank-3:reviewed-atomic-direct-save: 15
-- rank-3:save-outcomes: 36
+- rank-1:save-outcomes: 27
+- rank-2:automated: 48
+- rank-2:manual-fallback: 568
+- rank-2:resolved: 692
+- rank-2:reviewed-atomic-direct-save: 11
+- rank-2:save-outcomes: 34
+- rank-3:automated: 50
+- rank-3:manual-fallback: 759
+- rank-3:resolved: 936
+- rank-3:reviewed-atomic-direct-save: 17
+- rank-3:save-outcomes: 43
 - registered-stance: 6
-- scoped-spell-evidence: 36
+- scoped-spell-evidence: 43
 - structured-dedication: 60
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 59; shape-blocked 4592. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 61; shape-blocked 4590. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
 | ActiveEffectLike | yes | 782 | 6 | 211 |
-| FlatModifier | yes | 1580 | 31 | 188 |
+| FlatModifier | yes | 1580 | 33 | 186 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 12 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |
@@ -252,7 +254,7 @@ The CI artifact owned-rule-readiness.json includes exact source IDs and prefligh
 
 ## Mechanical dependency priorities (independent of coverage status)
 
-Explicit requirements: 67 / 4609 source rows. Requirements not declared are review gaps, not proof of absent mechanics. Provisional declarations are incomplete. Counts rank low-level dependency opportunities; do not sum them into coverage totals.
+Explicit requirements: 67 / 4546 source rows. Requirements not declared are review gaps, not proof of absent mechanics. Provisional declarations are incomplete. Counts rank low-level dependency opportunities; do not sum them into coverage totals.
 
 | Concept | Stage | Reviewed sources | Provisional sources | Low-level sources |
 |---|---|---:|---:|---:|

@@ -1,10 +1,12 @@
+import {isBasicTimedBuffSource} from '../../compendium/basicTimedBuffSpells';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
-import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
-import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
-import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
+import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
+import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
+import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
+import {projectPrimitiveSaveSpell} from '../../compendium/primitiveSpellDisplay';
 import {legacyPreparationAccess} from './preparationAccess';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
@@ -241,10 +243,18 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
+  // Re-resolve only exact published timed-buff roots. A stored manual flag
+  // must not override a now-supported canonical rank profile. Other custom
+  // or malformed profiles retain their existing fail-closed handling.
+  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&isBasicTimedBuffSource(spell.publishedSpellSourceId)){
+    const canonical=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
+    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&canonical.rankProfiles)
+      return {...canonical,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+  }
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly?{manualOnly:true}: {})};
+  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!(isBasicTimedBuffSource(refreshed.publishedSpellSourceId)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */
@@ -292,7 +302,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
   }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
-  const h = spellFromCompendium(
+  const h = projectPrimitiveSaveSpell(spellFromCompendium(
     hit,
     {
       id: spell.id,
@@ -304,7 +314,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
       isInnate: spell.isInnate,
     },
     rank
-  );
+  ),hit,rank);
   return {
     ...spell,
     rank,
@@ -315,6 +325,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
     // Reviewed outcome tables can have rank-specific persistent riders.
     saveOutcomes: spell.ruleStatus==='custom' ? spell.saveOutcomes : h.saveOutcomes??spell.saveOutcomes,
     saveModifiers: spell.ruleStatus==='custom' ? spell.saveModifiers : h.saveOutcomes ? h.saveModifiers : spell.saveModifiers,
+    ...(spell.ruleStatus!=='custom'&&h.saveOutcomes&&h.targetCount?{targetType:h.targetType,targetCount:h.targetCount}:{}),
     areaRadiusFt: spell.areaRadiusFt,
   };
 }

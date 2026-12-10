@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type {CharacterSheet,ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
+import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 
@@ -27,6 +27,17 @@ assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
 const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
+
+// Hobnobber's master Diplomacy protection uses the same degree primitive as
+// Recall Knowledge. It applies to the chosen statistic, not merely owning a feat.
+const hobnobber={...lockActor,level:7,skills:{...lockActor.skills,diplomacy:{profRank:6 as const,modifier:12}},feats:[classifyImportedFeat('Hobnobber','Skill',1)]};
+const rumor:ExplorationHotspot={id:'rumor',label:'Gather information',description:'Ask around',skill:'diplomacy',checkAction:'gather-information',dc:24,outcomes:{success:'Useful rumor',failure:'Nothing',criticalFailure:'Misleading rumor'}};
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[hobnobber],'auto'),()=>1)?.narrative,'Nothing');
+const expertHobnobber={...hobnobber,skills:{...hobnobber.skills,diplomacy:{profRank:4 as const,modifier:12}}};
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[expertHobnobber],'auto'),()=>1)?.narrative,'Misleading rumor');
+assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[{...hobnobber,feats:[]}],'auto'),()=>1)?.narrative,'Misleading rumor');
+const unrelated={...rumor,checkAction:'request' as const};
+assert.equal(resolveExplorationAttempt(unrelated,resolveExplorationCheck(unrelated,[hobnobber],'auto'),()=>1)?.narrative,'Misleading rumor');
 
 // Actual dialogue and authored identification use the same action choices.
 const performer={...lockActor,skills:{...lockActor.skills,diplomacy:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Impressive Performance','Skill',1)]};
@@ -61,3 +72,22 @@ const investigator={...performer,level:7,feats:[entourageSource]};
 assert.deepEqual(defaultOwnedRuleDisposition('feats:6vwLzzrFfeiR9pm0'),[]);
 assert.equal(resolveDialogueCheck(gathering,[investigator],'auto')?.modifier,resolveDialogueCheck(gathering,[{...investigator,feats:[]}],'auto')!.modifier+1);
 assert.equal(resolveDialogueCheck(impression,[investigator],'auto')?.modifier,resolveDialogueCheck(impression,[{...investigator,feats:[]}],'auto')?.modifier);
+
+// Quick Identification reuses the actual selected check statistic and clock.
+import {hotspotMinutes,dialogueMinutes} from '../src/lib/campaigns/explorationTime';
+import {resolveDialogueNarration} from '../src/lib/campaignExploration';
+const quickIdentifier={...identifier,feats:[classifyImportedFeat('Quick Identification','Skill',1)]};
+assert.equal(hotspotMinutes(identify,identifier,'arcana'),10);
+const idCheck=resolveExplorationCheck(identify,[quickIdentifier],'auto')!;
+assert.equal(hotspotMinutes(identify,idCheck.actor,idCheck.actionSkill),1);
+const masterIdentifier={...quickIdentifier,level:7,skills:{...quickIdentifier.skills,arcana:{profRank:6 as const,modifier:15}}};
+assert.equal(hotspotMinutes(identify,masterIdentifier,'arcana'),.1);
+assert.equal(hotspotMinutes({...identify,timeMinutes:.1},quickIdentifier,'arcana'),.1);
+const quickAppraiser={...appraiser,feats:[...appraiser.feats,...quickIdentifier.feats]};
+const appraisal=resolveExplorationCheck(identify,[quickAppraiser],'auto')!;
+assert.equal(appraisal.actionSkill,'crafting');
+assert.equal(hotspotMinutes(identify,appraisal.actor,appraisal.actionSkill),10);
+const inquiry:DialogueOption={id:'identify-dialogue',label:'Identify the item',skill:'arcana',checkAction:'identify-magic-item',dc:15,outcomes:{success:'Identified',failure:'Unclear'}};
+const outcome=resolveDialogueNarration(inquiry,masterIdentifier,[masterIdentifier],masterIdentifier.id,()=>10)!;
+assert.equal(outcome.actionSkill,'arcana');
+assert.equal(dialogueMinutes(inquiry,masterIdentifier,outcome.actionSkill),.1);

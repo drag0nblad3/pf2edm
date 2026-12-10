@@ -1,10 +1,11 @@
-import {monsterHunterCandidates,consumeMonsterHunterReward,canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
-import { loremasterEtudeOptions, counterPerformanceModes, planCounterPerformance, betterCounterResult, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
+import {canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
+import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
+import {automaticRecallOptions} from '../lib/enemyIntel';
 import { RecallKnowledgeModal } from './RecallKnowledgeModal';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewContext}) {
-  const { tileMap, setCombatants, combatants, recallSelection, recallModalTargetId, setRecallModalTargetId, activeCombatant, handleConfirmRecallKnowledge } = context;
+  const { encounter,round,turnOwner,activeActionsRemaining,tileMap, setCombatants, combatants, recallSelection, recallModalTargetId, setRecallModalTargetId, activeCombatant, handleConfirmRecallKnowledge } = context;
   return (<>
       {/* PF2e Remastered / Organized Play Recall Knowledge Modal */}
       {activeCombatant && (recallModalTargetId||activeCombatant.combatAssessmentOffer) && (() => {
@@ -19,6 +20,8 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             target={rkTarget}
             assessmentBonus={activeCombatant.combatAssessmentOffer?.bonus}
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
+            ordinaryAvailable={activeActionsRemaining>0||!!activeCombatant.combatAssessmentOffer||recallSelection?.hunterId===activeCombatant.id}
+            automaticOptionIds={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id?automaticRecallOptions(activeCombatant,rkTarget,{encounterId:encounter.id,round}).map(o=>o.id):[]}
             tellableAllies={activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
             etudeOptions={loremasterEtudeOptions(activeCombatant,combatants,tileMap)}
             onCancel={() => {setRecallModalTargetId(null);if(activeCombatant.combatAssessmentOffer)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,combatAssessmentOffer:undefined}:c));}}

@@ -1,18 +1,16 @@
 import { equipmentRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
+import type { Combatant, WeaponAttack } from '../src/types/pf2e';
+import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
-import type {SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
-import {previewEffectLifecycleAction,executeEffectLifecycleAction,effectLifecycleRequest} from '../src/lib/rules/integration/atomicEffectAction';
+import {executeEffectLifecycleAction,effectLifecycleRequest} from '../src/lib/rules/integration/atomicEffectAction';
 import { huntersAimRequest } from '../src/lib/rules/integration/basicCombatActions';
 import {CROSSBOW_ACE_COVER} from '../src/lib/rules/integration/equipmentActions';
 import {CROSSBOW_ACE_DIVERSION} from '../src/lib/rules/integration/equipmentActions';
 import {diversionAlertDC} from '../src/lib/rules/integration/createDiversion';
 import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/integration/combatSustain';
 import {planCompiledCackle} from '../src/lib/rules/integration/witchHexEffects';
-import { sword, hero, enemy, geometry, attack, loaded } from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import { fist, bow } from './rules-atomic-strike.outcome-and-paired-actions.cases';
+import { sword, hero, enemy, geometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import { liveHero } from './rules-atomic-strike.spell-transactions.cases';
 import { liveSustainReady } from './rules-atomic-strike.published-spells-and-effect-lifecycle.cases';
 

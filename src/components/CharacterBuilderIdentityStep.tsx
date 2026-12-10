@@ -1,31 +1,11 @@
 import {
-  AttributeKey,
-  CharacterSheet,
-  CompanionKind,
   PfsFaction,
   SkillKey,
 } from '../types/pf2e';
-import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { ALL_SKILLS } from '../lib/pf2eRules';
 import {
-  ARMOR_CATALOG,
   BUILDER_ANCESTRIES,
   BUILDER_BACKGROUNDS,
-  BUILDER_CLASSES,
-  CharacterBuilderDraft,
-  SHIELD_CATALOG,
-  SPELL_POOL_BY_TRADITION,
-  WEAPON_CATALOG,
-  buildCharacterSheetFromDraft,
-  computeDraftAttributes,
-  createRecommendedDraft,
-  resolveClassTradition,
-  builderLockedSkills, builderFreeSkillBudget, rogueKeyAbilities, rogueSkillRanksThrough, ROGUE_MASTERMIND_SKILLS,
-  INITIAL_WARDEN_SPELLS,
-  rangerWardenChoiceCount,
-  selectedRangerWardenSpells,
-  rangerAnimalCompanionGranted,
-  rangerFavoredTerrainGranted,
-  auditDraftArchetypes,
 } from '../lib/pf2eBuilderData';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 

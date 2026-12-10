@@ -2,6 +2,7 @@ import type {CharacterSheet,SpellcasterProfile,SpellEntry} from '../../types/pf2
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
 import giftSchedules from '../../data/compendium/sorcerer-gift-schedules.json';
+import {withDniGrantSubstitutes} from '../compendium/contentDni';
 import {sorcererBloodline} from '../rules/spellcasting/sorcererAcquisition';
 import {oracleMysteryName,ORACLE_MYSTERIES} from '../oracleClass';
 import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition,psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
@@ -40,7 +41,7 @@ export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subc
   if(!bloodline||!schedule)return;
   // Form gifts constrained by exemplar/element need independent cast-option authority.
   const maxLevel=bloodline.label.startsWith('Elemental')?8:bloodline.label.startsWith('Draconic')?10:20;
-  return {tradition:bloodline.tradition,gifts:schedule.gifts,included:true,maxLevel};
+  return {tradition:bloodline.tradition,gifts:withDniGrantSubstitutes(bloodline.label,schedule.gifts),included:true,maxLevel};
  }
  if(pc.className==='Psychic'){
   const mind=psychicAcquisitionSchedule(pc.subclass??'');

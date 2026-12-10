@@ -1,6 +1,7 @@
 import {infiltrationMinutes} from '../lib/campaigns/challengeRewards';
 import {infiltrationCheckDelta,offerInfiltrationReroll,settleInfiltrationCheck} from '../lib/campaigns/infiltrationProgress';
-import {canParticipate,bestChallengeActor,challengeModifier,resolveChallengeCheck} from '../lib/campaigns/challengeChecks';
+import {canParticipate} from '../lib/campaigns/challengeChecks';
+import {infiltrationApproachCheck,rollInfiltrationApproach} from '../lib/campaigns/infiltrationSkillChecks';
 import {readChallengeCheckpoint,saveChallengeCheckpoint} from '../lib/campaigns/challengeCheckpoint';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -154,7 +155,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     ]);
   };
 
-  const applyAttempt = (pc:CharacterSheet, obstacleId:string, approach:InfiltrationScene['obstacles'][number]['approaches'][number], degree:DegreeOfSuccess, total:number, isReroll:boolean) => {
+  const applyAttempt = (pc:CharacterSheet, obstacleId:string, approach:InfiltrationScene['obstacles'][number]['approaches'][number], degree:DegreeOfSuccess, total:number, isReroll:boolean, skill:SkillKey=approach.skill) => {
     const obs=scene.obstacles.find(o=>o.id===obstacleId);
     if(!obs)return false;
     const next=settleInfiltrationCheck(scene,{beat,awareness,infiltrationPoints,obstacleProgress,clearedObstacleIds,actedIds,flagsEarned,lootEarned,outcome},pc.id,party.filter(canParticipate).map(p=>p.id),obstacleId,degree,approach.awarenessDeltaOnCrit);
@@ -167,21 +168,21 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     setFlagsEarned(next.flagsEarned);setLootEarned(next.lootEarned);setOutcome(next.outcome);
     setActedIds(next.actedIds);setBeat(next.beat);setPendingReroll(null);
     const deltaText=ipGain>0?`+${ipGain} IP${awareDelta!==0?` & ${awareDelta} Awareness`:''}`:`+${awareDelta} Awareness`;
-    setLogs(prev=>[{id:`inf-log-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,beat,actor:pc.name,degree,text:`${isReroll?'[Hero Point Reroll] ':''}${approach.skill.toUpperCase()} ${total} vs DC ${approach.dc} (${degreeLabel(degree)}) on "${obs.title}" → ${deltaText}.${newlyCleared?' Obstacle cleared!':''}`},...prev]);
+    setLogs(prev=>[{id:`inf-log-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,beat,actor:pc.name,degree,text:`${isReroll?'[Hero Point Reroll] ':''}${skill.toUpperCase()} ${total} vs DC ${approach.dc} (${degreeLabel(degree)}) on "${obs.title}" → ${deltaText}.${newlyCleared?' Obstacle cleared!':''}`},...prev]);
     if(newlyCleared){const nextOpen=scene.obstacles.find(o=>!next.clearedObstacleIds.includes(o.id));if(nextOpen)setActiveObstacleId(nextOpen.id);}
     return true;
   };
 
   const resolveAttempt = (pc:CharacterSheet,obstacleId:string,approach:InfiltrationScene['obstacles'][number]['approaches'][number]) => {
     if(outcome!=='active'||!canParticipate(pc)||actedIds.includes(pc.id)||pendingReroll)return;
-    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    const check=rollInfiltrationApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20());
     if(!check)return;
     const {total,degree}=check;
     if(offerInfiltrationReroll(degree,heroPoints[pc.id]??0,false)&&(degree==='failure'||degree==='criticalFailure')){
-      setPendingReroll({pcId:pc.id,obstacleId,approachId:approach.id,label:approach.label,skill:approach.skill,dc:approach.dc,awarenessDeltaOnCrit:approach.awarenessDeltaOnCrit,originalDegree:degree,originalTotal:total});
+      setPendingReroll({pcId:pc.id,obstacleId,approachId:approach.id,label:approach.label,skill:check.skill,dc:approach.dc,awarenessDeltaOnCrit:approach.awarenessDeltaOnCrit,originalDegree:degree,originalTotal:total});
       return;
     }
-    applyAttempt(pc,obstacleId,approach,degree,total,false);
+    applyAttempt(pc,obstacleId,approach,degree,total,false,check.skill);
   };
 
   const pendingApproach=()=>pendingReroll?scene.obstacles.find(o=>o.id===pendingReroll.obstacleId)?.approaches.find(a=>a.id===pendingReroll.approachId):undefined;
@@ -190,9 +191,9 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     if(!saved?.originalDegree||outcome!=='active')return;
     const pc=party.find(p=>p.id===saved.pcId),approach=pendingApproach();
     if(!pc||!approach||(heroPoints[pc.id]??0)<=0)return;
-    const check=resolveChallengeCheck(pc,approach.skill,approach.dc,()=>rollD20());
+    const check=rollInfiltrationApproach(approach,party,unactedParty.map(p=>p.id),pc.id,()=>rollD20());
     if(!check)return;
-    if(applyAttempt(pc,saved.obstacleId,approach,check.degree,check.total,true)){
+    if(applyAttempt(pc,saved.obstacleId,approach,check.degree,check.total,true,check.skill)){
       setHeroPoints(prev=>({...prev,[pc.id]:Math.max(0,(prev[pc.id]??0)-1)}));
     }
   };
@@ -202,7 +203,7 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
     // Legacy failure was already applied. Do not invent a baseline or apply twice.
     if(!saved.originalDegree){setPendingReroll(null);return;}
     const pc=party.find(p=>p.id===saved.pcId),approach=pendingApproach();
-    if(pc&&approach&&saved.originalTotal!==undefined)applyAttempt(pc,saved.obstacleId,approach,saved.originalDegree,saved.originalTotal,false);
+    if(pc&&approach&&saved.originalTotal!==undefined)applyAttempt(pc,saved.obstacleId,approach,saved.originalDegree,saved.originalTotal,false,saved.skill);
   };
   const handleEndBeatEarly = () => {
     if(outcome!=='active'||pendingReroll)return;
@@ -424,26 +425,20 @@ export const InfiltrationSubsystem: React.FC<InfiltrationSubsystemProps> = ({
                 {!clearedObstacleIds.includes(activeObstacle.id) && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                     {activeObstacle.approaches.map((app) => {
-                      const actorPool = unactedParty;
-                      const chosenPc = isAutoBest
-                        ? (bestChallengeActor(actorPool, app.skill) ?? actorPool[0])
-                        : (actorPool.find((p) => p.id === selectedPcId) ??
-                          bestChallengeActor(actorPool, app.skill) ??
-                          actorPool[0]);
-                      if (!chosenPc) return null;
-                      const mod = challengeModifier(chosenPc,app.skill);
+                      const check=infiltrationApproachCheck(app,party,unactedParty.map(p=>p.id),isAutoBest?'AUTO_BEST':selectedPcId);
+                      const chosenPc=check?.actor;
                       return (
                         <button
                           key={app.id}
                           type="button"
-                          disabled={unactedParty.length === 0}
-                          onClick={() => resolveAttempt(chosenPc, activeObstacle.id, app)}
+                          disabled={!chosenPc||!!pendingReroll}
+                          onClick={() => chosenPc&&resolveAttempt(chosenPc, activeObstacle.id, app)}
                           className="rounded-lg bg-[#1A1F2B] hover:bg-[#232A3A] border border-white/10 hover:border-[#D4A24C]/60 p-2.5 text-left space-y-1 transition-colors cursor-pointer disabled:opacity-40"
                         >
                           <div className="text-xs font-semibold text-[#F3F4F6]">{app.label}</div>
                           <div className="text-[11px] text-[#9CA3AF]">{app.flavor}</div>
                           <div className="text-[11px] font-mono text-[#E5B85C] pt-0.5">
-                            {chosenPc.name.split(' ')[0]} · {app.skill.toUpperCase()} {formatMod(mod)} vs DC {app.dc}
+                            {check&&chosenPc?chosenPc.name.split(' ')[0]+' · '+check.label+' '+formatMod(check.modifier)+' vs DC '+app.dc:'No eligible unacted character'}
                           </div>
                         </button>
                       );
