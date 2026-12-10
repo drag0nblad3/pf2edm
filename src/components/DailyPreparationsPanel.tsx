@@ -21,6 +21,7 @@ import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspen
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
 import { listFamiliarAbilities, listStaves, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import {commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 import { applyFamiliarAbilities, ensureDailyResources, isCommander, ownedStaves, prepareStaff, staffChargesFor } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
 import { advancedAlchemyLimit, advancedAlchemyPicks } from '../lib/alchemistClass';
@@ -604,7 +605,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
-      <DailyPreparationResources {...{opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
+      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {
@@ -662,7 +663,17 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => onSave(drafts)}
+          onClick={() => {
+            if(mode!=='daily')return onSave(drafts);
+            const next={...drafts};
+            for(const owner of characters.filter(c=>c.source==='builder'&&isCommander(c))){
+              const patch=drafts[owner.id],d=patch.daily??{};
+              const ids=commanderSquadmates(owner,characters,d);
+              if(!validCommanderDrill(owner,characters,d.preparedTactics??[],ids))return;
+              next[owner.id]={...patch,daily:{...d,commanderSquadmateIds:ids}};
+            }
+            onSave(next);
+          }}
           className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold"
         >
           <Check className="w-3.5 h-3.5" />
