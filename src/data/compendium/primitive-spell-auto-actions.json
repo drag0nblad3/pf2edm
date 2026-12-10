@@ -1250,6 +1250,535 @@
       }
     },
     {
+      "sourceId": "spells:KqvqNAfGIE5a9wSv",
+      "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
+      "name": "Heroism",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "divine",
+        "occult"
+      ],
+      "target": "ally",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 1,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 1,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 1,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 2,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 2,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 2,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 3,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "attack",
+                "fortitude",
+                "reflex",
+                "will",
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery",
+                "perception"
+              ],
+              "value": 3,
+              "type": "status",
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch",
+      "linkedBuff": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:l9HRQggofFGIxEse",
+          "fingerprint": "3c9b54ad3a82f33ae1fc08a5cce7d8071ea7f6c5f102f771cfbbd2546dcc052a"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:aEM2cttJ2eYcLssW",
+      "sourceFingerprint": "ec3e91bef280481dcbb5c24c8d9544a9830eb2d2cba06a075c28f08d2d8484b8",
+      "name": "Fleet Step",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 0,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "self",
+      "targetText": "",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "selector": [
+                "land-speed"
+              ],
+              "value": 30,
+              "type": "status",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "",
+      "linkedBuff": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:ThFug45WHkQQXcoF",
+          "fingerprint": "cda47a5fae9309d20e7768edf39540eea322b30dad10b0c874914648610ed927"
+        }
+      ]
+    },
+    {
       "sourceId": "spells:thAHF1zxNplLCJPO",
       "sourceFingerprint": "1b253ad761421f147fc26a55ce633b632c0c3862318bfdc57ae8a10b9328ae31",
       "name": "Caustic Blast",
