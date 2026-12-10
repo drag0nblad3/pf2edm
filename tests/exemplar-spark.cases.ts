@@ -83,6 +83,7 @@ import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifie
  assert.equal(resolveInitiativeModifier(pistolero,0,[{source:'other',type:'circumstance',value:3}],'perception').trace.some(t=>t.applied&&t.modifier.source==='actions:EeM0Czaep7G5ZSh5'),false);
 }
 
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
 import {applyCrashReverberation,crashHitChange} from '../src/lib/rules/integration/exemplarCrash';
 import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses';
 import {scopedSkinResistance,CRASH_AGAINST_ME,crashResistance,crashWeaponModifiers} from '../src/lib/rules/imports/scopedClassRules';
@@ -97,6 +98,9 @@ import {scopedSkinResistance,CRASH_AGAINST_ME,crashResistance,crashWeaponModifie
  const active=applyExemplarSparkChange([skinActor],change(SHIFT_IMMANENCE,'class-features:GyvVXuL0fDaNsa93',1))[0];
  assert.deepEqual(scopedSkinResistance(active,false),{type:'piercing',value:1});
  assert.equal(scopedSkinResistance(active,true),undefined);
+ const saveDamage={targetId:active.id,rawDamage:5,damageType:'piercing',isCrit:true,extra:{criticalAttack:false}};
+ assert.equal(resolveCombatDamageMitigation([active],active,saveDamage).total,4);
+ assert.equal(resolveCombatDamageMitigation([active],active,{...saveDamage,extra:{criticalAttack:true}}).total,5);
  assert.equal(scopedSkinResistance(skinActor,false),undefined);
  assert.equal(scopedSkinResistance({...active,daily:{}},false),undefined);
  const crashed=applyExemplarSparkChange([active],change(CRASH_AGAINST_ME,scar,1))[0];

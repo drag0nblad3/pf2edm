@@ -97,9 +97,10 @@ export function replacePrimaryVessel(ids:readonly string[],focusSpells:readonly 
  const ordered=[primaryId,...ids.filter(id=>id!==primaryId)];
  const next=primaryVessel(ordered,level);
  if(!old||!next||focusSpells.filter(s=>s.publishedSpellSourceId===old.publishedSpellSourceId).length!==1)return;
+ if(primaryId===ids[0])return {animistApparitions:[...ids],focusSpells:[...focusSpells]};
  const others=focusSpells.filter(s=>s.publishedSpellSourceId!==old.publishedSpellSourceId);
  if(others.some(s=>s.publishedSpellSourceId===next.publishedSpellSourceId))return;
- return {animistApparitions:ordered,focusSpells:[next,...others]};
+ return {animistApparitions:ordered,focusSpells:focusSpells.map(s=>s.publishedSpellSourceId===old.publishedSpellSourceId?next:s)};
 }
 
 /** Validate primary attunements against owned character choices before any

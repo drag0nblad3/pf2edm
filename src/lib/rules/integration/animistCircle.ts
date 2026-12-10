@@ -25,7 +25,7 @@ export function apparitionAuthority(pc:CharacterSheet):ApparitionAuthority|undef
 }
 export function apparitionStateIssue(a:Combatant,trusted:ApparitionAuthority|undefined):string|undefined{
  if(!trusted)return a.animistApparitions===undefined?undefined:'Unowned apparition state';
- if(!ownsCircleOfSpirits(a)||a.level!==trusted.level||!validApparitions(a.level,a.animistApparitions))return 'Invalid apparition ownership';
+ if(a.side!=='pc'||a.masterCombatantId||!ownsCircleOfSpirits(a)||a.level!==trusted.level||!validApparitions(a.level,a.animistApparitions))return 'Invalid apparition ownership';
  const ids=a.animistApparitions!;
  if(ids.length!==trusted.ids.length||ids.some(id=>!trusted.ids.includes(id)))return 'Attuned apparitions differ from encounter start';
  const expected=replacePrimaryVessel(trusted.ids,trusted.focusSpells,a.level,ids[0]);

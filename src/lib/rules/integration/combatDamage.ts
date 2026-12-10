@@ -64,7 +64,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
-  const skin=scopedSkinResistance(target,extra?.criticalAttack===true||input.isCrit===true);
+  // A critical save failure raises dying but is not a critical hit.
+  const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
+  const skin=scopedSkinResistance(target,criticalHit);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target);
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
