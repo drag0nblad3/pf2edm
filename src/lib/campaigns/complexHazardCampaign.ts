@@ -94,7 +94,7 @@ export function complexHazardCheckpointIssue(session:SessionModule,p:SavedSessio
  if(!bound||p.currentNodeId!==e.sceneId||e.placementId!==bound.placement.id||p.sessionFlags.includes(flag(e.placementId))||!p.restClock||
   !s||s.pending||!Array.isArray(s.receipts)||s.revision!==s.receipts.length||!r||r.kind!==bound.definition.kind||r.value.placementId!==e.placementId||finished(s.state)&&s.state.combatants.some(able)&&!s.state.combatants.some(a=>!a.defeated&&a.conditions.some(c=>c.name==='Persistent Damage'))||
   !Array.isArray(s.state.combatants)||s.state.combatants.length!==ids.length||new Set(s.state.combatants.map(rosterId)).size!==ids.length||
-  s.state.combatants.some(a=>!ids.includes(rosterId(a))||a.id!=='comb-pc-'+rosterId(a)||(a.defeated?0:a.currentHp)!==p.partyHp[rosterId(a)]||!eq(a.conditions,p.partyConditions?.[rosterId(a)]??[]))||
+  s.state.combatants.some(a=>!ids.includes(rosterId(a))||a.id!=='comb-pc-'+rosterId(a)||(a.defeated?0:a.currentHp)!==p.partyHp[rosterId(a)]||!eq(a.conditions,p.partyConditions?.[rosterId(a)]??[])||a.spellcasters&&!eq(a.spellcasters,p.partyCasters?.[rosterId(a)]))||
   !Array.isArray(e.order)||e.order.length!==ids.length+1||new Set(e.order).size!==e.order.length||!e.order.includes(e.placementId)||
   e.order.some(id=>id!==e.placementId&&!s.state.combatants.some(a=>a.id===id))||!Number.isSafeInteger(e.cursor)||e.cursor<0||e.cursor>=e.order.length||
   !Number.isSafeInteger(e.round)||e.round<1||!flatHazardBoardValid({encounter:bound.board,responsesAuthorized:true},s.state.combatants))return 'Invalid complex hazard checkpoint';
