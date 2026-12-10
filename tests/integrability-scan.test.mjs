@@ -34,3 +34,16 @@ test('census blocks automation of strongly marked sources and records the mark',
  assert.ok(!spell.blockers.some(b=>b.startsWith('integrability:')),'suspect is recorded, not blocking');
  assert.deepEqual(census.integrabilityCounts,{'needs-ruling':1,suspect:1});
 });
+
+
+test('confirmed DNI is a replacement disposition, not an implementation task',async()=>{
+ const {buildWorklist}=await import('../scripts/worklist.mjs');
+ const pc={id:'pc',name:'Hero',level:1,feats:[{name:'Odd Feat',publishedFeatSourceId:'feats:odd'}],spellcasters:[{spells:[{name:'Other Spell',rank:1,publishedSpellSourceId:'spells:other'}]}]};
+ const contentDni={entries:[{id:'feats:odd',name:'Odd Feat',status:'DNI',reason:'open-ended-information'}]};
+ const census=buildCampaignCensus({sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:1,characters:[pc]}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',contentDni});
+ const feat=census.entries.find(e=>e.sourceId==='feats:odd');
+ assert.equal(feat.suitability.status,'DNI');
+ assert.deepEqual(feat.blockers,['integrability:DNI']);
+ assert.equal(census.dniOccurrences.length,1);
+ assert.ok(buildWorklist(census).items.every(i=>!i.samples.some(s=>s.includes('Odd Feat'))));
+});
