@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {getClassWeaponRank} from '../src/lib/pf2eClassProgression';
 import {allClassSourceNames,classAdvancementEntitlements} from '../src/lib/characterSourceFacts';
 import {BUILDER_CLASSES,buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {advancementSlotLabel} from '../src/lib/advancementFeatChoices';
@@ -25,6 +26,23 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {projectPacketDefenses} from '../src/lib/damagePackets';
 import {refreshDailyResources} from '../src/lib/dailyResources';
 import type {CombatEncounterData} from '../src/types/pf2e';
+
+// Gunslinger weapon ranks are separate from ordinary martial training.
+for(const group of ['firearm','crossbow'] as const){
+ for(const level of [1,4,5,8]){
+  const mastery=level>=5;
+  assert.equal(getClassWeaponRank('Gunslinger',level,'simple',group),mastery?6:4);
+  assert.equal(getClassWeaponRank('Gunslinger',level,'martial',group),mastery?6:4);
+  assert.equal(getClassWeaponRank('Gunslinger',level,'advanced',group),mastery?4:2);
+ }
+}
+for(const level of [1,4,5,8]){
+ const rank=level>=5?4:2;
+ assert.equal(getClassWeaponRank('Gunslinger',level,'simple','knife'),rank);
+ assert.equal(getClassWeaponRank('Gunslinger',level,'martial','sword'),rank);
+ assert.equal(getClassWeaponRank('Gunslinger',level,'unarmed','brawling'),rank);
+ assert.equal(getClassWeaponRank('Gunslinger',level,'advanced','sword'),0);
+}
 
 const TARGET_LEVEL=8;
 const PREVIOUS_VERIFIED_LEVEL=6;
