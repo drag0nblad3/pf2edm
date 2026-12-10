@@ -8,6 +8,13 @@ import {applyCombatDamage} from '../integration/combatDamage';
 import {hasCriticalHitImmunity} from '../../damagePackets';
 import {restoreSimpleHazardState,type BoundSimpleHazard,type SimpleHazardState} from './hazardState';
 
+/** Keep persisted requests keyed by the roster ID; native rules use their
+ * ordinary combatant identity (needed by acquisition authority). Legacy
+ * raw-ID fixtures remain valid, but an arbitrary alias is never accepted. */
+export function hazardActorPartyId(actor:Pick<Combatant,'id'|'sourceCharacterId'>):string|undefined{
+ if(!actor.sourceCharacterId)return actor.id;
+ return actor.id===actor.sourceCharacterId||actor.id==='comb-pc-'+actor.sourceCharacterId?actor.sourceCharacterId:undefined;
+}
 export type HazardSettlementState={hazard:SimpleHazardState;combatants:Combatant[]};
 export interface HazardStrikeAuthority{
  /** Trusted native owner must project the exact target AC, including trap
@@ -31,9 +38,9 @@ export function settleReservedHazardStrike(snapshot:RuleSnapshot<HazardSettlemen
  if(prior)return checkpoint.phase==='spent'&&prior.status==='completed'?{snapshot,receipt:prior}:undefined;
  if(checkpoint.phase!=='trigger-pending'||snapshot.revision!==expectedRevision||snapshot.pending)return;
  validateRevision(snapshot.revision);
- const target=state.combatants.find(c=>c.id===checkpoint.targetId);
+ const target=state.combatants.find(c=>hazardActorPartyId(c)===checkpoint.targetId);
  if(!target||target.defeated||target.currentHp<=0||target.regenerationState||target.masterCombatantId||target.companionKind||
-  state.combatants.some(c=>c.masterCombatantId===target.id)||new Set(state.combatants.map(c=>c.id)).size!==state.combatants.length||
+  state.combatants.some(c=>c.masterCombatantId===target.id)||new Set(state.combatants.map(c=>c.id)).size!==state.combatants.length||state.combatants.filter(c=>hazardActorPartyId(c)===checkpoint.targetId).length!==1||
   !Number.isSafeInteger(hazard.strike.bonus)||!isReviewedAmountFormula(hazard.strike.formula)||
   !['piercing','slashing','bludgeoning'].includes(hazard.strike.damageType))return;
  const authority=authorize(state,hazard);

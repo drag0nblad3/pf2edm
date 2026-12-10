@@ -3,7 +3,7 @@ import type {SavedSessionProgress} from './sessionProgress';
 import type {RandomSource} from '../rules/core/contracts';
 import type {RuleSnapshot} from '../rules/core/transactions';
 import {dieRollerFromRandom} from '../rules/resolution/checks';
-import {settleReservedHazardStrike,type HazardSettlementState,type HazardStrikeAuthority} from '../rules/exploration/hazardSettlement';
+import {settleReservedHazardStrike,hazardActorPartyId,type HazardSettlementState,type HazardStrikeAuthority} from '../rules/exploration/hazardSettlement';
 import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/exploration/hazardState';
 import {hazardSearchArea} from './hazardSearch';
 import {commitHazardAttempt,type HazardAttemptRequest} from './hazardAttemptTransaction';
@@ -23,9 +23,9 @@ function prepared(session:SessionModule,progress:SavedSessionProgress,party:read
  const actor=party.find(p=>p.id===actorId);
  if(!area||!actor||hazardPartyLevel(progress,party)===undefined)return;
  const projected=project(progress,area.hazard,actor);
- if(!projected||projected.actor.id!==actor.id||projected.actor.side!=='pc'||projected.actor.currentHp!==progress.partyHp[actor.id]||
+ if(!projected||hazardActorPartyId(projected.actor)!==actor.id||projected.actor.side!=='pc'||projected.actor.currentHp!==progress.partyHp[actor.id]||
     !equal(projected.actor.conditions,progress.partyConditions?.[actor.id]??[])||projected.actor.maxHp!==actor.maxHp||
-    projected.actor.level!==actor.level||projected.authority.targetId!==actor.id||projected.authority.turnOwnerId!==actor.id||
+    projected.actor.level!==actor.level||projected.authority.targetId!==projected.actor.id||projected.authority.turnOwnerId!==projected.actor.id||
     projected.authority.ordinarySettlementAuthorized!==true)return;
  return {area,...projected};
 }

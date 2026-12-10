@@ -9,7 +9,8 @@ import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '.
 import {availableEncounterWeapons,availableEncounterShield} from '../combatCarriedItems';
 import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
 import {resolveEquipmentReference} from '../equipmentCompendium';
-import {sessionDeathMaximum} from '../rules/integration/sessionVitality';
+import {nativeDiehardAcquisition} from '../rules/integration/dyingState';
+import {projectHeritageDiehard} from '../rules/integration/ancestryAuthority';
 import {wornArmorCategories} from '../inventoryArmor';
 import {canParticipate} from './challengeChecks';
 import {conditionRestrictions} from '../rules/effects/conditions';
@@ -24,13 +25,13 @@ const placementId='hazard-s2-vaelen-spear';
 const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frightened','Clumsy','Enfeebled','Sickened','Stupefied','Off-Guard','Encumbered']);
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
- * life-cycle effects and special death thresholds are not approximated. */
+ * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
 export const ordinarySideOfficeProjection:HazardActorProjector=(progress,hazard,pc)=>{
  if(progress.currentNodeId!==sideOfficeSceneId||hazard.placementId!==placementId||!progress.restClock)return;
  const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
-    pc.companions?.some(c=>c.kind==='eidolon')||pc.hasChampionsReaction||sessionDeathMaximum(pc)!==4||
-    pc.explorationActivity==='Repeat a Spell'||pc.explorationActivity==='Defend'||
+    pc.companions?.some(c=>c.kind==='eidolon')||
+    pc.explorationActivity==='Repeat a Spell'||
     conditions.some(c=>!basicConditions.has(c.name)||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined))return;
  if(!canParticipate({...pc,currentHp:hp,persistentConditions:conditions})||
     conditionRestrictions(projectCombatConditions({conditions}),{id:'stride',traits:['move']}).length)return;
@@ -38,11 +39,11 @@ export const ordinarySideOfficeProjection:HazardActorProjector=(progress,hazard,
  const armor=wornArmorCategories(pc);
  const shield=availableEncounterShield(pc)&&pc.shield?{...pc.shield,currentHp:progress.partyShieldHp?.[pc.id]??pc.shield.currentHp}:undefined;
  const actor:Combatant={
-  id:pc.id,sourceCharacterId:pc.id,name:pc.name,side:'pc',level:pc.level,vision:pc.vision,x:0,y:0,zFt:0,
+  id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,name:pc.name,side:'pc',level:pc.level,vision:pc.vision,x:0,y:0,zFt:0,
   maxHp:pc.maxHp,currentHp:hp,tempHp:0,ac:pc.ac,speedFt:pc.speedFt,perception:pc.perception,initiative:0,
   saves:{...pc.saves},skills:Object.fromEntries(Object.entries(pc.skills).map(([k,v])=>[k,v.modifier])),
   weapons,...held,shield,conditions:structuredClone(conditions),defeated:false,
-  hasReactiveStrike:pc.hasReactiveStrike,hasShieldBlock:pc.hasShieldBlock,hasNimbleDodge:pc.hasNimbleDodge,hasChampionsReaction:false,
+  hasReactiveStrike:pc.hasReactiveStrike,hasShieldBlock:pc.hasShieldBlock,hasNimbleDodge:pc.hasNimbleDodge,hasChampionsReaction:pc.hasChampionsReaction,
   hasBattleMedicine:pc.hasBattleMedicine,hasGangUp:pc.hasGangUp,hasCatFall:pc.hasCatFall,hasBravery:pc.hasBravery,
   battleMedicineUsedOn:[],sneakAttackDice:pc.sneakAttackDice,actionsRemaining:3,reactionAvailable:false,attacksThisTurn:0,
   heroPoints:progress.partyHeroPoints?.[pc.id]??0,tokenColor:pc.portraitColor,subtitle:pc.className,
@@ -50,13 +51,16 @@ export const ordinarySideOfficeProjection:HazardActorProjector=(progress,hazard,
   playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),
   traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
   voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
+  heritageDiehard:projectHeritageDiehard(pc),diehardAcquisition:nativeDiehardAcquisition(pc),
   resistances:characterAncestryResistances(pc),daily:progress.partyDaily?.[pc.id]??pc.daily,conMod:pc.attributes.con,
  };
  // No cover at the authored pressure tile/socket; use the native trap AC
  // calculation including condition and owned trap-specific modifiers.
- const effectiveAc=getEffectiveAC({...actor,id:'comb-pc-'+pc.id},null,[],new Map(),{ranged:true,trapAttack:true}).ac;
+ const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
+ const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
+ const effectiveAc=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true}).ac;
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
- return {actor,authority:{targetId:pc.id,turnOwnerId:pc.id,effectiveAc,ordinarySettlementAuthorized:true}};
+ return {actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true}};
 };
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
  const area=hazardSearchArea(scene);
