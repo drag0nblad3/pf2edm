@@ -496,3 +496,5 @@ if(boundedBreak.ok)assert.equal(boundedBreak.cleanup[0].reason,'disrupted');
 assert.equal(settleEffectAction(active,{...request,nowSeconds:undefined},binding).ok,false);
 
 import './rules-duration-primitives.cases';
+
+import './rules-effects-disease.cases';
