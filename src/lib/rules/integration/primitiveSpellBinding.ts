@@ -62,7 +62,8 @@ type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Geometry owns recipients, not request choices. Include the origin by
  * default, consistent with the board's ordinary Heal/Harm emanation mode.
- * Resolve the origin last so self-damage cannot interrupt other recipients. */
+ * Resolve the origin last within each effect group. Simultaneous settlement
+ * can finish other groups even if self-damage defeats the origin. */
 export function primitiveEmanationTargets(state:readonly Combatant[],caster:Combatant,profile:BoundPlan,g:StrikeGeometry):string[]|undefined{
  if(!profile.emanation||!profile.vitality)return;
  const area=resolveSpellArea({targetType:'emanation',rangeFt:profile.rangeFt,areaRadiusFt:profile.rangeFt},caster,undefined,profile.rangeFt,g.encounter,g.tileMap,true);
@@ -111,7 +112,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
-  return {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+  return {ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(profile.emanation?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  });
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank),(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality)return formula;

@@ -33,6 +33,8 @@ export interface NativeDamageAuthority {
  readonly ordinarySettlementAuthorized:true;
  readonly turnOwnerId:string;
  readonly spellDamageBonus?:{amount:number;rank:number};
+ /** A paid, already-rolled simultaneous area action finishes even if its origin is defeated by its own effect. */
+ readonly finishSharedArea?:true;
  readonly allocatedCount?:number;
  readonly formulaOverride?:{from:string;to:string};
 }
@@ -57,13 +59,13 @@ function policy(v:unknown){
  * each settle one packet through the native kernel; shared damage is a
  * separate reviewed batch policy and is not inferred here. */
 export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
- function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource){
+ function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,shared=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
-  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||origin.defeated||recipient.defeated||
+  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||recipient.defeated||
    recipient.masterCombatantId||recipient.companionKind||recipient.regenerationState||state.some(a=>a.masterCombatantId===recipientId))
    throw Error('Unbound or unsupported native damage recipient');
   const a=authorize(state,origin,recipient,source);
-  if(!a||a.ordinarySettlementAuthorized!==true||!state.some(x=>x.id===a.turnOwnerId))throw Error('Missing native damage authority');
+  if(!a||a.ordinarySettlementAuthorized!==true||origin.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId))throw Error('Missing native damage authority');
   return a;
  }
  function repetition(data:NonNullable<ReturnType<typeof policy>>,authority:NativeDamageAuthority){
@@ -77,13 +79,13 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    data.shared!==!!v.effect.read||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))
    throw Error('Invalid native damage invocation');
-  const authority=target(state,context.actorId,v.targetId,context.source);
+  const authority=target(state,context.actorId,v.targetId,context.source,data.shared);
   repetition(data,authority);
   if(new Set(data.packets.map(p=>p.type)).size>1&&(authority.spellDamageBonus?.amount??0)>0)throw Error('Mixed damage requires a selected status bonus type');
   return {data,recipientId:v.targetId,instance};
  }
  function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,roll:DieRoller,applicationId:string,sharedAmount?:number){
-  const authority=target(state,originId,recipientId,action.source);
+  const authority=target(state,originId,recipientId,action.source,data.shared);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
   if([...data.packets,...data.persistent].some(p=>p.type==='vitality')&&!receivesVoidHealing(recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
