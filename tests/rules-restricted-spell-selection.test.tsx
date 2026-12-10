@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {RestrictedSpellSelectionPanel} from '../src/components/RestrictedSpellSelectionPanel';
 import {createRecommendedDraft} from '../src/lib/pf2eBuilderData';

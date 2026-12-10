@@ -10,6 +10,7 @@ type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit
 const traditions=['arcana','nature','occultism','religion'] as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
+ 'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery'},
  'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true},
  'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[{skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'}]},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
@@ -19,7 +20,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'identify-magic':{skills:traditions,minimumRank:2,label:'Identify Magic'},
  'identify-magic-item':{skills:traditions,minimumRank:2,label:'Identify Magic',substitutions:[{skill:'crafting',minimumRank:2,source:'feats:voYr7ygVcWmlg1f4'}]},
  'decipher-writing':{skills:['arcana','occultism','religion','society'],minimumRank:2,label:'Decipher Writing'},
- track:{skills:['survival'],minimumRank:2,label:'Track'},
+ track:{skills:['survival'],minimumRank:2,label:'Track',allowAlternateLore:true},
  'track-settlement':{skills:['survival'],minimumRank:2,label:'Track',substitutions:[
  {skill:'diplomacy',minimumRank:2,source:'feats:IyJyZ1VQxS58Nk6V',minimumLevel:2},
  {skill:'society',minimumRank:2,source:'feats:IyJyZ1VQxS58Nk6V',minimumLevel:2}]},

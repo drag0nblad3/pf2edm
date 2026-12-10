@@ -1,3 +1,4 @@
+import './campaign-infiltration-skill-actions.cases';
 import './campaign-skill-retraining.cases';
 import './campaign-learn-spell.cases';
 import './campaign-authored-skill-actions.cases';

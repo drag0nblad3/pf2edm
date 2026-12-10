@@ -25,6 +25,8 @@ export interface SaveOutcomeSettlementContext {
  turnOwnerId:string|undefined;
  fallbackDamageType:string;
  criticalDamage:boolean;
+ /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
+ nonlethal?:boolean;
  magical:boolean;
  /** The outcome comes from a spell (Arcane Cascade resistance). */
  spell?:boolean;
@@ -64,7 +66,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const boneArmor=planDamageTriggeredRetaliation(state,context.targetId,packets,context.tileMap);
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{nonlethal:context.nonlethal,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
  const recipient=result.state.find(a=>a.id===context.targetId)!;
  const totals=new Map<ConditionInstance['name'],number>();

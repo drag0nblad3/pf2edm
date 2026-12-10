@@ -1,14 +1,11 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
 import { diobelCoveMap, salvageBrigDeckMap, buildDiobelCoveFlipMatTiles, buildSalvageBrigDeckFlipMatTiles, RAW_WHARF_SHAKEDOWN_ENCOUNTER, RAW_CUSTOMS_LOCKUP_ENCOUNTER } from './sessionFiveEncounterPart01';
@@ -262,8 +259,8 @@ const RAW_COVE_PICKET_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * ENCOUNTER 5 (Phase III Climax — Severe 120 XP Naval Boarding Brawl for Level 5 Party, 5 foes)
- * L6 Ship Captain (60 XP) + L4 Weak Watchmage (30 XP) + 3x L1 Guard Boarding Deckhands (10 + 10 + 10 = 30 XP) = 120 XP
+ * ENCOUNTER 5 (Phase III Climax — Severe 120 XP Naval Boarding Brawl for Level 5 Party, 3 foes)
+ * L7 Elite Ship Captain (80 XP) + L4 Weak Watchmage (30 XP) + L1 Guard Boarding Deckhand (10 XP) = 120 XP
  */
 const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s5-gilded-barnacle',
@@ -272,7 +269,7 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
   severity: 'Severe',
   xpReward: 120,
   description:
-    'Grappling hooks bite into the rail of the Aspis salvage brig "Gilded Barnacle"! Amidships, a cracked Azlanti tuning prism hums inside a salt-crusted iron cage, pulsing waves of sonic static across the wet deck as three armed boarding deckhands charge the waist. On the raised stern quarterdeck, Captain Merek Varnish draws twin boarding sabers beside Consortium Tide Arcanist Veyra!',
+    'Grappling hooks bite into the rail of the Aspis salvage brig "Gilded Barnacle"! Amidships, a cracked Azlanti tuning prism hums inside a salt-crusted iron cage, pulsing waves of sonic static across the wet deck as an armed boarding deckhand charges the waist. On the raised stern quarterdeck, Captain Merek Varnish draws twin boarding sabers beside Consortium Tide Arcanist Veyra!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
@@ -335,6 +332,7 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
       compendiumId: 'pathfinder-npc-core:bMKM6SKTBN8M4I8K',
       id: 's5-boss-captain-varnish',
       name: 'Captain Merek Varnish (Aspis Corsair)',
+      template: 'elite',
       spawnX: 11,
       spawnY: 6,
       portraitUrl: FULLBODY_TOKEN_ASSETS.salvageCaptain,
@@ -351,24 +349,6 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
       portraitUrl: FULLBODY_TOKEN_ASSETS.tideArcanist,
       tokenColor: '#1d4ed8',
       falseRecallFact: 'Consortium tide arcanists cannot fight in melee and lose their spells if a target moves adjacent.',
-    }),
-    instantiateCreature({
-      compendiumId: 'pathfinder-npc-core:Aktz95gNNzfAiTzk',
-      id: 's5-boss-deckhand-1',
-      name: 'Gilded Barnacle Deckhand (Port)',
-      spawnX: 9,
-      spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.barnacleDeckhand,
-      tokenColor: '#64748b',
-    }),
-    instantiateCreature({
-      compendiumId: 'pathfinder-npc-core:Aktz95gNNzfAiTzk',
-      id: 's5-boss-deckhand-2',
-      name: 'Gilded Barnacle Deckhand (Starboard)',
-      spawnX: 14,
-      spawnY: 13,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.barnacleDeckhand,
-      tokenColor: '#64748b',
     }),
     instantiateCreature({
       compendiumId: 'pathfinder-npc-core:Aktz95gNNzfAiTzk',

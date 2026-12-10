@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {Combatant} from '../src/types/pf2e';
-import {isFlankedBy,isOffGuardAgainst,getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {recordMastermindIdentification,mastermindOffGuard} from '../src/lib/playerRules';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import {applyDistractingFeint} from '../src/lib/playerRules';
@@ -11,9 +11,8 @@ import {scoundrelCanStepAfterFeint} from '../src/lib/playerRules';
 import {scoundrelStepOptions,settleScoundrelStep} from '../src/lib/rules/integration/groundMovement';
 import {recordBasicFeint,recordTumbleBehind,feintAttackOffGuard,consumeFeintAttackEffects} from '../src/lib/rules/integration/feintAttackEffects';
 import {ownsOverextendingFeint,recordOverextendingFeint,overextendingFeintPenalty,consumeOverextendingFeint} from '../src/lib/rules/integration/feintAttackEffects';
-import { encounter, speedEncounter, speedTiles } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
+import { speedEncounter, speedTiles } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 import { mind, mindTarget } from './integration-early-class-progression.skill-and-class-feat-edges.cases';
-import { affected } from './integration-early-class-progression.sorcerer.cases';
 
 
  // Scoundrel Feint is source and target scoped, only for melee attacks, and

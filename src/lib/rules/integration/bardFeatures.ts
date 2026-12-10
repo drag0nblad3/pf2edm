@@ -1,4 +1,4 @@
-import type { Combatant, ImportedFeat, ProficiencyRank, SkillKey } from '../../../types/pf2e';
+import type { Combatant, ImportedFeat, SkillKey } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 import { inheritedEffectSaveModifiers } from '../imports/inheritedCheckEffects';
 
@@ -22,9 +22,6 @@ export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillK
  return choosePerformance&&ownsBardFeat(owner,'Versatile Performance')&&
  ((action==='demoralize'&&ordinary==='intimidation')||(action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))
  ?'performance':ordinary;
-}
-export function versatilePrerequisiteRank(skill:SkillKey,rank:ProficiencyRank,performance:ProficiencyRank,enabled:boolean):ProficiencyRank{
- return enabled&&['deception','diplomacy','intimidation'].includes(skill)?Math.max(rank,performance) as ProficiencyRank:rank;
 }
 export function bardicLoreModifier(actor:Combatant):number|undefined{
  if(!ownsBardFeat(actor,'Bardic Lore'))return;

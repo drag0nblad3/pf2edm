@@ -214,6 +214,7 @@ for(const [rootId,label,family] of [
  const ability=owner.abilities!.find(a=>a.name===label)!;
  assert.ok(ability,label);
  assert.equal(enemyEphemeralAbilityFamily(owner,ability),family,label);
+ if(family==='frightened')assert.deepEqual(abilityGreenlightIssues(owner,ability,enc),[],label+' native Strike census');
  const target:Combatant={...hero,x:2,y:1,zFt:0,ac:20,firstRoundActive:true,firstTurnStarted:false,conditions:family==='frightened'?[{name:'Frightened',value:1}]:family==='bleeding'?[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'}]:[]};
  const unowned={...owner,abilities:owner.abilities!.filter(a=>a!==ability)};
  const active=getEffectiveAC(target,owner,[owner,target],new Map(),{ranged:true});
@@ -228,3 +229,32 @@ for(const [rootId,label,family] of [
  assert.equal(getEffectiveAC(inactive,owner,[owner,inactive],new Map(),{ranged:true}).isOffGuard,false,label);
 }
 console.log('Published enemy ephemeral Off-Guard: fear, opening and bleeding share attacker-relative AC; exact ownership and inactive predicates checked');
+
+import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {radialFollowupRequest,reviewedRadialFollowupWeapon,chooseRadialFollowup} from '../src/lib/rules/integration/radialStrikeFollowup';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:1AZoRkLec47xrTqY',id:'waterfall-followup',spawnX:1,spawnY:1});
+ const enc={...vault,id:'waterfall-followup',gridWidth:12,gridHeight:8,terrainTiles:[],terrainModifications:[],enemies:[placed],flagEffects:[],pcSpawns:[]};
+ const a={...spawn(enc)[0],actionsRemaining:3,conditions:[]};
+ const t={...hero,x:a.x+footprintWidth(a)+1,y:a.y,zFt:a.zFt,currentHp:100,maxHp:100,ac:1,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false};
+ const tileMap=new Map();
+ const g={encounter:enc,tileMap,strike:{...geometry.strike,encounter:enc,tileMap,turnOwnerId:a.id}};
+ const w=a.weapons[0];assert.ok(reviewedRadialFollowupWeapon(a,w));
+ const start=initialCombatantSnapshot([a,t]),rng={next:()=>0.999999};
+ const hit=dispatchCombatAction(start,strikeRequest('wave-hit',a.id,t.id,w.id),0,g,rng);
+ assert.equal(hit.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(hit.route));
+ const owner=hit.snapshot.state.find(c=>c.id===a.id)!;
+ assert.equal(owner.lastStrikeHit?.targetId,t.id);
+ assert.equal(chooseRadialFollowup(owner,hit.snapshot.state,g.strike),'toward');
+ for(const direction of ['away','toward'] as const){
+  const result=dispatchCombatAction(hit.snapshot,radialFollowupRequest('wave-'+direction,a.id,t.id,direction),hit.snapshot.revision,g,{next:()=>0.5});
+  assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
+  const moved=result.snapshot.state.find(c=>c.id===t.id)!,after=result.snapshot.state.find(c=>c.id===a.id)!;
+  assert.ok(direction==='away'?moved.x>t.x:moved.x<t.x);
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.attacksThisTurn,owner.attacksThisTurn);
+  assert.equal(after.lastStrikeHit,undefined);
+ }
+}
+console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');

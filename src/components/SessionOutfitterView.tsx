@@ -1,30 +1,11 @@
 import {refundEligible} from '../lib/campaigns/sessionInventory';
 import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  BookOpen,
-  Clock,
   Coins,
-  Feather,
-  Compass,
-  Copy,
-  Heart,
-  MessageSquare,
-  Moon,
-  Package,
-  RotateCcw,
-  Shield,
   ShoppingBag,
-  Sparkles,
-  Swords,
 } from 'lucide-react';
-import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
+import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import { MerchantShop } from './MerchantShop';
-import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
+import { buildCharacterInspect, buildConsumableInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionOutfitterView({context}: {context:SessionRunnerViewContext}) {

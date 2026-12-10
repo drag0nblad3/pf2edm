@@ -1,5 +1,5 @@
 import {campaignStorage} from '../lib/campaigns/indexedSaveStorage';
-import { planGroundMovement, scoundrelStepOptions, settleScoundrelStep, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
+import { scoundrelStepOptions, settleScoundrelStep } from '../lib/rules/integration/groundMovement';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}) {
