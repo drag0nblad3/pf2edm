@@ -2,6 +2,7 @@ import type { CharacterSheet } from '../types/pf2e';
 import { ensureCharacterInventory, normItemName } from './inventorySynthesis';
 import { lookupEquipment, equipmentUnitPrice } from './equipmentCompendium';
 import { copperToWallet } from './characterWallet';
+import {isCommanderBannerGrant} from './rules/integration/commanderBanner';
 export const LEVEL_ONE_STARTING_COPPER=1500;
 /** This native campaign supplies a Wayfinder and explicit class grants. */
 export function auditStartingGear(pc:CharacterSheet){
@@ -13,7 +14,7 @@ export function auditStartingGear(pc:CharacterSheet){
   const weapon=pc.weapons.find(w=>w.id===entry.linkedWeaponId);
   const name=normItemName(entry.name);
   if(name==='unarmed strike'&&pc.weapons.some(w=>w.name==='Unarmed Strike'&&w.traits.some(t=>t.toLowerCase()==='unarmed')))continue;
-  if(name==='wayfinder'||(pc.className==='Alchemist'&&name==='formula book')||weapon?.titanMaulerOversized){
+  if(name==='wayfinder'||(pc.className==='Alchemist'&&name==='formula book')||weapon?.titanMaulerOversized||isCommanderBannerGrant(pc,entry)){
    lines.push({name:entry.name,quantity:entry.quantity,costCopper:0,grant:true});continue;
   }
   const rec=entry.equipmentSourceId?lookupEquipment(entry.equipmentSourceId):undefined;
