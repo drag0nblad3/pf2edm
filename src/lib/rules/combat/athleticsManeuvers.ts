@@ -3,11 +3,8 @@ import {creatureSizeRank} from './gridGeometry';
 import {settleCombatConditionGrants} from '../integration/combatConditionGrants';
 import links from '../../../data/compendium/feats-source-links.json';
 
-export const ATHLETICS_MANEUVER_OUTCOMES={
- trip:{save:'reflex',success:'Prone',criticalSuccess:'Prone',criticalFailureSelf:'Prone',criticalDamageDie:6},
- grapple:{save:'fortitude',success:'Grabbed',criticalSuccess:'Restrained',holdRounds:2},
- shove:{save:'fortitude',criticalFailureSelf:'Prone'},
-} as const;
+import {ATHLETICS_MANEUVER_OUTCOMES} from './athleticsOutcomeDefinitions';
+export {ATHLETICS_MANEUVER_OUTCOMES} from './athleticsOutcomeDefinitions';
 
 const titanSource='feats:KxaYlC50zzHysJj8';
 export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>){
