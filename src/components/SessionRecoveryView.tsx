@@ -1,3 +1,4 @@
+import {animistApparitions,validApparitions} from '../lib/animistApparitions';
 import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../lib/campaigns/recoveryToolkits';
 import {FamiliarFocusControl} from './FamiliarFocusControl';
 import {toolkitCheckModifier} from '../lib/equipmentToolkits';
@@ -15,7 +16,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleShortRest, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus } = context;
   const eligible=liveParty.filter(canParticipate);
   const healingKit=partyRecoveryToolkit(liveParty,'healing'),repairKit=partyRecoveryToolkit(liveParty,'repair');
   const hasHealingTools=!!healingKit;
@@ -163,6 +164,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                       </div>
                     );
                   })}
+                  {pc.className==='Animist'&&pc.source==='builder'&&validApparitions(pc.level,pc.animistApparitions)&&<div className="space-y-1 text-[11px] text-[#9CA3AF]">
+                    <p>Primary: {animistApparitions.find(a=>a.id===pc.animistApparitions![0])?.name}</p>
+                    {pc.animistApparitions!.slice(1).map(id=><button key={id} type="button" disabled={!shortRestCheck.allowed||!!dailyPrep||!context.onUpdateCharacter||!eligible.some(a=>a.id===pc.id)||pc.focusPointsMax<1} onClick={()=>handleAnimistRefocus(pc.id,id)} className="w-full py-1.5 min-h-[34px] rounded bg-[#62C38E]/15 text-[#86EFAC] disabled:opacity-45">Refocus → {animistApparitions.find(a=>a.id===id)?.name} (10 min)</button>)}
+                  </div>}
                   {pc.className==='Wizard'&&pc.wizardThesis==='Spell Substitution'&&
                     <WizardSubstitutionPanel pc={pc} spellcasters={partyCasters[pc.id]??pc.spellcasters}
                       allowed={shortRestCheck.allowed&&hp>0&&!dailyPrep}
