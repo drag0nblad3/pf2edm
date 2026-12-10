@@ -6,7 +6,7 @@ import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
 import {durationActivity,type DurationClockContext,type EffectDuration,type DurationEvent} from './durations';
 import {bindDurationTemplate,durationTemplateIssue,type DurationTemplate,type DurationBindingContext} from './durationBinding';
-import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
+import {appendEffectMembers,registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
 
 import type {EffectActionRequest,EffectActionBinding} from './effectActions';
 // Keep the existing reviewed compiler subset; new templates require live adapter review.
@@ -78,11 +78,17 @@ export function bindCompiledDuration(template:CompiledDuration,activation:Effect
  * Return a complete private state transition; do not persist partial members.
  * Reapplication of the same definition to one recipient is deliberately
  * refused until its replacement/stacking policy is reviewed. */
-export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation):CompiledEffectState{
+export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false):CompiledEffectState{
  const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
  if(issue)throw Error(issue);
- if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)))throw Error('Duplicate or overlapping effect application');
  const duration=bindCompiledDuration(definition.duration,a);
+ const existing=state.groups.find(g=>g.id===a.id);
+ if(existing&&appendApplication){
+  if(existing.ownerId!==a.originId||existing.sourceId!==definition.source.id||existing.auraParent||JSON.stringify(existing.duration)!==JSON.stringify(duration)||
+    existing.members.some(m=>m.entityId!==a.recipientId)||definition.members.some(m=>m.kind==='condition'))throw Error('Incompatible compiled application extension');
+  return installCompiledMembers(state,definition,a,duration,undefined,true);
+ }
+ if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)))throw Error('Duplicate or overlapping effect application');
  return installCompiledMembers(state,definition,a,duration);
 }
 /** Parent-managed aura children have no independent expiry clock. The
@@ -97,7 +103,7 @@ export function activateCompiledAuraChild(state:CompiledEffectState,definition:C
   state.groups.some(g=>g.id===a.id))throw Error('Invalid or duplicate aura child application');
  return installCompiledMembers(state,definition,a,{kind:'until-removed'},parent);
 }
-function installCompiledMembers(state:CompiledEffectState,definition:CompiledEffectDefinition,a:Pick<EffectActivation,'id'|'originId'|'recipientId'>,duration:EffectDuration,auraParent?:AuraChildOwnership):CompiledEffectState{
+function installCompiledMembers(state:CompiledEffectState,definition:CompiledEffectDefinition,a:Pick<EffectActivation,'id'|'originId'|'recipientId'>,duration:EffectDuration,auraParent?:AuraChildOwnership,append=false):CompiledEffectState{
  const modifiers=[...state.modifiers],conditions=[...state.conditions],damageDefenses=[...(state.damageDefenses??[])],recurringHealing=[...(state.recurringHealing??[])],members:EffectGroup['members'][number][]=[];
  for(const m of definition.members){
   const id=JSON.stringify([a.id,a.recipientId,m.id]);
@@ -111,7 +117,7 @@ function installCompiledMembers(state:CompiledEffectState,definition:CompiledEff
    conditions.push({recipientId:a.recipientId,condition});
   }
  }
- return {groups:registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions,...(damageDefenses.length?{damageDefenses}:{}),...(recurringHealing.length?{recurringHealing}:{})};
+ return {groups:append?appendEffectMembers(state.groups,a.id,members):registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions,...(damageDefenses.length?{damageDefenses}:{}),...(recurringHealing.length?{recurringHealing}:{})};
 }
 function cleanupState(state:CompiledEffectState,groups:readonly EffectGroup[],cleanup:readonly GroupCleanup[]):CompiledEffectState{
  const removed=cleanup.flatMap(c=>c.members);
