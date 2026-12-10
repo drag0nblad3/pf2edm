@@ -14,7 +14,7 @@ const alkenstarSlagBridgeMap = FUTURE_SESSION_BATTLEMAPS.alkenstarSlagBridgeMap;
 const alkenstarCrucibleOverlookMap = FUTURE_SESSION_BATTLEMAPS.alkenstarCrucibleOverlookMap;
 const alkenstarGunworksMap = FUTURE_SESSION_BATTLEMAPS.alkenstarGunworksMap;
 
-import { buildSlagFlumeFlipMatTiles, buildLedgerVaultFlipMatTiles, buildSlagBridgeFlipMatTiles, buildCrucibleOverlookFlipMatTiles, buildGunworksFoundryFlipMatTiles } from './sessionNineEncountersTerrain';
+import { buildCrucibleOverlookFlipMatTiles, buildGunworksFoundryFlipMatTiles } from './sessionNineEncountersTerrain';
 
 // 4. FIGHT 4: SKYMETAL CRUCIBLE OVERLOOK (Severe 120 XP · 4 Enemies)
 const RAW_S9_CRUCIBLE_OVERLOOK_ENCOUNTER: CombatEncounterData = {
