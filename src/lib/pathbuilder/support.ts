@@ -245,7 +245,7 @@ export function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
   if (!Array.isArray(rawEquipment)) return [];
   return rawEquipment.flatMap((entry,idx):ConsumableItem[]=>{
     const record=entry&&typeof entry==='object'&&!Array.isArray(entry)?entry as Record<string,unknown>:undefined;
-    const name=Array.isArray(entry)?String(entry[0]??''):String(record?.name??entry??'');
+    const name=Array.isArray(entry)?String(entry[0]??''):String(record?record.name??'':entry??'');
     const qty=Array.isArray(entry)?entry[1]:record?.quantity;
     const source=resolveConsumableReference(record?.equipmentSourceId,name);
     if(source?.type!=='consumable')return [];
