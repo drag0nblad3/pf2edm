@@ -211,3 +211,20 @@ import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules
  assert.equal(first.reactionAvailable,true);
  assert.equal(guardianRestrictedReactionEligible(first,action,id),true);
 }
+
+import {circleRequest,apparitionAuthority} from '../src/lib/rules/integration/animistCircle';
+{
+ const draft=createRecommendedDraft('Animist',1);
+ const lit=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='animisticPractice'?{...c,value:'Liturgist'}:c)});
+ const authority=apparitionAuthority(lit)!;assert.ok(authority);
+ const actor:Combatant={...hero,id:'comb-pc-'+lit.id,sourceCharacterId:lit.id,className:'Animist',level:1,feats:lit.feats,animistApparitions:[...authority.ids],focusSpells:lit.focusSpells,focusPointsCurrent:1,actionsRemaining:3};
+ const encounter={...defensiveGeometry.encounter,id:'circle-native'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:actor.id,round:1,defensiveWindows:false,outcomeWindows:false}};
+ const start=initialCombatantSnapshot([actor]);
+ const result=dispatchCombatAction(start,circleRequest('circle-native',actor.id,authority.ids[1]),0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,1);
+ assert.equal(result.snapshot.state[0].animistApparitions?.[0],authority.ids[1]);
+ assert.equal(dispatchCombatAction(result.snapshot,circleRequest('circle-again',actor.id,authority.ids[0]),result.snapshot.revision,g,rng).snapshot.revision,result.snapshot.revision);
+}
