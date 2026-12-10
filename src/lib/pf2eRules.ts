@@ -102,24 +102,6 @@ export function getBestPcForSkill(
   return best;
 }
 
-export function getBestPcForAnySkill(
-  party: CharacterSheet[],
-  skills: SkillKey[]
-): CharacterSheet | undefined {
-  if (party.length === 0) return undefined;
-  if (skills.length === 0) return party[0];
-  let best = party[0];
-  let bestMod = Math.max(...skills.map((s) => best.skills?.[s]?.modifier ?? -999));
-  for (let i = 1; i < party.length; i++) {
-    const mod = Math.max(...skills.map((s) => party[i].skills?.[s]?.modifier ?? -999));
-    if (mod > bestMod) {
-      best = party[i];
-      bestMod = mod;
-    }
-  }
-  return best;
-}
-
 export function rollDie(sides: number): number {
   return Math.floor(Math.random() * sides) + 1;
 }
