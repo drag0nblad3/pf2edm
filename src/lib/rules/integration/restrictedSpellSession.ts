@@ -1,5 +1,5 @@
 import type {CharacterSheet,Combatant,SpellcasterProfile} from '../../../types/pf2e';
-import {refreshSlots,cantripLimit} from '../../spellcasting';
+import {cantripLimit} from '../../spellcasting';
 import {approvedClericPreparation} from './clericDomains';
 import {equalJson} from '../core/predicates';
 import {validateRestrictedSpellCampaign,type RestrictedSpellCampaignState} from './restrictedSpellJournal';
@@ -79,7 +79,7 @@ export function validateRestrictedSpellSettlement(actors:readonly Combatant[],au
 /** Resume candidates using the current roster's immutable profile and the
  * exact saved preparation/spend state. Never silently refresh a missing
  * candidate on resume or accept a shifted caster index. A fresh session
- * may explicitly refresh from the roster. Legacy caster reconciliation
+ * inherits the roster's recorded resources; only a rest refreshes them. Legacy caster reconciliation
  * remains the host's responsibility; this result touches restricted owners
  * only and returns the initial encounter-authority projection. */
 export function restoreRestrictedSessionCasters(campaign:RestrictedSpellCampaignState,
@@ -99,7 +99,7 @@ export function restoreRestrictedSessionCasters(campaign:RestrictedSpellCampaign
    if(stored?.some((sc,i)=>hasRestrictedSpellCandidate(sc)&&!expected?.has(i)))return fail('unapproved-saved-caster');
    const profiles=sheet.spellcasters.map((sc,i)=>{
     if(!expected?.has(i))return sc;
-    if(mode==='new-session')return refreshSlots(sc);
+    if(mode==='new-session')return sc;
     const old=stored![i];
     if(!old||!sameRestrictedSpellBaseline(old,sc))throw Error('stale-restricted-caster');
     return {...sc,slotsUsed:copy(old.slotsUsed),preparedSlots:copy(old.preparedSlots),

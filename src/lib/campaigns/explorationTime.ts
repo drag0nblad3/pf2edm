@@ -1,5 +1,5 @@
 import type {SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
-import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration} from '../restTracking';
+import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration,type RestClock} from '../restTracking';
 
 /** Authorable estimates, never wall-clock UI timing. Six-second resolution. */
 export const EXPLORATION_TIME={
@@ -30,10 +30,10 @@ export function hotspotMinutes(h:ExplorationHotspot):number{
 export function utilityCastMinutes(spell:Pick<SpellEntry,'actions'>,override?:number):number{
  return actionMinutes(override,typeof spell.actions==='number'||spell.actions==='free'?0.1:1);
 }
-export function initialSessionClock(session:Pick<SessionModule,'nodes'|'startNodeId'>){
+export function initialSessionClock(session:Pick<SessionModule,'nodes'|'startNodeId'>,base:RestClock=newRestClock()){
  const start=session.nodes[session.startNodeId];
  const minutes=start?.type==='exploration'&&valid(start.travelMinutes)?start.travelMinutes:0;
- return advanceMinutes(newRestClock(),minutes,minutes>0?`Opening journey: ${start.title} (${formatDuration(minutes)}).`:undefined);
+ return advanceMinutes(base,minutes,minutes>0?`Opening journey: ${start.title} (${formatDuration(minutes)}).`:undefined);
 }
 export interface LeadTimeWindow {hubId:string;leadId:string;startedAtMinutes:number;minimumMinutes:number}
 export function remainingLeadMinutes(window:LeadTimeWindow,nowMinutes:number):number{

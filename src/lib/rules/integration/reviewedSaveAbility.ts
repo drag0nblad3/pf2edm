@@ -1,10 +1,10 @@
-import type {Combatant,DamagePacket,DegreeOfSuccess,EnemyAbility,SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange,ReactionDecision} from '../core/contracts';
+import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,StateChange,ReactionDecision} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
-import {validateExplicitSaveOutcomes,resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
@@ -23,67 +23,15 @@ import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasConditio
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
-import {abilityResourceIssue,validAbilityFrequency,rollAbilityRecharge,spendAbilityResource,type AbilityFrequency,type AbilityClock} from './abilityResources';
+import {enemyAbilityIssue,spendEnemyAbility} from '../combat/enemyAbilityLimits';
+import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,type AbilityClock} from './abilityResources';
 /** actorTurnIndex is trusted encounter orchestration, not a round number or player choice. */
 export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex});
 
-type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
-/** Trusted, reviewed catalog input. Never deserialize a definition from an
- * ActionRequest. Exact native ability binding is a compatibility bridge
- * until Agent A's stable acquisition identity is available on monsters. */
-export interface ReviewedSaveAbility {
- id:string;
- source:RuleSource;
- revision:string;
- fingerprint:string;
- creatureId:string;
- nativeAbility:EnemyAbility;
- review:'complete';
- frequency:AbilityFrequency;
- actions:1|2|3;
- traits:string[];
- save:SaveKey;
- dc:number;
- magical:boolean;
- target:TargetSpec;
- damage:{formula:string;type:string}[];
- outcomes:SpellSaveOutcomes;
-}
-/** Trusted player-derived definition; only a native ownership binder may supply one. */
-export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>&{owner:'player'};
-type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
-const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
-export type PlayerAbilityBinder=(actor:Combatant)=>OwnedSaveAbility|undefined;
-const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
-const exact=(v:Record<string,unknown>,keys:readonly string[])=>Object.keys(v).every(k=>keys.includes(k))&&keys.every(k=>Object.hasOwn(v,k));
-const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
-const str=(s:unknown):s is string=>typeof s==='string'&&s.trim()===s&&s.length>0;
-const traits=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic']);
-const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
-const formula=(s:unknown)=>typeof s==='string'&&/^(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})(?:\+(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})){0,3}$/.test(s.replace(/\s/g,''));
+export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
+import {reviewedSaveAbilityIssue,isOwnedSaveAbility,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
-export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
- const raw:unknown=d;
- if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes'];
- if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner']:[...common,'revision','fingerprint','creatureId','nativeAbility','review']))return 'Incomplete or unknown ability fields';
- if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
- if(isOwnedSaveAbility(d)?d.owner!=='player'||d.source.kind!=='feat':!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
- if(!validAbilityFrequency(d.frequency)||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
- if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t))||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
- if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
- if(!(isOwnedSaveAbility(d))&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
- if(!record(d.target)||!positive(d.target.rangeFt))return 'Invalid target geometry';
- if(d.target.kind==='single-hostile'){if(!exact(d.target,['kind','rangeFt']))return 'Unknown direct target fields';}
- else if(d.target.kind==='area'){
-   if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
- }else return 'Unsupported target kind';
- if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!types.has(x.type))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
- const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes);
- if(outcomeIssue)return outcomeIssue;
- if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';
-}
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
@@ -115,6 +63,11 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
+ if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
+   if(!actor.abilities?.[d.authoredIndex]||!equalJson(json(actor.abilities[d.authoredIndex]),json(d.nativeAbility)))return 'Authored ability occurrence changed';
+   const issue=enemyAbilityIssue(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0]);
+   if(issue)return issue;
+ }
  if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
  if(d.traits.includes('manipulate')&&reactiveStrikeCandidates(actor,actor,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
@@ -162,7 +115,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
-          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...extra],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined);
+          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...extra],isOwnedSaveAbility(d)&&d.target.kind==='area'?origin.traits:undefined,{damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
       },
@@ -201,6 +154,18 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
+    if(change.type==='ability.authored-use'){
+      if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
+      const actor=state.find(a=>a.id===r.actorId)!;
+      const delay=change.data.delay;
+      const policy=d.nativeAbility.frequency??'unlimited';
+      // The start phase records a recharge once. Replay validates and uses
+      // that same result, never a fresh random draw.
+      const replayDelay=rollAbilityRecharge(policy,()=>{if(typeof delay!=='number')throw Error('Missing authored recharge delay');return delay;});
+      if(replayDelay!==delay)throw Error('Invalid authored recharge receipt');
+      const spent=spendEnemyAbility(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0],()=>{if(typeof delay!=='number')throw Error('Missing authored recharge delay');return delay;});
+      return state.map(a=>a.id===actor.id?spent:a);
+    }
     if(change.type==='ability.frequency'){
       const actor=state.find(a=>a.id===r.actorId)!;
       const ledger=spendAbilityResource(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g),change.data.delay as number|undefined);
@@ -220,6 +185,10 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   onStart:(state,_prepared,_event,random)=>{
     const actor=state.find(a=>a.id===r.actorId)!;
     const roll=dieRollerFromRandom(random),changes:StateChange[]=[];
+    if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
+      const delay=rollAbilityRecharge(d.nativeAbility.frequency??'unlimited',roll);
+      changes.push({id:r.id+':authored-use',entityId:actor.id,type:'ability.authored-use',source:d.source,data:delay===undefined?{}:{delay}});
+    }
     if(d.frequency!=='unlimited'){
       const delay=rollAbilityRecharge(d.frequency,roll);
       changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});

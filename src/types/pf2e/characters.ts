@@ -97,6 +97,7 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'widen_spell'
+    | 'conceal_spell'
     | 'class_stance'
     | 'goblin_song'
     | 'catfolk_dance'
@@ -231,6 +232,8 @@ export interface CompanionProfile {
   /** Known native factory contribution already included in eidolon AC. Not owner authority. */
   eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
   maxHp: number;
+  /** Independent companion vitality; absent on legacy records, eidolons share their owner. */
+  currentHp?: number;
   ac: number;
   speedFt: number;
   perception: number;

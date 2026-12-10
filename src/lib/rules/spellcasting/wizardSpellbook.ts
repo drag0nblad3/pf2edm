@@ -70,3 +70,6 @@ export function addReviewedWizardCurriculumBook(known:readonly SpellEntry[],scho
   }
   return added.map(name=>resolveSpellEntry(name,rank,'arcane',level));
 }
+
+/** Pinned Magus Spellcasting wXaz41gwqNtTn6tf: eight cantrips, five ranked spells. */
+export function recommendedMagusInitialBook(){return {selectedCantrips:recommendations(0,8),selectedRank1Spells:recommendations(1,5)};}
