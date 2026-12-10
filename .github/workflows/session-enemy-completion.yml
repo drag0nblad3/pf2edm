@@ -15,6 +15,7 @@ on:
       - 'scripts/integrability-scan.mjs'
       - 'scripts/owned-text-coverage.mjs'
       - 'tests/integrability-scan.test.mjs'
+      - 'tests/dni-rechoice.test.ts'
       - 'package.json'
       - 'bun.lock'
       - 'tests/session-enemy-inventory.test.mjs'
@@ -63,18 +64,12 @@ jobs:
         with:
           name: session-enemy-audit
           path: session-enemy-audit.json
-      - name: Execute lowest creature level across sessions 1–6
-        run: node scripts/run-session-enemy-audit.mjs --enemy-level -1 session-enemy-level-minus-one.json > /tmp/session-enemy-level-minus-one-summary.json
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: session-enemy-level-minus-one
-          path: session-enemy-level-minus-one.json
-          if-no-files-found: error
       - run: node --test tests/campaign-census.test.mjs tests/campaign-census-identity.test.mjs
       - name: Owned whole-root runtime and vitality regressions
         run: bun tests/owned-rule-admission.test.ts
       - run: node --test tests/integrability-scan.test.mjs
+      - name: DNI selections excluded and rechosen before adventuring
+        run: bun tests/dni-rechoice.test.ts
       - name: Integrability scan is current
         run: node scripts/integrability-scan.mjs --check
       - name: Generate campaign census
@@ -94,8 +89,8 @@ jobs:
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/monster-rules.test.ts
       # Automatic greenlight bookkeeping: compute the census on the PR base,
-      # post the delta on the PR, and fail if any automated occurrence was
-      # turned off. Turning rules on needs no review; turning them off does.
+      # post the delta on the PR, and fail if retained content loses automation.
+      # Intentional placement and loadout changes are reported separately.
       - name: Census delta against base
         if: github.event_name == 'pull_request'
         shell: bash

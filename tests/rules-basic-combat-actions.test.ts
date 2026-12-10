@@ -1,3 +1,4 @@
+import './rules-social-skill-actions.cases';
 import './rules-athletics-maneuvers.cases';
 import './movement-presentation.cases';
 import './battle-map-presentation.cases';

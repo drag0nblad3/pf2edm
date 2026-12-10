@@ -8,27 +8,10 @@ import { nodes as nodes6 } from './sessionOneNodes06';
 import { nodes as nodes7 } from './sessionOneNodes07';
 import { nodes as nodes8 } from './sessionOneNodes08';
 import {
-  CampaignState,
-  CombatEncounterData,
   ForeshadowingSeed,
-  GridTile,
   SessionModule,
 } from '../../../types/pf2e';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import teahouseArt from '../../../assets/images/teahouse_diplomacy_1796053625909.jpg';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
-import sunkenVaultMap from '../../../assets/images/sunken_vault_battlemap_1796053627331.jpg';
-import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
-import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
-import npcKreightonShaine from '../../../assets/images/npc_kreighton_shaine_1796062577526.jpg';
-import mapGrandLodgeCourtyard from '../../../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
-import mapAmberMortarApothecary from '../../../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
-import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
-import mapAbsalomDistrictsHub from '../../../assets/images/map_absalom_districts_hub_1796066073036.jpg';
-import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
-import azlantiSanctumMap from '../../../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
 
-import { VAULT_CLIMAX_ENCOUNTER, PUDDLES_DOCKS_ENCOUNTER, CAIRNLANDS_CAUSEWAY_ENCOUNTER, AZLANTI_SANCTUM_ENCOUNTER } from './sessionOneEncounters';
 
 export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
   {
