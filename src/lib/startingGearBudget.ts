@@ -1,3 +1,4 @@
+import {isInnovationStartingGrant} from './rules/integration/inventorInnovation';
 import type { CharacterSheet } from '../types/pf2e';
 import { ensureCharacterInventory, normItemName } from './inventorySynthesis';
 import { lookupEquipment, equipmentUnitPrice } from './equipmentCompendium';
@@ -14,7 +15,7 @@ export function auditStartingGear(pc:CharacterSheet){
   const weapon=pc.weapons.find(w=>w.id===entry.linkedWeaponId);
   const name=normItemName(entry.name);
   if(name==='unarmed strike'&&pc.weapons.some(w=>w.name==='Unarmed Strike'&&w.traits.some(t=>t.toLowerCase()==='unarmed')))continue;
-  if(name==='wayfinder'||(pc.className==='Alchemist'&&name==='formula book')||weapon?.titanMaulerOversized||isCommanderBannerGrant(pc,entry)){
+  if(name==='wayfinder'||(pc.className==='Alchemist'&&name==='formula book')||weapon?.titanMaulerOversized||isCommanderBannerGrant(pc,entry)||isInnovationStartingGrant(pc,entry)){
    lines.push({name:entry.name,quantity:entry.quantity,costCopper:0,grant:true});continue;
   }
   const rec=entry.equipmentSourceId?lookupEquipment(entry.equipmentSourceId):undefined;

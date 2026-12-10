@@ -435,6 +435,8 @@ export interface CharacterSheet {
   equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Structured PF2e inventory tracking held, worn, stowed, dropped, bulk, and daily invested (attuned) state. */
   inventory?: InventoryItemEntry[];
+  /** Exact inventor innovation item; never derived from name or another copy. */
+  weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */

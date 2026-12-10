@@ -1,3 +1,4 @@
+import {projectWeaponInnovation} from '../integration/inventorInnovation';
 import {apparitionAuthority} from '../integration/animistAttunementAuthority';
 import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {projectCommanderBanner} from '../integration/commanderBanner';
@@ -50,4 +51,4 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
  });
 }
 
-export const classEquipmentFacts=(pc:CharacterSheet)=>({arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});
+export const classEquipmentFacts=(pc:CharacterSheet)=>({weaponInnovation:projectWeaponInnovation(pc),arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});
