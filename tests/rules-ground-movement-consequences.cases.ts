@@ -111,6 +111,28 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  for(const mode of ['step','stride','crawl'] as const)assert.equal(allowsLegacyGroundMovement(mode),true);
 }
 
+// Degree-dependent Climb budgets use the same preview and native movement
+// runner. Ordinary success truncates the route before another square entry.
+{
+ const novice:Combatant={...mover,level:7,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:6},feats:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const authority={encounterLevel:7,hazardsDisabled:false,turnOwnerId:novice.id};
+ const g={...geometry,movementConsequences:authority};
+ const move=(actor:Combatant,goal:number,roll:()=>number)=>dispatchCombatAction(initialCombatantSnapshot([actor]),moveRequest('climb:'+goal,actor.id,'climb',goal,0),0,g,{next:roll}).snapshot;
+ const basic=move(novice,2,()=>.25);
+ assert.equal(basic.state[0].x,1);assert.equal(basic.state[0].actionsRemaining,2);
+ const feat=classifyImportedFeat('Quick Climb','Skill',7);
+ assert.equal(feat.publishedFeatSourceId,'feats:P04Hw8E6WAWARKHP');
+ const master={...novice,feats:[feat]};
+ const success=move(master,4,()=>.25);
+ assert.equal(success.state[0].x,2);assert.equal(success.state[0].actionsRemaining,2);
+ assert.equal(success.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,1);
+ assert.equal(move(master,4,()=>.99).state[0].x,4);
+ const legendary:Combatant={...master,level:15,skillRanks:{athletics:8}};
+ const full=move(legendary,5,()=>{throw Error('Acquired climb Speed rolled');});
+ assert.equal(full.state[0].x,5);assert.equal(full.state[0].actionsRemaining,2);
+ assert.equal(full.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,0);
+}
+
 // Ordinary Long Jump uses the two paid actions and actual Stride entries,
 // followed by a checked airborne landing; no Quick Jump feat is required.
 import {longJumpRequest,runUpJumpCells} from '../src/lib/rules/integration/runUpJump';
@@ -131,4 +153,24 @@ import {longJumpRequest,runUpJumpCells} from '../src/lib/rules/integration/runUp
  assert.equal(failure.state[0].actionsRemaining,1);
  const broke=previewBasicAction(initialCombatantSnapshot([{...actor,actionsRemaining:1}]),request,g);
  assert.ok(broke.route!=='resolver'||!broke.result.allowed);
+}
+
+// Calm water does not consume a die roll; Quick Swim composes the same
+// source-ranked distance contribution used by Climb.
+import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/reachability';
+{
+ const actor:Combatant={...mover,level:7,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:6},feats:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const tiles=buildTileMap(Array.from({length:7},(_,x)=>({x,y:0,terrain:'water' as const})));
+ const g={...geometry,tileMap:tiles,movementConsequences:{encounterLevel:7,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const move=(a:Combatant,x:number)=>dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('swim:'+x,a.id,'swim',x,0),0,g,{next:()=>{throw Error('Calm Swim rolled');}}).snapshot;
+ assert.equal(move(actor,3).state[0].x,3);
+ assert.equal(move(actor,3).state[0].actionsRemaining,2);
+ assert.equal(swimReachable(actor,g.encounter,tiles,[actor],'swim').has('4,0'),false);
+ const feat=classifyImportedFeat('Quick Swim','Skill',7);
+ const master={...actor,feats:[feat]};
+ assert.equal(move(master,5).state[0].x,5);
+ const legendary:Combatant={...master,level:15,skillRanks:{athletics:8},speedFt:30};
+ assert.equal(move(legendary,6).state[0].x,6);
+ assert.equal(swimReachable({...actor,side:'enemy'},g.encounter,tiles,[],'swim').size,0);
+ assert.equal(swimReachable({...actor,x:7},g.encounter,tiles,[],'swim').size,0);
 }
