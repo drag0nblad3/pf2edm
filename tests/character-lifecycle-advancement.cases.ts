@@ -160,7 +160,7 @@ import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 
 import {advancementParameterOptions,validateAdvancementParameter} from '../src/lib/advancementFeatParameters';
-import {advancementFeatCandidates,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
+import {advancementFeatCandidates,advancementFeatSlots,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {classifyImportedFeat as acquireKnowledgeFeat} from '../src/lib/pf2eCompendium';
 {
@@ -173,6 +173,13 @@ import {classifyImportedFeat as acquireKnowledgeFeat} from '../src/lib/pf2eCompe
  assert.equal(validateAdvancementParameter({...actor,feats:[]},feat,'society').ok,false);
  const slot=advancementFeatSlots(actor.className,actor.level)!.findIndex(s=>s.kind==='skill');
  assert.equal(advancementFeatCandidates(actor,slot,[feat])[0]?.status,'choice-required');
+ const classSlot=advancementFeatSlots(actor.className,actor.level)!.findIndex(s=>s.kind==='class');
+ const settled=settleAdvancementFeatChoices(actor,[{slotIndex:classSlot,sourceId:lookupCompendiumFeat('Sudden Charge')!.sourceId!},{slotIndex:slot,sourceId:feat.sourceId!,extra:'society'}]);
+ assert.ok(settled.ok);
+ const acquired=settled.acquired.find(f=>f.publishedFeatSourceId===feat.sourceId);
+ assert.ok(acquired);
+ assert.equal(acquired.extra?.toLowerCase(),'society');
+ assert.ok(acquired.slot);
  const owned={...actor,feats:[...actor.feats,acquireKnowledgeFeat('Automatic Knowledge','Skill',2,'society')]};
  assert.equal(validateAdvancementParameter(owned,feat,'society').ok,false);
 }
