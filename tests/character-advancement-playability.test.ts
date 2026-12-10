@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {mandatoryClassSkillRank,advanceChosenSkills,skillIncreaseChoiceSlots} from '../src/lib/skillAdvancement';
 import {collectOwnedWeaponSteps} from '../src/lib/rules/integration/weaponStepRules';
 import {ownedFixedWeaponDamage} from '../src/lib/rules/imports/strikeDamageRiders';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -275,4 +276,27 @@ console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_
  assert.deepEqual(ownedFixedWeaponDamage(runesmith,{...weapon,striking:1}).map(r=>[r.type,r.amount]),[['piercing',2]]);
  assert.deepEqual(ownedFixedWeaponDamage(runesmith,{...weapon,striking:2}).map(r=>r.amount),[3]);
  assert.deepEqual(ownedFixedWeaponDamage({...runesmith,feats:[]},{...weapon,striking:1}),[]);
+}
+
+// Mandatory Inventor Crafting floors are projected before elective skill choices.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1)).skills;
+ const attrs={str:0,dex:0,con:0,int:0,wis:0,cha:0};
+ const skills={...base,crafting:{...base.crafting,profRank:2 as const,modifier:4}};
+ assert.equal(mandatoryClassSkillRank('Inventor','crafting',2,2),2);
+ assert.equal(mandatoryClassSkillRank('Inventor','crafting',3,2),4);
+ assert.equal(mandatoryClassSkillRank('Inventor','crafting',7,4),6);
+ assert.equal(mandatoryClassSkillRank('Inventor','crafting',7,8),8);
+ assert.equal(mandatoryClassSkillRank('Fighter','crafting',7,2),2);
+ const slots=skillIncreaseChoiceSlots('Inventor',skills,3)!;
+ assert.ok(slots.length>0);
+ assert.ok(!slots[0].candidates.includes('crafting'));
+ const pick=slots[0].candidates[0];
+ assert.ok(pick);
+ const result=advanceChosenSkills('Inventor',skills,2,3,attrs,[pick]);
+ assert.ok(result.ok);
+ if(result.ok){
+  assert.equal(result.skills.crafting.profRank,4);
+  assert.equal(result.skills.crafting.modifier,7);
+ }
 }
