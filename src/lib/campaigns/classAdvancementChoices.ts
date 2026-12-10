@@ -1,5 +1,6 @@
 import type {CharacterSheet,WeaponGroup,WeaponAttack} from '../../types/pf2e';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
+import {exemplarEpithetEdge,exemplarEpithetOptions} from './exemplarEpithetAdvancement';
 import {FIGHTER_WEAPON_GROUPS,isFighterWeaponGroup,getClassWeaponRank,getWeaponSpecializationBonus} from '../pf2eClassProgression';
 import {WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
 import {acquiredCatalogWeapon} from '../inventoryWeapon';
@@ -26,6 +27,8 @@ function fighterFlag(g:Requirement):string|undefined{
 }
 export function mandatoryClassChoiceOptions(pc:CharacterSheet,level:number){
  return (classLevelFeatureRequirements(pc.className,level)??[]).flatMap(g=>{
+   const epithet=exemplarEpithetEdge(g);
+   if(epithet&&g.sourceId)return [{sourceId:g.sourceId,flag:epithet,label:g.name,options:exemplarEpithetOptions(pc,epithet)}];
    if(expertTacticEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'commanderTacticPair',label:'Expert Tactician — choose two tactics',options:expertTacticOptions(pc)}];
    if(classSaveChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'pathToPerfection',label:g.name,options:classSaveChoiceOptions(pc)}];
    if(blessingChoiceEdge(g)&&g.sourceId)return [{sourceId:g.sourceId,flag:'blessing',label:g.name,options:championBlessingOptions(pc)}];
@@ -48,7 +51,7 @@ export function resolveClassAdvancementChoices(pc:CharacterSheet,level:number,ch
    const match=options.find(o=>o.sourceId===choice.sourceId&&o.flag===choice.flag);
    if(!match||resolved.has(match.sourceId)||!match.options.includes(choice.value))
      return {ok:false,reason:'Invalid mandatory class choice'};
-   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'&&match.flag!=='pathToPerfection'&&match.flag!=='implementAdept'&&match.flag!=='commanderTacticPair'){
+   if(match.flag!=='blessing'&&match.flag!=='elementFork'&&match.flag!=='implement'&&match.flag!=='pathToPerfection'&&match.flag!=='implementAdept'&&match.flag!=='commanderTacticPair'&&match.flag!=='rootEpithet'&&match.flag!=='dominionEpithet'){
      if(!isFighterWeaponGroup(choice.value))return {ok:false,reason:'Invalid weapon group'};
      fighterGroup=choice.value;
    }
