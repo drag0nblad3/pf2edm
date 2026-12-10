@@ -10,7 +10,7 @@ import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
 import statisticCatalog from '../../../data/compendium/runtime-owned-statistic-rules.json';
-import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,CONTEXTUAL_ACTIONS,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
+import {defaultOwnedRules,inspectOwnedFeat,initiativeOptions,contextualActionOptions,CONTEXTUAL_ACTIONS,contextualRankFacts,contextualRankSkills,translateVitalityDiceOverride,vitalityDiceSelector} from './ownedRuleAdmission';
 import {translateEphemeralOffGuard,attackEphemeralScope,suppressEphemeralSource,type AttackEphemeralContext} from './ownedEphemeral';
 
 const registry = new RuleRegistry();
@@ -145,7 +145,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
          data:{selector:binding.selector,option:translated.option}});
        continue;
      }
-     const translated=translateRule(r,raw,index,{selectors:selected,options:optionMap,authorizedSourceIds:activatedSources,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
+     const translated=translateRule(r,raw,index,{selectors:selected,options:optionMap,numericFacts:binding.numericFacts,authorizedSourceIds:activatedSources,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
      const m=translated.modifier as RuleModifier;
@@ -292,10 +292,14 @@ const reviewedCheckRules=new Set([
 ]);
 /** These reviewed action-specific bonuses are not included in ordinary sheet
  * skill modifiers. Bind only the executing check, not all its sibling domains. */
-export function resolveContextualFeatCheck(owner:FeatOwner,action:ContextualFeatAction,selector:SkillKey|'attack',base:number,existing:readonly NumericModifier[]=[]){
- const options=contextualActionOptions();
+type RankedOwner=FeatOwner&{skillRanks?:Partial<Record<SkillKey,number>>;skills?:Partial<Record<SkillKey,number|{profRank:number}>>};
+export function resolveContextualFeatCheck(owner:RankedOwner,action:ContextualFeatAction,selector:SkillKey|'attack',base:number,existing:readonly NumericModifier[]=[]){
+ const options=contextualActionOptions(),facts:Record<string,number>={};
+ for(const s of contextualRankSkills){const stat=owner.skills?.[s],rank=owner.skillRanks?.[s]??(typeof stat==='object'?stat.profRank:undefined);
+  if(rank!==undefined&&[0,2,4,6,8].includes(rank))facts['skill.rank.'+s]=rank/2;
+ }
  return resolveDefaultScopedStatistic(owner,{
-   selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],
+   selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],numericFacts:contextualRankFacts(),facts,
    sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
    ruleIds:reviewedCheckRules,allowDisplayLabel:true
  },base,existing,{...contextualCatalog,records:[...contextualCatalog.records,...checkCatalog.records]});
