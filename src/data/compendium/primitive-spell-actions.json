@@ -15604,6 +15604,1511 @@
         ]
       },
       "sharedTargets": 2
+    },
+    {
+      "sourceId": "spells:D7ZEhTNIDWDLC2J4",
+      "sourceFingerprint": "415add414d9a9bf3d9bf2198f4d11fc3a082b89d8347720a9be3a8b40246fe30",
+      "name": "Puff of Poison",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 10,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "manipulate",
+        "poison"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:Z3kJty995FkrsZRb",
+      "sourceFingerprint": "291f31c6a72d89b5720ea5f1e107da194edbae062946a3ca96a7502a8da44cbe",
+      "name": "Combustion",
+      "publication": "Pathfinder Rage of Elements",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 120,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "concentrate",
+        "fire",
+        "focus",
+        "manipulate"
+      ],
+      "traditions": [],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "7d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "12d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "14d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "7d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "9d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "16d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "18d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "9d6",
+                          "type": "fire"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "11d8",
+                          "type": "fire"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }

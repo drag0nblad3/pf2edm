@@ -34,7 +34,7 @@ function vitalSteps(rank,energy,bonus){
  const formula=rank+'d8',healTrait=energy==='vitality'?'living':'undead';
  return [{primitive:'composition.branch',input:{when:{recipient:{trait:healTrait,willing:true}},then:[{primitive:'vitality.healing',input:{recipient:'recipient',formula:formula+(bonus?'+'+bonus*rank:'')}}],otherwise:[{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'fortitude',actor:'recipient',basic:true}},{primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',formula,type:energy,multiplierBinding:'basic-save-degree'}}]}}];
 }
-function groupedAttack(review,sys,rank){
+function groupedDamageProgram(review,sys,rank,check){
  const branches=review.damageBranches,base=sys.level.value,interval=sys.heightening?.interval,source=sys.damage??{},height=sys.heightening?.damage??{};
  requireThat(Object.keys(branches).length===4&&degrees.every(d=>Object.hasOwn(branches,d))&&Number.isSafeInteger(interval)&&interval>0,'Invalid grouped attack review');
  const row=id=>{
@@ -56,7 +56,7 @@ function groupedAttack(review,sys,rank){
   });
   table[d]=[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:b.packets.map(row),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}}];
  }
- return [review.check,{primitive:'composition.branch',input:{on:review.check.result,branches:table}}];
+ return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
 function compileLinkedModifiers(review,effects,sys){
  requireThat(review.dependencies?.length===1,'Expected one exact linked effect');
@@ -114,7 +114,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   requireThat([1,2,3].includes(cost)&&Number.isSafeInteger(rangeFt)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&(['1 creature','1 willing creature'].includes(sys.target.value)||sys.target.value==='1 creature that is undead or otherwise has void healing'&&review.target==='enemy')&&['enemy','ally'].includes(review.target)&&!!review.check===attack,'Unsupported reviewed target or check profile');
   const save=sys.defense?.save;
-  requireThat(!!save===!!review.saveBranches&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
+  requireThat(!!save===!!(review.saveBranches||review.damageBranches&&!attack)&&(!save||!attack&&['fortitude','reflex','will'].includes(save.statistic)), 'Unsupported reviewed save');
   const packets=Object.values(sys.damage??{}),increments=Object.values(sys.heightening?.damage??{}),interval=sys.heightening?.interval;
   const end=review.lastRank??10;
   requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid rank bound');
@@ -128,10 +128,11 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   requireThat(!fixed.some(r=>r<=end&&r!==th?.rank)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
   if(review.damageBranches){
-   requireThat(attack&&!save&&!review.linkedModifiers,'Grouped branch requires attack source');
+   requireThat((attack&&!save||!attack&&save&&!save.basic)&&!review.linkedModifiers&&!review.saveBranches,'Grouped branch requires an explicit attack or nonbasic save');
+   const check=attack?review.check:{primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save.statistic,actor:'recipient',basic:false}};
    const profiles={};
    for(let rank=baseRank;rank<=end;rank++){
-    const steps=groupedAttack(review,sys,rank);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+    const steps=groupedDamageProgram(review,sys,rank,check);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});
    continue;

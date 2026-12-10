@@ -709,6 +709,94 @@
       "sourceFingerprint": "b2b5c88fd1ca2f92936dc5b623174f4a85b1e332286fdd3c77d15c50a118b1a2",
       "target": "enemy",
       "sharedTargets": 2
+    },
+    {
+      "sourceId": "spells:D7ZEhTNIDWDLC2J4",
+      "sourceFingerprint": "415add414d9a9bf3d9bf2198f4d11fc3a082b89d8347720a9be3a8b40246fe30",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "poison",
+              "baseDice": 2,
+              "die": 4,
+              "incrementDice": 2,
+              "interval": 2
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "type": "poison",
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 2
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:Z3kJty995FkrsZRb",
+      "sourceFingerprint": "291f31c6a72d89b5720ea5f1e107da194edbae062946a3ca96a7502a8da44cbe",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "fire",
+              "baseDice": 4,
+              "die": 6,
+              "incrementDice": 2,
+              "interval": 1
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "type": "fire",
+              "baseDice": 2,
+              "die": 6,
+              "incrementDice": 1,
+              "interval": 1
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }
