@@ -3,6 +3,7 @@ import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
 import {canAttemptSkillAction} from './skillActionAccess';
 import links from '../../../data/compendium/feats-source-links.json';
 import type {DegreeAdjustment} from '../resolution/checks';
+import {skillOutcomeContributions} from './skillOutcomeRules';
 
 type Choice={skill:SkillKey;minimumRank:0|2;source?:string;minimumLevel?:number};
 type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;substitutions?:readonly Choice[]};
@@ -42,6 +43,8 @@ export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
- return (h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&skill!==undefined&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
-  ?[{source:'feats:XmF4q4rzKWg55vG4',from:'criticalFailure',to:'failure'}]:[];
+ if(!h.checkAction||!skill)return [];
+ const shared=skillOutcomeContributions(actor,h.checkAction,skill,actor.skills?.[skill]?.profRank).degreeAdjustments;
+ return (h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
+  ?[...shared,{source:'feats:XmF4q4rzKWg55vG4',from:'criticalFailure',to:'failure'}]:shared;
 }

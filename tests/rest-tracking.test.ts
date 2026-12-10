@@ -364,3 +364,20 @@ test('lead reservation is a minimum total, not duplicate time',()=>{
 });
 
 import './recovery-action-access.cases';
+
+import {classifyImportedFeat as classifyTimingFeat} from '../src/lib/pf2eCompendium';
+import type {CharacterSheet as TimingCharacter,ExplorationHotspot as TimingHotspot} from '../src/types/pf2e';
+test('owned skill feats reduce authored activity clock costs only in their action context',()=>{
+ const actor={id:'social',level:3,skills:{diplomacy:{profRank:2,modifier:7},intimidation:{profRank:2,modifier:7}},feats:[classifyTimingFeat('Hobnobber','Skill',1),classifyTimingFeat('Quick Coercion','Skill',1)]} as unknown as TimingCharacter;
+ const gather={checkAction:'gather-information',skill:'diplomacy'} as const;
+ const coerce={checkAction:'coerce',skill:'intimidation'} as const;
+ assert.equal(dialogueMinutes(gather),120);
+ assert.equal(dialogueMinutes(gather,actor),60);
+ assert.equal(dialogueMinutes({...gather,timeMinutes:30},actor),15);
+ assert.equal(hotspotMinutes({...gather,label:'Find rumors'} as TimingHotspot,actor),60);
+ assert.equal(dialogueMinutes(coerce),1);
+ assert.equal(dialogueMinutes(coerce,actor),.1);
+ assert.equal(dialogueMinutes({...coerce,checkAction:'request'},actor),.5);
+ assert.equal(dialogueMinutes(gather,{...actor,feats:[]}),120);
+ assert.equal(dialogueMinutes(gather,{...actor,skills:{...actor.skills,diplomacy:{profRank:0,modifier:1}}}),120);
+});
