@@ -169,7 +169,7 @@ export class PrimitiveNativeRegistry<S,A>{
       !guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){
      fail(op.id,'unsupported-numeric-edge','Prior numeric value requires exact reachable native occurrence and scope');continue;
     }
-    emit(op.id,when,undefined,{effectId:prior.id,output});
+    if(emit(op.id,when,undefined,{effectId:prior.id,output})&&contract.handler.numericOutputs)numericProducers.set(op.id,occurrence);
    }else if(Object.hasOwn(op.data,'lifetimeBinding')){
     const id=op.data.producerId,prior=isNonemptyString(id)?grantProducers.get(id):undefined;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
