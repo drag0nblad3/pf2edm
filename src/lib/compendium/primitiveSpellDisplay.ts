@@ -13,17 +13,25 @@ export function primitiveGroupedAttackDisplay(spell:SpellEntry,hit:CompendiumSpe
  if(!row||spell.isInnate||spell.ruleStatus==='custom'||!hit.atk||!isPrimitiveGroupedAttack(steps)||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
  return {...spell,manualOnly:false,isSpellAttack:true,targetType:'singleEnemy',rangeFt:row.rangeFt};
 }
+export function primitiveTargetMaximum(row:unknown,rank:number):number{
+ if(!isRecord(row)||!isRecord(row.targetHeightening))return 1;
+ const h=row.targetHeightening;
+ return typeof h.rank==='number'&&typeof h.max==='number'&&rank>=h.rank?h.max:1;
+}
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 /** Project the same compiled immediate save program into the UI's existing
  * save-table shape. Leave already-reviewed legacy tables intact and refuse
  * unknown leaves rather than quietly advertise a partial legacy cast. */
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
- if(spell.saveOutcomes||spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
+ if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&r.target==='enemy');
  if(!row||hit.r!==row.baseRank||hit.a!==String(row.cost)||hit.rng!==row.rangeFt+' feet'||hit.tg!==row.targetText)return spell;
  const steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!Array.isArray(steps)||steps.length<2)return spell;
+ const max=primitiveTargetMaximum(row,rank);
+ if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
+ if(spell.saveOutcomes)return spell;
  const check=steps[0];
  if(!isRecord(check)||check.primitive!=='check.roll'||!isRecord(check.input)||check.input.kind!=='save'||check.input.statistic!==hit.sv||check.input.basic!==!!hit.b)return spell;
  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};

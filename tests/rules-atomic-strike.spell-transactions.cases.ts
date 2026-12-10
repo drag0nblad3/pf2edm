@@ -309,3 +309,23 @@ for(const [natural,expectedDamage,persistent] of [[20,8,true],[8,2,false]] as co
  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].attacksThisTurn,1);
  assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='electricity'),persistent);
 }
+
+// Heightened condition-only effects use one cast debit and independent
+// target-local save outcomes, not a separate cast per recipient.
+{
+ const spell=resolvePrimitiveSpell('Fear',3,'arcane',5);
+ const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'fear-first',currentHp:50,maxHp:50},second={...saveEnemy,id:'fear-second',x:3,currentHp:50,maxHp:50};
+ const initial=initialCombatantSnapshot([caster,first,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fear')!;
+ assert.equal(primitiveSpellRow(option.spell,caster,2)?.maxTargets,5);
+ const selection={actorId:caster.id,optionKey:option.key,rank:3,actionCost:2 as const};
+ const request=compiledEffectSpellRequest('primitive-multi-fear',selection,[first.id,second.id]);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const bad=compiledEffectSpellRequest('primitive-duplicate-fear',selection,[first.id,first.id]);
+ assert.equal(previewCompiledEffectSpell(initial,bad,spellGeometry).allowed,false);
+ let i=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.01,.99][i++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(i,2);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Frightened'));
+ assert.ok(!result.snapshot.state[2].conditions.some(c=>c.name==='Frightened'));
+}

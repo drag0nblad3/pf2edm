@@ -14,6 +14,7 @@ import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
+import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint} from './spellTargeting';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
@@ -30,8 +31,8 @@ for(const cost of costs)compiledRegistry.registerAction({id:actionId(cost),sourc
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
  effects:buildRecipientEffectPlan({applyId:applyEffectId})});
 for(const cost of costs)conditionRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
-export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string):ActionRequest{
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
+export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
 }
 function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
@@ -50,15 +51,24 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const primitive=profile&&plan?.ok?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,g):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
- const getActors=(state:readonly Combatant[])=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===application.recipientId)});
+ const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
-  if(request.targetIds.length!==1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
+  if(request.targetIds.length<1||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   if(!caster||!target||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||target.masterCombatantId||caster.companionKind||target.companionKind)return 'Unsupported recipient or caster';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
-   const issue=primitiveSpellIssue(state,caster,target,spell,plan,profile,g);if(issue)return issue;
+   if(profile.maxTargets>1){
+    const targets=resolveSpellTargetSelection(caster,spell,request.targetIds,state,profile.row.rangeFt,g.encounter,g.tileMap);
+    if(!targets.ok)return 'Invalid primitive target selection: '+targets.reason;
+   }
+   for(const id of request.targetIds){
+    const recipient=state.find(c=>c.id===id);
+    if(!recipient||recipient.defeated||recipient.masterCombatantId||recipient.companionKind)return 'Unsupported recipient';
+    const issue=primitiveSpellIssue(state,caster,recipient,spell,plan,profile,g);if(issue)return issue;
+    if(caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+   }
   }else if(spell.targetType==='self'){
    if(caster.id!==target.id||spell.rangeFt!==0)return 'Self target required';
   }else if(spell.targetType==='singleAlly'){
@@ -76,7 +86,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   try{applyLiveCompiledEffect(state,definition,application);}catch(e){return e instanceof Error?e.message:'Invalid effect application';}
  };
  const validate=(state:readonly Combatant[])=>{const issue=issueFor(state);return issue?[{code:'compiled-effect-cast',ruleId:request.actionId,message:issue,source:actualSource}]:[];};
- const event=(suffix:string,data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
+ const event=(suffix:string,data:RuleEvent['data'],recipientId?:string):RuleEvent=>({id:request.id+':'+suffix+(recipientId?':'+recipientId:''),type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:recipientId?[recipientId]:request.targetIds,data});
  const bind=():CompiledRecipientBinding=>{
   if(!definition)throw Error('Effect definition unavailable');
   return {definition,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,changeType:'spell.compiled-effect'};
@@ -89,16 +99,16 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  const effects=primitive?.effects??new EffectRegistry<Combatant[]>();
  if(marker)registerSelfConditionSpellGrant(effects,marker);
- registerCompiledRecipientPrimitives(effects,{bind,...(primitive?{targetScoped:true as const}:{}),eligibility:(state,_v,random)=>{
+ registerCompiledRecipientPrimitives(effects,{bind,...(primitive?{targetScoped:true as const}:{}),eligibility:(state,v,random)=>{
    if(!spell)throw Error('Effect spell unavailable');
-   const {caster,target}=getActors(state),events:RuleEvent[]=[];
+   const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
    if(!caster||!target||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
-   if(spellEffectImmunity(target,spell).length)return {outcome:'immune',events:[event('immune',{immune:true})]};
+   if(spellEffectImmunity(target,spell).length)return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
    if(caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
      const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
-     events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
+     events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success},v.targetId));
      if(!flat.success)return {outcome:'missed',events};
     }
    }

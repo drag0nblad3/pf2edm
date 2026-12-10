@@ -216,7 +216,6 @@
       "sourceId": "spells:4koZzrnMXhhosn0D",
       "sourceFingerprint": "f04d64e715e0fa96b04d4e6ef5514f268f959d817972c32f4080382424915cfa",
       "target": "enemy",
-      "lastRank": 2,
       "saveBranches": {
         "criticalFailure": [
           {
@@ -265,13 +264,16 @@
           }
         ],
         "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 3,
+        "max": 5
       }
     },
     {
       "sourceId": "spells:WsUwpfmhKrKwoIe3",
       "sourceFingerprint": "eeb6f970fc375e5768475f54d6a8f1665eabce7a82968d120e00071858d23677",
       "target": "enemy",
-      "lastRank": 5,
       "saveBranches": {
         "criticalFailure": [
           {
@@ -319,6 +321,10 @@
           }
         ],
         "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 6,
+        "max": 10
       }
     },
     {
@@ -557,7 +563,6 @@
       "sourceId": "spells:O1ZLfeOJpHbG9G6B",
       "sourceFingerprint": "675728e2ca0119283b7df9eb4ea8262d358beb9c62217871179f806859f2c9d7",
       "target": "enemy",
-      "lastRank": 5,
       "saveBranches": {
         "criticalFailure": [
           {
@@ -618,6 +623,10 @@
           }
         ],
         "criticalSuccess": []
+      },
+      "targetHeightening": {
+        "rank": 6,
+        "max": 5
       }
     },
     {

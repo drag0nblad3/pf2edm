@@ -74,7 +74,14 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   const end=review.lastRank??10;
   requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid rank bound');
   const fixed=Object.keys(sys.heightening?.levels??{}).map(Number);
-  requireThat(!fixed.some(r=>r<=end)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
+  const th=review.targetHeightening;
+  if(th){
+   requireThat(save&&!save.basic&&!packets.length&&Number.isSafeInteger(th.rank)&&th.rank>baseRank&&th.rank<=end&&Number.isSafeInteger(th.max)&&th.max>1&&th.max<=10,'Independent condition fanout only');
+   requireThat(fixed.every(r=>r===th.rank&&JSON.stringify(sys.heightening.levels[r])===JSON.stringify({target:{value:th.max+' creatures'}})),'Unsupported fixed-rank change');
+   // Source fingerprint binds prose-only heightening when structured data is absent.
+   requireThat(fixed.length>0||sys.description.value.includes('Heightened ('+th.rank+'th)')&&sys.description.value.includes('up to '+th.max+' creatures'),'Uncorroborated target heightening');
+  }
+  requireThat(!fixed.some(r=>r<=end&&r!==th?.rank)&&!Object.keys(sys.overlays??{}).length,'Unbound source rank/overlay patch');
   if(review.damageBranches){
    requireThat(attack&&!save&&!review.linkedModifiers,'Grouped branch requires attack source');
    const profiles={};
@@ -92,7 +99,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
     const steps=saveProgram(save,review.saveBranches);
     checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
    }
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(th?{targetHeightening:th}:{})});
    continue;
   }
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');

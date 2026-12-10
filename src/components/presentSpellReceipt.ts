@@ -21,6 +21,26 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
       if(receipt.request.actionId.startsWith('spell:compiled-effect:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
         const primitive=receipt.changes.some(c=>c.type.startsWith('primitive.native-'))||receipt.events.some(e=>e.type==='check.degree');
+        if(primitive&&receipt.request.targetIds.length>1){
+          const summaries:string[]=[];
+          for(const id of receipt.request.targetIds){
+            const target=actors.find(c=>c.id===id);if(!target)continue;
+            const save=receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(id));
+            const degree=save?.data.degree as DegreeOfSuccess|undefined;
+            const grants=receipt.changes.filter(c=>c.type==='primitive.native-condition'&&c.entityId===id&&c.data.applied===true);
+            const names=target.conditions.filter(c=>grants.some(k=>k.id===c.applicationId+':condition')).map(c=>c.name);
+            const immune=receipt.events.some(e=>e.data.immune===true&&e.targetIds.includes(id));
+            if(immune)spawnImmunityOverlay(target);
+            if(degree)spawnSaveOverlay(target,degree);
+            for(const condition of names)spawnFloat(target.x,target.y,condition,'condition');
+            summaries.push(target.name+': '+(immune?'immune':degree?degreeLabel(degree):'no effect')+(names.length?' · '+names.join(', '):''));
+          }
+          const detail=summaries.join('; ');
+          pushLog({actorName:actor.name,side:actor.side,action:name,detail});
+          showResultBanner({actorName:actor.name,actionName:name,headline:name+' resolved',detail,tone:'info'});
+          focusActionAndReturn([actor,...actors.filter(c=>receipt.request.targetIds.includes(c.id))],900);
+          return true;
+        }
         if(primitive){
           const target=actors.find(c=>c.id===receipt.request.targetIds[0]);
           const attack=receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
