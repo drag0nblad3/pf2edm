@@ -229,9 +229,9 @@ export function decideEnemyAction(
     }
   }
 
-  const crateThrow=chooseHeftCrate(enemy,allCombatants,encounter,tileMap);
+  const crateThrow=chooseHeftCrate(enemy,allCombatants,encounter,tileMap,nativeGeometry);
   if(crateThrow)return {type:'heft-crate',crateThrow};
-  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'swig'};
+  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry))return {type:'swig'};
   const command=round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
   if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
   const pike=reviewedBosunPike(enemy);
