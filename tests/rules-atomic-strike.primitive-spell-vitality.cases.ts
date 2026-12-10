@@ -229,3 +229,19 @@ for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual 
  const again=compiledEffectSpellRequest('native-hymn-again',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},caster.id);
  assert.equal(previewCompiledEffectSpell(result.snapshot,again,spellGeometry).allowed,false);
 }
+
+// Exact linked recipient shares the summoner's native HP pool.
+{
+ const spell=resolvePrimitiveSpell('Lifelink Surge',2,'focus',3,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:3,className:'Summoner',currentHp:1,maxHp:40,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],conditions:[]};
+ const eidolon:import('../src/types/pf2e').Combatant={...saveEnemy,id:'lifelink-eidolon',side:'pc',masterCombatantId:caster.id,companionKind:'eidolon',currentHp:1,maxHp:40,conditions:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const initial=initialCombatantSnapshot([caster,eidolon]);
+ const selection={actorId:caster.id,optionKey:option.key,rank:2,actionCost:1 as const};
+ const wrong=compiledEffectSpellRequest('lifelink-wrong',selection,caster.id);assert.equal(previewCompiledEffectSpell(initial,wrong,spellGeometry).allowed,false);
+ const request=compiledEffectSpellRequest('native-lifelink',selection,eidolon.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed Lifelink rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Lifelink receipt');
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ const healed=settleCompiledRecurringHealing(result.snapshot.state,[caster.id,eidolon.id]);assert.equal(healed[0].currentHp,5);assert.equal(healed[1].currentHp,5);
+}
