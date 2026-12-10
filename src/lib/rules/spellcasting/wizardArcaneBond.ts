@@ -2,7 +2,8 @@ import type { CharacterSheet, DailyResources, SpellcasterProfile } from '../../.
 import {ensureCharacterInventory,normItemName} from '../../inventorySynthesis';
 import {classHasGrantedSource} from '../imports/classGrantInventory';
 import type {InventoryItemEntry} from '../../../types/pf2e';
-type BondActor = { wizardThesis?:CharacterSheet['wizardThesis']; playerSpecials?:string[]; id?:string; sourceCharacterId?:string; className?:string; subclass?:string; playerSubclass?:string; level:number; daily?:DailyResources; spellcasters?:SpellcasterProfile[]; equipment?:CharacterSheet['equipment']; inventory?:CharacterSheet['inventory']; weapons?:CharacterSheet['weapons']; consumables?:CharacterSheet['consumables'] };
+export type ArcaneBondItem={itemId:string;consumableId?:string};
+type BondActor = { wizardThesis?:CharacterSheet['wizardThesis']; playerSpecials?:string[]; id?:string; sourceCharacterId?:string; className?:string; subclass?:string; playerSubclass?:string; level:number; daily?:DailyResources; spellcasters?:SpellcasterProfile[]; equipment?:CharacterSheet['equipment']; inventory?:CharacterSheet['inventory']; weapons?:CharacterSheet['weapons']; consumables?:CharacterSheet['consumables']; arcaneBondItem?:ArcaneBondItem|null };
 const familiarThesis=(actor:BondActor)=>actor.wizardThesis==='Improved Familiar Attunement'||actor.playerSpecials?.includes('Improved Familiar Attunement')===true;
 const schoolOf=(actor:BondActor)=>actor.subclass??actor.playerSubclass??'';
 const primary=(actor:BondActor,sc:SpellcasterProfile)=>classHasGrantedSource(actor.className,actor.level,'actions:v82XtjAVN4ffgVVR')&&
@@ -29,6 +30,14 @@ export function arcaneBondChoices(pc:CharacterSheet):string[]{
 function findItem(pc:CharacterSheet,name:string,id?:string){
  return candidates(pc).find(i=>normItemName(i.name)===normItemName(name)&&(!id||i.id===id));
 }
+/** Project encounter-start possession without changing the daily use ledger. */
+export function projectArcaneBondItem(pc:CharacterSheet):ArcaneBondItem|null|undefined{
+ const bond=pc.daily?.arcaneBond;
+ if(!bond||bond.familiarId)return undefined;
+ if(bond.ownerId!==pc.id||bond.school!==pc.subclass)return null;
+ const item=findItem(pc,bond.itemName,bond.itemId);
+ return item?{itemId:item.id,...(item.linkedConsumableId?{consumableId:item.linkedConsumableId}:{})}:null;
+}
 export function selectArcaneBond(pc:CharacterSheet,daily:DailyResources,itemName:string):DailyResources {
  if(pc.className!=='Wizard'||familiarThesis(pc)||!pc.subclass||!pc.spellcasters.some(sc=>primary(pc,sc))||
     !itemName.trim()||daily.arcaneBond?.usedRanks.length)return daily;
@@ -45,8 +54,7 @@ export function ensureFamiliarArcaneBond(pc:CharacterSheet,daily:DailyResources)
   return {...daily,arcaneBond:{ownerId:pc.id,school:pc.subclass,itemName:familiar.name,familiarId:familiar.id,
     usedRanks:daily.arcaneBond?.usedRanks??[]}};
 }
-/** The free action and recast are coupled in the cast transaction. Inventory
- * possession is explicitly confirmed outside the runtime; no new slot is created. */
+/** The existing cast transaction couples the free action and recast; no slot is created. */
 export function arcaneBondAvailable(actor:BondActor,sc:SpellcasterProfile,rank:number):boolean {
   const bond=actor.daily?.arcaneBond;
   if(!bond||!primary(actor,sc)||!schoolOf(actor)||bond.ownerId!==(actor.sourceCharacterId??actor.id)||
@@ -56,7 +64,11 @@ export function arcaneBondAvailable(actor:BondActor,sc:SpellcasterProfile,rank:n
     !Number.isSafeInteger(rank)||rank<1||rank>Math.min(9,Math.ceil(actor.level/2))||
     !sc.preparedSlots?.[rank]||sc.slotsMax[rank]!==sc.preparedSlots[rank].length||
     sc.slotsUsed[rank]!==sc.preparedSlots[rank].filter(s=>s.expended).length)return false;
-  if(!bond.familiarId&&actor.equipment&&actor.weapons&&actor.consumables&&!findItem(actor as CharacterSheet,bond.itemName,bond.itemId))return false;
+  if(!bond.familiarId){
+    const item=actor.sourceCharacterId?actor.arcaneBondItem:actor.equipment&&actor.weapons&&actor.consumables?projectArcaneBondItem(actor as CharacterSheet):actor.arcaneBondItem;
+    if(!item||bond.itemId&&item.itemId!==bond.itemId)return false;
+    if(item.consumableId&&!actor.consumables?.some(c=>c.id===item.consumableId&&c.quantity>c.usedThisSession))return false;
+  }
   return schoolOf(actor)==='School of Unified Magical Theory'?!bond.usedRanks.includes(rank):bond.usedRanks.length===0;
 }
 export function spendArcaneBond(actor:BondActor,sc:SpellcasterProfile,rank:number):DailyResources|undefined {
