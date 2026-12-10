@@ -3,6 +3,29 @@ import descriptions from '../data/compendium/creature-descriptions.json';
 // Authored public appearance, never mechanics. Also covers source entries whose
 // public notes are empty or contain no suitable short sentence.
 const authored: Readonly<Record<string,string>> = {
+  "Aspis Field Demolitionist": "A Consortium field specialist with work-worn gloves and demolition gear.",
+  "Cairnlands Spotter": "A watchful road scout dressed for the rough terrain of the Cairnlands.",
+  "Overclocked Alpha Siege-Hound": "A massive hound-shaped machine with metal jaws and heavy mechanical limbs.",
+  "Split-Astrolabe Chief Surveyor": "A senior surveyor in field clothes bearing the insignia of the Split Astrolabe.",
+  "Kest’s Escadar Bastion Phalanx": "A closely arranged formation of armored figures, presenting a solid wall to approaching foes.",
+  "\"Iron-Hook\" Vorn (Puddles Dock-Boss)": "A weathered dock boss with a rough, intimidating appearance.",
+  "Bilge-Slip Grindylow": "A slippery-looking aquatic creature with a goblin-like face and long tentacles.",
+  "Split-Astrolabe Shadow Blade": "A dark-clad blade wielder bearing the marks of the Split Astrolabe.",
+  "Precipice Alley Lookout": "A street lookout in inconspicuous clothing, keeping a close watch on the approaches.",
+  "Puddles Street-Spotter Lead": "A street scout with weathered clothing and an alert, authoritative bearing.",
+  "Alley Lantern-Runner": "A lightly dressed runner with clothing suited to the winding alleys.",
+  "Alkenstar Prototype Stalker Automaton": "An experimental mechanical figure with a metal frame and articulated limbs.",
+  "Foundry Slag Earth Scamp": "A small, rough-hewn creature that resembles a moving lump of foundry slag.",
+  "Aspis Pier Watch-Bosun": "A Consortium dock officer in practical seafaring clothes.",
+  "Aspis Wharf Watchman": "A Consortium watchman dressed for duty on the wharf.",
+  "Smuggler’s Grindylow Lookout": "A tentacled aquatic creature watching the approaches to the smugglers' landing.",
+  "Smuggler Skiff Hand (East)": "A skiff hand dressed in weathered maritime gear.",
+  "Bonded-Yard Watch Sergeant": "A uniformed yard sergeant with the bearing of a seasoned watch officer.",
+  "Bonded-Yard Earth Wisp": "A small, drifting manifestation of earthy material.",
+  "Bonekeep Camp Lookout (East)": "A wary lookout in travel-worn clothing, keeping watch over the camp.",
+  "Cairnlands Raider Chief": "A rugged raider with the commanding bearing of a band leader.",
+  "Cairnlands Siege-Road Graveknight Captain": "An imposing armored figure with a grim, deathly appearance.",
+  "Wrecker-Bound Abrikandilu": "A misshapen fiend with a coarse, bestial appearance.",
   'Wolf': 'A lean, shaggy canine with a long muzzle, pointed ears and a watchful gaze.',
   'Hydra': 'A huge reptilian creature with several serpentine heads rising from a single body.',
   'Feathered Bear': 'A hulking bear-like beast with a thick covering of feathers and powerful forelimbs.',
@@ -47,6 +70,9 @@ const appearances: readonly [RegExp,string][] = [
   [/\b(?:clockwork|automaton|construct|golem)\b/i,'An artificial figure with a solid, manufactured body.'],
   [/\b(?:swarm)\b/i,'A mass of small creatures moving together.'],
   [/\b(?:dragon|drake|wyvern)\b/i,'A formidable reptilian figure with a long, sinuous body.'],
+  [/\b(?:wisp|willowisp)\b/i,'A small, hovering point of eerie light.'],
+  [/\b(?:scavenger|cutthroat|assassin|smuggler|saboteur|lookout|infiltrator|spotter|runner)\b/i,'A watchful figure in practical, travel-worn gear.'],
+  [/\b(?:gadgeteer|demolitionist|sapper|engineer|mechanic)\b/i,'A worker in practical clothes with equipment suited to their trade.'],
   [/\b(?:spider|arachnid)\b/i,'A many-legged creature with a compact body.'],
   [/\b(?:wolf|dog|hound)\b/i,'A four-legged canine with a pointed muzzle and alert posture.'],
   [/\b(?:rat|rodent)\b/i,'A rodent with a narrow muzzle and prominent whiskers.'],
@@ -61,8 +87,14 @@ export function enemyPublicDescription(enemy:{name:string;size?:string;descripti
   if(enemy.description?.trim())return enemy.description.trim();
   const own=authored[enemy.name];
   if(own)return own;
-  // Aliases may conceal the original creature identity; never disclose it.
-  if(enemy.compendiumId&&sourceName===enemy.name){
+  // Campaign aliases often advertise their creature type (e.g. "Fogfen Mandragora").
+  // Only reuse source lore when the displayed name includes the source name or
+  // a distinctive source-name word; otherwise keep the hidden identity hidden.
+  const words=(name:string)=>name.toLowerCase().normalize('NFKD').replace(/[’']/g,'').match(/[a-z]+/g)??[];
+  const visible=new Set(words(enemy.name));
+  const generic=new Set(['young','adult','ancient','greater','lesser','guard','warrior','elite','weak','common','giant','small','large','medium','the','and','of','swarm','greater','chief','captain']);
+  const explicitlyNamed=sourceName===enemy.name||Boolean(sourceName&&words(sourceName).some(w=>w.length>=4&&!generic.has(w)&&visible.has(w)));
+  if(enemy.compendiumId&&explicitlyNamed){
     const lore=published[enemy.compendiumId];
     if(lore)return lore;
   }
