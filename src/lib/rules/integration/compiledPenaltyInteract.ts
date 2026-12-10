@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import {recoverCompiledPenalty} from '../effects/compiledPenaltyRecovery';
-import {manipulateSequenceEffect} from './manipulateSequence';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION,filthWavePenalty} from './publishedPenaltySave';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';

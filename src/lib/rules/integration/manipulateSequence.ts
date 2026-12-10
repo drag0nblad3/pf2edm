@@ -8,17 +8,8 @@ import {createManipulateReactionDriver,rootManipulateReactionIssue} from './mani
 import type {GroundGeometry} from './groundMovement';
 import {combatActionRestrictions} from './combatConditionProjection';
 
-export const MANIPULATE_SEQUENCE='activity.manipulate-sequence';
-type Step='draw-carried-consumable'|'consume-carried-consumable'|'recover-penalty';
-const supported=new Set<Step>(['draw-carried-consumable','consume-carried-consumable','recover-penalty']);
-/** A pre-effect sequence for activities whose intermediate interactions
- * have no independently modelled persistent mutation. The subsequent
- * registered effects own the actual resource expenditure and outcome.
- * Do not use for activities that must commit a separate equipment move. */
-export function manipulateSequenceEffect(id:string,steps:readonly Step[]):EffectDefinition{
- if(!id||!steps.length||steps.length>3||steps.some(s=>!supported.has(s)))throw Error('Unsupported Manipulate sequence');
- return {id,type:MANIPULATE_SEQUENCE,data:{steps:[...steps]}};
-}
+import {MANIPULATE_SEQUENCE,supported,type Step} from './manipulateSequenceDefinitions';
+export {MANIPULATE_SEQUENCE,manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 type Saved=SequentialContinuation&{kind:'manipulate-sequence-v1';occurrenceId:string};
 type Lookup=(id:string)=>ActionDefinition|undefined;
 type Admission=(state:readonly Combatant[],i:EffectInvocation)=>boolean;
