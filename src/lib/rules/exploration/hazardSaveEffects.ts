@@ -24,7 +24,7 @@ export function bindPublishedHazard(p:SceneHazardPlacement,record:unknown,b:Publ
 export type BoundPublishedHazard=NonNullable<ReturnType<typeof bindPublishedHazard>>;
 export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;type:string};increase?:{name:'Wounded'|'Drained';amount:number|string}}
 export interface HazardSaveEffect{
- sourceId:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
+ sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
@@ -47,10 +47,10 @@ export function resolveHazardSaveEffect(d:HazardSaveEffect,state:readonly Combat
  const outcomes:{actorId:string;degree:DegreeOfSuccess|'immune';amount:number;hpLost:number}[]=[];
  for(const row of area.recipients){
   const target=actors.find(a=>a.id===row.actorId)!;
-  if(spellEffectImmunity(target,{id:d.sourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
+  if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...d.traits,'trap'],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
   const rule=d.rows[check.degree],amount=scaleDamage(base,rule.multiplier);
-  const result=applyCombatDamage(actors,{targetId:target.id,rawDamage:amount,damageType:d.damageType,isCrit:check.degree==='criticalFailure',extra:{magical:d.magical,damageSource:{magical:d.magical,ghostTouch:false}}},target.id,roll);
+  const result=applyCombatDamage(actors,{targetId:target.id,rawDamage:amount,damageType:d.damageType,isCrit:check.degree==='criticalFailure',extra:{magical:d.magical,spell:!!d.spellSourceId,damageSource:{magical:d.magical,ghostTouch:false}}},target.id,roll);
   actors=result.state;
   const after=actors.find(a=>a.id===target.id)!,grants:ConditionInstance[]=[];
   if(rule.persistent)grants.push({name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type});

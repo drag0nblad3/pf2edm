@@ -1,10 +1,7 @@
-import type {Combatant,SceneHazardPlacement,SpellEntry} from '../../../types/pf2e';
+import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence} from './hazardChecks';
-import {isReviewedAmountFormula,rollReviewedFormula} from '../integration/reviewedPrimitiveValues';
-import {resolveRolledEffectSave} from '../combat/statistics';
-import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
-import {applyCombatDamage} from '../integration/combatDamage';
-import {spellEffectImmunity} from '../integration/spellDisruption';
+import {isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
+import {resolveHazardSaveEffect} from './hazardSaveEffects';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
@@ -64,21 +61,8 @@ export function resolveBasicSaveHazard(hazard:BoundBasicSaveHazard,state:readonl
   return !actor||actor.defeated||actor.currentHp<=0||!!actor.regenerationState||!!actor.masterCombatantId||!!actor.companionKind||
    state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||![0,2,4].includes(r.coverBonus);
  }))return;
- const base=rollReviewedFormula(hazard.formula,roll),outcomes:{actorId:string;degree:string;amount:number;hpLost:number}[]=[];
- let next=structuredClone([...state]);
- for(const row of authority.recipients){
-  const target=next.find(c=>c.id===row.actorId)!;
-  const spell={id:hazard.spellSourceId,publishedSpellSourceId:hazard.spellSourceId,traits:[...hazard.traits],isSpellAttack:false} as SpellEntry;
-  if(spellEffectImmunity(target,spell).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
-  const check=resolveRolledEffectSave(target,hazard.save,roll(20),hazard.dc,[...hazard.traits,'trap'],
-   row.coverBonus&&hazard.save==='reflex'?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[]);
-  const amount=scaleDamage(base,basicSaveMultiplier(check.degree));
-  const result=applyCombatDamage(next,{targetId:target.id,rawDamage:amount,damageType:hazard.damageType,isCrit:check.degree==='criticalFailure',
-   extra:{spell:true,magical:true,damageSource:{magical:true,ghostTouch:false}}},target.id,roll);
-  next=result.state;
-  outcomes.push({actorId:target.id,degree:check.degree,amount:result.damage,hpLost:target.currentHp-next.find(c=>c.id===target.id)!.currentHp});
- }
- return {state:next,base,outcomes};
+ return resolveHazardSaveEffect({sourceId:hazard.sourceId,spellSourceId:hazard.spellSourceId,save:hazard.save,dc:hazard.dc,formula:hazard.formula,damageType:hazard.damageType,traits:hazard.traits,magical:true,
+  rows:{criticalSuccess:{multiplier:0},success:{multiplier:.5},failure:{multiplier:1},criticalFailure:{multiplier:2}}},state,authority,hazard.placementId+':basic-save',roll);
 }
 
 /** Shared receipt kernel for a reserved basic-save hazard. The primary roster
