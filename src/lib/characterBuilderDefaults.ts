@@ -1,3 +1,5 @@
+import {classSkillRankFloors} from './classSkillFloors';
+import {directClassFeatureRecords} from './compendium/directClassFeatureGrants';
 import {recommendedAnimist} from './animistApparitions';
 import {
   AttributeKey,
@@ -192,6 +194,9 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
   const skills={} as Record<SkillKey,ProficiencyRank>;
   for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(!isAdditionalClass(cls.name)&&lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+  const grants=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices).records:[];
+  for(const [skill,rank] of Object.entries(classSkillRankFloors(cls.name,lvl,grants)) as [SkillKey,ProficiencyRank][])
+    skills[skill]=Math.max(skills[skill],rank) as ProficiencyRank;
   const source=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
   const floor=(key:string,fallback:ProficiencyRank)=>(source?.[key]??fallback) as ProficiencyRank;
   return {perception:floor('perception',rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels)),

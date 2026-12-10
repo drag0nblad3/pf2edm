@@ -1,3 +1,4 @@
+import {projectClassSkillFloors} from '../classSkillFloors';
 import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
 import { classAdvancementEntitlements, classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
@@ -52,6 +53,11 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
     draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
 }
 
+function classSkillBase(pc:CharacterSheet,draft:LevelAdvancementDraft){
+ const choice=resolveClassAdvancementChoices(pc,draft.toLevel,draft.classChoices);
+ return projectClassSkillFloors(pc,draft.toLevel,choice.ok?[...choice.tagged.values()].flat():[]);
+}
+
 /** Recompute requirements from the current actor and pinned source on resume.
  * A draft can be incomplete; this view never advances the character. */
 export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvancementDraft,freeArchetype=false){
@@ -61,7 +67,7 @@ export function levelAdvancementRequirements(pc:CharacterSheet,draft:LevelAdvanc
     boostCount:draft.toLevel%5===0?4:0,
     intelligenceGrant: draft.toLevel%5===0&&draft.boosts.includes('int')&&(pc.attributes.int<4||!!pc.iconicPartialBoosts?.includes('int')),
     intelligenceLanguageOptions:advancementLanguageOptions(pc.ancestry,pc.heritage,pc.languages),
-    skillSlots:skillIncreaseChoiceSlots(pc.className,pc.skills,draft.toLevel,style)!,
+    skillSlots:skillIncreaseChoiceSlots(pc.className,classSkillBase(pc,draft).skills,draft.toLevel,style)!,
     featSlots:advancementFeatSlots(pc.className,draft.toLevel,freeArchetype)!.map((slot,index)=>({...slot,index})),
     classFeatures:classLevelFeatureRequirements(pc.className,draft.toLevel)!.map(g=>({...g,
       subclassTargets:g.sourceId?classSubclassGrantTargets(pc.className,pc.subclass??'',draft.toLevel,g.sourceId):undefined,
@@ -88,6 +94,7 @@ export function stageLevelSkillChoices(
   if(attributes.some(k=>!Number.isSafeInteger(delta[k])||delta[k]<0||delta[k]>1||
     delta[k]!== (draft.boosts.includes(k)&&(pc.attributes[k]<4||pc.iconicPartialBoosts?.includes(k))?1:0)))
     return {ok:false as const,reason:'Attribute projection does not match the boost choices'};
+  pc=classSkillBase(pc,draft);
   if(delta.int===0){
     if(draft.intelligenceTraining||draft.intelligenceLanguage)return {ok:false as const,reason:'No full Intelligence increase at this level'};
     const settled=advanceCharacterSkillChoices(pc,draft.toLevel,delta,draft.skillChoices);
