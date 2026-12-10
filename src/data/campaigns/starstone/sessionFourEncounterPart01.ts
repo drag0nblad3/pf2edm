@@ -1,13 +1,10 @@
 import {
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
-  NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
 import { instantiateCreature } from '../../../lib/bestiary';
 
