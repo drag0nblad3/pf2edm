@@ -1,4 +1,4 @@
-import primitiveSpellPrograms from '../../data/compendium/primitive-spell-actions.json';
+import {projectPrimitiveSaveSpell} from './primitiveSpellDisplay';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
@@ -23,7 +23,10 @@ export function resolveSpellEntry(
   isFocus = false,
   isInnate = false
 ): SpellEntry {
-  return linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),lookupCompendiumSpell(rawName));
+  const hit=lookupCompendiumSpell(rawName);
+  const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
+  const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
+  return hit?projectPrimitiveSaveSpell(display,hit,effectiveRank):display;
 }
 
 function resolveSpellDisplay(
@@ -39,16 +42,6 @@ function resolveSpellDisplay(
   const effRank = rank === 0 || isFocus ? Math.max(rank, cantripRank) : rank;
   const id = `${tradition}-${rank}-${norm.replace(/[^a-z0-9]/g, '_')}`;
 
-  const sourceHit=lookupCompendiumSpell(rawName);
-  const program=primitiveSpellPrograms.records.find(row=>row.sourceId===sourceHit?.sourceId&&row.name===sourceHit.n&&row.publication===sourceHit.src&&Object.hasOwn(row.profiles,String(effRank)));
-  // Preserve all legacy paths for non-save programs and unsupported ranks.
-  // A save program's exact canonical display is required for source binding.
-  if(sourceHit&&program&&!isInnate&&program.focus===isFocus&&program.cantrip===(rank===0)&&(program.focus||(program.traditions as readonly string[]).includes(tradition))){
-    const steps=(program.profiles as Record<string,unknown[]>)[String(effRank)];
-    if(steps.some(step=>typeof step==='object'&&step!==null&&'primitive' in step&&step.primitive==='check.roll'&&'input' in step&&typeof step.input==='object'&&step.input!==null&&'kind' in step.input&&step.input.kind==='save')){
-      return spellFromCompendium(sourceHit,{id,name:rawName,rank:isFocus&&rank!==0?effRank:rank,tradition:isFocus?'focus':tradition,isFocus,isCantrip:rank===0,isInnate},effRank);
-    }
-  }
   const order=basicDruidOrderSpell(rawName,norm,id,effRank,isFocus);
   if(order)return order;
 
