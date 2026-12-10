@@ -1,6 +1,6 @@
 import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
-import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
+import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption, automaticRecallOptions,automaticRecallOption,spendAutomaticRecall } from '../../enemyIntel';
 import { addOrUpdateCondition, hasCondition, removeCondition, cannotAct, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
@@ -17,6 +17,8 @@ import { rollSpellDisruption } from './spellDisruption';
 interface BoardSecretContext {
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
+  encounterClock?:import('./abilityResources').AbilityClock;
+  turnOwnerId?:string;
   recallModalTargetId: string | null;
   huntRecallActorId?: string;
   combatants: Combatant[];
@@ -33,13 +35,14 @@ interface BoardSecretContext {
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
+export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
     skillOption: RecallSkillOption,
     toldIds:readonly string[]=[],
-    etudeCasterId?:string
+    etudeCasterId?:string,
+    automatic=false
   ) => {
     const offer=activeCombatant?.combatAssessmentOffer;
     if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant)||pendingHeroReroll) {
@@ -54,16 +57,16 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     // Only the one modal opened by a paid Hunt Prey (or a Combat Assessment offer) can waive the check cost.
     const free=!offer&&huntRecallActorId!==undefined;
     if(free&&(huntRecallActorId!==activeCombatant.id||!hasRangerMonsterHunter(activeCombatant)||!rangerPreyActive(activeCombatant,target.id)))return;
-    if(!offer&&!free&&activeActionsRemaining<1)return;
     const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants).find(option=>option.id===skillOption.id);
     if(!currentSkill)return;
-
-    if(!offer&&!free)spendActions(activeCombatant.id, 1);
+    if(automatic&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||!automaticRecallOption(activeCombatant,currentSkill,encounterClock)))return;
+    if(!offer&&!free&&!automatic&&activeActionsRemaining<1)return;
+    if(!offer&&!free&&!automatic)spendActions(activeCombatant.id, 1);
 
     const intel=getEnemyKnowledge(target);
     const willRoll=!intel.rkSecretFailedPcIds.includes(activeCombatant.id)&&!getRecallEscalationInfo(intel).exhausted;
     let fortune=false;
-    if(etudeCasterId&&willRoll){
+    if(etudeCasterId&&willRoll&&currentSkill.fixedTotal===undefined){
       const caster=combatants.find(c=>c.id===etudeCasterId);
       const plan=caster&&planLoremasterEtude(caster,activeCombatant,combatants,tileMap);
       if(!caster||!plan)return;
@@ -87,7 +90,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     );
 
     setCombatants((prev) =>
-      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;return offer?{...next,combatAssessmentOffer:undefined}:next})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(updateCombatantsWithEnemyIntel(prev, target.id, res.applyToIntel).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;const spent=automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
 
     const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);
@@ -96,7 +99,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
        (hasRangerMonsterWarden(activeCombatant)?' Monster Warden: +2 to their next AC or save against it.':''):'';
     showResultBanner({
       actorName: activeCombatant.name,
-      actionName: `Recall Knowledge (${currentSkill.label}${free?' · Hunt Prey':''})`,
+      actionName: `Recall Knowledge (${currentSkill.label}${automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
       headline: res.visiblyFailed
         ? `No New Insight on ${target.name}`
         : `Recalled Lore on ${target.name}`,
@@ -106,7 +109,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',
-      action: `Recall Knowledge (${currentSkill.label} · Secret${free?' · Hunt Prey':''})`,
+      action: `Recall Knowledge (${currentSkill.label} · Secret${automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
       detail: res.logText+reward,
       isSecret: true,
       gmDetail: res.gmDetail,
@@ -119,7 +122,8 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
    */
   const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek') => {
     if(pendingHeroReroll)return;
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc'||cannotAct(activeCombatant)) return;
+    if(activeActionsRemaining<1&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length))return;
     const recallTarget =
       kind === 'recall' && selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
         ? selectedTarget
