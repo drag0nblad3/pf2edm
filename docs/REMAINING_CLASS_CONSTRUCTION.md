@@ -132,3 +132,7 @@ The pinned action's next-successful-Strike precision rider now activates through
 ## Scoped immanence statistics
 
 Exact owned Scar and Gaze spark selections now bind the pinned source's FlatModifier occurrences through the native registry: Scar +1 status Fortitude and maximum Dying 5; Gaze +1 status Perception and +2 status AC against an explicitly ranged attack. Benefits vanish on spark transfer, do not stack with same-type bonuses, and cannot arise from a name-only feat or a forged unowned spark. A bounded dying-maximum actor-value domain is reused by the existing vitality owner; no base sheet mutation. Eye-Catching Spot needs explicit mental/visual attack context, Skin Hard as Horn needs persisted attunement and critical-hit exception, and initiative/free shift and other transcendence actions remain open. Focused cases authored, no local test run or census promotion.
+
+## Animist primary switching during Refocus
+
+Ordinary session recovery exposes a ten-minute Refocus action to select a different already attuned apparition. The existing source-owned primary vessel replacement is reused; no new spells or slots are created, no spent slot or live HP ledger is overwritten, and the parallel recovery clock restores Focus and consumes one window normally. Invalid, unowned, incapacitated or unavailable choices reject before time/state changes. A production session recovery case covers ordinary transfer and blocked windows. Full daily set replacement still requires temporary Lore ownership; vessel round-use and spell effects remain open. CI pending.
