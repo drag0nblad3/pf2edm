@@ -44,3 +44,7 @@ Source-size workflow passed on ef2f0e1; latest follow-up requires fresh CI. Prev
 ## Native daily class resources checkpoint
 
 Commander daily preparation now derives its native folio from acquired class-choice action identities, rather than allowing arbitrary tactic acquisition during daily preparation. Old selections are filtered to owned tactics and retained across level-seven folio growth; the imported-character legacy route is unchanged. Animist apparition ranked signature choices are no longer editable in daily preparation. These changes concern preparation and ownership, not tactical action execution. Focused Commander regression added; exact-head CI required.
+
+## Daily primary apparition
+
+Daily session preparation now selects a primary from the existing attuned identities; the native owner validates the choice and replaces the exact previous vessel without accumulating focus spells, changing slot counts or changing the focus pool. Full attunement-set replacement is deferred until temporary Lore ownership/removal is represented, and Refocus switching still needs a separate time/action integration. Focused identity regression added; CI pending.

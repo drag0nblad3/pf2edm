@@ -31,6 +31,7 @@ export interface DailyPrepPatch {
   feats: ImportedFeat[];
   companions?: CompanionProfile[];
   daily?: DailyResources;
+  animistPrimaryId?: string;
 }
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
@@ -64,6 +65,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           feats: pc.feats,
           companions: pc.companions,
           daily: ensureDailyResources(pc),
+          animistPrimaryId: pc.animistApparitions?.[0],
         },
       ])
     )
@@ -602,7 +604,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
-      <DailyPreparationResources {...{opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}}/>
+      <DailyPreparationResources {...{opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
@@ -14,10 +15,20 @@ interface DailyResourcePorts {
  staffCharges:number;owned:ReturnType<typeof ownedStaves>;daily:DailyResources;staffSearch:string;setStaffSearch:(s:string)=>void;chooseStaff:(name:string|null)=>void;
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
+ onAnimistPrimary:(id:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,onAnimistPrimary}:DailyResourcePorts) {
  return <>
+      {mode==='daily'&&pc.className==='Animist'&&pc.animistApparitions?.length&&selectPrimaryApparition(pc,pc.animistApparitions[0])&&(
+        <label className="block rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 text-xs text-[#E5B85C]">
+          Primary apparition · daily preparation
+          <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={draft.animistPrimaryId??pc.animistApparitions[0]} onChange={e=>onAnimistPrimary(e.target.value)}>
+            {pc.animistApparitions.map(id=>{const a=animistApparitions.find(row=>row.id===id);return a&&<option key={id} value={id}>{a.name} · {a.vessel.name}</option>;})}
+          </select>
+          <span className="block mt-1 text-[#9CA3AF]">Choose the vessel spell from your attuned apparitions. Your spell slots and other focus spells do not change.</span>
+        </label>
+      )}
       {/* Familiar abilities */}
       {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
         const fam = draft.companions![opts.familiarIndex];

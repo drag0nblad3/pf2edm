@@ -161,3 +161,14 @@ assert.deepEqual(forgedTactics.preparedTactics,[knownTactics[0]]);
 const advancedFolio=ensureDailyResources({...commanderStage.character,daily:forgedTactics});
 assert.equal(advancedFolio.folio?.length,7);
 assert.deepEqual(advancedFolio.preparedTactics,[knownTactics[0]]);
+
+import {selectPrimaryApparition,primaryVessel} from '../src/lib/animistApparitions';
+const attunedIds=animist.animistApparitions!;
+const primaryChange=selectPrimaryApparition(animist,attunedIds[1]);
+assert.ok(primaryChange);
+assert.deepEqual(primaryChange.animistApparitions,[attunedIds[1],attunedIds[0]]);
+assert.equal(primaryChange.focusSpells.length,animist.focusSpells.length);
+assert.equal(primaryChange.focusSpells[0].publishedSpellSourceId,primaryVessel(primaryChange.animistApparitions,animist.level)?.publishedSpellSourceId);
+assert.equal(selectPrimaryApparition(animist,'unowned-apparition'),undefined);
+assert.equal(selectPrimaryApparition({...animist,focusSpells:[]},attunedIds[1]),undefined);
+assert.ok(selectPrimaryApparition({...animist,...primaryChange},attunedIds[0]));
