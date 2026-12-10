@@ -21,3 +21,20 @@ const invalid=resolveOrganizedPlayRecallKnowledge({...actor,feats:[]},target,'lo
 assert.equal(invalid.entriesAdded.length,0);
 assert.match(invalid.gmDetail!,/invalid or stale/);
 console.log('Recall Knowledge Assurance: applicable skills and Lore, fixed proficiency, trusted selection, secret results passed.');
+
+import {tacticalSkillTrainingAllows} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const untrained={...actor,id:'clever',level:5,skills:{athletics:2,deception:1},skillRanks:{athletics:0,deception:0},playerAttributes:{str:2,cha:1},feats:[]} as unknown as Combatant;
+const clever={...untrained,feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
+const improvised={...untrained,feats:[classifyImportedFeat('Untrained Improvisation','General',3)]};
+for(const action of ['feint','disarm']){
+ assert.equal(tacticalSkillTrainingAllows(untrained,action),false);
+ assert.equal(tacticalSkillTrainingAllows(improvised,action),false);
+ assert.equal(tacticalSkillTrainingAllows(clever,action),true);
+}
+assert.equal(tacticalSkillTrainingAllows({...clever,skillRanks:{}},'feint'),false);
+assert.equal(resolveTargetedCombatSkillCheck(clever,'athletics',target,'disarm').total,6);
+assert.equal(resolveTargetedCombatSkillCheck(clever,'deception',target,'feint').total,5);
+assert.equal(clever.skillRanks?.athletics,0);
+assert.equal(clever.skillRanks?.deception,0);
