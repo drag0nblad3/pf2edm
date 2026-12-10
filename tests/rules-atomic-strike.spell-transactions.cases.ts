@@ -365,3 +365,21 @@ for(const [name,undead,side] of [['Heal',false,'pc'],['Heal',true,'enemy'],['Har
  assert.equal(draws,side==='pc'?1:2);
  assert.equal(result.snapshot.state[1].currentHp,side==='pc'?29:18);
 }
+
+// Electric Arc: one rolled amount, two independent saves, one cost. The
+// native receipt supplies the exact same roll to each damage consumer.
+{
+ const spell=resolvePrimitiveSpell('Electric Arc',0,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'arc-first',currentHp:100,maxHp:100,tempHp:0,resistances:[],weaknesses:[],immunities:[]},second={...first,id:'arc-second',x:3};
+ const initial=initialCombatantSnapshot([caster,first,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Electric Arc')!;
+ const profile=primitiveSpellRow(option.spell,caster,2);
+ assert.ok(profile?.shared);assert.equal(profile.maxTargets,2);
+ const request=compiledEffectSpellRequest('native-arc',{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},[first.id,second.id]);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>[.3,.3,.01,.69][draws++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(draws,4);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.deepEqual(result.snapshot.state.slice(1).map(a=>a.currentHp),[92,96]);
+ assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+}
