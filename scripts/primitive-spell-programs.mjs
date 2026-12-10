@@ -50,15 +50,15 @@ function groupedDamageProgram(review,sys,rank,check){
  for(const d of degrees){
   const b=branches[d];
   if(b===null){table[d]=[];continue;}
-  requireThat(b&&Array.isArray(b.packets)&&b.packets.length&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
+  requireThat(b&&Array.isArray(b.packets)&&(b.packets.length||b.persistent?.length&&b.multiplier===1)&&new Set(b.packets).size===b.packets.length&&[.5,1,2].includes(b.multiplier),'Invalid degree packet selection');
   const persistent=(b.persistent??[]).map(p=>{
-   if(p.sourceId){requireThat([1,2].includes(p.multiplier),'Invalid structured persistent scaling');return row(p.sourceId,'persistent',p.multiplier);}
+   if(p.sourceId){requireThat([.5,1,2].includes(p.multiplier),'Invalid structured persistent scaling');return {...row(p.sourceId,'persistent',p.multiplier===.5?1:p.multiplier),...(p.multiplier===.5?{persistentMultiplier:.5}:{})};}
    requireThat([p.baseDice,p.die,p.incrementDice,p.interval].every(Number.isSafeInteger)&&p.baseDice>0&&p.incrementDice>=0&&p.interval>0,'Invalid persistent rank formula');
    return {formula:(p.baseDice+Math.floor((rank-base)/p.interval)*p.incrementDice)+'d'+p.die,type:p.type};
   });
   const after=b.after??[];
-  requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)),'Invalid grouped lifetime rider');
-  table[d]=[{primitive:'damage.combat-application',...(after.length?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}},...after];
+  requireThat(Array.isArray(after)&&after.every(leaf=>leaf.primitive==='condition.apply'&&(leaf.using==='persistent-grant'&&leaf.input?.lifetimeBinding?.kind==='prior-persistent'&&persistent.some(p=>p.type===leaf.input.lifetimeBinding.damageType)||!leaf.using&&leaf.input?.duration)),'Invalid grouped lifetime rider');
+  table[d]=[{primitive:'damage.combat-application',...(after.some(leaf=>leaf.using)?{result:'persistent-grant'}:{}),input:{recipient:'recipient',packets:b.packets.map(id=>row(id)),multiplier:b.multiplier,rounding:'whole-roll',...(persistent.length?{persistent}:{})}},...after];
  }
  return [check,{primitive:'composition.branch',input:{on:check.result,branches:table}}];
 }
