@@ -9,7 +9,6 @@ import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS } from '../../tokenAss
 const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
 const lanternAlleyMap = FUTURE_SESSION_BATTLEMAPS.lanternAlleyMap;
 export const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
-const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 /**
  * 24x32 (3:4 portrait) Precipice Quarter Broken Angel Fountain & Night Alley Flip-Mat.
