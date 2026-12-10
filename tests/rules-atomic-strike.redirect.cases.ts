@@ -101,3 +101,29 @@ assert.equal(blockActor.currentHp,declineActor.currentHp+5);
 assert.equal(guardianRestrictedReactionEligible(blockActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),false);
 assert.equal(guardianRestrictedReactionEligible(declineActor,{id:'reaction:shield-block',traits:[]},clock.encounterId),true);
 assert.equal(declineActor.shield?.currentHp,100);
+
+
+// The linked defensive ephemeral modifier is applied to the actual enemy
+// attack roll, not stored as AC or a persistent attacker condition.
+import {SHIFT_IMMANENCE,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
+import {scopedIncomingAttackModifiers} from '../src/lib/rules/imports/scopedClassRules';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',3));
+ const exemplar={...hero,className:'Exemplar',level:3,feats:sheet.feats,currentHp:100,maxHp:100};
+ const eye='class-features:Em5gwwyVHql9cSW2';
+ const active=applyExemplarSparkChange([exemplar],{id:'eye-test',type:'exemplar.spark',entityId:exemplar.id,
+  source:{id:SHIFT_IMMANENCE,kind:'class',name:'Shift Immanence'},
+  data:{encounterId:'eye-encounter',round:1,nextIkon:eye,dice:[]}})[0];
+ const before=(target:typeof exemplar,attacker=enemy)=>{
+  const result=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),
+   strikeRequest('eye-strike',attacker.id,target.id,sword.id),0,defensiveGeometry,rng);
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  return result.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack')!.data.bonus;
+ };
+ assert.equal(Number(before(exemplar))-Number(before({...active,feats:sheet.feats})),1);
+ assert.equal(before({...active,feats:sheet.feats},{...enemy,immunities:['mental']}),before(exemplar));
+ assert.equal(scopedIncomingAttackModifiers(enemy,active,true,true).length,0);
+ assert.equal(scopedIncomingAttackModifiers(enemy,active,false,false).length,0);
+ assert.equal(scopedIncomingAttackModifiers({...enemy,traits:['mindless']},active,false,true).length,0);
+ assert.equal(scopedIncomingAttackModifiers(enemy,{...active,feats:[]},false,true).length,0);
+}
