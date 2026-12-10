@@ -59,6 +59,14 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    requireThat(row,'Uncompilable selected defense source');
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:plan.rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles:row.profiles,rangeText:plan.rangeText,castChoice:row.castChoice,targetRanks:row.targetRanks});continue;
   }
+  if(review.stabilize===true){
+   // "The target loses the dying condition": one reviewed recipient, no roll.
+   requireThat(review.target==='ally'&&sys.target.value==='1 dying creature'&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&[1,2,3].includes(cost)&&!sys.duration?.value&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported stabilize source');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){const steps=[{primitive:'vitality.stabilize',input:{recipient:'recipient'}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});
+   continue;
+  }
   if(review.linkedDefense){
    const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
    const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
