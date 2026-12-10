@@ -127,7 +127,8 @@ export type ConditionName =
   | 'Catfolk Dance'
   | 'Scamper'
   | 'Chronicle Boon'
-  | 'Action Restriction';
+  | 'Action Restriction'
+  | 'Deferred Condition';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -135,6 +136,8 @@ export interface ConditionInstance {
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
+  /** An effect due on the recipient's next turn, lasting only its first paid action. */
+  firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
   value?: number;

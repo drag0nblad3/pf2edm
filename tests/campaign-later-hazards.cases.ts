@@ -79,3 +79,15 @@ assert.equal(root.state.combatants[0].currentHp,500);
 assert.equal(executeHazardRoutine(moveReceipt.snapshot,def,moveRequest,3,board,{next:()=>{throw Error('receipt rerolled');}})?.receipt.revision,3);
 assert.equal(executeHazardRoutine(moveReceipt.snapshot,def,request('stale','hazard:move',['3,1','4,1']),2,board,{next:()=>0}),undefined);
 console.log('Hazard runtime owner: map sweep, wall rejection, native damage receipts, no duplicate or stale settlement.');
+
+import {deferredFirstActionCondition,advanceFirstActionCondition,settleFirstActionConditions} from '../src/lib/rules/effects/firstActionCondition';
+const deferred={...deferredFirstActionCondition('Confused'),sourceId:'warp-mind',applicationId:'warp-first'};
+assert.equal(advanceFirstActionCondition(deferred,'end'),deferred);
+const activated=advanceFirstActionCondition(deferred,'start')!;
+assert.equal(activated.name,'Confused');
+assert.equal(advanceFirstActionCondition(activated,'end'),undefined);
+const actionActor={...actors[0],conditions:[activated,{name:'Confused' as const,sourceId:'independent'}]};
+const event={id:'first',type:'action.completed' as const,transactionId:'first',actorId:actionActor.id,actionId:'strike',targetIds:[],data:{}};
+assert.equal(settleFirstActionConditions([actionActor],event,'reaction')[0].conditions.length,2);
+assert.deepEqual(settleFirstActionConditions([actionActor],event,1)[0].conditions,[{name:'Confused',sourceId:'independent'}]);
+console.log('First-action condition window: pending until turn start, free/reaction exclusion, exact grant consumption.');
