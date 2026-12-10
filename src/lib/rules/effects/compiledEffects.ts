@@ -8,7 +8,7 @@ import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMe
 
 import type {EffectActionRequest,EffectActionBinding} from './effectActions';
 // Keep the existing reviewed compiler subset; new templates require live adapter review.
-export type CompiledDuration=Extract<DurationTemplate,{kind:'until-removed'|'encounter'|'origin-start-or-elapsed'|'sustained'}>;
+export type CompiledDuration=Extract<DurationTemplate,{kind:'until-removed'|'encounter'|'origin-start-or-elapsed'|'sustained'|'next-turn-boundary'}>;
 export type CompiledMember=
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
@@ -22,7 +22,7 @@ export interface CompiledEffectClockContext extends DurationClockContext {auraGr
 export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
-const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','land-speed','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -31,9 +31,12 @@ function boundPredicate(p:Predicate):boolean{
  return 'option' in p&&p.option.startsWith('effect:trait:')&&effectTraits.has(p.option.slice(13));
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
- if(!d||!validId(d.source?.id)||!validId(d.source?.name)||d.source.kind!=='spell'||!validId(d.source.origin)||
-   !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained'].includes(d.duration.kind)||
+ if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
+   !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
+ // Creature modifier groups use the same duration binder, with ordinary
+ // origin-next-end lifetime and no condition or item-rule inference.
+ if(d.source.kind==='creature'&&(d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'||d.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type))))return 'Unsupported creature effect definition';
  const timingIssue=durationTemplateIssue(d.duration);
  if(timingIssue)return timingIssue;
  for(const m of d.members){
@@ -51,7 +54,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
 export function bindCompiledDuration(template:CompiledDuration,activation:EffectActivation):EffectDuration{
  if(!validId(activation.id))throw Error('Invalid effect application identity');
  if(activation.clock.kind==='combat'&&activation.clock.turnOwnerId!==activation.originId)throw Error('Origin-turn activation not supported');
- if(!['until-removed','encounter','origin-start-or-elapsed','sustained'].includes(template.kind))throw Error('Unsupported compiled duration');
+ if(!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary'].includes(template.kind))throw Error('Unsupported compiled duration');
  return bindDurationTemplate(template,activation);
 }
 /** Caller must authorize application and supply the exact reviewed definition.

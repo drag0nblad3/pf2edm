@@ -3,10 +3,12 @@ import data from '../../../data/compendium/psychic-mind-schedules.json';
 import {psychicMind} from '../../../data/characterBuilder/classes';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
+import {withDniGrantSubstitutes} from '../../compendium/contentDni';
 
 type MindSchedule={sourceId:string;gifts:Record<number,string>;unique:Record<number,string>};
 export function psychicAcquisitionSchedule(subclass:string):MindSchedule|undefined{
- return (data as Record<string,MindSchedule>)[subclass];
+ const s=(data as Record<string,MindSchedule>)[subclass];
+ return s&&{...s,gifts:withDniGrantSubstitutes(subclass,s.gifts)};
 }
 export function psychicPsiNames(subclass:string,level:number):string[]{
  const mind=psychicMind(subclass),schedule=psychicAcquisitionSchedule(subclass);

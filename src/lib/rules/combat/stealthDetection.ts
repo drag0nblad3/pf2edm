@@ -55,3 +55,19 @@ export interface StealthShelter { cover: number; concealed: boolean }
 export const sheltered = (s: StealthShelter) => s.cover >= 2 || s.concealed;
 /** Hide and Sneak add +2 for standard cover and +4 for greater cover. */
 export const coverStealthBonus = (s: StealthShelter) => s.cover >= 4 ? 4 : s.cover >= 2 ? 2 : 0;
+
+/** Turn-bound observer detection is lost on an incompatible action. Ordinary
+ * Hide and Sneak state is deliberately not matched. */
+export function isActionBoundDetection(c:ConditionInstance,actorId:string):boolean{
+ return isDetection(c)&&!!c.vsId&&c.sourceId===actorId&&c.expiresOnId===actorId&&c.expiresAt==='end'&&c.durationRounds===1;
+}
+
+/** Payment paths share the same rule, independent of action economy or MAP.
+ * A Strike retains its attack benefit and consumes detection in settlement. */
+export function actionBreaksBoundDetection(actionId:string,strike=false):boolean{
+ const id=actionId.startsWith('basic:')?actionId.slice(6):actionId;
+ return !strike&&!['step','hide','sneak','strike'].includes(id);
+}
+export function breakBoundDetection(conditions:ConditionInstance[],actorId:string):ConditionInstance[]{
+ return conditions.some(c=>isActionBoundDetection(c,actorId))?conditions.filter(c=>!isActionBoundDetection(c,actorId)):conditions;
+}

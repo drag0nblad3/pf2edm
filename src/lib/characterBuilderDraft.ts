@@ -73,8 +73,9 @@ export interface CharacterBuilderDraft {
   fighterWeaponGroup?: WeaponGroup;
   championBlessingChoice?: 'shield'|'armament'|'swiftness';
   championArmamentSlot?: 'primary'|'secondary';
-  /** Voice of Nature grants one of these feats, outside class feat slots. */
-  druidVoiceOfNature?: 'Animal Empathy' | 'Plant Empathy';
+  /** Voice of Nature grant, outside class feat slots. Animal/Plant Empathy are
+   * DNI, so this is one of druidVoiceOfNatureOptions(); older drafts may hold either. */
+  druidVoiceOfNature?: string;
   druidExploredOrder?: string;
   /** Name of a second companion when Animal and Leaf orders are combined. */
   druidSecondCompanionName?: string;

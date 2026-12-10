@@ -1,8 +1,9 @@
 import {creatureDistanceFt} from './gridGeometry';
+import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
 import { heldImplementBonus, lanternActive } from '../integration/thaumaturge';
 import type { Combatant, DegreeOfSuccess, EnemyKnowledge, RecalledFactEntry, RecallQuestionKey, SkillKey } from '../../../types/pf2e';
 import {assuranceResult} from '../exploration/medicineFeats';
-import {loreAssuranceResult} from '../exploration/skillTrainingFeats';
+import {loreAssuranceResult,loreIdentity,automaticKnowledgeChoice} from '../exploration/skillTrainingFeats';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
 import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
@@ -204,6 +205,37 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // Sort by effective advantage: modifier - dcAdjustment (higher is better!)
   options.sort((a, b) => b.modifier - b.dcAdjustment - (a.modifier - a.dcAdjustment));
   return [...options,...fixedOptions];
+}
+
+// A selected expert knowledge skill and its owned Assurance are required.
+const automaticKnowledgeSource='feats:H3I2X0f7v4EzwxuN';
+const automaticKnowledgeKey=automaticKnowledgeSource;
+function ownsAutomaticKnowledge(actor:Combatant,choice:string,kind:'skill'|'lore'){
+ return actor.level>=2&&actor.feats?.some(f=>{
+  if(f.level<2||f.level>actor.level)return false;
+  if(f.sourceLink?(f.sourceLink.documentId!==automaticKnowledgeSource||f.sourceLink.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||!!f.publishedFeatSourceId&&f.publishedFeatSourceId!==automaticKnowledgeSource):(f.publishedFeatSourceId??f.id)!==automaticKnowledgeSource)return false;
+  const selected=automaticKnowledgeChoice(f.name,f.extra);
+  return !!selected&&(kind==='skill'?'skill' in selected&&selected.skill===choice:'lore' in selected&&selected.lore===loreIdentity(choice));
+ })===true;
+}
+export function automaticRecallOption(actor:Combatant,option:RecallSkillOption,clock:AbilityClock):boolean{
+ if(actor.side!=='pc'||option.fixedTotal===undefined||roundUseIssue(actor,automaticKnowledgeKey,clock))return false;
+ if(option.id.startsWith('assurance:skill:')){
+  const skill=option.id.slice('assurance:skill:'.length) as SkillKey,rank=actor.skillRanks?.[skill]??0;
+  return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&assuranceResult(actor,skill,actor.level,rank)===option.fixedTotal;
+ }
+ if(option.id.startsWith('assurance:lore:')){
+  const name=option.id.slice('assurance:lore:'.length),lores=actor.lores?.filter(l=>l.name===name)??[];
+  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&loreAssuranceResult(actor,name)===option.fixedTotal;
+ }
+ return false;
+}
+export function automaticRecallOptions(actor:Combatant,target:Combatant,clock:AbilityClock){
+ return getRecallSkillOptions(actor,target).filter(option=>automaticRecallOption(actor,option,clock));
+}
+export function spendAutomaticRecall(actor:Combatant,option:RecallSkillOption,clock:AbilityClock){
+ if(!automaticRecallOption(actor,option,clock))throw Error('Automatic Knowledge unavailable');
+ return spendRoundUse(actor,automaticKnowledgeKey,clock);
 }
 
 export function hasDubiousKnowledge(actor: Combatant): boolean {

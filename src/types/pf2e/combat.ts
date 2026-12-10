@@ -128,13 +128,21 @@ export type ConditionName =
   | 'Goblin Song'
   | 'Catfolk Dance'
   | 'Scamper'
-  | 'Chronicle Boon';
+  | 'Chronicle Boon'
+  | 'Action Restriction'
+  | 'Deferred Condition';
 
 export interface ConditionInstance {
   name: ConditionName;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Source-owned allowlist; absence means no additional action restriction. */
+  allowedActionIds?: readonly string[];
+  /** An effect due on the recipient's next turn, lasting only its first paid action. */
+  firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
+  /** Reviewed effects whose duration continues after encounter exit. */
+  persistsAcrossEncounters?:true;
   /** Quickened grant: canonical action IDs; null explicitly permits any single action. Missing means unresolved. */
   extraActions?: readonly string[] | null;
   value?: number;
