@@ -1,3 +1,4 @@
+import {selectPrimaryApparition} from '../lib/animistApparitions';
 import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
 import {combatVictoryRecorded} from '../lib/campaigns/sceneRoutes';
 import {sessionInventory,rewardCashGp} from '../lib/campaigns/sessionInventory';
@@ -103,7 +104,11 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               // Defeat restores the frozen rest anchor, never a victory settlement.
               if(!payload.victory){onRestoreRest();return;}
               if(!claimCombatVictory())return;
-              if(payload.carryByPc&&onUpdateCharacter)for(const pc of party){const changes=payload.carryByPc[pc.id];if(changes)onUpdateCharacter(applyCombatCarrySettlement(pc,changes));}
+              if(onUpdateCharacter)for(const pc of party){
+                const carry=payload.carryByPc?.[pc.id],primary=payload.animistPrimaryByPc?.[pc.id];
+                const selection=primary?selectPrimaryApparition(pc,primary):undefined;
+                if(carry||selection)onUpdateCharacter({... (carry?applyCombatCarrySettlement(pc,carry):pc),...selection});
+              }
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
               if(payload.companionHpByPc)setPartyCompanionHp(payload.companionHpByPc);
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));

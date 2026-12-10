@@ -88,12 +88,16 @@ export function classLoreFloors(pc:Pick<CharacterSheet,'className'|'level'|'attr
  * The vessel changes, not the ordinary focus pool or other acquired spells. */
 export function selectPrimaryApparition(pc:CharacterSheet,primaryId:string){
  if(pc.className!=='Animist'||pc.source!=='builder'||!validApparitions(pc.level,pc.animistApparitions)||!pc.animistApparitions!.includes(primaryId))return;
- const ids=pc.animistApparitions!;
- const old=primaryVessel(ids,pc.level);
+ return replacePrimaryVessel(pc.animistApparitions!,pc.focusSpells,pc.level,primaryId);
+}
+/** Pure shared vessel replacement, preserving every unrelated focus spell. */
+export function replacePrimaryVessel(ids:readonly string[],focusSpells:readonly SpellEntry[],level:number,primaryId:string){
+ if(!validApparitions(level,ids)||!ids.includes(primaryId))return;
+ const old=primaryVessel(ids,level);
  const ordered=[primaryId,...ids.filter(id=>id!==primaryId)];
- const next=primaryVessel(ordered,pc.level);
- if(!old||!next||pc.focusSpells.filter(s=>s.publishedSpellSourceId===old.publishedSpellSourceId).length!==1)return;
- const others=pc.focusSpells.filter(s=>s.publishedSpellSourceId!==old.publishedSpellSourceId);
+ const next=primaryVessel(ordered,level);
+ if(!old||!next||focusSpells.filter(s=>s.publishedSpellSourceId===old.publishedSpellSourceId).length!==1)return;
+ const others=focusSpells.filter(s=>s.publishedSpellSourceId!==old.publishedSpellSourceId);
  if(others.some(s=>s.publishedSpellSourceId===next.publishedSpellSourceId))return;
  return {animistApparitions:ordered,focusSpells:[next,...others]};
 }

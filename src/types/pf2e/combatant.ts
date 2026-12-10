@@ -77,6 +77,8 @@ export interface Combatant {
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  /** Authorized attuned set; first source ID is the live primary. */
+  animistApparitions?:string[];
   /** Encounter-local Unleash Psyche opportunity and recovery clocks. */
   psychicPsyche?: import('../../lib/rules/integration/psychicPsyche').PsychicPsycheState;
   daily?: DailyResources;
