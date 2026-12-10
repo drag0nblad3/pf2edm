@@ -3,7 +3,7 @@ import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
 import {projectPublishedReloadGrip} from '../integration/publishedReloadStock';
 import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterSaveModifiers';
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
-import { publishedMonsterFeatures, publishedBravery } from '../../monsterRules';
+import { publishedMonsterFeatures, publishedBravery, publishedStandardReactiveStrike } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
 import { enemyCreatureSize, lookupCreature } from '../../bestiary';
 import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
@@ -83,7 +83,7 @@ export function spawnEncounterEnemies(
       falseRecallFact: enemy.falseRecallFact,
       recalledIntel: [],
       intel: createInitialEnemyKnowledge(),
-      hasReactiveStrike: Boolean(enemy.hasReactiveStrike),
+      hasReactiveStrike: enemy.hasReactiveStrike??publishedStandardReactiveStrike(enemy.abilities??[],rawEnemy.compendiumId?lookupCreature(rawEnemy.compendiumId):undefined),
       hasShieldBlock: false,
       hasNimbleDodge: false,
       hasChampionsReaction: false,
