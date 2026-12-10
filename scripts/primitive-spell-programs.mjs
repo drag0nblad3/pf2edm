@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {groupedDamageProgram,receiptHpProgram} from './primitive-spell-grouped.mjs';
+import {groupedDamageProgram,receiptHpProgram,linkedDefenseProgram} from './primitive-spell-grouped.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
@@ -51,6 +51,12 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
+  if(review.linkedDefense){
+   requireThat(review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip&&!attack&&!sys.defense&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&review.dependencies?.length===1,'Unsupported fixed self defense source');
+   const effect=effects.get(review.dependencies[0].id),profiles={};
+   for(let rank=baseRank;rank<=10;rank++){const steps=linkedDefenseProgram(sys,effect,rank,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:'',profiles,rangeText:''});continue;
+  }
   const hp=review.temporaryHp;
   const hpLeaf=rank=>({primitive:'vitality.temporary-hp',input:{recipient:hp.recipient,formula:hp.die?String(hp.base+(rank-baseRank)*hp.increment)+'d'+hp.die:String(hp.base+(rank-baseRank)*hp.increment),duration:hp.duration}});
   if(hp)requireThat(['origin','recipient'].includes(hp.recipient)&&Number.isSafeInteger(hp.base)&&hp.base>0&&Number.isSafeInteger(hp.increment)&&hp.increment>=0&&(!hp.die||[4,6,8,10,12].includes(hp.die))&&hp.duration&&sys.heightening?.interval===1,'Invalid source-reviewed temporary HP formula');

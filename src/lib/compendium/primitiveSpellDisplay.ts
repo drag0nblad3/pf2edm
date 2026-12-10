@@ -14,6 +14,9 @@ export function hasPrimitiveForcedMovement(steps:unknown):boolean{
 export function hasPrimitiveTemporaryHp(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='vitality.temporary-hp'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTemporaryHp(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTemporaryHp))));
 }
+export function hasPrimitiveTimedDefense(steps:unknown):boolean{
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&s.primitive==='effect.damage-defense');
+}
 function projectedMovement(leaf:unknown):{direction:'away'|'toward';feet:number}|undefined{
  if(!isRecord(leaf)||leaf.primitive!=='movement.forced'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||(leaf.input.direction!=='away'&&leaf.input.direction!=='toward')||typeof leaf.input.feet!=='number'||!Number.isSafeInteger(leaf.input.feet)||leaf.input.feet<5||leaf.input.feet>60||leaf.input.feet%5)return;
  return {direction:leaf.input.direction,feet:leaf.input.feet};
@@ -37,9 +40,9 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
  * unknown leaves rather than quietly advertise a partial legacy cast. */
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
- const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.target==='ally');
+ const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
- if(direct&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.a===String(direct.cost)&&hit.rng===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&hit.tg===direct.targetText&&Array.isArray(directSteps)&&directSteps.length===1&&hasPrimitiveTemporaryHp(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt};
+ if(direct&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'?'self':'singleAlly',rangeFt:direct.rangeFt};
  if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;
