@@ -79,3 +79,28 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   assert.equal(result.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='primitive.native-forced-movement')?.data.distanceFt,10,name);
   if(focus){assert.equal(result.snapshot.state.find(a=>a.id===caster.id)?.focusPointsCurrent,0);assert.ok(after.conditions.some(c=>c.name==='Prone'));}
  }
+
+ // Automatically discovered sources are not present in the reviewed list.
+ // A normal acquired spell uses the same geometry, cost, saves and resolver.
+ for(const [name,rank,tradition,cantrip,condition,dice] of [['Timber',1,'primal',true,'Dazzled',2],['Arrow Salvo',6,'primal',false,'Prone',8]] as const){
+  const level=rank*2-1;
+  const spell=resolvePrimitiveSpell(name,cantrip?0:rank,tradition,level);
+  const caster:Combatant={...spellHero,level,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:cantrip?{}:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  const foe={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:500,maxHp:500,tempHp:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],resistances:[],weaknesses:[]};
+  const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+  assert.ok(option,name);
+  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);
+  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+  const request=compiledAreaSpellRequest('automatic-area:'+name,selection,{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
+  assert.ok(request?.targetIds.includes(foe.id),name);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  if(result.status!=='completed')throw Error('Missing automatically compiled spell receipt');
+  const after=result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(after.currentHp,500-2*dice,name);
+  const rider=after.conditions.find(c=>c.name===condition);assert.ok(rider,name);
+  if(cantrip){assert.equal(rider.expiresOnId,foe.id);assert.equal(rider.expiresAt,'end');assert.equal(rider.durationRounds,1);}
+  else assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ }
