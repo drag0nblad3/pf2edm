@@ -1,3 +1,4 @@
+import type {WeaponAttack} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import {hero,enemy,defensiveGeometry,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -150,7 +151,7 @@ import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integrati
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([exemplar,target]),req,0,g,rng).snapshot.revision,0);
 }
 
-import {commanderTacticRequest,STRIKE_HARD} from '../src/lib/rules/integration/commanderTactics';
+import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules/integration/commanderTactics';
 {
  const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
  const commander:Combatant={...hero,id:'commander',className:'Commander',feats:sheet.feats,daily:{preparedTactics:['Strike Hard!'],commanderSquadmateIds:['ally-sheet']},x:0,y:1};
@@ -170,4 +171,20 @@ import {commanderTacticRequest,STRIKE_HARD} from '../src/lib/rules/integration/c
  const extra=dispatchCombatAction(initialCombatantSnapshot([commander,ally,enemy]),drilled,0,g,rng);
  assert.ok(extra.route.route==='resolver'&&extra.route.result.status==='completed',JSON.stringify(extra.route));
  assert.equal(extra.snapshot.state.find(c=>c.id===ally.id)?.reactionAvailable,true);
+}
+
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const commander={...hero,id:'reload-commander',className:'Commander',feats:sheet.feats,daily:{preparedTactics:['Reload!'],commanderSquadmateIds:['reload-ally']},x:0,y:1};
+ const crossbow:WeaponAttack={...sword,id:'crossbow',name:'Crossbow',group:'crossbow',isRanged:true,reload:1,loaded:false,handsRequired:2,traits:[]};
+ const ally={...hero,id:'reload-ally',sourceCharacterId:'reload-ally',weapons:[crossbow],heldWeaponHands:{crossbow:2},shieldHeld:false,freeHands:0};
+ const encounter={...defensiveGeometry.encounter,id:'reload-tactic'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:commander.id,defensiveWindows:false,outcomeWindows:false}};
+ const req=commanderTacticRequest('reload-tactic-test',{commanderId:commander.id,actionId:RELOAD_TACTIC,bannerConfirmed:true,recipients:[{recipientId:ally.id,weaponId:crossbow.id}]});
+ const result=dispatchCombatAction(initialCombatantSnapshot([commander,ally]),req,0,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[1].weapons[0].loaded,true);
+ assert.equal(result.snapshot.state[1].reactionAvailable,false);
+ assert.equal(result.snapshot.state[1].actionsRemaining,ally.actionsRemaining);
 }
