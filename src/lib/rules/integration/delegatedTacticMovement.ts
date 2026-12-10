@@ -8,14 +8,15 @@ import type {StrikeGeometry} from './atomicStrike';
 
 export const GATHER_TO_ME='actions:URxnrN8ji84AoVup';
 export const GATHER_STRIDE='basic:stride';
+export const PINCER_STEP='basic:step';
 type Route=Extract<GroundPlan,{route:'resolver'}>;
 /** Ordinary safe delegated ground movement, not a new movement engine.
  * Threatened, mounted, hidden and consequential paths need the native
  * resumable movement window and are not admitted by this immediate port. */
-export function safeDelegatedStride(state:readonly Combatant[],actorId:string,x:number,y:number,g:StrikeGeometry,path?:readonly string[]):Route|undefined{
+export function safeDelegatedMove(state:readonly Combatant[],actorId:string,mode:'step'|'stride',x:number,y:number,g:StrikeGeometry,path?:readonly string[]):Route|undefined{
  const a=state.find(c=>c.id===actorId);
  if(!a||a.defeated||a.mountedOnId||a.mountedRiderId||a.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Controlled','Flying'].includes(c.name)))return;
- const plan=planGroundMovement(state,actorId,'stride',x,y,{encounter:g.encounter,tileMap:g.tileMap,strike:g},path);
+ const plan=planGroundMovement(state,actorId,mode,x,y,{encounter:g.encounter,tileMap:g.tileMap,strike:g},path);
  if(plan.route!=='resolver'||plan.path.length<2)return;
  if(!plan.suppressReactions&&plan.path.slice(0,-1).some(key=>{
   const [px,py]=key.split(',').map(Number),point={x:px,y:py,zFt:getTileElevationFt(px,py,g.tileMap)};
@@ -33,11 +34,23 @@ export function gatherStrideOptions(state:readonly Combatant[],commanderId:strin
  // the minimum across all reachable endpoints, including unsupported routes.
  const best=Math.min(creatureDistanceFt(commander,a),...reachable.map(distance));
  return reachable.filter(p=>distance(p)<=30||best>30&&distance(p)===best).flatMap(p=>{
-  const plan=safeDelegatedStride(state,recipientId,p.x,p.y,g,p.path);
+  const plan=safeDelegatedMove(state,recipientId,'stride',p.x,p.y,g,p.path);
   return plan?[plan]:[];
  });
 }
 export function projectGatherStride(state:readonly Combatant[],commanderId:string,recipientId:string,x:number,y:number,g:StrikeGeometry){
  const route=gatherStrideOptions(state,commanderId,recipientId,g).find(p=>p.x===x&&p.y===y);
+ return route?projectGroundMove(state,recipientId,route,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):undefined;
+}
+
+export function pincerStepOptions(state:readonly Combatant[],recipientId:string,g:StrikeGeometry):Route[]{
+ const a=state.find(c=>c.id===recipientId);if(!a)return [];
+ return [...computeReachableCells(a,g.encounter,g.tileMap,[...state],'step')].flatMap(([key,cell])=>{
+  const [x,y]=key.split(',').map(Number),plan=safeDelegatedMove(state,recipientId,'step',x,y,g,cell.path);
+  return plan?[plan]:[];
+ });
+}
+export function projectPincerStep(state:readonly Combatant[],recipientId:string,x:number,y:number,g:StrikeGeometry){
+ const route=safeDelegatedMove(state,recipientId,'step',x,y,g);
  return route?projectGroundMove(state,recipientId,route,{encounter:g.encounter,tileMap:g.tileMap,strike:g}):undefined;
 }
