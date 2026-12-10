@@ -34241,6 +34241,193 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:gSUQlTDYoLDGAsCP",
+      "sourceFingerprint": "c8c126cd36d3fe60f987d4b1b02e43d15400ee3f8932eed59e1b7094aef1de57",
+      "name": "Hymn of Healing",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": true,
+      "traits": [
+        "bard",
+        "composition",
+        "concentrate",
+        "focus",
+        "healing",
+        "vitality"
+      ],
+      "traditions": [],
+      "target": "ally",
+      "targetText": "you or 1 ally",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 2,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 2
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 4,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 4
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 6,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 6
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 8,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 8
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 10,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 10
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 12,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 12
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 14,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 14
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 16,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 16
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 18,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 18
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 20,
+              "eligibility": "living",
+              "duration": {
+                "value": 4,
+                "unit": "round",
+                "sustained": true
+              },
+              "temporaryHpOnSustain": 20
+            }
+          }
+        ]
+      },
+      "castTraits": [
+        "auditory"
+      ]
     }
   ]
 }
