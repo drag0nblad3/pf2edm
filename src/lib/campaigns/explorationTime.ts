@@ -39,7 +39,7 @@ function skillActivityMinutes(action:TimedSkillAction['checkAction'],minutes:num
   }
  }
  const rule=timeRules.find(r=>r.action===action);
- if(!rule||!actor||actualSkill!==rule.skill||(actor.skills?.[rule.skill]?.profRank??0)<2||!ownsActionSource(actor,rule.source))return minutes;
+ if(!rule||!actor||(actor.skills?.[rule.skill]?.profRank??0)<2||!ownsActionSource(actor,rule.source))return minutes;
  // Round up to the existing six-second clock resolution; never make a
  // positive-duration activity free.
  return Math.ceil(gameTimeTicks(minutes)*rule.factor)/10;
