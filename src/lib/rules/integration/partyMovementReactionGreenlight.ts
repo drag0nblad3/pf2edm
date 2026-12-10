@@ -1,6 +1,9 @@
-import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import {dispatchCombatAction,initialCombatantSnapshot,moveRequest,resumeCombatAction,equipmentRequest,strikeRequest} from './basicCombatActions';
 import {collectActionGrants} from '../imports/actionGrants';
+import {footprintWidth} from '../combat/gridGeometry';
+import {lookupCreature} from '../../bestiary';
+import {monsterAbilityRuleKey,publishedStandardReactiveStrike} from '../../monsterRules';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
 
 const REACTION='reaction:reactive-strike';
@@ -19,14 +22,20 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
  if(grant.provenance==='legacy-capability'||grant.provenance==='acquired-feat'&&!actorIn.feats?.some(f=>sourceRecords(f,catalog,{requireCompendiumId:true}).some(r=>r.id===grant.source.id)&&f.level<=actorIn.level)){
   issues.push('bind:reactive-strike-exact-source-not-owned');return [result];
  }
+ return [runNativeReactiveStrikeProbe(actorIn,encounter,result)];
+}
+
+/** Exercise the same native reaction windows for either faction. */
+function runNativeReactiveStrikeProbe(actorIn:Combatant,encounter:CombatEncounterData,result:OwnedReactionProbe):OwnedReactionProbe{
+ const issues=result.issues;
  const reactor={...actorIn,x:0,y:0,zFt:0,conditions:[],heroPoints:0,reactionAvailable:true,reserveReactiveStrike:false,attacksThisTurn:2,actionsRemaining:0} as Combatant;
- const mover={id:'movement-reaction-probe',name:'Probe mover',side:'enemy',x:1,y:0,zFt:0,level:reactor.level,
+ const mover={id:'movement-reaction-probe',name:'Probe mover',side:reactor.side==='enemy'?'pc':'enemy',x:footprintWidth(reactor),y:0,zFt:0,level:reactor.level,
   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
   reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
  const tileMap=new Map();
  const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:mover.id,defensiveWindows:true,outcomeWindows:true}};
  function run(mode:'stride'|'step',accept:boolean,available:boolean){
-  const req=moveRequest('reaction-probe',mover.id,mode,2,0,['1,0','2,0']);
+  const req=moveRequest('reaction-probe',mover.id,mode,mover.x+1,0,[mover.x+',0',(mover.x+1)+',0']);
   let next=dispatchCombatAction(initialCombatantSnapshot([{...reactor,reactionAvailable:available},mover]),req,0,g,rng);
   let offered=false;
   for(let i=0;next.snapshot.pending&&i<20;i++){
@@ -36,7 +45,7 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
   }
   if(next.route.route!=='resolver'||next.route.result.status!=='completed'||next.snapshot.pending)throw Error('Native movement transaction did not settle');
   const a=next.snapshot.state.find(c=>c.id===reactor.id)!,t=next.snapshot.state.find(c=>c.id===mover.id)!;
-  if(t.x!==2||t.y!==0||t.actionsRemaining!==2)throw Error('Movement position or action debit mismatch');
+  if(t.x!==mover.x+1||t.y!==0||t.actionsRemaining!==2)throw Error('Movement position or action debit mismatch');
   if(a.actionsRemaining!==0||a.attacksThisTurn!==2)throw Error('Reaction modified action pool or MAP');
   return {offered,lost:mover.currentHp-t.currentHp,available:a.reactionAvailable};
  }
@@ -111,5 +120,21 @@ export function probeMovementReaction(actorIn:Combatant,encounter:CombatEncounte
  result.verified=result.verified||rangedVerified;
  if(!rangedVerified)issues.push('bind:reactive-strike-ordinary-ranged-unverified');
  issues.push('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified');
- return [result];
+ return result;
+}
+
+/** Claim only the exact owned, standard published enemy reaction. The
+ * shared native probe keeps unsupported trigger families visible instead
+ * of promoting a capability flag to whole-source automation. */
+export function enemyReactiveStrikeIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ const placement=placements.length===1?placements[0]:undefined;
+ const source=placement?.compendiumId?lookupCreature(placement.compendiumId):undefined;
+ if(actor.side!=='enemy'||monsterAbilityRuleKey(ability)!=='reactive-strike'||!source||
+   !publishedStandardReactiveStrike(placement?.abilities??[],source)||!publishedStandardReactiveStrike(actor.abilities??[],source)||
+   actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description&&a.actions===ability.actions&&a.type===ability.type).length!==1)
+  return ['Exact standard published Reactive Strike source unavailable'];
+ if(!actor.hasReactiveStrike)return ['Reactive Strike not projected from acquired source'];
+ const result=runNativeReactiveStrikeProbe(actor,encounter,{sourceId:source.id,route:REACTION,issues:[],verified:false});
+ return result.issues;
 }

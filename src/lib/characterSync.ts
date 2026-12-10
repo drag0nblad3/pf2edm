@@ -1,3 +1,5 @@
+import {rescaledCompanionHp} from './campaigns/companionVitality';
+import { projectReimportWornArmor } from './inventoryArmor';
 import { applyFamiliarStats } from './characterCompanionStats';
 import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
@@ -141,7 +143,8 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     const prior=exact??(old.source==='pathbuilder'&&next.source==='pathbuilder'&&matches.length===1?matches[0]:undefined);
     if(!prior)return c;
     const merged={...c,id:prior.id,portraitUrl:prior.portraitUrl??c.portraitUrl,tokenArtRequest:prior.tokenArtRequest,dailyAbilities:prior.dailyAbilities};
-    return merged.kind==='familiar'?applyFamiliarStats(merged,next.level):merged;
+    const projected=merged.kind==='familiar'?applyFamiliarStats(merged,next.level):merged;
+    return {...projected,currentHp:rescaledCompanionHp(prior,projected.maxHp)};
   });
   if(mergedCompanions&&!unique(mergedCompanions.map(c=>c.id)))return old;
   if(companions&&companions.some(c=>!priorCompanions.some(o=>o.id===c.id&&o.kind===c.kind)&&priorCompanions.filter(o=>o.kind===c.kind&&norm(o.name)===norm(c.name)).length>1))return old;
@@ -179,6 +182,8 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     return prior?.ruleStatus === 'resolved' && f.ruleStatus === 'custom' ? { ...f, actions: prior.actions, summary: prior.summary, ruleStatus: prior.ruleStatus, combatActionKey: prior.combatActionKey, customRule: prior.customRule } : f;
   });
   for (const f of old.feats.filter(f => f.dailyChoice)) if (!feats.some(n => norm(n.name) === norm(f.name))) feats.push(f);
+  const armorProjection=projectReimportWornArmor(old,next);
+  if(armorProjection?.ok===false)return old;
   return {
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
@@ -195,11 +200,12 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
     ...preserveArmorRuneStatistics(old,next),
+    ...(armorProjection?.ok?{ac:armorProjection.ac}:{}),
     passiveSaveBase:explicitRuneTier(old.armorResilient)!==undefined&&explicitRuneTier(next.armorResilient)!==undefined?next.passiveSaveBase:undefined,
     equipment: old.equipment,
     // Label identities describe the kept display inventory.
     equipmentSourceIds: old.equipmentSourceIds,
-    inventory: old.inventory ?? next.inventory,
+    inventory: (armorProjection?.ok?armorProjection.inventory:undefined) ?? old.inventory ?? next.inventory,
     // Derived projections must come from the new build, not a stale snapshot.
     sheetDetails: { ...next.sheetDetails, currency: old.sheetDetails?.currency },
     eidolonInvestedHandwraps:typeof next.className==='string'&&next.className.trim().toLowerCase()==='summoner'&&!!old.eidolonInvestedHandwraps&&old.equipment.filter(n=>n===old.eidolonInvestedHandwraps).length===1?old.eidolonInvestedHandwraps:undefined,

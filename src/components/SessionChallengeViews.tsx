@@ -9,7 +9,7 @@ import { InfiltrationSubsystem } from './InfiltrationSubsystem';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionChallengeViews({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, liveParty, sessionFlags, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue } = context;
+  const { campaign, session, party, liveParty, sessionFlags, setLootFound, partyHeroPoints, setPartyHeroPoints, setGoldPurseGp, awardXp, currentNode, navigateToNode, addFlagsAndSeeds, advanceClockWithFatigue, claimChallengeCompletion } = context;
   const completed=sessionFlags.includes('challenge-complete:'+currentNode.id);
   if(completed&&(currentNode.type==='influence'||currentNode.type==='chase'||currentNode.type==='infiltration')){
     const next=currentNode.type==='infiltration'?(sessionFlags.includes('challenge-complete:'+currentNode.id+':clean')?currentNode.cleanNextNodeId:currentNode.blownNextNodeId):currentNode.nextNodeId;
@@ -24,7 +24,6 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
       {currentNode.type === 'influence' && (
         <SceneErrorBoundary
           sceneKey={currentNode.id}
-          onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
         >
           <InfluenceSubsystem
             key={currentNode.id}
@@ -32,9 +31,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
             onComplete={(res) => {
-              const completionFlag='challenge-complete:'+currentNode.id;
-              if(sessionFlags.includes(completionFlag)){navigateToNode(currentNode.nextNodeId);return;}
-              addFlagsAndSeeds([completionFlag],[]);
+              if(!claimChallengeCompletion(res.heroPointsByPc))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
               awardXp(challengeReward(campaign,currentNode));
@@ -50,7 +47,6 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
       {currentNode.type === 'infiltration' && (
         <SceneErrorBoundary
           sceneKey={currentNode.id}
-          onRecoverToHub={() => navigateToNode(currentNode.blownNextNodeId)}
         >
           <InfiltrationSubsystem
             key={currentNode.id}
@@ -58,10 +54,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:infil:${currentNode.id}`}
             onComplete={(res) => {
-              const completionFlag='challenge-complete:'+currentNode.id;
-              const cleanFlag=completionFlag+':clean';
-              if(sessionFlags.includes(completionFlag)){navigateToNode(sessionFlags.includes(cleanFlag)?currentNode.cleanNextNodeId:currentNode.blownNextNodeId);return;}
-              addFlagsAndSeeds([completionFlag,...(res.clean?[cleanFlag]:[])],[]);
+              if(!claimChallengeCompletion(res.heroPointsByPc,res.clean))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, []);
               if (res.lootEarned.length > 0) {
@@ -93,7 +86,6 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
       {currentNode.type === 'chase' && (
         <SceneErrorBoundary
           sceneKey={currentNode.id}
-          onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
         >
           <ChaseSubsystem
             key={currentNode.id}
@@ -101,9 +93,7 @@ export function SessionChallengeViews({context}: {context:SessionRunnerViewConte
             party={liveParty.map(p=>({...p,heroPoints:partyHeroPoints[p.id]??1}))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
-              const completionFlag='challenge-complete:'+currentNode.id;
-              if(sessionFlags.includes(completionFlag)){navigateToNode(currentNode.nextNodeId);return;}
-              addFlagsAndSeeds([completionFlag],[]);
+              if(!claimChallengeCompletion(res.heroPointsByPc))return;
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
               awardXp(challengeReward(campaign,currentNode));
