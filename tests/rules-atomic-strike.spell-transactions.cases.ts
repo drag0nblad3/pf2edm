@@ -292,3 +292,20 @@ for(const [name,tradition,expected] of [['Daze','arcane','Stunned'],['Vitality L
  assert.ok(result.snapshot.state[1].currentHp<500,name);
  assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
 }
+
+// Published grouped attack: a miss still deals electricity; critical success
+// settles both immediate packets once and retains the independent rider.
+for(const [natural,expectedDamage,persistent] of [[20,8,true],[8,2,false]] as const){
+ const spell=resolvePrimitiveSpell('Live Wire',0,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,attackBonus:7,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,ac:17,currentHp:100,maxHp:100,resistances:[],weaknesses:[],immunities:[],tempHp:0};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Live Wire')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('primitive-live-wire:'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let calls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>calls++===0?(natural-.5)/20:.3});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[1].currentHp,100-expectedDamage);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='electricity'),persistent);
+}

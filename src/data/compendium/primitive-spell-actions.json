@@ -8291,6 +8291,863 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:Vbj8bTQ1nwrOBbYF",
+      "sourceFingerprint": "2566ccfee94000dd071ef9d61501c555422fa6f11cb19fd8d44c72c7848087b1",
+      "name": "Live Wire",
+      "publication": "Pathfinder Player Core 2",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "attack",
+        "cantrip",
+        "concentrate",
+        "electricity",
+        "manipulate",
+        "metal"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "1d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "3d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "attack-degree",
+            "input": {
+              "kind": "attack",
+              "statistic": "spell-attack",
+              "actor": "origin",
+              "rangeMode": "ranged"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "attack-degree",
+              "branches": {
+                "criticalFailure": [],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "5d4",
+                          "type": "slashing"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "electricity"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
