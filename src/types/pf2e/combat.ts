@@ -160,6 +160,9 @@ export interface ConditionInstance {
   applicationId?: string;
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
   sourceHostilityExpiry?: 'recipient'|'recipient-or-allies';
+  /** Exact same-recipient condition occurrence that owns this grant's lifetime.
+   * Both source and application IDs are required; unrelated grants never keep it alive. */
+  expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};
   /** Explicit refresh policy for a repeated application; default keeps the higher value. */
   refreshValue?: 'replace' | 'maximum';
   /** Source-scoped reach condition (Snagging Strike); ends permanently outside the source's hand reach. */
@@ -185,6 +188,8 @@ export interface ConditionInstance {
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
   damageFormula?: string;
+  /** Scale each deferred persistent damage roll, not its dice count. */
+  persistentMultiplier?: 0.5;
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
