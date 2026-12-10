@@ -12,5 +12,5 @@ export function isAirborne(actor:Combatant):boolean{
 /** A jump is airborne in transit, not at its landing. The caller supplies
  * mode='fly' only for a Fly movement action. */
 export function contactsGroundDuringMove(actor:Combatant,mode:string):boolean{
- return mode!=='fly'&&!isAirborne(actor);
+ return mode!=='fly'&&mode!=='swim'&&!isAirborne(actor);
 }

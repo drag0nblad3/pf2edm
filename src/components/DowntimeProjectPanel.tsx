@@ -1,7 +1,7 @@
 import {useMemo,useState} from 'react';
 import type {CharacterSheet} from '../types/pf2e';
 import {DOWNTIME_PROJECTS,type DowntimeProject} from '../lib/campaignDowntime';
-import {craftingChoices} from '../lib/campaigns/crafting';
+import {craftingChoices,craftSetupDays} from '../lib/campaigns/crafting';
 import {spellLearningChoices} from '../lib/campaigns/learnSpell';
 import {skillRetrainingChoices,RETRAIN_SKILL_FEAT_DAYS} from '../lib/campaigns/skillRetraining';
 import {formatGpAmount} from '../lib/campaigns/earnIncome';
@@ -12,7 +12,7 @@ export function DowntimeProjectPanel({pc,days,treasuryGp,freeArchetype,onRecord}
  const spells=useMemo(()=>pc&&kind==='Learn a Spell'?spellLearningChoices(pc):[],[pc,kind]);
  const retraining=useMemo(()=>pc&&kind==='Retraining'?skillRetrainingChoices(pc,freeArchetype):[],[pc,kind,freeArchetype]);
  const craft=crafts.find(e=>e.id===choice),spell=spells.find(s=>s.sourceId===choice),old=retraining.find(r=>r.oldId===oldId);
- const blocked=!pc||days<1||(kind==='Crafting'?(!craft||days<2||treasuryGp<(craft?.priceGp??Infinity)):
+ const blocked=!pc||days<1||(kind==='Crafting'?(!craft||days<craftSetupDays(pc,craft)||treasuryGp<(craft?.priceGp??Infinity)):
  kind==='Learn a Spell'?(!spell||treasuryGp<(spell?.priceCopper??Infinity)/100):
  kind==='Retraining'?(days<RETRAIN_SKILL_FEAT_DAYS||!old?.replacements.some(s=>s.sourceId===choice)):kind!=='Recovery'&&!choice.trim());
  const inputClass='w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]';
@@ -20,7 +20,7 @@ export function DowntimeProjectPanel({pc,days,treasuryGp,freeArchetype,onRecord}
   <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
   <p className="text-xs text-[#9CA3AF]">Craft equipment, learn common spells, retrain supported skill feats, or recover. Research, faction service and personal goals remain GM-adjudicated reservations.</p>
   <select value={kind} onChange={e=>{setKind(e.target.value as DowntimeProject);setChoice('');setOldId('');setNotice('');}} className={inputClass}>{DOWNTIME_PROJECTS.map(k=><option key={k}>{k}</option>)}</select>
-  {kind==='Crafting'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose mundane gear (trained Crafting)</option>{crafts.map(e=><option key={e.id} value={e.id}>{e.n}{e.pricePer>1?' (lot of '+e.pricePer+')':''} · {formatGpAmount(e.priceGp!)}</option>)}</select><p className="text-xs text-[#9CA3AF]">Two setup days, Crafting check, then extra selected days can reduce material costs to half price. Full price must be available before rolling. Finished gear goes to the assigned vault.</p></>:
+  {kind==='Crafting'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose mundane gear (trained Crafting)</option>{crafts.map(e=><option key={e.id} value={e.id}>{e.n}{e.pricePer>1?' (lot of '+e.pricePer+')':''} · {formatGpAmount(e.priceGp!)}</option>)}</select><p className="text-xs text-[#9CA3AF]">{pc&&craft?craftSetupDays(pc,craft):2} setup day(s) using the lodge workshop; Improvise Tool shortens setup for its published tool list. Carried sterling artisan’s tools grant their item bonus to the Crafting check when the base is known. Extra selected days can reduce material costs to half price. Full price must be available before rolling. Finished gear goes to the assigned vault.</p></>:
    kind==='Learn a Spell'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose an available common spell</option>{spells.map(s=><option key={s.sourceId} value={s.sourceId}>{s.name} · {s.rank===0?'cantrip':'rank '+s.rank} · {formatGpAmount(s.priceCopper/100)} · DC {s.dc}</option>)}</select><p className="text-xs text-[#9CA3AF]">Wizard, Magus and Witch main-class prepared spellbooks or familiar lists only. One downtime day; failure locks another attempt until gaining a level.</p></>:
    kind==='Retraining'?<><select value={oldId} onChange={e=>{setOldId(e.target.value);setChoice('');}} className={inputClass}><option value="">Choose a skill feat to replace</option>{retraining.map(r=><option key={r.oldId} value={r.oldId}>{r.oldName}</option>)}</select>
     <select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass} disabled={!old}><option value="">Choose an eligible replacement</option>{old?.replacements.map(r=><option key={r.sourceId} value={r.sourceId}>{r.name}</option>)}</select>

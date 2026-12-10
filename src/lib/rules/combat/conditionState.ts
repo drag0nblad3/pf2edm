@@ -1,3 +1,4 @@
+import {advanceFirstActionCondition} from '../effects/firstActionCondition';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
@@ -135,6 +136,12 @@ export function tickConditionDurations(
     const conds: ConditionInstance[] = [];
     for (const original of c.conditions) {
       let cond=original;
+      if(owners.has(c.id)&&cond.firstActionWindow){
+       const advanced=advanceFirstActionCondition(cond,phase);
+       if(advanced!==cond)changed=true;
+       if(!advanced){expired.push({combatantId:c.id,name:cond.name});continue;}
+       cond=advanced;
+      }
       // Sustained applications own both the short renewal window and the cap.
       // Do not also advance the ordinary duration or tick a second counter.
       if(hasConditionSustainClock(cond)){
