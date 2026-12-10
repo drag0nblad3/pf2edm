@@ -8,9 +8,12 @@ import {unseenStateFor} from '../combat/conditionState';
 /** Exact reviewed declarations from the pinned creature/action occurrences.
  * One activity plan for all rows; no content-specific execution or MAP math. */
 const profiles=[
- {root:'pathfinder-monster-core:vRAdYovWcy2euwuL',item:'oB9Lh7ZFScaG3Z04',name:'Hungry Flurry',text:"The flytrap makes two leaf Strikes at a -2 penalty, each against a different target. These attacks count toward the flytrap's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all its attacks.",weapons:['Leaf','Leaf'],min:2,penalty:-2,count:'each'},
- {root:'pathfinder-monster-core-2:RcUtyItT8AAKVpXM',item:'EJbqbj8fZI2J3zPR',name:'Barbed Cirri',text:"The aqudel makes up to four cirrus Strikes, each against a diferent target. These attacks count toward the aqudel's multiple attack penalty, but the multiple attack penalty doesn't increase until after they makes all of their attacks.",weapons:['Cirrus','Cirrus','Cirrus','Cirrus'],min:1,penalty:0,count:'each'},
- {root:'pathfinder-monster-core:bVn0EUj4xrOWjtna',item:'pEpgPRttHusG3elF',name:'Three-Headed Strike',text:"The chimera makes a Strike with its dragon jaws, lion jaws, and goat horns, each at a -2 penalty and targeting a different creature. These Strikes count as only one attack for the chimera's multiple attack penalty, and the penalty doesn't increase until after it has made all three attacks.",weapons:['Dragon Jaws','Lion Jaws','Goat Horns'],min:3,penalty:-2,count:'one'},
+ {root:'pathfinder-monster-core:vRAdYovWcy2euwuL',item:'oB9Lh7ZFScaG3Z04',name:'Hungry Flurry',text:"The flytrap makes two leaf Strikes at a -2 penalty, each against a different target. These attacks count toward the flytrap's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all its attacks.",weapons:['Leaf','Leaf'],min:2,penalty:-2,count:'each',timing:'deferred'},
+ {root:'pathfinder-monster-core-2:RcUtyItT8AAKVpXM',item:'EJbqbj8fZI2J3zPR',name:'Barbed Cirri',text:"The aqudel makes up to four cirrus Strikes, each against a diferent target. These attacks count toward the aqudel's multiple attack penalty, but the multiple attack penalty doesn't increase until after they makes all of their attacks.",weapons:['Cirrus','Cirrus','Cirrus','Cirrus'],min:1,penalty:0,count:'each',timing:'deferred'},
+ {root:'pathfinder-monster-core:bVn0EUj4xrOWjtna',item:'pEpgPRttHusG3elF',name:'Three-Headed Strike',text:"The chimera makes a Strike with its dragon jaws, lion jaws, and goat horns, each at a -2 penalty and targeting a different creature. These Strikes count as only one attack for the chimera's multiple attack penalty, and the penalty doesn't increase until after it has made all three attacks.",weapons:['Dragon Jaws','Lion Jaws','Goat Horns'],min:3,penalty:-2,count:'one',timing:'deferred'},
+ {root:'pathfinder-monster-core:nMC9d7ORMz3cdaHa',item:'GsSxwd5EPNBqxdWC',name:'Draconic Frenzy',text:'The river drake makes one Fangs Strike and two Tail Strikes in any order.',weapons:['Fangs','Tail','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:qlxVPpwVFw5qIVQM',item:'IuK4DrLEyP6BmKi2',name:'Draconic Frenzy',text:'The flame drake makes two Fangs Strikes and one Tail Strike in any order.',weapons:['Fangs','Fangs','Tail'],min:3,penalty:0,count:'each',timing:'sequential'},
+ {root:'pathfinder-monster-core:aYDbWuOj66nve8r4',item:'rw75XVfj9XlY7JGq',name:'Draconic Frenzy',text:'The jungle drake makes one Fangs Strike and two Stinger Strikes in any order.',weapons:['Fangs','Stinger','Stinger'],min:3,penalty:0,count:'each',timing:'sequential'},
 ] as const;
 export type StrikeSeriesSelection={targetIds:string[];weaponIds:string[]};
 const prefix='Published rule (manual unless separately automated): ';
@@ -33,17 +36,29 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
   if(live.length!==1||authored.length!==1||!samePublishedRangedWeapon(w,live[0])||!samePublishedRangedWeapon(w,authored[0]))return;
   weaponIds.push(w.id);
  }
- return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count};
+ return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing};
+}
+type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
+export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[]):string[]|undefined{
+ if(weapons.length<b.min||weapons.length>b.weaponIds.length||new Set(targets).size!==targets.length)return;
+ if(b.mapTiming==='deferred')return targets.length===weapons.length&&weapons.every((w,i)=>w===b.weaponIds[i])?[...targets]:undefined;
+ if(weapons.length!==b.weaponIds.length||[...weapons].sort().join('|')!==[...b.weaponIds].sort().join('|'))return;
+ if(targets.length===1)return weapons.map(()=>targets[0]);
+ if(targets.length===weapons.length)return [...targets];
 }
 export function publishedStrikeSeriesIssues(state:readonly Combatant[],actorId:string,targets:readonly string[],weapons:readonly string[],g:StrikeGeometry):string[]{
  const actor=state.find(a=>a.id===actorId),b=actor&&bindPublishedStrikeSeries(actor,g);
- if(!actor||!b||g.turnOwnerId!==actor.id||targets.length<b.min||targets.length>b.weaponIds.length||new Set(targets).size!==targets.length||targets.length!==weapons.length||weapons.some((w,i)=>w!==b.weaponIds[i]))return ['Exact published Strike series, weapon order and distinct targets required'];
- return targets.flatMap((t,i)=>strikePilotIssues(state,actor.id,t,weapons[i],g,'subordinate',0,false,STRIKE,true));
+ const steps=b&&publishedSeriesTargets(b,targets,weapons);
+ if(!actor||!b||g.turnOwnerId!==actor.id||!steps)return ['Exact published Strike series, weapon and target selections required'];
+ return steps.flatMap((t,i)=>strikePilotIssues(state,actor.id,t,weapons[i],g,'subordinate',0,false,STRIKE,true));
 }
 export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry):StrikeSeriesSelection|undefined{
  if(actor.actionsRemaining<2||actor.attacksThisTurn!==0)return;
  const b=bindPublishedStrikeSeries(actor,g);if(!b)return;
  const targets=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected');
+ if(b.mapTiming==='sequential'){
+  for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};
+ }
  // Backtrack to match different weapon reaches; no use of unknown coordinates.
  function select(ids:string[],size:number):string[]|undefined{
   if(ids.length===size)return ids;
