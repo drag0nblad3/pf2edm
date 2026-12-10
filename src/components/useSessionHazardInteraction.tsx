@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
-import {ordinarySideOfficeProjection,sideOfficeChoices,sideOfficeSceneId} from '../lib/campaigns/sideOfficeHazard';
+import {sideOfficeProjection,sideOfficeChoices,sideOfficeSceneId} from '../lib/campaigns/sideOfficeHazard';
 import {executeCampaignHazardAttempt,resolvePendingCampaignHazard} from '../lib/campaigns/hazardInteraction';
 import {pendingHazardIssue} from '../lib/campaigns/explorationAttempts';
 import {loadSessionProgress,type SavedSessionProgress} from '../lib/campaigns/sessionProgress';
@@ -17,7 +17,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     if(hazardLock.current||currentNode?.type!=='exploration'||currentNode.id!==sideOfficeSceneId)return;
     const choice=hazardChoices.find(p=>p.id===actorId),actor=party.find(p=>p.id===actorId);
     if(kind==='resume'?!pendingHazard:!choice||!actor||pendingHazard||kind==='disable'&&!choice.disable)return;
-    if(!window.confirm('Proceed with this approach without using optional defensive reactions?'))return;
+    if(!window.confirm('Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
     hazardLock.current=true;
     flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
     try{
@@ -28,8 +28,9 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
          JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||
          JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Expedition checkpoint not current; try again.');
       const random={next:Math.random};
+      const projector=sideOfficeProjection((damage,hardness)=>window.confirm('Shield Block: incoming physical damage '+damage+', Hardness '+hardness+'. Use the reaction?'));
       if(kind==='resume'){
-        const result=await resolvePendingCampaignHazard(campaignId,session,progress,party,ordinarySideOfficeProjection,random);
+        const result=await resolvePendingCampaignHazard(campaignId,session,progress,party,projector,random);
         adoptHazard(result.progress);setHazardMessage('The spear launcher is spent.');
       }else{
         const transactionId=crypto.randomUUID();
@@ -39,7 +40,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
         if(!actor||!liveChoice||kind==='disable'&&!liveChoice.disable)throw Error('Approach unavailable');
         const request=kind==='entry'?{kind,actor,transactionId,pressureConfirmed:true,triggerSettlementReady:true}:
           {kind,actor,transactionId,authority:{accessAndToolkitReady:true,triggerSettlementReady:true}};
-        const result=await executeCampaignHazardAttempt(campaignId,session,progress,party,request,ordinarySideOfficeProjection,random,adoptHazard);
+        const result=await executeCampaignHazardAttempt(campaignId,session,progress,party,request,projector,random,adoptHazard);
         adoptHazard(result.progress);
         const phase=result.progress.simpleHazardStates?.['hazard-s2-vaelen-spear']?.phase;
         setHazardMessage(phase==='disabled'?'The spear launcher is disabled.':phase==='spent'?'The spear launcher is spent.':'The socket remains armed; you may try again or leave.');

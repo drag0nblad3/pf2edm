@@ -149,3 +149,19 @@ assert.equal(diehardResult.progress.partyConditions?.[actor.id].find(c=>c.name==
 assert.equal(diehardResult.progress.partyConditions?.[actor.id].some(c=>c.name==='Dead'),false);
 assert.deepEqual(diehardStrike.receipt.request.targetIds,[actor.id]);
 console.log('Side-office hazard: canonical combatant acquisition identity, roster checkpoint identity, Diehard knockout.');
+
+import {hazardShieldBlockPlan} from '../src/lib/rules/exploration/hazardSettlement';
+const shieldActor={...diehardNative.actor,currentHp:90,maxHp:100,reactionAvailable:true,shieldHeld:true,hasShieldBlock:true,shield:{name:'Steel Shield',hardness:5,currentHp:20,maxHp:20,brokenThreshold:10,acBonus:2},conditions:[]} as Combatant;
+const shieldBefore:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:entry.progress.simpleHazardStates![area.placementId],combatants:[shieldActor]}};
+const shieldParent={...entry.progress,partyHp:{[actor.id]:90},partyConditions:{[actor.id]:[]},partyShieldHp:{[actor.id]:20}};
+assert.equal(hazardShieldBlockPlan(shieldActor,12)?.creatureDamage,7);
+let offeredBlock=0;
+const blockedStrike=settleReservedHazardStrike(shieldBefore,area.hazard,0,()=>({targetId:shieldActor.id,turnOwnerId:shieldActor.id,effectiveAc:10,ordinarySettlementAuthorized:true,shieldBlock:{raised:true,choose:()=>{offeredBlock++;return true;}}}),{next:()=>.99})!;
+assert.equal(offeredBlock,1);
+const shieldResult=projectHazardCheckpoint(shieldParent,area.hazard,shieldBefore,blockedStrike)!;
+assert.ok(shieldResult);
+assert.ok(shieldResult.progress.partyShieldHp![actor.id]<20);
+assert.equal(shieldResult.progress.partyHp[actor.id],90-Number(blockedStrike.receipt.events.find(e=>e.type==='damage.after')?.data.hpLost));
+assert.equal(shieldParent.partyShieldHp[actor.id],20);
+assert.equal(projectHazardCheckpoint(shieldResult.progress,area.hazard,shieldBefore,blockedStrike)?.status,'replayed');
+console.log('Hazard Shield Block: real damage choice, hardness, shield HP and casualty receipt projection.');

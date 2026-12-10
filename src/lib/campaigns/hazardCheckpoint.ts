@@ -5,7 +5,7 @@ import {replaceCampaignStorage} from './indexedSaveStorage';
 import {equalJson} from '../rules/core/predicates';
 import type {Json} from '../rules/core/contracts';
 import type {RuleSnapshot,TransactionReceipt} from '../rules/core/transactions';
-import {hazardActorPartyId,type HazardSettlementState} from '../rules/exploration/hazardSettlement';
+import {hazardActorPartyId,hazardShieldBlockPlan,type HazardSettlementState} from '../rules/exploration/hazardSettlement';
 import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/exploration/hazardState';
 import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
 import {combatVitality,dyingAfterDamage} from '../rules/integration/dyingState';
@@ -66,7 +66,7 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
  if(!equal(saved,previous))return;
  const from=before.state.combatants,to=settlement.snapshot.state.combatants;
  if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||from.filter(c=>hazardActorPartyId(c)===next.targetId).length!==1||new Set(from.map(hazardActorPartyId)).size!==from.length)return;
- const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp};
+ const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp},shieldHp={...progress.partyShieldHp};
  for(const old of from){
   const updated=to.find(c=>c.id===old.id),partyId=hazardActorPartyId(old);
   if(!partyId||!updated||hazardActorPartyId(updated)!==partyId||old.side!=='pc'||!Object.hasOwn(hp,partyId)||hp[partyId]!==old.currentHp||
@@ -95,6 +95,19 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
    const hit=checks[0].data.degree==='success'||checks[0].data.degree==='criticalSuccess';
    const lost=hits[0]?.data.hpLost??0,amount=hits[0]?.data.amount??0;
    if(hit!==Boolean(hits.length)||typeof lost!=='number'||!Number.isSafeInteger(lost)||lost<0||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<lost||old.currentHp-updated.currentHp!==lost)return;
+   const blocks=receipt.events.filter(e=>e.id===receipt.request.id+':shield-block');
+   if(blocks.length>1)return;
+   let expectedActorRest=oldRest;
+   if(blocks.length){
+    const data=blocks[0].data,damage=data.damage;
+    if(!hit||typeof damage!=='number'||!old.shield||!updated.shield||shieldHp[partyId]!==old.shield.currentHp)return;
+    const block=hazardShieldBlockPlan(old,damage);
+    if(!block||data.actionId!=='reaction:shield-block'||data.hardness!==block.hardness||data.shieldHpBefore!==old.shield.currentHp||
+       data.shieldHpAfter!==block.shieldHP||data.creatureDamage!==amount||block.creatureDamage!==amount||
+       updated.shield.currentHp!==block.shieldHP||updated.reactionAvailable!==false)return;
+    expectedActorRest={...oldRest,reactionAvailable:false,shield:{...old.shield,currentHp:block.shieldHP!}};
+    shieldHp[partyId]=block.shieldHP!;
+   }
    const expectedHp=isMassiveDamage(amount,combatVitality(old).maxHp)?0:absorbTemporaryHP(amount,old.currentHp,old.tempHp).hp;
    if(updated.currentHp!==expectedHp)return;
    if(updated.currentHp===0){
@@ -103,14 +116,14 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Bou
     if(!knockout)return;
     projectedConditions=knockout;
     // Only the exact ordinary encounter-local action debits may differ.
-    const expectedRest={...oldRest,defeated:updated.defeated,actionsRemaining:0,reactionAvailable:false,quickenedAction:false,rageSecondWind:false,kineticAuraActive:false,...(old.hasChampionsReaction&&!isMassiveDamage(amount,combatVitality(old).maxHp)?{championAuraSuppressed:true}:{})};
+    const expectedRest={...expectedActorRest,defeated:updated.defeated,actionsRemaining:0,reactionAvailable:false,quickenedAction:false,rageSecondWind:false,kineticAuraActive:false,...(old.hasChampionsReaction&&!isMassiveDamage(amount,combatVitality(old).maxHp)?{championAuraSuppressed:true}:{})};
     if(!equal(canonicalActor(expectedRest),canonicalActor(newRest)))return;
-   }else if(!equal(canonicalActor(oldRest),canonicalActor(newRest))||!equal(old.conditions,updated.conditions))return;
+   }else if(!equal(canonicalActor(expectedActorRest),canonicalActor(newRest))||!equal(old.conditions,updated.conditions))return;
   }
   hp[partyId]=updated.currentHp;
   conditions[partyId]=structuredClone(projectedConditions);
  }
- return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),
+ return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),...(progress.partyShieldHp?{partyShieldHp:shieldHp}:{}),
   simpleHazardStates:{...progress.simpleHazardStates,[id]:next},
   simpleHazardReceipts:{...progress.simpleHazardReceipts,[id]:structuredClone(receipt)}}};
 }
