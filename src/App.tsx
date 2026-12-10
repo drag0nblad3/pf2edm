@@ -6,6 +6,7 @@ import {incomeAssuranceTotal} from './lib/campaigns/earnIncome';
 import { rebaseSavedAssets } from './lib/assetPaths';
 import {prepareDowntimeProject,DowntimeProject,getDowntimeBudget,settleDowntimeActivity} from './lib/campaignDowntime';
 import {prepareCraftingProject,settleCraftingProject} from './lib/campaigns/crafting';
+import {prepareLearnSpell,settleLearnSpell} from './lib/campaigns/learnSpell';
 import React, { useRef, useState } from 'react';
 import {useCampaignPersistence} from './lib/campaigns/useCampaignPersistence';
 import {campaignStorage,replaceCampaignStorage} from './lib/campaigns/indexedSaveStorage';
@@ -624,6 +625,13 @@ export default function App() {
   };
 
   const handleRecordDowntimeProject=(pcId:string,kind:DowntimeProject,days:number,description:string):boolean=>{
+    if(kind==='Learn a Spell'){
+      if(days<1)return false;
+      const learning=prepareLearnSpell(campaign,pcId,description,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
+      if(!learning)return false;
+      updateActiveCampaign(prev=>settleLearnSpell(prev,learning));
+      return true;
+    }
     if(kind==='Crafting'){
       const craft=prepareCraftingProject(campaign,pcId,description,days,sides=>1+Math.floor(Math.random()*sides),new Date().toISOString());
       if(!craft)return false;
