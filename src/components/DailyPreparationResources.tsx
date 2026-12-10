@@ -1,5 +1,5 @@
 import {animistApparitions,selectPrimaryApparition} from '../lib/animistApparitions';
-import {commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
+import {commanderDrillAvailable,commanderSquadmateLimit,validCommanderDrill,commanderSquadmates} from '../lib/commanderDrill';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
@@ -247,7 +247,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
               tactics show on the commander’s Feats tab in combat.
             </p>
-            {nativeFolio&&mode==='daily'&&<div className="space-y-1">
+            {nativeFolio&&mode==='daily'&&commanderDrillAvailable(pc)&&<div className="space-y-1">
               <p className="text-[11px] text-[#B4BAC6]">Drilled squadmates ({commanderSquadmates(pc,characters,daily).length}/{commanderSquadmateLimit(pc)}; you count automatically)</p>
               {characters.filter(a=>a.id!==pc.id).map(a=>{
                 const ids=commanderSquadmates(pc,characters,daily),on=ids.includes(a.id);
