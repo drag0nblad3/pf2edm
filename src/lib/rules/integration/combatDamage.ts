@@ -170,7 +170,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         nextConditions=addOrUpdateCondition(nextConditions,fear,c.hasBravery);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...origin});
+      if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
     let defeated = c.defeated;
