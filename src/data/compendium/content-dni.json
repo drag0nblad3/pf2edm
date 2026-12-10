@@ -1,0 +1,2308 @@
+{
+  "schemaVersion": 1,
+  "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "assessment": {
+    "scannedDescriptions": 60905,
+    "sourceScanCounts": {
+      "scanned": 60905,
+      "not-integrable": 361,
+      "needs-ruling": 738,
+      "likely-not-integrable": 913,
+      "suspect": 8294
+    },
+    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded. Third pass (2026-12-10, user asked for a less conservative review weighted to high-level content): reviewed every flagged spell and ritual plus flagged feats; added exclusions for outsider bargains and long-lived servants, settlement/army-scale rituals, rituals tied to specific published adventure locations, seasonal festival rites, and wide-area or permanent world changes. Spells used as authored campaign bypasses were kept.",
+    "reviewedNotDni": [
+      {
+        "name": "Migration",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Return Beacon",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Translate",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Clairvoyance",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Clairaudience",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Prying Survey",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Pulse of Civilization",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Ignite Ambition",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Locate",
+        "note": "May have bounded mechanics in tracked game state; do not classify solely from a scan flag. Review remaining RAW clauses separately."
+      },
+      {
+        "name": "Truespeech",
+        "note": "Authored campaign bypass option (sessions 12-14); bounded use in tracked story state."
+      },
+      {
+        "name": "Telepathic Bond",
+        "note": "Authored campaign bypass option (sessions 9 and 11)."
+      },
+      {
+        "name": "Shape Wood",
+        "note": "Authored campaign bypass option (session 6)."
+      },
+      {
+        "name": "Hallucination",
+        "note": "Authored campaign bypass option (session 12)."
+      },
+      {
+        "name": "Message",
+        "note": "Silent Whisper psychic psi cantrip; its amp deals mental damage in combat."
+      },
+      {
+        "name": "Time Beacon",
+        "note": "Rewinds only the caster's own turn; fits the existing checkpoint model."
+      },
+      {
+        "name": "Dominate",
+        "note": "Controlled condition can be modeled as AI control; keep for review."
+      },
+      {
+        "name": "Raise Dead",
+        "note": "Return from death can be modeled as campaign state; keep for review."
+      },
+      {
+        "name": "Resurrect",
+        "note": "Return from death can be modeled as campaign state; keep for review."
+      },
+      {
+        "name": "Banishment",
+        "note": "Removes a creature from the encounter; bounded in combat."
+      },
+      {
+        "name": "Animal Empathy (Ranger)",
+        "note": "Starstone session 6 authors a bounded Animal Empathy hotspot (Diplomacy with an animal) that requires this ranger feat."
+      }
+    ]
+  },
+  "entries": [
+    {
+      "id": "abomination-vaults-bestiary:Mk6Uo4Vt1HkG9EvL#MZelOTUvBCjq2zbz",
+      "root": "abomination-vaults-bestiary:Mk6Uo4Vt1HkG9EvL",
+      "ability": "Draft Contract",
+      "name": "Urevian: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "actions:9pLCYNlHGvVdxN8w",
+      "name": "Widdershins Thrice",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires narrative questions or off-map information."
+    },
+    {
+      "id": "actions:QWAWf8NDKpo1mzLE",
+      "name": "Enter Seat Of Power",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires transit to a personal demiplane."
+    },
+    {
+      "id": "actions:xccOiNL2W1EtfUYl",
+      "name": "Pointed Question",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires narrative questions or off-map information."
+    },
+    {
+      "id": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI#MTe5oaN8qxo4KYFm",
+      "root": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI",
+      "ability": "Demiplane Lair",
+      "name": "Vazgorlu: Demiplane Lair",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI#Z875mlZme0MfKkqS",
+      "root": "age-of-ashes-bestiary:xPV49ZBCwDdCq5eI",
+      "ability": "Redirect Portal",
+      "name": "Vazgorlu: Redirect Portal",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "familiar-abilities:qTxH8mSOvc4PMzrP",
+      "name": "Kinspeech",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted animal dialogue rather than a bounded combat or exploration outcome."
+    },
+    {
+      "id": "feats:3vjOXL9ZD4ibaJL6",
+      "name": "Green Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:4w73cxvqhGRiozsK",
+      "name": "Bear Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:646yQ0IDwe9BqHtv",
+      "name": "Cattle Speech",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:8cy4XIaSoL3UtpFq",
+      "name": "Consult the Spirits (Rivethun Emissary)",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:BBL0DR1wgNNpxYlx",
+      "name": "Flock as One",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:Bp02C07s4RTS4vsV",
+      "name": "Reconstruct the Scene",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:dbbX170jFFMi8sac",
+      "name": "Worm Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:f8gIyes8j3A5GEzy",
+      "name": "Seat of Power",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:fvYwsHM9O1twQa5N",
+      "name": "Consult the Spirits",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:gbBUxaWSD4nA9X7d",
+      "name": "Craft Runewell",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:GEvaoKgQteMrd4ub",
+      "name": "Reptile Speaker",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:N7CM5CmHuZ1cylV9",
+      "name": "Plot the Future",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:p5Bmj3d0uAGnrzIn",
+      "name": "Read Psychometric Resonance",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:QLd6SsRDR47hbGMa",
+      "name": "Speak with the Sleeping",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:Qwwq282yeMkAC0Fp",
+      "name": "Small Speak",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:shDyS87L0eiabyHw",
+      "name": "Grave's Voice",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:Sq9muixjFptJO8Ae",
+      "name": "Witch's Hut",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted destinations, personal planes or world travel."
+    },
+    {
+      "id": "feats:tBRhYPGTb30qP34t",
+      "name": "Read the Roots",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:uFxUj8OgX04w5MXp",
+      "name": "Interrogate",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feats:VDiMapgJoFI3CCol",
+      "name": "Ratspeak",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:yaacOmfmBuGDcNOs",
+      "name": "Skittertalk",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored creatures or objects."
+    },
+    {
+      "id": "feats:yTUIiE9LXBZaA7aG",
+      "name": "Whodunnit?",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
+    },
+    {
+      "id": "feybound-bestiary:U1M2zBQDdujMnLaj#uAczaOxW2ybdDBQC",
+      "root": "feybound-bestiary:U1M2zBQDdujMnLaj",
+      "ability": "True Love's Bond",
+      "name": "Frog Prince: True Love's Bond",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires reading an arbitrary answer from a target or subjective judgment of personal motives."
+    },
+    {
+      "id": "hells-destiny-bestiary:1wH5Zqnq5SuSMtQw#TzNeLGCVqEmBo8Kj",
+      "root": "hells-destiny-bestiary:1wH5Zqnq5SuSMtQw",
+      "ability": "Draft Contract",
+      "name": "Mareshiah: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "hells-destiny-bestiary:p7FX9rZtabV2TezU#lvdyUaq9OJumS7az",
+      "root": "hells-destiny-bestiary:p7FX9rZtabV2TezU",
+      "ability": "Telescopic Scrying",
+      "name": "Athervox: Telescopic Scrying",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1",
+      "name": "Window Alarm",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Its only action transmits a live mental image to remote key holders; use an authored alert trigger instead."
+    },
+    {
+      "id": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1#UMkhRg9k4NOyFdlr",
+      "name": "Window Alarm: Signal the Keys",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires transmitting mental images of a remote scene to arbitrary key holders.",
+      "root": "hells-destiny-bestiary:vGuW2BhGvtN8Z6c1",
+      "ability": "Signal the Keys"
+    },
+    {
+      "id": "howl-of-the-wild-bestiary:f0Xp9Z8UH2cRlvOT#GAUIJvPlnsI5pN4c",
+      "root": "howl-of-the-wild-bestiary:f0Xp9Z8UH2cRlvOT",
+      "ability": "Anemone Transport",
+      "name": "Decapod Dinghy: Anemone Transport",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "kingmaker-bestiary:OhuPV1g5LfejhtAz#GcSM5ZkG8OONvY0G",
+      "root": "kingmaker-bestiary:OhuPV1g5LfejhtAz",
+      "ability": "Fey Conduit",
+      "name": "The Horned Hunter: Fey Conduit",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "one-shot-bestiary:3QyqHIuAXE3YVLUh#RiTHbEGvltSHb56S",
+      "root": "one-shot-bestiary:3QyqHIuAXE3YVLUh",
+      "ability": "Draft Contract",
+      "name": "Phistophilus: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "pathfinder-bestiary-3:Lqm3acjjbLKuRUCf#vkAopqi1PCG6CvnD",
+      "root": "pathfinder-bestiary-3:Lqm3acjjbLKuRUCf",
+      "ability": "Flame Jump",
+      "name": "Peri: Flame Jump",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-bestiary-3:Pvuvyd4RKVyiVWlJ#m2xn36z0bizgQRSl",
+      "root": "pathfinder-bestiary-3:Pvuvyd4RKVyiVWlJ",
+      "ability": "Polyglot",
+      "name": "Mezlan: Polyglot",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "pathfinder-bestiary-3:sgZGrUQrfH3QPdXF#alAwSazDkJZWiv6r",
+      "root": "pathfinder-bestiary-3:sgZGrUQrfH3QPdXF",
+      "ability": "Cooperative Scrying",
+      "name": "Caulborn: Cooperative Scrying",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "pathfinder-monster-core-2:8O1z1xSgpykJEUBI#dlr9wG2QDkhnZtiI",
+      "root": "pathfinder-monster-core-2:8O1z1xSgpykJEUBI",
+      "ability": "Swim the Dead Roads",
+      "name": "Spawning Soulrider (Fiend): Swim the Dead Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-monster-core-2:NnEnGsSuxgP1eY5Z#dlr9wG2QDkhnZtiI",
+      "root": "pathfinder-monster-core-2:NnEnGsSuxgP1eY5Z",
+      "ability": "Swim the Dead Roads",
+      "name": "Spawning Soulrider (Monitor): Swim the Dead Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-monster-core-2:O9CiNSi930iKgIDK#JcWNWj6ans0QVfeA",
+      "root": "pathfinder-monster-core-2:O9CiNSi930iKgIDK",
+      "ability": "Window to the Soul",
+      "name": "Divoynik: Window to the Soul",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires reading an arbitrary answer from a target or subjective judgment of personal motives."
+    },
+    {
+      "id": "pathfinder-monster-core-2:vpXcLtLPWNRGSQWA#hVTC4rrt8IWJq51F",
+      "root": "pathfinder-monster-core-2:vpXcLtLPWNRGSQWA",
+      "ability": "Green Tongue",
+      "name": "Green Man: Green Tongue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "pathfinder-monster-core-2:ZTH7qmzEVshknw41#dlr9wG2QDkhnZtiI",
+      "root": "pathfinder-monster-core-2:ZTH7qmzEVshknw41",
+      "ability": "Swim the Dead Roads",
+      "name": "Spawning Soulrider (Celestial): Swim the Dead Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "pathfinder-monster-core:3QyqHIuAXE3YVLUh#RiTHbEGvltSHb56S",
+      "root": "pathfinder-monster-core:3QyqHIuAXE3YVLUh",
+      "ability": "Draft Contract",
+      "name": "Phistophilus: Draft Contract",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "pathfinder-monster-core:jTszZSs0K6vOqidM#axdkeSbnyjnpjO2h",
+      "root": "pathfinder-monster-core:jTszZSs0K6vOqidM",
+      "ability": "Speaker of the Oceans",
+      "name": "Azarketi Tide Tamer: Speaker of the Oceans",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "pathfinder-npc-core:MKwLXGzr48qU0hZR#H8PMiZFsy2MQfLN2",
+      "root": "pathfinder-npc-core:MKwLXGzr48qU0hZR",
+      "ability": "Gather Converts",
+      "name": "Cult Leader: Gather Converts",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires unscripted manipulation of NPC beliefs or allegiance."
+    },
+    {
+      "id": "pathfinder-npc-core:u1Np0sUKfkTxrNT1#QC9XTxcZnqyYC6zU",
+      "root": "pathfinder-npc-core:u1Np0sUKfkTxrNT1",
+      "ability": "Persistent Lies",
+      "name": "Despot: Persistent Lies",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires unscripted manipulation of NPC beliefs or allegiance."
+    },
+    {
+      "id": "prey-for-death-bestiary:CYCW0cTo1Ycgy44F#vkAopqi1PCG6CvnD",
+      "root": "prey-for-death-bestiary:CYCW0cTo1Ycgy44F",
+      "ability": "Flame Jump",
+      "name": "Rhysaphine: Flame Jump",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires travel beyond the encounter or an unmodeled personal plane."
+    },
+    {
+      "id": "prey-for-death-bestiary:KQxkuDXkMv4JueTd#m2xn36z0bizgQRSl",
+      "root": "prey-for-death-bestiary:KQxkuDXkMv4JueTd",
+      "ability": "Polyglot",
+      "name": "Niesha: Polyglot",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "spells:2oH5IufzdESuYxat",
+      "name": "Illusory Object",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Arbitrary player-authored visual or sensory content; bounded authored effects remain eligible."
+    },
+    {
+      "id": "spells:41TZEjhO6D1nWw2X",
+      "name": "Augury",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:4cv1cuBHjYmVfBGI",
+      "name": "Wisdom of the Winds",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:53Kw9WQtvrEtABEu",
+      "name": "Compel True Name",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:5bTt2CvYHPvaR7QQ",
+      "name": "Interplanar Teleport",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:5LYi9Efs6cko4GGL",
+      "name": "Object Reading",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:5ZW1w9f4gWlSIuWA",
+      "name": "Teleportation Circle",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:69L70wKfGDY66Mk9",
+      "name": "Teleport",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:6dDtGIUerazSHIOu",
+      "name": "Wish",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:6s0UW4bujggma9TC",
+      "name": "Fabricated Truth",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:7DN13ILADW2N9Z1t",
+      "name": "Commune",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:7ymYZ89WNBqGxWuh",
+      "name": "Peer Into the Past",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Recreates arbitrary historic scenes, actors and objects; not limited to events stored by this game."
+    },
+    {
+      "id": "spells:8MAHUK6jphbME4BR",
+      "name": "Mindscape Door",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Requires entering and exiting arbitrary immersive mental environments."
+    },
+    {
+      "id": "spells:8NK5HtDxM3Qktu8H",
+      "name": "The Parrot's Whisper",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:9BnhadUO8FMLmeZ3",
+      "name": "Mind Probe",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:BBvV7qoXGdw09q1C",
+      "name": "Speak with Animals",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:bqx1tJeOZq1Ufhcc",
+      "name": "Recall Past Life",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires generating a previous identity, memories and personality."
+    },
+    {
+      "id": "spells:dQGn0eAyvYMDdj0h",
+      "name": "Destroy Mindscape",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary mindscape anchors, memories and inhabitants not represented by game state."
+    },
+    {
+      "id": "spells:F1qxaqsEItmBura2",
+      "name": "Nature's Pathway",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:FM3SmEW8N1FCRjqt",
+      "name": "Talking Corpse",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:GP3wewkQXEPrLxYj",
+      "name": "Subconscious Suggestion",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:gsYEuWv04XTDxe91",
+      "name": "Call Spirit",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:h8zxY9hTeHtWsBVW",
+      "name": "Alter Reality",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:i06YFOtfGfpUvcD7",
+      "name": "Wind Whispers",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Spreads arbitrary rumors and changes their reception across a settlement."
+    },
+    {
+      "id": "spells:k1apwY0ROoMKlvLt",
+      "name": "Scrying Ripples",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires remote scenes, destinations or information not represented in game state."
+    },
+    {
+      "id": "spells:KHnhPHL4x1AQHfbC",
+      "name": "Mind Reading",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:lMf0bP8ziuzMAVb5",
+      "name": "Invent Code",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires generating a new language and handling arbitrary coded speech and documents."
+    },
+    {
+      "id": "spells:M7leucozfgQXW0eV",
+      "name": "Unsealing of Secrets",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:MLNeD5sAunV0E23j",
+      "name": "Primal Phenomenon",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:nnYxDWU3Vzg9WenB",
+      "name": "Fire's Pathway",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:pkcOby5prOausy1k",
+      "name": "Read Omens",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires unscripted answers, predictions, interrogation or investigation."
+    },
+    {
+      "id": "spells:Pp88ueeq4AlkaL6g",
+      "name": "Construct Mindscape",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates an arbitrary imagined village-scale environment with open-ended access rules."
+    },
+    {
+      "id": "spells:Q690d3mw3TUrKX7E",
+      "name": "Geas",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:qvwIwJ9QBihy8R0t",
+      "name": "Speak with Plants",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:qwlh6aDgi86U3Q7H",
+      "name": "Suggestion",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Requires interpreting unrestricted natural-language instructions or social requests."
+    },
+    {
+      "id": "spells:r784cIz17eWujtQj",
+      "name": "Scrying",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires remote scenes, destinations or information not represented in game state."
+    },
+    {
+      "id": "spells:R9xqCBblkS5KE4y7",
+      "name": "Sending",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:RCbLd7dfquHnuvrZ",
+      "name": "False Vision",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires remote scenes, destinations or information not represented in game state."
+    },
+    {
+      "id": "spells:rsZ5c0AUyywe5yoK",
+      "name": "Retrocognition",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires psychic impressions and clues about unrecorded historic events."
+    },
+    {
+      "id": "spells:rwCh2qTYPA44KEoK",
+      "name": "Dream Council",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:sYd3hqv2ZQqa0PSc",
+      "name": "Sky Signs",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Requires creating arbitrary atmospheric symbols and interpreting their meaning for different audiences."
+    },
+    {
+      "id": "spells:Ucf8eynbZMfUucjE",
+      "name": "Illusory Scene",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Arbitrary player-authored visual or sensory content; bounded authored effects remain eligible."
+    },
+    {
+      "id": "spells:vPWMEyVTreMOoFnm",
+      "name": "Planar Palace",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "spells:VVAZPCvd4d90qVA1",
+      "name": "Secret Page",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Requires arbitrary replacement text and password-controlled manipulation of unmodeled written documents."
+    },
+    {
+      "id": "spells:WRmh1aKEo0dI0NJs",
+      "name": "Corpse Communion",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Requires retrieving unscripted memories and lore from a corpse."
+    },
+    {
+      "id": "spells:YfJTXyVGzLhM6V8U",
+      "name": "Miracle",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires arbitrary world edits or open-ended miracle outcomes."
+    },
+    {
+      "id": "spells:yM3KTTSAIHhyuP14",
+      "name": "Dream Message",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:ZwwIUavMbEwcZz35",
+      "name": "Create Demiplane",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Unrestricted travel to destinations or planes outside authored maps."
+    },
+    {
+      "id": "stolen-fate-bestiary:J7QJMfQZlOd7DOq5#ivEKcQic3OZFUuxy",
+      "root": "stolen-fate-bestiary:J7QJMfQZlOd7DOq5",
+      "ability": "Grant Wish",
+      "name": "Markish Aghayarea: Grant Wish",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Requires open-ended wish adjudication."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:4l5JArUXizR8CdMM#hVTC4rrt8IWJq51F",
+      "root": "wardens-of-wildwood-bestiary:4l5JArUXizR8CdMM",
+      "ability": "Green Tongue",
+      "name": "Zibik: Green Tongue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Only supplies free-form conversation or language access."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "name": "Eyelet",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "The individual creature is primarily a surveillance recorder and remote signal relay; its Wing Strike is incidental. Use a different scout enemy or an explicitly authored alarm."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS#3RdH0BSKjEWxLdrC",
+      "name": "Eyelet: Witness",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires recording and transmitting arbitrary perceived events to a distant scrying station.",
+      "root": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "ability": "Witness"
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS#ArpN6UNgYzqboCqf",
+      "root": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
+      "ability": "Send Signal",
+      "name": "Eyelet: Send Signal",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4#3RdH0BSKjEWxLdrC",
+      "name": "Eyelet Swarm: Witness",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires recording and transmitting arbitrary perceived events to a distant scrying station.",
+      "root": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4",
+      "ability": "Witness"
+    },
+    {
+      "id": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4#ArpN6UNgYzqboCqf",
+      "root": "wardens-of-wildwood-bestiary:NYzgI3QFklyAmMo4",
+      "ability": "Send Signal",
+      "name": "Eyelet Swarm: Send Signal",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Requires off-map surveillance, long-range tracking or knowledge."
+    },
+    {
+      "id": "feats:0UhGmal2reVQVhpQ",
+      "name": "Neighborly Graces",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:2mww0DmokYJXUEoA",
+      "name": "Ooze Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:2s8sjTIDzMXXp1og",
+      "name": "United Front",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:2wq9XTY7YUnUWl0g",
+      "name": "Ivy District Influencer",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:5jsMIFF9uYekQZpU",
+      "name": "Patron Reborn",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:6vwLzzrFfeiR9pm0",
+      "name": "Entourage",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:8SfjlmLJZzPy5JyB",
+      "name": "Answer the First World's Call",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:9odEaNZQYeOnZC0e",
+      "name": "Guarded Domain",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:9qSlXRFNLX0y07EX",
+      "name": "Fiend Eternal",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:BpiRf2vQzyiw3EsS",
+      "name": "Deduce Habits",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:CbCXvxKrGIRtI7jF",
+      "name": "Profane Bargain",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:FAO6p3pFiFF0QwCc",
+      "name": "Watcher on the Wall",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "feats:FCGUAdseGVq6nhUw",
+      "name": "Croak Talker",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:FbGPETHJR9VKxf9i",
+      "name": "Folk Dowsing",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:G8WgbujrrnMQUQ8E",
+      "name": "Share Thoughts",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:HVP3ZGIOlxlFy0ni",
+      "name": "Hunter's Sanctum",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "feats:JBOYcMSa7PoKLaar",
+      "name": "Wave Speaker",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:LDUWw2TeEEH0KA6M",
+      "name": "Criminal Connections",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:LG8ylR9FDWKtDfvV",
+      "name": "Walk the Gremlin Road",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:LoZY48txEgHZxewj",
+      "name": "Azaersi's Roads",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:MJW4VP7PjVAX131C",
+      "name": "Glean Lore",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:MfolzkTNi6V4XQ7J",
+      "name": "Assume Godhood",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "feats:NKCeu18Y8VoZyfsX",
+      "name": "Commandeer Hellmouth",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:Nn2vUOpKJpr6ps89",
+      "name": "Immortal Ruin",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:O5EQnF6Iqs8uD64X",
+      "name": "Gather Disciples",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:Peyf3L7c9esRTsgR",
+      "name": "Predict Weather",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:PtmaaJdutJwxHvfm",
+      "name": "Treespeech",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:QXZFvsZDduxwTJYM",
+      "name": "Magic Rider",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:T4OSMMEvbymMzlIJ",
+      "name": "Rejuvenation Token",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:TafPYNuDBD2GEAxQ",
+      "name": "Ascendant Blood",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:VjQfJKeDc46cWtgk",
+      "name": "Zoophonic Communication",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:XZcd1wFHy111klu2",
+      "name": "Reveal Machinations",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:Y5w2BOMeZpbSC6Ss",
+      "name": "Spiritual Headhunter",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:YYPjndZ7tqRQLtAH",
+      "name": "Beacon Mark",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "feats:ZXLbIgL3NNplgnuB",
+      "name": "Shared Dream",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:ahyQpMVDIqhvXkQ4",
+      "name": "Plant Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:apKvJtD1Qpvt3O9f",
+      "name": "Whisper on the Wind",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:cg816q76S5otM7yD",
+      "name": "Animal Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:dac1Mr5UtSsxB9Yc",
+      "name": "Speak With Days Long Dead",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:e6s2nIvlTycuzlR9",
+      "name": "Fabricated Connections",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:fWyBSrf2IxMEoqNa",
+      "name": "Petal District Socialite",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:flhM5P45qviVGnbU",
+      "name": "Nature's Bounty",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "feats:gydOsP9VsdRw3Wg1",
+      "name": "Underground Network",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:hZueHQeYR5bgDh5W",
+      "name": "Secret Eater",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:iCv8KTZ5PcF4GqeV",
+      "name": "Leverage Connections",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:iLwB0TJyNV08OIqt",
+      "name": "Natural Empathy",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:muMOxZyduEFv8UT6",
+      "name": "A Home in Every Port",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:mvw7TJcuwAipUqB7",
+      "name": "Telepathic Union",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:n0S0tJiOJPQk0Rne",
+      "name": "Legendary Linguist",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:opeP0JF9WGmNG0pb",
+      "name": "Avatar's Audience",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:pIHjH1x0AVtiX5Tv",
+      "name": "That's Odd",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:ttgv3PPCJLeI5pUL",
+      "name": "Social Camouflage",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:ubF6nGJrnfW7ocSg",
+      "name": "Graveshift",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "feats:vKzAIJuyr9SU2JzU",
+      "name": "Safe House",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "feats:vwBD55BRDOatp4ZV",
+      "name": "Green Tongue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "feats:wPwY6ybqAkmUGgvS",
+      "name": "Break the Causal Chain",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "feats:x90yRgXMhY9NCbKw",
+      "name": "Pact of the Nightblossom",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "feats:zXsJuf8RjBlJ6nJv",
+      "name": "Igneogenesis",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "feats:ztxbGySxIEeWvsAT",
+      "name": "Pact of Infernal Prowess",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:29AyhknPKiDBcy8s",
+      "name": "Statuette",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:2LsiiZZIZEKD23VQ",
+      "name": "Reinforced Rations",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:2ykmAVKrsAWcazcC",
+      "name": "Binding Circle",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:30BBep9U4BDV0EgQ",
+      "name": "Diabolic Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:32NpJbPblay77K6v",
+      "name": "Tattoo Whispers",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "spells:4Cntq9odgW6xMpAs",
+      "name": "Astral Projection",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:5NReCnDFFuThEAHB",
+      "name": "Elemental Servitor",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:5pwK2FZX6QwgtfqX",
+      "name": "Inveigle",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:66xBcxqzYcpbItBU",
+      "name": "Purify Soul Path",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:6TKGaQm4PfEMkeRd",
+      "name": "Supreme Connection",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:6fN8ePYatRCW1yck",
+      "name": "Haven in the Ether",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:6nPc5CPRUbSSRDP1",
+      "name": "Create Mycoguardian",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:6ukJR0Qbq8fq5VKs",
+      "name": "Faerie Circle Hop",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:7Fd4lxozd11MQ55N",
+      "name": "Atone",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:7c3wzL3jj3E8zRsT",
+      "name": "Shroud of the Provinces",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:7dBxguCNWCoPYxIi",
+      "name": "Clad In Metal",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:7yWXx3qC4eFNHhxD",
+      "name": "Blight",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:8THDHP0UC7SgOYYF",
+      "name": "Inevitable Disaster",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:90CYsk0cB2V6dRPQ",
+      "name": "Sculpt Appearance",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:9F4qWQ1ITWFSNDiz",
+      "name": "Speak With Water",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:9WMEO6JEcAulgUv3",
+      "name": "City of Sin",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:9lz67JCNCLDfIEy3",
+      "name": "Awaken Object",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:9sofMbyYL80shsHH",
+      "name": "Part the Mists to Paradise",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:9vDmTCHyAWdWWPIs",
+      "name": "Contact Friends",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:APTMURAW1N0Wpk4w",
+      "name": "Precious Metals",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:AkF4yFcSCdhoULyZ",
+      "name": "Awaken Portal",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:B4dDkYsHFo1H0CIF",
+      "name": "Awaken Animal",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:BBw5oGFvoQc3gg52",
+      "name": "Wild Allegiance",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:BNkgZi1bcQcVmBHp",
+      "name": "Encroaching Woods",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:CeSh8QcVnqP5OlLj",
+      "name": "Pinpoint",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:Cg1Nn4DYOxtf9hYZ",
+      "name": "Tracing Bond",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:D442XMADp01qJ7Cs",
+      "name": "Mindlink",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "spells:D8cWhrzcsd43OlIX",
+      "name": "Div Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:DCC7RFqc0CQTzld8",
+      "name": "Festive Finery",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:DPjhtfAjFQVQwZH2",
+      "name": "Beckon the Blasphemous Brethren",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:DdXKfIjDtORUtUvY",
+      "name": "Fey Glamour",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:Do0pe0gn8OFdCOnN",
+      "name": "Entreat Thunderbird",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:EOWh6VVcSjB3WPjX",
+      "name": "Shadow Illusion",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:Ek5XI0aEdZhBgm21",
+      "name": "Scouting Eye",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:EqdSKqr8Qj5TUhMR",
+      "name": "Approximate",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:FQZaQXiKtHdVjSc5",
+      "name": "Regale the Lost Ones",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:FQd6Jc3CU6wiS2U7",
+      "name": "Conjured Conveyance",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:GhU0NARQeFZpB276",
+      "name": "Synchronize Ley Line",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:HBJPsonQnWcC3qdX",
+      "name": "Mirage",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:HYXyMFsH0K80etBI",
+      "name": "Song of Silver",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:HmKajQS0DP23bipp",
+      "name": "Planar Displacement",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:HqZ1VWIcXXZXWm3K",
+      "name": "Web of Influence",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:IN46qySRdMdpcd0y",
+      "name": "Boots on the Ground",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:INEAWirvb8c1eAFD",
+      "name": "Last Night's Vigil",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:ItZgGznUBhgWBwFG",
+      "name": "Telepathic Demand",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:Jte2jlX59a1yQPp8",
+      "name": "Drain Planar Connection",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:KPDHmmjJiw7PhTYF",
+      "name": "Resplendent Mansion",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:KwDyrUIlnOrpdxYi",
+      "name": "Rite of Cleansing Flame",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:L10q1ng6U3sega9S",
+      "name": "Guiding Star",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:LEMfFL551YB120RN",
+      "name": "Blunt the Final Blade",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:LFcGNGLMkGlsnEKQ",
+      "name": "Spy's Mark",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:LN7bFOw8PFs5Q5rD",
+      "name": "Cloudborne Haven",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:NCUXsaj2yFxOVhrK",
+      "name": "Create Skinstitch",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:NeyyAPwa639WjYGG",
+      "name": "Asmodean Wager",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:NjN6md0KpdelWpu7",
+      "name": "Plague Shot",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:OhgfPzB5gymZ0IZM",
+      "name": "Timely Tutor",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:QGfVFyQhoalZbE9s",
+      "name": "Footholds and Foothills",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:QhBlSonRqpfq0F83",
+      "name": "Timely Reminder",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "spells:QjdvYC1QkpMaemoX",
+      "name": "Nudge the Odds",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:QpybbsRXXeYFgsRh",
+      "name": "Groom Companion",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:RGmPRCBFcWVUoiZz",
+      "name": "Resolute Obliteration",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:RWwiFnjxoJXn7H6D",
+      "name": "Mind Swap",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:SnBc7Gl5VormWzS1",
+      "name": "Bountiful Oasis",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:U13bC0tNgrlHoeTK",
+      "name": "Gate",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:UK349cSOljQVYpcu",
+      "name": "Glamorize",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:VUMtDHr8CRwwr3Mj",
+      "name": "Aura of the Unremarkable",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:VbP3EPkHDvDKX3eM",
+      "name": "Veil of Broken Reality",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:Vpohy4XH1DaH95hT",
+      "name": "Daemonic Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:X0t0gr7S7CeCt2Q5",
+      "name": "Anima Invocation (Modified)",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:XkDCzMIyc0YOjw05",
+      "name": "Control Weather",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:Y9w4TYnb8cXU4UKY",
+      "name": "Split Shadow",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:YZnLggKDHkMY4cnw",
+      "name": "Transcribe Conflict",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:ZVdKM0HkgpWykrqf",
+      "name": "Purify Tanglebriar",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:ZhJ8d9Uk4lwIx86b",
+      "name": "Plant Growth",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:a9og2ZYfr8kAeltU",
+      "name": "Secure Siege Weapons",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:aVqsE5OedOwdHQvF",
+      "name": "Summerland Spell",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:aYn7Xgrz4vIMNeIc",
+      "name": "Bonding Meal",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:bK7EZFCxZgDcko6D",
+      "name": "Unseen Heralds",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "spells:bODHqeXoEc8GVU6a",
+      "name": "World in Shadow",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:bOf5WuLh6ZJloi7F",
+      "name": "Oil-Slicked Walls",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:bS3DW0MptpnZl5Zr",
+      "name": "Feast of Supplication",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:bmz35f9k1ydHOOli",
+      "name": "Uncouple Memory",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:buhP7vfetUxQJlIJ",
+      "name": "Restyle",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:c3b6LdLlQDPngNIb",
+      "name": "Create Undead",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:coKiMMBLESkaLNVa",
+      "name": "Proliferating Eyes",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:dMKP4fkWx8V2cqAy",
+      "name": "Remake",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:dZV8nZUKRhGIr6g9",
+      "name": "Heartbond",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:dk3XIx0ExDRMcN5z",
+      "name": "Travel by Turtle",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:e4vxRJ4sjUXMEIGP",
+      "name": "Fate's Travels",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:ehd9PtifLMwjk4ep",
+      "name": "Concealment's Curtain",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:f8SBoXiXQjlCKqly",
+      "name": "Illusory Creature",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:f9duI5d8xNYqxI8d",
+      "name": "Magic Mailbox",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:fLiowSDQXo3vCQDh",
+      "name": "Rite of the Red Star",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:fr95Jlz6cZ9Kw0bq",
+      "name": "Fey Sidekick",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:gC8aBNZsqO95XBCs",
+      "name": "Sweep and Soap",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:h5UqEdeqK8iTcU0J",
+      "name": "Shadow Double",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:hp6Q64dl7xbdn4gQ",
+      "name": "Collective Memories",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:i7u6gAdNcyIyyo3h",
+      "name": "Favorable Review",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:jOWQ5wPd4xvSkjI5",
+      "name": "Mystic Carriage",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:joEruBVz31Uxczzq",
+      "name": "Angelic Messenger",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:ksJFGSGlNpUhwcsp",
+      "name": "Ransack the Night",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:me5E8UvbBrHe3dZh",
+      "name": "Amity Cycle",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:nA0XlPsnMNrQMpio",
+      "name": "Fantastic Facade",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:nuE9qsY2HfPFEgAo",
+      "name": "Raga of Remembrance",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:nxnGKgcVii5KTwtM",
+      "name": "Kaiju Ward",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:nzbnTqHgNKiGZkrZ",
+      "name": "Gathering Call",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:oKC36WjFD1jgqUN5",
+      "name": "Forest of Gates",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:oND3oFBjxrhyVvyG",
+      "name": "Community Repair",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:oOFilBgsXTVIbJpN",
+      "name": "Phantom Ship",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:oYxxcgszpT242sEi",
+      "name": "Winter's Breath",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:obVA6duK5fGbfFUY",
+      "name": "Empathic Link",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "spells:onvFdBWAsQp0CsAy",
+      "name": "Recall Legacy",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:opXqASAY37ltENB8",
+      "name": "Seed of Mercy",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:otdzpPYzWMJt76Rh",
+      "name": "Power of the Beasts",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:pZc8ZwtsyWnxUUW0",
+      "name": "Primal Call",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:pZr1xrCpaSu6qrXU",
+      "name": "Clone",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Permanent or wide-area changes to terrain, weather, objects, appearance or bodies that no campaign state tracks."
+    },
+    {
+      "id": "spells:pfFxj4NI5KwO119I",
+      "name": "Blind Eye",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:qVXraYXlTjissCaG",
+      "name": "Mother's Blessing",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:rOwOLlfVgLMg1FND",
+      "name": "Elemental Sentinel",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
+    },
+    {
+      "id": "spells:rsYeiz2V2KeEfjpr",
+      "name": "Sprawling Tunnels",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "Travel to another plane, a personal realm or an arbitrary distant destination beyond authored campaign routes."
+    },
+    {
+      "id": "spells:s0SerOrkkUd7SAH9",
+      "name": "Bacchanalia",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:sLzPzk7DJnfuORJ0",
+      "name": "Animate Object",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:srEKUvym9kDVbEhD",
+      "name": "Replicate",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Creates arbitrary illusions, objects or disguises whose content and believability need GM adjudication."
+    },
+    {
+      "id": "spells:tXa5vOu5giBNCjdR",
+      "name": "Know the Way",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:tsKnoBuBbKMXkiz5",
+      "name": "Demonic Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:u3G7KX1qpFJlSeWm",
+      "name": "Owb Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:uopaLE01meX11Mbw",
+      "name": "Umbral Mindtheft",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "spells:uuoPmbjEtqzWZs0v",
+      "name": "Phantasmal Custodians",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:vgy00hnqxN9VoeoF",
+      "name": "Planar Servitor",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:wAJ8mXPYbyAg0qWX",
+      "name": "Sweetest Solstice",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:xFY9RtDE4DQKlWNR",
+      "name": "Crusade",
+      "status": "DNI",
+      "reason": "free-form-instruction",
+      "note": "Grants open-ended orders or a long-lived servant whose behavior is defined by free-form instructions."
+    },
+    {
+      "id": "spells:xKHq2Eisapixvj6q",
+      "name": "Divine Keystone",
+      "status": "DNI",
+      "reason": "settlement-or-army-scale",
+      "note": "Affects settlements, armies, siege weapons or structures over days; the game has no settlement or warfare subsystem."
+    },
+    {
+      "id": "spells:yUM5OYeMY8971b2S",
+      "name": "Terminate Bloodline",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
+    },
+    {
+      "id": "spells:yrsgOdj5oqp7lEQY",
+      "name": "Gnaw at the Moon",
+      "status": "DNI",
+      "reason": "seasonal-festival",
+      "note": "Seasonal folk or festival rite with long-timescale, narrative benefits outside modeled downtime."
+    },
+    {
+      "id": "spells:zIAvj7V6BTuQMAIi",
+      "name": "Commune with Corazal",
+      "status": "DNI",
+      "reason": "adventure-location",
+      "note": "Requires a specific published adventure location or patron that does not exist in this campaign."
+    },
+    {
+      "id": "spells:zWDmcWZHYc1AFkD6",
+      "name": "Helpful Scribe",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Communication or language access whose only effect is conversation the game does not model."
+    },
+    {
+      "id": "spells:zaZieDHguhahmM2z",
+      "name": "Waters of Prediction",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    }
+  ]
+}

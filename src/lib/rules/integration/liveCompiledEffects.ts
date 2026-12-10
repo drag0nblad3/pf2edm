@@ -8,13 +8,13 @@ import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set(['land-speed','ac','attack','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set(['land-speed','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item, untyped or proficiency changes until base provenance is known;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
- if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6)))return 'Only finite origin-start or encounter-round sustained durations are migrated';
+ if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6)))return 'Only finite origin-start or encounter-round sustained durations are migrated';
  if(def.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
@@ -33,7 +33,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
   if(issue)return issue;
   const seen=new Set<string>(),sources=new Set<string>();
   for(const g of state.groups){
-   if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
+   if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
    sources.add(g.sourceId);
    for(const link of g.members){
     if(link.kind!=='modifier'||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
@@ -42,7 +42,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
     const m=matches[0];
     if(m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
     const remaining=g.duration.kind==='turns'?g.duration.remaining:1;
-    if(liveCompiledEffectIssue({source:m.source,duration:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
+    if(liveCompiledEffectIssue({source:m.source,duration:g.duration.kind==='turns'&&g.duration.boundary==='end'?{kind:'next-turn-boundary',subject:'origin',boundary:'end'}:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
     seen.add(m.id);
    }
   }
