@@ -15,6 +15,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 export const SKILL_DEFENSE_EFFECT='check.skill-vs-defense';
 type DefenseGrant={
   condition:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
+  criticalCondition?:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
   successRounds?:number; criticalSuccessRounds:number;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
@@ -69,7 +70,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
         return {status:'disrupted',changes:[],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Disrupted by Deafened flat check',source}]};
       const gBonus=guidanceBonus(actor.conditions);
-      const check=resolveCombatSkillCheck(actor,policy.skill,gBonus?[{source:'guidance',type:'status',value:gBonus}]:[]);
+      const check=resolveCombatSkillCheck(actor,policy.skill,gBonus?[{source:'guidance',type:'status',value:gBonus}]:[],'rolled-skill');
       const natural=roll(20),total=natural+check.total;
       const changes:StateChange[]=[],events:RuleEvent[]=[],immunities:StateChange[]=[];
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
@@ -87,11 +88,11 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data});
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
-        if(auditoryBlocked)continue;
+        if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
         for(const grant of policy.grants){
           const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?grant.successRounds:undefined;
           if(durationRounds===undefined)continue;
-          const condition:ConditionInstance={...structuredClone(grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
+          const condition:ConditionInstance={...structuredClone(degree==='criticalSuccess'&&grant.criticalCondition?grant.criticalCondition:grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
           if(explicitConditionImmunity(target,condition))continue;
           const suffix=(s:string)=>policy.shared?s+':'+tid:s;
           changes.push({id:i.occurrenceId+':'+suffix(grant.changeSuffix),type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
