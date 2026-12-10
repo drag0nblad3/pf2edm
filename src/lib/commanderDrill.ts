@@ -23,3 +23,11 @@ export function validCommanderDrill(pc:CharacterSheet,party:readonly CharacterSh
  tactics.length===preparedTacticLimit(pc.level)&&new Set(tactics).size===tactics.length&&tactics.every(t=>folio.includes(t))&&
  ids.length<=commanderSquadmateLimit(pc)&&new Set(ids).size===ids.length&&ids.every(id=>id!==pc.id&&party.some(c=>c.id===id));
 }
+
+/** Every eligible native Commander must submit a legal complete daily drill. */
+export function validCommanderDailyPrep(party:readonly CharacterSheet[],patches:Readonly<Record<string,{daily?:DailyResources}>>){
+ return party.filter(commanderDrillAvailable).every(pc=>{
+  const d=patches[pc.id]?.daily;
+  return !!d&&validCommanderDrill(pc,party,d.preparedTactics??[],d.commanderSquadmateIds??[]);
+ });
+}

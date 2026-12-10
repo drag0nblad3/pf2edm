@@ -1,3 +1,7 @@
+import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
+import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
+import type {GroundGeometry} from '../integration/groundMovement';
+import type {Combatant} from '../../../types/pf2e';
 import {ownsPeerless} from '../imports/exemplarEpithet';
 import { ensureDailyResources } from '../../dailyResources';
 import {classCriticalRules,classSourceFacts} from '../../characterSourceFacts';
@@ -30,4 +34,15 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'id' | 'classN
 /** Initialize alchemy resources only when daily preparations are absent. */
 export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
  return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
+}
+
+/** Actual initiative boundary, after initiative order is finalized. */
+export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeometry,logs:{actorName:string;summary:string;detail:string}[]){
+ const ordered=combatants.map(actor=>grantGuardianInitiativeReactions(actor,geometry.encounter.id));
+ return ordered.map(actor=>{
+  const deed=settleInitiativeDeed(ordered,actor,geometry);
+  if(!deed)return actor;
+  logs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
+  return deed.actor;
+ });
 }

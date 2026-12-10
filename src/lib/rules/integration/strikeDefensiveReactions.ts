@@ -92,3 +92,16 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  }
  return {status:'finished',changes,events:[],trace:[]};
 }
+
+export function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:number):PendingStrikeDamage['packets']{
+ if(penalty<=0||!packets.length)return packets;
+ const total=packets.reduce((n,p)=>n+p.amount,0);
+ let drop=Math.min(penalty,Math.max(0,total-1));
+ return packets.flatMap((p,index)=>{
+  const cut=Math.min(drop,index===0?Math.max(0,p.amount-(packets.length===1?1:0)):p.amount);
+  drop-=cut;
+  const amount=p.amount-cut;
+  if(amount<=0)return [];
+  return [{...p,amount,...(p.precision!==undefined?{precision:Math.min(p.precision,amount)}:{})}];
+ });
+}

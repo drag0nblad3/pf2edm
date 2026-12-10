@@ -1,6 +1,6 @@
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
-import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
+import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
 export {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
@@ -37,18 +37,6 @@ const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometr
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
-function applyCringePenalty(packets:PendingStrikeDamage['packets'],penalty:number):PendingStrikeDamage['packets']{
- if(penalty<=0||!packets.length)return packets;
- const total=packets.reduce((n,p)=>n+p.amount,0);
- let drop=Math.min(penalty,Math.max(0,total-1));
- return packets.flatMap((p,index)=>{
-  const cut=Math.min(drop,index===0?Math.max(0,p.amount-(packets.length===1?1:0)):p.amount);
-  drop-=cut;
-  const amount=p.amount-cut;
-  if(amount<=0)return [];
-  return [{...p,amount,...(p.precision!==undefined?{precision:Math.min(p.precision,amount)}:{})}];
- });
-}
 function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[]):PhaseResult{
  const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration);
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
