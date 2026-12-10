@@ -1,3 +1,5 @@
+import {overdriveStrikeDamage} from './inventorOverdrive';
+import {collectWeaponGroupPrecision,collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -81,7 +83,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost,weapon.isRanged?0:sizeMeleeDamageBonus(attacker));
     const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
+    const overdrive=overdriveStrikeDamage(attacker);
     const damageModifiers=stackModifiers([
+      {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
@@ -95,6 +99,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
+    const classFlats=collectClassStrikeFlats(attacker,weapon);
+    baseDmg+=classFlats.filter(m=>m.type==='base').reduce((sum,m)=>sum+m.amount,0);
     const empowerment=implementsEmpowerment(attacker,weapon);
     baseDmg+=empowerment;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -104,7 +110,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Forceful participates in the same typed stack, based on this weapon's attempts.
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
-    let precisionDmg = 0;
+    const groupPrecision=collectWeaponGroupPrecision(attacker,weapon);
+    let precisionDmg = groupPrecision.flat;
+    for(const term of groupPrecision.dice){
+      baseDiceCount+=term.count;
+      for(let i=0;i<term.count;i++)precisionDmg+=roll(term.sides);
+    }
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
       baseDiceCount += attacker.sneakAttackDice;
@@ -156,6 +167,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
+    if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
@@ -168,6 +180,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
+    for(const contribution of classFlats){
+      const amount=contribution.amount*immediateMultiplier;
+      if(contribution.type!=='base')extraPackets.push({amount,type:contribution.type});
+      runeNotes.push('+'+amount+' '+contribution.source);
+    }
     if(empowerment)runeNotes.push(`+${empowerment} Implements’ Empowerment${immediateMultiplier===2?' (doubled on critical hit)':''}`);
     if(cascade)runeNotes.push(`+${cascade.amount*immediateMultiplier} ${cascade.type} (Arcane Cascade)`);
     if(isCrit&&weapon.critPersistentDamage)runeNotes.push(`${weapon.critPersistentDamage.formula} persistent ${weapon.critPersistentDamage.type}`);
