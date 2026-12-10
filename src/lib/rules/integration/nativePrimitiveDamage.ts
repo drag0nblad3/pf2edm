@@ -78,7 +78,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent:[]},{
    originId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
-   criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,magical:data.magical,spell:action.source.kind==='spell',
+   criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
    damageSource:{magical:data.magical,ghostTouch:false}},recorded);
   return {...result,raw,scaled,dice};
  }
