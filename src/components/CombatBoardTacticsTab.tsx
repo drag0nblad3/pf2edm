@@ -79,6 +79,7 @@ import {
   resolveOrganizedPlayRecallKnowledge,
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
+import {automaticRecallOptions} from '../lib/enemyIntel';
 import { bardSkillForAction, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
 import {
@@ -94,7 +95,7 @@ import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
-  const { inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment } = context;
+  const { encounter,round,turnOwner,inspect, longPressProps, actionTab, activeCombatant, activeActionsRemaining, canPay, selectedTarget, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, tacticalSkillInfos, storedCombatants, boardStrikeGeometry, dispatchEquipment } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Tactics, Secret Checks & Consumables */}
@@ -169,7 +170,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                       sections: [{ heading: 'PF2e Tactical Action', body: info.body }],
                                     }))}
                                     disabled={
-                                      activeActionsRemaining < 1 ||
+                                      (activeActionsRemaining < 1 && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length)) ||
                                       recallBlocked ||
                                       demoralizeImmune ||
                                       (act.needsEnemy && (!selectedTarget || selectedTarget.side !== 'enemy'))
