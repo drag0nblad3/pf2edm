@@ -14,7 +14,7 @@ const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|
 export const sourceContracts={
  'effect.recurring-healing':i=>{
   const rounds=i.duration?.value;
-  if(!exact(i,['recipient','amount','eligibility','duration'])||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing'].includes(i.eligibility)||!exact(i.duration,['value','unit'])||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite rounds');
+  if(!exact(i,['recipient','amount','eligibility','duration'])||i.recipient!=='recipient'||!pos(i.amount)||i.amount>100||!['any','living','void-healing','undead'].includes(i.eligibility)||!exact(i.duration,['value','unit'])||i.duration.unit!=='round'||!pos(rounds)||rounds>600)return issue('Expected fixed recurring healing and finite rounds');
   return {scope:'target',operation:'healing.recurring',data:{recipient:i.recipient,amount:i.amount,eligibility:i.eligibility,rounds},requires:['healing-policy','duration-policy','owning-application']};
  },
  'effect.damage-defense':i=>{
