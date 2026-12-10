@@ -264,8 +264,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
    working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change);changes.push(change);
  };
- if(mode==='reaction'){if(!options.reactionPaid)append('strike.reaction',attacker.id,{});}
- else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
+ if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,{});
+ if((mode!=='reaction'||geometry.turnOwnerId===attacker.id)&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
  if(vicious||instance.actionId===UNITED_ASSAULT)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
@@ -309,7 +309,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    append('strike.prepared-aid',aid.aider.id,{helpedId:attacker.id});
    events.push({...event(instance,'check.after',attacker.id,{kind:'aid',degree:aid.degree,value:aid.value,natural:aid.natural,detail:aid.detail,label:aid.label}),id:instance.id+':prepared-aid',actorId:aid.aider.id,actionId:'basic:aid'});
  }
- const map=mode==='reaction'?0:options.mapOverride??attacker.attacksThisTurn;
+ const map=mode==='reaction'&&geometry.turnOwnerId!==attacker.id?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
   const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options.nonlethal,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Prepared Aid',type:'circumstance',value:aid?.value??0},{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;

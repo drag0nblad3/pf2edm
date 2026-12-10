@@ -148,7 +148,7 @@ export function applyDelegatedTacticDefense(state:readonly Combatant[],change:St
  return working.map(a=>{
   if(a.id!==p.recipientId)return a;
   const paid=p.drilled?a:spendCombatReaction(a,{id:child,traits:[]});
-  if(p.weaponId)return settleWeaponParry(paid,p.weaponId,{encounterId:g.encounter.id,turnOwnerId:a.id});
+  if(p.weaponId)return settleWeaponParry(paid,p.weaponId,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},'reaction');
   const def=lookup(raise),effect=def?.effects[0];
   if(!def||!effect)throw Error('Missing native Raise a Shield');
   return applyConditionTransition(paid,{id:JSON.stringify([id,effect.id]),type:CONDITION_TRANSITION,entityId:a.id,source:def.source,data:{actionId:raise,effectId:effect.id,instanceId:id}},lookup,()=>undefined);
