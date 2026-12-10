@@ -7,8 +7,9 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
-import {settleCompiledRecurringHealing} from './compiledRecurringHealing';
-import {settleConditionRecurringHealing} from './conditionRecurringHealing';
+import {projectCompiledRecurringHealing} from './compiledRecurringHealing';
+import {projectConditionRecurringHealing} from './conditionRecurringHealing';
+import {selectRecurringHealingGrants,settleSelectedRecurringHealing} from './combatHealing';
 import {advanceSummonSustain} from './combatSustain';
 import {advanceInactiveTurnDurations} from './combatTurnSettlement';
 import {expireRestoreMind} from './psychicActions';
@@ -65,12 +66,12 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       return {state:tickConditionDurations(expired,[...endingUnitIds],'end',sizeGeometry).combatants,nextIdx:turnIndex,nextRound:round,logs};
     }
     const startIds=[originalNext.id,...combatants.filter(c=>c.masterCombatantId===originalNext.id).map(c=>c.id)];
-    const nextActor = settleConditionRecurringHealing(combatants,startIds,'before-duration')[nextIdx];
+    const nextActor = originalNext;
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     const prev=combatants;
     const state=(()=>{
-      const mapped = settleConditionRecurringHealing(prev,startIds,'before-duration').map((c, idx) => {
+      const mapped = prev.map((c, idx) => {
         let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
         // Hex limit is per active creature's turn, not per witch's round.
         if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};
@@ -156,10 +157,18 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       // crossed inactive slots. Regeneration therefore sees the HP cap after
       // those expirations, but before its own start-duration expiration.
       const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds):timedState;
-      const startHealed=settleCompiledRecurringHealing(startInput,[nextActor.id,...nextLinkedIds]);
+      // Legacy fast-healing conditions and compiled members are different
+      // ownership stores for the same non-stacking mechanic.
+      const beforeGrants=selectRecurringHealingGrants(startInput,startIds,[
+        ...projectCompiledRecurringHealing(startInput,startIds),
+        ...projectConditionRecurringHealing(startInput,startIds,'before-duration').map(g=>({...g,familyId:'fast-healing'})),
+      ]);
+      const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants);
       const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=startTick.combatants.map(c=>advanceSummonSustain(c,nextActor.id,'start'));
-      const healedState=settleConditionRecurringHealing(expireHymnTurnGrants(startState,[nextActor.id,...nextLinkedIds]),[nextActor.id,...nextLinkedIds],'after-duration');
+      const afterExpiry=expireHymnTurnGrants(startState,startIds);
+      const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
+      const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
       const recoveredState=healedState.map(c=>c.id===nextActor.id?recoverLiveActorTurn(c):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c;
