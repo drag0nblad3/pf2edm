@@ -150,7 +150,6 @@ assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
 assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
 console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
 
-import {instantiateCreature} from '../src/lib/bestiary';
 import {monsterStrikeRiders,monsterStrikeRiderApplies,publishedMonsterStrikeRider} from '../src/lib/monsterRules';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 // Source-owned passive precision: exercise the real published NPC spawn,
