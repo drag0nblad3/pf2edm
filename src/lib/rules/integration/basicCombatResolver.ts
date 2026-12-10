@@ -208,7 +208,10 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
-    if(d.id===CIRCLE_OF_SPIRITS&&typeof r.choices?.primaryApparition==='string')facts['animist.primary']=r.choices.primaryApparition;
+    if(d.id===CIRCLE_OF_SPIRITS){
+      if(typeof r.choices?.primaryApparition==='string')facts['animist.primary']=r.choices.primaryApparition;
+      const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');
+    }
     if(commanderTacticIds.includes(d.id)){
       facts['commander.bannerConfirmed']=r.choices?.bannerConfirmed===true;
       const actor=actorFor(state,r.actorId);
