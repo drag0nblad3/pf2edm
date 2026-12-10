@@ -470,6 +470,8 @@ export interface CharacterSheet {
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
   downtimeUsage?: { sessionNumber: number; days: number };
+  /** Published spell source → level at last failed Learn a Spell attempt. */
+  failedSpellLearning?: Record<string,number>;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
