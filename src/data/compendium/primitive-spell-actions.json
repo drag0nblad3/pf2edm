@@ -26893,6 +26893,1241 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:R8bqnYiThB6MYTxD",
+      "sourceFingerprint": "30e2dfa6c379395f1245648b09e6f427476d928659f9e55af0727c60d75f2ddb",
+      "name": "Phantom Pain",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "illusion",
+        "manipulate",
+        "mental",
+        "nonlethal"
+      ],
+      "traditions": [
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "6d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "7d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "7d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "8d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "9d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "9d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:fesd1n5eVhpCSS18",
+                      "name": "Sickened",
+                      "value": 1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
+                  },
+                  {
+                    "primitive": "damage.combat-application",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "10d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "lifetimeBinding": {
+                        "kind": "prior-condition",
+                        "conditionId": "conditions:fesd1n5eVhpCSS18",
+                        "name": "Sickened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d4",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }
