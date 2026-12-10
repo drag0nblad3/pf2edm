@@ -1,3 +1,4 @@
+import {waterFootprint} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import {
@@ -8,13 +9,13 @@ import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMovementTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions } = context;
+  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions,tileMap } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
+                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap))&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"

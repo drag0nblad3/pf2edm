@@ -8,7 +8,8 @@ import {actorFor,mutate} from './basicCombatState';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
-import {reviewedFlySpeed,reviewedSwimSpeed,movementAllowanceFt} from '../combat/reachability';
+import {canUseSwim} from '../combat/waterMovement';
+import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -51,7 +52,7 @@ return createMovementWindowHandler<Combatant[]>({
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
       actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(reviewedSwimSpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
     const projected={...actor,...next};
