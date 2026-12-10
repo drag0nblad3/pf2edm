@@ -75,6 +75,11 @@ for(const className of names){
  }else actor=buildCharacterSheetFromDraft(creationDraft);
  assert.equal(actor.className,className,'Builder must not substitute another class');
  assert.equal(actor.level,1);
+ if(className==='Gunslinger'){
+  assert.equal(actor.subclass,'Way of the Sniper');
+  for(const id of ['class-features:QWXvksGJhOjXbBqi','actions:gBhWEy3ToxQeCLQm','actions:Tlrde2xh7AhesXNB'])assert.ok(actor.feats.some(f=>f.publishedFeatSourceId===id));
+  assert.ok(actor.feats.some(f=>f.name==='Covered Reload'&&f.actions===1));
+ }
  let reached=1,verified=0,blockedAt:number|null=null,reason='';
  for(let target=2;target<=TARGET_LEVEL;target++){
   actor={...actor,xp:1000,pendingLevelUp:true};
@@ -201,7 +206,7 @@ assert.equal(results.length,29);
 // A regression guard for the first previously verified native slice. New
 // blockers remain visible in the table, but established coverage cannot shrink.
 const supported=results.filter(r=>BUILDER_CLASSES.some(c=>c.name===r.className));
-assert.equal(supported.length,23);
+assert.equal(supported.length,24);
 for(const row of supported)assert.ok(row.reached>=PREVIOUS_VERIFIED_LEVEL,row.className+' regressed before level 6: '+row.reason);
 for(const row of supported)assert.equal(row.reached,TARGET_LEVEL,row.className+' level-eight progression failed: '+row.reason);
 const verifiedTransitions=results.reduce((sum,r)=>sum+r.verified,0);
