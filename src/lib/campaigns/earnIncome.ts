@@ -21,7 +21,7 @@ import {
   SpellEntry,
 } from '../../types/pf2e';
 import { getLevelDC, rollD20 } from '../pf2eRules';
-import { resolveEarnIncomeTask } from '../rules/exploration/earnIncome';
+import { resolveEarnIncomeTask,type EarnIncomeTask } from '../rules/exploration/earnIncome';
 export { earnIncomeDailyGp } from '../rules/exploration/earnIncome';
 
 /** Player Core: items sell for half their price, rounded down to the copper.
@@ -78,6 +78,21 @@ export function incomeAssuranceTotal(pc:CharacterSheet,skill:IncomeSkill){
  return skill==='crafting'||skill==='performance'?assuranceResult(pc,skill,pc.level,data.profRank):loreAssuranceResult(pc,data.label);
 }
 
+/** Declarative action-scoped outcomes for exact acquired sources. The
+ * published Experienced Professional (Player Core) is bound to Lore only. */
+const incomeOutcomeRules=[{
+ source:'feats:sMm0UfYxEPpq2Yzd',minimumRank:2,skill:'lore',
+ degreeAdjustments:[{source:'feats:sMm0UfYxEPpq2Yzd',from:'criticalFailure',to:'failure'}],
+ multiplierRank:4,incomeMultipliers:[{source:'feats:sMm0UfYxEPpq2Yzd',initialDegree:'failure',factor:2}],
+}] as const;
+function incomeOutcomeModifiers(pc:CharacterSheet,data:IncomeSkillOption|undefined):Pick<EarnIncomeTask,'degreeAdjustments'|'incomeMultipliers'>{
+ const applicable=incomeOutcomeRules.filter(rule=>data?.eligible&&data.key.startsWith(rule.skill+':')&&data.profRank>=rule.minimumRank&&
+  pc.feats?.some(f=>f.level>=1&&f.level<=pc.level&&(f.sourceLink?
+    f.sourceLink.documentId===rule.source&&f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
+    (f.publishedFeatSourceId??f.id)===rule.source)));
+ return {degreeAdjustments:applicable.flatMap(rule=>[...rule.degreeAdjustments]),incomeMultipliers:applicable.flatMap(rule=>data!.profRank>=rule.multiplierRank?[...rule.incomeMultipliers]:[])};
+}
+
 export function runEarnIncomeCheck(
   pc: CharacterSheet,
   skill: IncomeSkill,
@@ -96,7 +111,7 @@ export function runEarnIncomeCheck(
   const dc = getLevelDC(clampedLevel);
   const fixedTotal=useAssurance?incomeAssuranceTotal(pc,skill):undefined;
   if(useAssurance&&fixedTotal===undefined)throw Error('Earn Income Assurance is unavailable');
-  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,untrainedActionPermission:prof===0&&skillData?.eligible===true?true:undefined},()=>rollD20());
+  const resolved=resolveEarnIncomeTask({taskLevel:clampedLevel,proficiency:prof,modifier,dc,requestedDays:clampedDays,availableDays:clampedDays,fixedTotal,...incomeOutcomeModifiers(pc,skillData),untrainedActionPermission:prof===0&&skillData?.eligible===true?true:undefined},()=>rollD20());
   const {total,degree,dailyGp,totalGp,daysSpent}=resolved;
   const naturalRoll=resolved.natural??0;
   const degreeText =
