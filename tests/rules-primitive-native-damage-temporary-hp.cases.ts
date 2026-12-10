@@ -71,3 +71,36 @@ const req={id:'basic',actorId:'caster',actionId:action.id,targetIds:['target']};
   assert.equal(tempRegistry.bind({...candidate,steps:grantSteps},{...tempReview,targetFanout:'independent',action:{...tempReview.action,target:{kind:'multi',min:1,max:2}}},tempAuthority).ok,false);
  }
  console.log('Temporary HP consumes exact damage receipts, caps overkill, expires and replays without a new roll');
+
+import {nativePrimitiveTimedDefense,type NativeTimedDefenseReview} from '../src/lib/rules/integration/nativePrimitiveTimedDefense';
+import {validateLiveCompiledEffects,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+// Different reviewed sources use the same finite effect-group grant, actual
+// packet mitigation and owner-turn expiry. No permanent defense mutation.
+{
+ const rr=new RuleRegistry();
+ const timed=nativePrimitiveTimedDefense(id=>rr.action(id),(_s,o,t)=>o==='caster'&&t==='target',{encounterId:'test-encounter',turnOwnerId:'caster'});
+ const reg=new PrimitiveNativeRegistry<Combatant[],NativeTimedDefenseReview>();reg.register('defense.timed',timed.contract);
+ const resolver=new ActionResolver(rr,{...reg.effects.ports(timed.mutate),mutate:timed.mutate,context:(_s,d,r)=>({actorId:r.actorId,actionId:d.id,source:d.source,targetIds:r.targetIds,traits:d.traits,facts:{},options:[]}),validate:()=>[],pay:()=>[],onStart:()=>({status:'continue',events:[],changes:[],trace:[]}),resolve:()=>{throw Error('Expected native defense registry');}});
+ let snapshot=initial;
+ for(const [id,defenses] of [
+  ['fixture-defense-a',[{defense:'resistance',damageType:'fire',value:5},{defense:'resistance',damageType:'cold',value:4}]],
+  ['fixture-defense-b',[{defense:'resistance',damageType:'fire',value:2},{defense:'weakness',damageType:'electricity',value:3}]]
+ ] as const){
+  const src={id,name:id,kind:'spell' as const,origin:'Reviewed fixture'};
+  const steps=[{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses,duration:{value:1,unit:'round'}}}];
+  assert.ok(isJson(steps));
+  const reviewed:PrimitiveActionReview={sourceId:id,sourceFingerprint:'f'.repeat(64),steps,fullActionReview:'approved',action:{...action,id,source:src}};
+  const bound=reg.bind({sourceId:id,sourceFingerprint:reviewed.sourceFingerprint,steps},reviewed,{ordinaryTimedDefense:true});
+  assert.ok(bound.ok,JSON.stringify(bound));rr.registerAction(bound.definition);
+  const result=resolver.execute(snapshot,{...req,id:id+':tx',actionId:id},snapshot.revision,{next:()=>{throw Error('Fixed defense grant rolled');}});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing defense receipt');
+  snapshot=result.snapshot;
+ }
+ const target=snapshot.state[1];assert.deepEqual(target.resistances,initial.state[1].resistances);
+ assert.ok(target.compiledEffects);assert.equal(validateLiveCompiledEffects(target.compiledEffects,target.id,new Set(snapshot.state.map(a=>a.id))),undefined);
+ const packets=[{type:'fire',amount:10},{type:'cold',amount:10},{type:'electricity',amount:10}];
+ assert.equal(resolveDamagePackets(target,packets).total,24); // 30 - 5 - 4 + 3.
+ const expired=tickLiveCompiledEffects(target,['caster'],'start');
+ assert.equal(expired.compiledEffects,undefined);assert.equal(resolveDamagePackets(expired,packets).total,29);
+}
