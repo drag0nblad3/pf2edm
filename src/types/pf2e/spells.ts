@@ -1,6 +1,6 @@
 import type { CompiledEffectDefinition } from '../../lib/rules/effects/compiledEffects';
 import type { AttributeKey, SaveKey, DegreeOfSuccess, ProficiencyRank } from './core';
-import type { DamageComponent } from './equipment';
+import type { DamageComponent, PersistentDamageComponent } from './equipment';
 import type { ConditionName } from './combat';
 
 /** Explicit outcomes of an actual saving throw, in the defender's degree
@@ -16,6 +16,8 @@ export interface SpellSaveOutcomeCondition {
   sustainRounds?: number;
   /** Reviewed source permission; currently source-wide sustained groups only. */
   dismissibleBy?: 'source';
+  /** Display projection of a native-only exact prior persistent grant. */
+  expiresWithPersistentType?:string;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
@@ -25,7 +27,7 @@ export interface SpellForcedMovement { direction:'away'|'toward'; feet:number }
 export interface SpellSaveOutcome {
   damageMultiplier: 0 | 0.5 | 1 | 2;
   conditions: SpellSaveOutcomeCondition[];
-  persistent?: {formula:string;type:string}[];
+  persistent?: PersistentDamageComponent[];
   forcedMovement?: SpellForcedMovement;
 }
 export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
