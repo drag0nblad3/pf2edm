@@ -1143,6 +1143,236 @@
           "unit": "minute"
         }
       }
+    },
+    {
+      "sourceId": "spells:Vseo7VIy8mzINUES",
+      "sourceFingerprint": "18de2af2f52f0a125097b0de4b2f609cfa0a3daddcb6134fe860e07c3f6566e3",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "Y4V4JBiCLTGoazyp"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "iCnezETP96bUMaKq",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "fire"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "Y4V4JBiCLTGoazyp"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "iCnezETP96bUMaKq",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "fire"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceId": "spells:Oj36W4SwlVBMMdiX",
+      "sourceFingerprint": "5b2c3540deb3e185c2f11dcaa9910fcb77725c8c700d95fac25128b5d15db358",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "using": "persistent-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "prior-persistent",
+                  "damageType": "cold"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "Ll9ClU2GooGLRiL6",
+              "multiplier": 0.5
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:R8bqnYiThB6MYTxD",
+      "sourceFingerprint": "30e2dfa6c379395f1245648b09e6f427476d928659f9e55af0727c60d75f2ddb",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1,
+              "type": "mental"
+            }
+          ],
+          "before": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 2,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "persistentLifetime": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:fesd1n5eVhpCSS18",
+            "name": "Sickened"
+          }
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "baseDice": 1,
+              "die": 4,
+              "incrementDice": 1,
+              "interval": 1,
+              "type": "mental"
+            }
+          ],
+          "before": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:fesd1n5eVhpCSS18",
+                "name": "Sickened",
+                "value": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ],
+          "persistentLifetime": {
+            "kind": "prior-condition",
+            "conditionId": "conditions:fesd1n5eVhpCSS18",
+            "name": "Sickened"
+          }
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }

@@ -33,12 +33,16 @@ export const sourceContracts={
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
  'condition.apply':i=>{
-  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding'])||!actor(i.recipient)||
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding'])||!actor(i.recipient)||
    ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
    (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
    Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration)||i.durationBinding!==undefined&&(i.durationBinding!=='owning-effect'||i.duration!=null))
    return issue('Expected source-linked condition and reviewed duration');
-  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[])]};
+  const link=i.lifetimeBinding;
+  if(link!==undefined&&(!exact(link,['kind','damageType'])||link.kind!=='prior-persistent'||!text(link.damageType)||i.recipient!=='recipient'||i.duration!=null||i.durationBinding!==undefined))return issue('Expected exact prior persistent packet lifetime');
+  const carry=i.valueBinding!==undefined;
+  if(carry&&(i.valueBinding!=='prior-hp-lost'||i.recipient!=='recipient'||link!==undefined))return issue('Expected prior same-recipient HP loss');
+  return {scope:i.recipient==='origin'?'action':'target',operation:'condition.apply',data:{...i,...(carry?{valueOutput:'hp-lost'}:{})},requires:['condition-identity','condition-value-policy','condition-ownership','duration-policy',...(i.referenceStatus==='name-review'?['exact-source-identity']:[]),...(link?['prior-condition-ownership']:[]),...(carry?['prior-native-amount']:[])],...(link||carry?{input:{kind:'damage-amount',explicit:true}}:{}),output:{kind:carry?'damage-amount':'condition-grant',aliases:[]}};
  },
  'composition.action-restriction':i=>{
   if(!exact(i,['actor','policy','predicate','durationBinding'])||!actor(i.actor)||i.policy!=='prohibit'||!exact(i.predicate,['actionCost'])||i.predicate.actionCost!=='reaction'||i.durationBinding!=='owning-effect-review')return issue('Expected source-bound reaction prohibition');
