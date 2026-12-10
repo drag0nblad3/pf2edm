@@ -121,4 +121,21 @@ import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_F
  const fortified=settleInitiativeDeed([v],v,geometry)!;
  assert.deepEqual(livingFortificationAC(fortified.actor),[{source:LIVING_FORTIFICATION,type:'circumstance',value:2}]);
  assert.deepEqual(livingFortificationAC({...fortified.actor,sourceScopedEffects:advanceScopedEffects(fortified.actor.sourceScopedEffects??[],{kind:'turn',actorId:v.id,boundary:'end'}).active}),[]);
+ const pistolero=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Pistolero — deception'}:c)});
+ const pistol:WeaponAttack={...rifle,id:'pistol',name:'Pistol',handsRequired:1};
+ const p={...gunslinger,feats:pistolero.feats,initiativeStatistic:'perception' as const,weapons:[pistol,rifle]};
+ const ten=settleInitiativeDeed([p],p,geometry)!;
+ assert.equal(ten.name,'Ten Paces');
+ assert.deepEqual(ten.actor.heldWeaponHands,{pistol:1});
+ assert.equal(settleInitiativeDeed([p],{...p,weapons:[rifle]},geometry),undefined);
+ assert.equal(settleInitiativeDeed([p],{...p,packedEquipmentLinks:[{itemId:'pack-pistol',weaponId:pistol.id}]},geometry),undefined);
+ assert.equal(settleInitiativeDeed([p],{...p,feats:[]},geometry),undefined);
+ const drifter=buildCharacterSheetFromDraft({...base,taggedClassChoices:base.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Drifter'}:c)});
+ const blade:WeaponAttack={...weapon,id:'blade',handsRequired:1,isRanged:false};
+ const d={...p,feats:drifter.feats,weapons:[pistol,blade]};
+ const fray=settleInitiativeDeed([d],d,geometry)!;
+ assert.equal(fray.name,'Into the Fray');
+ assert.deepEqual(fray.actor.heldWeaponHands,{pistol:1,blade:1});
+ assert.equal(fray.actor.freeHands,0);
+ assert.equal(settleInitiativeDeed([d],{...d,weapons:[blade]},geometry),undefined);
 }
