@@ -77,6 +77,19 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&s.publication.remaster,'Stale or unreviewed spell source '+review.sourceId);
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
+  if(review.target==='area'){
+   const area=sys.area,save=sys.defense?.save,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],height=sys.heightening;
+   requireThat(area&&['burst','cone','line','emanation'].includes(area.type)&&Number.isSafeInteger(area.value)&&area.value>0&&!area.details&&sys.target.value===''&&[1,2,3].includes(cost)&&(area.type==='burst'?rangeFt>0&&sys.range.value===rangeFt+' feet':sys.range.value==='')&&!attack&&save?.basic&&['fortitude','reflex','will'].includes(save.statistic)&&!sys.duration?.value&&!sys.duration?.sustained&&!sys.requirements&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!height.area&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary shared area source');
+   const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height.damage[id]);requireThat(die===dd,'Unsupported shared area heightening');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){
+    const step=Math.floor((rank-baseRank)/height.interval),f=flat+step*df;
+    const steps=sharedSaveSteps((n+step*dn)+'d'+die+(f?'+'+f:''),p.type,save.statistic);
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:area.type==='burst'?rangeFt:area.value,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,area:{type:area.type,value:area.value}});
+   continue;
+  }
   if(review.sharedTargets){
    const max=review.sharedTargets,save=sys.defense?.save,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],height=sys.heightening;
    requireThat(review.target==='enemy'&&Number.isSafeInteger(max)&&max>=2&&max<=10&&sys.target.value==='1 or '+max+' creatures'&&[1,2,3].includes(cost)&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&save?.basic&&['fortitude','reflex','will'].includes(save.statistic)&&ps.length===1&&p.kinds.length===1&&p.kinds[0]==='damage'&&!p.category&&!p.applyMod&&!p.materials?.length&&height?.type==='interval'&&Number.isSafeInteger(height.interval)&&height.interval>0&&!Object.keys(sys.overlays??{}).length,'Unsupported shared damage source');

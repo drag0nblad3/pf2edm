@@ -822,6 +822,36 @@
         "success": [],
         "criticalSuccess": []
       }
+    },
+    {
+      "sourceId": "spells:Aap7nGpC7neTWm78",
+      "sourceFingerprint": "f659ac33d70e683bd0bd6ce10ae76762f32cc8c4b236023736d3958ab74568bf",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:rnNGALRtsjspFTws",
+      "sourceFingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:9AAkVUCwF6WVNNY2",
+      "sourceFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:E80SrXuBdZViPGiH",
+      "sourceFingerprint": "3636ac499256e5d61319255e6eb59bfc2012b49884ecb085e6c5bded08c44a87",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:y6rAdMK6EFlV6U0t",
+      "sourceFingerprint": "ba7cad55354853ba8e1fff8c98ee7f0ee43200e684ef8f0b1e71d34a2334e742",
+      "target": "area"
+    },
+    {
+      "sourceId": "spells:sxQZ6yqTn0czJxVd",
+      "sourceFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
+      "target": "area"
     }
   ]
 }
