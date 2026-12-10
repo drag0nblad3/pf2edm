@@ -3,12 +3,13 @@ import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {settleVitalityConditions,settleLinkedVitality} from './dyingState';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {reconcileConditionDependencies} from './conditionDependencies';
 
 export interface ConditionGrantOrigin {sourceId:string;applicationId:string}
 /** Apply list consequences exactly once. Callers that change conditions on
  * a recipient should not reproduce HP-cap or temporary-HP expiration rules. */
 export function settleCombatConditionList(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant,regenerating=false):Combatant{
- return reconcileCombatTemporaryHp(settleVitalityConditions(actor,conditions,peer,regenerating));
+ return reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(conditions),peer,regenerating));
 }
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.

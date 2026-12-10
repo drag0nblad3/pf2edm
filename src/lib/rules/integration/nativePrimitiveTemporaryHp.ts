@@ -1,0 +1,76 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionDefinition,EffectDefinition,Json,RuleSource} from '../core/contracts';
+import type {EffectInvocation} from '../core/effectRegistry';
+import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
+import type {MutationPort} from '../core/transactions';
+import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
+import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
+
+const type='primitive.native-temporary-hp';
+const exact=(v:unknown,keys:string[]):boolean=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid temporary HP evidence');return v;};
+const amount=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+export interface NativeTemporaryHpReview {readonly ordinaryTemporaryHp:true}
+type Eligible=(state:readonly Combatant[],originId:string,damageTargetId:string,source:RuleSource)=>boolean;
+function policy(v:unknown){
+ if(!isRecord(v)||!['origin','recipient'].includes(String(v.recipient))||v.rounds!==null&&(typeof v.rounds!=='number'||!Number.isSafeInteger(v.rounds)||v.rounds<1||v.rounds>600))return;
+ if(exact(v,['recipient','rounds','formula'])&&isReviewedAmountFormula(v.formula))return {recipient:v.recipient,rounds:v.rounds,formula:v.formula,multiplier:1};
+ if(v.recipient==='origin'&&(exact(v,['recipient','rounds'])||exact(v,['recipient','rounds','multiplier'])&&v.multiplier===.5))return {recipient:v.recipient,rounds:v.rounds,formula:undefined,multiplier:v.multiplier===.5?.5:1};
+}
+/** Grant the origin a single pool from a target-scoped damage receipt.
+ * The normal registry provides the prior value and outcome gate; no second
+ * roll, damage calculation, or per-spell HP storage is introduced. */
+export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible):{contract:PrimitiveNativeContract<Combatant[],NativeTemporaryHpReview>;mutate:MutationPort<Combatant[]>}{
+ function owner(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,targetId:string){
+  const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId),data=policy(effect.data);
+  const producer=action.effects.find(e=>e.id===effect.read?.effectId);
+  if(!origin||origin.defeated||!target||!data||new Set(state.map(a=>a.id)).size!==state.length||action.target.min!==1||action.target.max!==1||effect.scope!=='target'||!eligible(state,originId,targetId,action.source)||
+   (data.formula!==undefined?!!effect.read||data.recipient==='recipient'&&target.defeated:originId===targetId||!producer||producer.scope!=='target'||!(producer.type==='primitive.native-damage'&&['damage','hp-lost','capped-damage'].includes(effect.read?.output??'')||producer.type==='primitive.native-condition'&&effect.read?.output==='total-hp-lost')))throw Error('Unbound temporary HP recipient or damage receipt');
+  return data.recipient==='origin'?origin:target;
+ }
+ function invoke(state:readonly Combatant[],v:EffectInvocation){
+  const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
+  if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||!v.targetId||context.targetIds.length!==1||context.targetIds[0]!==v.targetId)throw Error('Invalid temporary HP invocation');
+  const actor=owner(state,action,v.effect,context.actorId,v.targetId);
+  return {instance,originId:context.actorId,targetId:v.targetId,actor,data:policy(v.effect.data)!};
+ }
+ return {contract:{maxPlanOccurrences:1,handler:{type,targetScoped:true,numericInput:true,
+  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-temporary-hp-preflight',ruleId:v.effect.id,message:String(e)}];}},
+  begin(state,v,random){
+   const {instance,originId,targetId,actor,data}=invoke(state,v);
+   const dice:{sides:number;value:number}[]=[];
+   const raw=data.formula===undefined?v.inputValue:rollReviewedFormula(data.formula,sides=>{const value=checkedDie(dieRollerFromRandom(random),sides);dice.push({sides,value});return value;});
+   if(!amount(raw))throw Error('Missing native temporary HP amount');
+   const granted=Math.floor(raw*data.multiplier);
+   return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':temporary-hp',type,entityId:actor.id,source:v.action.definition.source,
+    data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId,targetId,amount:granted,...(data.formula!==undefined?{dice:json(dice)}:data.multiplier!==1?{raw}:{})}}]};
+  }
+ },bind(op,review,authority){
+  const d=op.data;
+  if(!isRecord(d))return {ok:false,reason:'Invalid temporary HP data'};
+  if(!authority?.ordinaryTemporaryHp||review.action.target.min!==1||review.action.target.max!==1||op.scope!=='target')return {ok:false,reason:'Temporary HP requires one reviewed recipient'};
+  if(exact(d,['recipient','rounds','formula']))return policy(d)?{ok:true,data:d}:{ok:false,reason:'Invalid temporary HP formula'};
+  if(!exact(d,['recipient','rounds','valueOutput','producerId',...(Object.hasOwn(d,'multiplier')?['multiplier']:[])])||!['damage','hp-lost','capped-damage','total-hp-lost'].includes(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Expected exact numeric receipt'};
+  const data={recipient:d.recipient,rounds:d.rounds,...(d.multiplier!==undefined?{multiplier:d.multiplier}:{})};
+  return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid temporary HP duration or recipient'};
+ }},mutate(state,change){
+  const d=change.data;
+  if(change.type!==type||!isRecord(d)||![d.actionId,d.effectId,d.transactionId,d.originId,d.targetId].every(isNonemptyString)||!amount(d.amount))throw Error('Invalid temporary HP receipt');
+  const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
+  const id=JSON.stringify([d.transactionId,d.effectId,d.targetId]);
+  if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==id+':temporary-hp')throw Error('Unbound temporary HP receipt');
+  const actor=owner(state,action,effect,String(d.originId),String(d.targetId));
+  const duration=policy(effect.data)!;
+  if(change.entityId!==actor.id||!exact(d,['actionId','effectId','transactionId','originId','targetId','amount',...(duration.formula!==undefined?['dice']:duration.multiplier!==1?['raw']:[])]))throw Error('Invalid temporary HP settlement identity');
+  if(duration.formula!==undefined){
+   if(!Array.isArray(d.dice))throw Error('Missing temporary HP dice');let i=0;
+   const rolled=rollReviewedFormula(duration.formula,sides=>{const entry=(d.dice as Json[])[i++];if(!isRecord(entry)||entry.sides!==sides||typeof entry.value!=='number')throw Error('Invalid temporary HP die');return checkedDie(()=>entry.value as number,sides);});
+   if(i!==d.dice.length||rolled!==d.amount)throw Error('Temporary HP roll mismatch');
+  }else if(duration.multiplier!==1&&(!amount(d.raw)||Math.floor(d.raw*duration.multiplier)!==d.amount))throw Error('Temporary HP scaling mismatch');
+  // Keep the larger existing pool; never stack grants or restore a displaced one.
+  const next=grantCombatTemporaryHp(actor,d.amount,id,d.amount>actor.tempHp,undefined,undefined,duration.rounds===null?undefined:{kind:'turns',actorId:String(d.originId),boundary:'start',remaining:duration.rounds});
+  return state.map(a=>a.id===actor.id?next:a);
+ }};
+}

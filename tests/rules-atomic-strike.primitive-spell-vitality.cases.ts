@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
+import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+
+// Published Drain Life uses one normal focus cast and the exact native damage
+// receipt. Cap the grant before overkill; temporary HP is not ordinary healing.
+{
+ const spell=resolvePrimitiveSpell('Drain Life',3,'focus',5,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:5,heroPoints:0,tempHp:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:25,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:3,maxHp:30,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Drain Life')!;
+ assert.ok(option);
+ assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-drain-life',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},target.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing Drain Life receipt');
+ const [after,foe]=result.snapshot.state;
+ assert.equal(foe.currentHp,0);assert.equal(after.currentHp,caster.currentHp);assert.equal(after.tempHp,3);
+ assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,2);
+ assert.equal(result.receipt.changes.find(c=>c.type==='primitive.native-temporary-hp')?.data.amount,3);
+ assert.deepEqual(after.temporaryHpTurnDuration,{kind:'turns',actorId:caster.id,boundary:'start',remaining:10});
+ assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replayed dice');}}).status,'replayed');
+}
+
+import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+// Three distinct source shapes share one temporary HP primitive.
+{
+ const spell=resolvePrimitiveSpell('Endure',1,'arcane',1);
+ const caster={...spellHero,level:1,heroPoints:0,tempHp:0,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const ally={...saveEnemy,id:'endure-ally',side:'pc' as const,x:caster.x+1,y:caster.y,tempHp:0,conditions:[]};
+ const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-endure',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:1},ally.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed HP grant rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Endure receipt');
+ const [after,target]=result.snapshot.state;
+ assert.equal(after.actionsRemaining,2);assert.equal(after.spellcasters?.[0].slotsUsed[1],1);assert.equal(after.tempHp,0);assert.equal(target.tempHp,5);
+ assert.deepEqual(target.temporaryHpTurnDuration,{kind:'turns',actorId:caster.id,boundary:'start',remaining:10});
+ assert.equal(advanceCombatTemporaryHp({...target,temporaryHpTurnDuration:{kind:'turns',actorId:caster.id,boundary:'start',remaining:1}},new Set([caster.id]),'start').tempHp,0);
+}
+{
+ const spell=resolvePrimitiveSpell("Glutton's Jaws",1,'focus',1,true);
+ const caster={...spellHero,level:1,heroPoints:0,tempHp:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,ac:17,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-gluttons-jaws',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?.6:.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Glutton grant');
+ assert.equal(draws,4);assert.equal(result.snapshot.state[0].tempHp,3);assert.equal(result.snapshot.state[1].currentHp,92);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].temporaryHpTurnDuration?.remaining,1);
+ const miss=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});assert.equal(miss.status,'completed');if(miss.status==='completed')assert.equal(miss.snapshot.state[0].tempHp,0);
+}
+{
+ const spell=resolvePrimitiveSpell('Vampiric Feast',3,'arcane',5);
+ const caster={...spellHero,level:5,heroPoints:0,tempHp:0,spellcasters:[{...directCaster,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[{type:'void',value:3}],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-vampiric-feast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?.475:.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Vampiric Feast receipt');
+ assert.equal(draws,7);assert.equal(result.snapshot.state[1].currentHp,79);assert.equal(result.snapshot.state[0].tempHp,10);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+}
+
+// The published focus spell combines one damage receipt and Drained's actual
+// vitality loss. Temporary HP does not count absorption or overkill.
+{
+ const spell=resolvePrimitiveSpell('Soul Siphon',1,'focus',1,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:1,heroPoints:0,tempHp:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:17,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,level:2,currentHp:30,maxHp:30,tempHp:1,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[],saves:{fortitude:0,reflex:0,will:0}};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ for(const [natural,degree,damageLoss,conditionLoss] of [[2,'criticalFailure',5,4],[10,'failure',2,2],[18,'success',0,0],[20,'criticalSuccess',0,0]] as const){
+  const request=compiledEffectSpellRequest('native-soul-siphon:'+degree,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:1},target.id);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>draws++===0?(natural-.5)/20:.5});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Soul Siphon receipt');
+  const [after,foe]=result.snapshot.state;
+  assert.equal(result.receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+  assert.equal(draws,degree==='criticalSuccess'?1:2);assert.equal(foe.currentHp,30-damageLoss-conditionLoss);
+  assert.equal(after.tempHp,damageLoss+conditionLoss);assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,2);
+  assert.equal(after.temporaryHpTurnDuration,undefined);
+  assert.equal(result.receipt.events.filter(e=>e.type==='damage.after').length,degree==='criticalSuccess'?0:1);
+  assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay die');}}).status,'replayed');
+ }
+}
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+// Actual acquired Armor of Bones is one self-targeted source-owned grant.
+{
+ const spell=resolvePrimitiveSpell('Armor of Bones',3,'focus',5,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'divine',slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster,saveEnemy]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.targetType,'self');assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('native-armor-of-bones',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},caster.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed defenses rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Armor of Bones receipt');
+ const after=result.snapshot.state[0];assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,2);assert.deepEqual(after.resistances,[]);
+ const packets=[{type:'fire',amount:10},{type:'piercing',amount:10},{type:'force',amount:10}];
+ assert.equal(resolveDamagePackets(after,packets).total,24);
+ let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(resolveDamagePackets(expired,packets).total,30);
+}
+
+import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquisition';
+// A class-granted traditionless cantrip uses the same fixed-defense leaf as
+// a focus spell; the cast option, not the UI, supplies acquisition authority.
+{
+ const spell=resolvePsiAcquisition('Thermal Stasis',5)!;
+ assert.ok(spell);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,className:'Psychic',playerSubclass:'The Oscillating Wave',level:5,heroPoints:0,focusPointsCurrent:2,focusPointsMax:2,spellcasters:[{...directCaster,name:'Psychic',tradition:'occult',slotsMax:{},slotsUsed:{},spells:[spell]}],resistances:[],weaknesses:[],immunities:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Thermal Stasis')!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);
+ assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ assert.equal(primitiveSpellRow(option.spell,{...caster,className:'Bard'},1),undefined);
+ const initial=initialCombatantSnapshot([caster,saveEnemy]);
+ const request=compiledEffectSpellRequest('native-thermal-stasis',{actorId:caster.id,optionKey:option.key,rank:option.spell.rank,actionCost:1},caster.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
+ assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed resistance rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Thermal Stasis receipt');
+ const after=result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);assert.equal(after.focusPointsCurrent,2);
+ assert.equal(after.conditions.some(c=>c.name==='Thermal Stasis'),false);
+ const packets=[{type:'fire',amount:10},{type:'cold',amount:10},{type:'force',amount:10}];
+ assert.equal(resolveDamagePackets(after,packets).total,18);
+ assert.equal(resolveDamagePackets(tickLiveCompiledEffects(after,[caster.id],'start'),packets).total,30);
+}
