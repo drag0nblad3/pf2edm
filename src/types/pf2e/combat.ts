@@ -1,6 +1,6 @@
 import type { SkillKey, SaveKey, DegreeOfSuccess, VisionType, LightLevel, RangerTerrain } from './core';
 import type { DamageComponent, DamagePacket, WeaponAttack } from './equipment';
-import type { SpellEntry } from './spells';
+import type { SpellEntry, SpellSaveOutcomes } from './spells';
 import type { Combatant } from './combatant';
 export type { Combatant } from './combatant';
 
@@ -275,6 +275,8 @@ export interface EnemyAbility {
   damageType?: string;
   persistentDamage?: { formula: string; type: string };
   conditionApplied?: { name: ConditionName; value?: number };
+  /** Complete shared defender-degree outcomes for an authored save composition. */
+  saveOutcomes?: SpellSaveOutcomes;
 }
 
 export interface EnemyStatblock {
