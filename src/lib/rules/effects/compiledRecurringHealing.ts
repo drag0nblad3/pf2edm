@@ -9,14 +9,17 @@ import type {CompiledEffectState} from './compiledEffects';
 export interface CompiledRecurringHealingMember {
  id:string;kind:'recurring-healing';family:'fast-healing';amount:number;
  eligibility:'any'|'living'|'void-healing'|'undead';
+ /** Independent temporary HP pool granted on application and the first successful Sustain each turn. */
+ temporaryHpOnSustain?:number;
 }
 export interface AppliedRecurringHealing {
  id:string;groupId:string;recipientId:string;source:RuleSource;member:CompiledRecurringHealingMember;
 }
 export function validCompiledRecurringHealing(v:unknown):v is CompiledRecurringHealingMember{
- return isRecord(v)&&Object.keys(v).length===5&&typeof v.id==='string'&&v.id.length>0&&
+ return isRecord(v)&&Object.keys(v).every(k=>['id','kind','family','amount','eligibility','temporaryHpOnSustain'].includes(k))&&typeof v.id==='string'&&v.id.length>0&&
   v.kind==='recurring-healing'&&v.family==='fast-healing'&&typeof v.amount==='number'&&Number.isSafeInteger(v.amount)&&v.amount>0&&v.amount<=100&&
-  ['any','living','void-healing','undead'].includes(String(v.eligibility));
+  ['any','living','void-healing','undead'].includes(String(v.eligibility))&&
+  (v.temporaryHpOnSustain===undefined||typeof v.temporaryHpOnSustain==='number'&&Number.isSafeInteger(v.temporaryHpOnSustain)&&v.temporaryHpOnSustain>0&&v.temporaryHpOnSustain<=100);
 }
 export function compiledRecurringHealing(state:CompiledEffectState|undefined,recipientId:string,clock?:DurationClockContext):AppliedRecurringHealing[]{
  if(!state||!Array.isArray(state.recurringHealing)||validateEffectGroups(state.groups))return [];
