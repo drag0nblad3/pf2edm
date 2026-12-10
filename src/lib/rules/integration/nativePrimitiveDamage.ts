@@ -25,6 +25,7 @@ export interface NativeDamageReview {
  readonly rollPolicy:'individual';
  readonly magical:boolean;
  readonly allocatedDamage?:true;
+ readonly sharedDamage?:true;
 }
 export interface NativeDamageAuthority {
  /** Native action provider has checked targeting, immunity, all before-damage
@@ -40,14 +41,15 @@ const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formu
 function groupedPolicy(v:unknown){
  if(!exact(v,['recipient','packets','persistent','multiplier','rounding','magical',...(isRecord(v)&&Object.hasOwn(v,'repeat')?['repeat']:[])])||v.recipient!=='recipient'||!Array.isArray(v.packets)||!v.packets.length||v.packets.length>8||!v.packets.every(validPacket)||!Array.isArray(v.persistent)||v.persistent.length>8||!v.persistent.every(validPacket)||
   new Set(v.persistent.map(p=>p.type)).size!==v.persistent.length||!([.5,1,2] as unknown[]).includes(v.multiplier)||!['whole-roll','per-type'].includes(String(v.rounding))||typeof v.magical!=='boolean'||v.repeat!==undefined&&(v.repeat!=='allocated-units'||v.packets.length!==1||v.multiplier!==1||v.persistent.length))return;
- return {packets:v.packets,persistent:v.persistent,damageType:v.packets[0].type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units'};
+ return {packets:v.packets,persistent:v.persistent,damageType:v.packets[0].type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false};
 }
 function policy(v:unknown){
+ if(exact(v,['recipient','damageType','magical','multiplier','shared'])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number')return {packets:[{formula:'0',type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true};
  if(isRecord(v)&&Object.hasOwn(v,'packets'))return groupedPolicy(v);
  if(!exact(v,['recipient','formula','damageType','magical','degree',...(isRecord(v)&&Object.hasOwn(v,'multiplier')?['multiplier']:[])])||v.recipient!=='recipient'||!literal(v.formula)||
   !damageTypes.includes(String(v.damageType))||typeof v.magical!=='boolean'||
   !(v.degree===null||degrees.includes(v.degree as DegreeOfSuccess))||v.multiplier!==undefined&&(v.multiplier!==2||v.degree!==null))return;
- return {packets:[{formula:v.formula,type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:v.degree as DegreeOfSuccess|null,multiplier:v.multiplier===2?2 as const:1 as const,rounding:undefined,allocated:false};
+ return {packets:[{formula:v.formula,type:v.damageType as string}],persistent:[],damageType:v.damageType as string,magical:v.magical,degree:v.degree as DegreeOfSuccess|null,multiplier:v.multiplier===2?2 as const:1 as const,rounding:undefined,allocated:false,shared:false};
 }
 /** One native damage effect, using the existing roll, IWR, vitality and
  * mitigation settlement. The generic registry expands finite degree inputs
@@ -73,14 +75,14 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const data=policy(v.effect.data),context=v.action.context,instance=context.instance,registered=lookup(v.action.definition.id);
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
-   v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))
+   data.shared!==!!v.effect.read||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))
    throw Error('Invalid native damage invocation');
   const authority=target(state,context.actorId,v.targetId,context.source);
   repetition(data,authority);
   if(new Set(data.packets.map(p=>p.type)).size>1&&(authority.spellDamageBonus?.amount??0)>0)throw Error('Mixed damage requires a selected status bonus type');
   return {data,recipientId:v.targetId,instance};
  }
- function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,roll:DieRoller,applicationId:string){
+ function settle(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,data:NonNullable<ReturnType<typeof policy>>,roll:DieRoller,applicationId:string,sharedAmount?:number){
   const authority=target(state,originId,recipientId,action.source);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
@@ -90,7 +92,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,dice};
   const count=repetition(data,authority);
-  const rolled=data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(authority.formulaOverride?.from===p.formula?authority.formulaOverride.to:p.formula,recorded)).reduce((sum,n)=>sum+n,0)}));
+  if(data.shared&&(typeof sharedAmount!=='number'||!Number.isSafeInteger(sharedAmount)||sharedAmount<0))throw Error('Missing shared damage roll');
+  const rolled=data.shared?[{type:data.damageType,amount:sharedAmount!}]:data.packets.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(authority.formulaOverride?.from===p.formula?authority.formulaOverride.to:p.formula,recorded)).reduce((sum,n)=>sum+n,0)}));
   const raw=rolled.reduce((sum,p)=>sum+p.amount,0);
   if(!Number.isSafeInteger(raw)||rolled.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0))throw Error('Invalid rolled damage');
   const origin=state.find(a=>a.id===originId)!;
@@ -107,7 +110,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
  }
  return {contract:{
   maxPlanOccurrences:1,fanout:'independent',degreeInput:{producerType:'check.save',outcomes:degrees},
-  handler:{type,targetScoped:true,
+  handler:{type,targetScoped:true,numericInput:true,
    numericOutputs:['damage','hp-lost'],
    readNumericOutputs(v,changes){
     const matches=changes.filter(c=>c.id===v.occurrenceId+':damage'&&c.type===type&&c.entityId===v.targetId&&c.source.id===v.action.definition.source.id);
@@ -118,7 +121,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
    begin(state,v,random){
     const {data,recipientId,instance}=invoke(state,v);
-    const r=settle(state,v.action.definition,v.action.context.actorId,recipientId,data,dieRollerFromRandom(random),v.occurrenceId);
+    const r=settle(state,v.action.definition,v.action.context.actorId,recipientId,data,dieRollerFromRandom(random),v.occurrenceId,v.inputValue);
     const id=v.occurrenceId+':damage';
     return {status:'continue',trace:[],events:r.scaled?[{id:id+':event',type:'damage.after',transactionId:instance.rootId,actorId:v.action.context.actorId,actionId:instance.actionId,instance,targetIds:[recipientId],data:{amount:r.damage,hpLost:r.hpDamage,damageType:data.damageType,...(data.packets.length>1?{damageTypes:[...new Set(data.packets.map(p=>p.type))]}:{})}}]:[],
      changes:[{id,type,entityId:recipientId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,raw:r.raw,scaled:r.scaled,damage:r.damage,hpDamage:r.hpDamage,dice:json(r.dice)}}]};
@@ -127,6 +130,11 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    const d=op.data;
    if(!authority||authority.ordinaryDamage!==true||authority.rollPolicy!=='individual'||typeof authority.magical!=='boolean'||
     (review.action.target.min!==1||review.action.target.max!==1)&&review.targetFanout!=='independent'||op.scope!=='target'||d.recipient!=='recipient')return {ok:false,reason:'Only independently reviewed individual ordinary damage packets supported'};
+   if(Object.hasOwn(d,'valueOutput')){
+    if(prior||authority.sharedDamage!==true||!exact(d,['recipient','type','multiplier','valueOutput','producerId'])||d.valueOutput!=='rolled-amount'||!isNonemptyString(d.producerId))return {ok:false,reason:'Shared damage requires exact native roll authority'};
+    const data={recipient:'recipient',damageType:d.type,magical:authority.magical,multiplier:d.multiplier,shared:true};
+    return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid shared damage policy'};
+   }
    if(Object.hasOwn(d,'packets')){
     if(prior||!exact(d,['recipient','packets','persistent','multiplier','rounding',...(Object.hasOwn(d,'repeat')?['repeat']:[])])||Object.hasOwn(d,'repeat')&&authority.allocatedDamage!==true)return {ok:false,reason:'Grouped damage requires explicit scaling'};
     const data={...d,magical:authority.magical};
@@ -149,7 +157,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const dice=d.dice;let index=0;
   const r=settle(state,action,d.originId as string,change.entityId,data,sides=>{
    const die=dice[index++];if(!exact(die,['sides','value'])||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid damage replay die');return die.value;
-  },JSON.stringify([d.transactionId,d.effectId,change.entityId]));
+  },JSON.stringify([d.transactionId,d.effectId,change.entityId]),data.shared&&typeof d.raw==='number'?d.raw:undefined);
   if(index!==dice.length||r.raw!==d.raw||r.scaled!==d.scaled||r.damage!==d.damage||r.hpDamage!==d.hpDamage)throw Error('Damage settlement evidence mismatch');
   return r.state;
  }};

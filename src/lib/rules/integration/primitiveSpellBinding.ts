@@ -13,6 +13,7 @@ import {nativePrimitiveTimedModifier,type NativeTimedModifierReview} from './nat
 import {nativePrimitiveHealing,type NativeHealingReview} from './nativePrimitiveHealing';
 import {nativePrimitiveCondition,type NativeConditionReview} from './nativePrimitiveCondition';
 import {nativePrimitivePredicate,type NativePredicateReview} from './nativePrimitivePredicate';
+import {nativePrimitiveSharedRoll,type NativeSharedRollReview} from './nativePrimitiveSharedRoll';
 import {nativePrimitiveSave,type NativeSaveReview} from './nativePrimitiveSave';
 import type {SpellCastDebitResult} from './spellCastDebit';
 import type {StrikeGeometry} from './atomicStrike';
@@ -28,7 +29,7 @@ import {psycheDamageBonus} from './psychicPsyche';
 import {saveResponsePossible} from './nativeSaveResponses';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
-type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativePredicateReview;
+type Review=NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativePredicateReview&NativeSharedRollReview;
 const rows=data.records;
 const ids:NativeConditionReview['identities']={"conditions:3uh1r86TzbQvosxv":"Doomed","conditions:4D2KBtexWXa6oUMR":"Drained","conditions:9PR9y0bi4JPKnHPR":"Deafened","conditions:AJh5ex99aV6VTggg":"Off-Guard","conditions:HL2l2VRSaQHu9lUw":"Fatigued","conditions:MIRkyAjyBeXivMa7":"Enfeebled","conditions:TBSHQspnbcqxsmjL":"Frightened","conditions:TkIyaNPgTZFBCCuh":"Dazzled","conditions:XgEqL1kFApUbl5Z2":"Blinded","conditions:dfCMdR4wnpbYNTix":"Stunned","conditions:e1XGnhKNSQIm5IXg":"Stupefied","conditions:eIcWbB5o3pP6OIMe":"Immobilized","conditions:fesd1n5eVhpCSS18":"Sickened","conditions:i3OJZU2nk64Df3xm":"Clumsy","conditions:j91X7x0XSomq8d60":"Prone","conditions:sDPxOjQ9kx2RZE8D":"Fleeing","conditions:xYTAsEpcJE1Ccni3":"Slowed","conditions:yblD8fOR1J8rDwEQ":"Confused"};
 /** Exact pinned source, rank and action mode select a declarative program.
@@ -44,16 +45,17 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number)
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...row.traits].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),steps=((vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)];
  if(!isJson(steps)||!Array.isArray(steps))return;
+ const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
  const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
- if(saveProgram){
+ if(saveProgram&&!shared){
   const canonical=projectPrimitiveSaveSpell(spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank),hit,rank);
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
   if(!equalJson(projection(canonical),projection(spell)))return;
- }else if(spell.manualOnly||spell.saveOutcomes)return;
+ }else if(spell.manualOnly||!shared&&spell.saveOutcomes)return;
  const nativeOnly=isPrimitiveGroupedAttack(steps);
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
- return {row,rank,steps,nativeOnly,cost,allocation,vitality,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,rangeFt:vitality&&cost===1?5:row.rangeFt,maxTargets:allocation?.count??primitiveTargetMaximum(row,rank)};
 }
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
@@ -117,7 +119,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const sc=origin.spellcasters?.[plan.casterIndex];if(!sc)return;
   return {ordinaryRollAuthorized:true,dc:resolveSpellDC(origin,sc.spellDC,sc.ability).total};
  });
+ const sharedRoll=nativePrimitiveSharedRoll(lookup,(_state,_origin,_source,formula)=>profile.shared?formula:undefined);
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();
+ native.register('roll.shared-amount',sharedRoll.contract);
  native.register('check.spell-attack',attack.contract);
  native.register('damage.apply',damage.contract);
  native.register('vitality.healing',healing.contract);
@@ -127,17 +131,18 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('modifier.timed',modifier.contract);
  const operations=compilePrimitiveSteps(steps,{namespace:actionId}).operations;
  const durations:NonNullable<NativeConditionReview['durations']>=Object.fromEntries(operations.filter(o=>o.type==='condition.apply'&&o.data.duration).map(o=>[o.id,{kind:'explicit',policy:{roundPolicy:'origin-start-or-elapsed'}}]));
- const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const}:{})};
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{recipientPredicates:true,ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
+ const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const,...(profile.shared?{targetOrder:'effect-major' as const}:{})}:{})};
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const}:{}),recipientPredicates:true,ordinaryTimedModifier:true,ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:ids,durations});
  if(!result.ok)return;
  // All leaves depend on the existing target eligibility producer. Their
  // other dependencies remain untouched and are evaluated by EffectRegistry.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};
- const effects=result.definition.effects.map(e=>({...e,when:e.when?{...e.when,and:[...(e.when.and??[]),{effectId:gate.id,outcomes:['eligible']}]}:{effectId:gate.id,outcomes:['eligible']}}));
+ const effects=result.definition.effects.map(e=>e.scope!=='target'?e:({...e,when:e.when?{...e.when,and:[...(e.when.and??[]),{effectId:gate.id,outcomes:['eligible']}]}:{effectId:gate.id,outcomes:['eligible']}}));
  const definition:ActionDefinition={...result.definition,effects:[gate,...effects]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){
+   case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
    case 'primitive.native-spell-attack':return attack.mutate(state,change);
    case 'primitive.native-damage':return damage.mutate(state,change);
    case 'primitive.native-healing':return healing.mutate(state,change);
