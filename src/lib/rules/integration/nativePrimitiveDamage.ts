@@ -37,6 +37,8 @@ export interface NativeDamageAuthority {
  readonly finishSharedArea?:true;
  readonly allocatedCount?:number;
  readonly formulaOverride?:{from:string;to:string};
+ /** An unrestricted target may be immune to an energy packet, without cancelling independent effects. */
+ readonly physiologyPolicy?:'packet-immunity';
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
@@ -93,6 +95,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   // Physiology is packet eligibility, not a universal action target rule.
   // Source-specific target restrictions are independently checked before payment.
   const applies=(p:{type:string})=>p.type==='vitality'?receivesVoidHealing(recipient):p.type==='void'?isLiving(recipient):true;
+  if(authority.physiologyPolicy!=='packet-immunity'&&[...data.packets,...data.persistent].some(p=>!applies(p)))throw Error('Incompatible damage recipient physiology');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
   if(data.degree==='criticalSuccess'||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice};
