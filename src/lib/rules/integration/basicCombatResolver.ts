@@ -1,3 +1,4 @@
+import {CIRCLE_OF_SPIRITS,createCircleHandler} from './animistCircle';
 import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction} from './commanderTactics';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
@@ -81,6 +82,7 @@ localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 localEffects.register(createReloadingStrikeHandler(geometry,mutate));
 localEffects.register(createExemplarSparkHandler(geometry));
+localEffects.register(createCircleHandler(geometry));
 localEffects.register(composedClass.save.handler);
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
@@ -204,6 +206,7 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
+    if(d.id===CIRCLE_OF_SPIRITS&&typeof r.choices?.primaryApparition==='string')facts['animist.primary']=r.choices.primaryApparition;
     if(commanderTacticIds.includes(d.id)){
       facts['commander.bannerConfirmed']=r.choices?.bannerConfirmed===true;
       const actor=actorFor(state,r.actorId);

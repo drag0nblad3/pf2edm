@@ -1,3 +1,4 @@
+import {apparitionAuthority,apparitionStateIssue} from './animistCircle';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {settledEncounterVitality} from './sessionVitality';
 import {collectCompanionVitality,type CompanionHpByOwner} from '../../campaigns/companionVitality';
@@ -36,6 +37,7 @@ export interface CombatCompletionPayload {
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
   shieldHpByPc?: Record<string, number>;
   carryByPc?:Record<string,CombatCarrySettlement>;
+  animistPrimaryByPc?:Record<string,string>;
   /** Session flags earned by completing secondary combat objectives. */
   completedObjectiveFlags?: string[];
   /** Bonus loot items unlocked by completing secondary combat objectives. */
@@ -77,7 +79,7 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
     const companion=collectCompanionVitality(party,combatants);if(!companion.ok)return companion;
-    const carryByPc:Record<string,CombatCarrySettlement>={};
+    const carryByPc:Record<string,CombatCarrySettlement>={},animistPrimaryByPc:Record<string,string>={};
     if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
     if(!restrictedSettlement.ok)return restrictedSettlement;
@@ -94,6 +96,9 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     // Cursebound lasts until the oracle Refocuses (Oracular Curse, class-features:ibX2EhKkyUtbOHLj).
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
+        const pc=party.find(p=>p.id===c.sourceCharacterId);
+        const apparitionIssue=apparitionStateIssue(c,pc&&apparitionAuthority(pc));if(apparitionIssue)return {ok:false,reason:apparitionIssue};
+        if(c.animistApparitions&&c.animistApparitions[0]!==pc?.animistApparitions?.[0])animistPrimaryByPc[c.sourceCharacterId]=c.animistApparitions[0];
         const carry=combatCarrySettlement(c);if(carry)carryByPc[c.sourceCharacterId]=carry;
         const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)return {ok:false,reason:afflictionIssue};
         const vitality=settledEncounterVitality(c);
@@ -132,7 +137,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     }
     const completedObjs = (encounter.objectives ?? []).filter((o) => completedObjectiveIds.includes(o.id));
     return { ok: true, payload: {
-      carryByPc,
+      carryByPc,animistPrimaryByPc,
       companionHpByPc:companion.value,
       heroPointsByPc,
       conditionsByPc,

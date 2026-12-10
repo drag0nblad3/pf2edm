@@ -1,3 +1,4 @@
+import {apparitionAuthority,apparitionStateIssue,type ApparitionAuthority} from './rules/integration/animistCircle';
 import {projectArcaneBondItem,type ArcaneBondItem} from './rules/spellcasting/wizardArcaneBond';
 import {projectCommanderBanner,type CommanderBanner} from './rules/integration/commanderBanner';
 import {nativeArmorCheckProfile,type ArmorCheckProfile} from './armorCheckRules';
@@ -89,13 +90,14 @@ export function reconcilePackedEquipment(actor:Combatant):Combatant{
  if(!retrieved.some(id=>!actor.unpackedItemIds?.includes(id)))return actor;
  return {...actor,unpackedItemIds:[...new Set([...(actor.unpackedItemIds??[]),...retrieved])].sort()};
 }
-export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean;arcaneBondItem?:ArcaneBondItem|null;commanderBanner?:CommanderBanner}>;
+export type CarriedItemAuthority=ReadonlyMap<string,{items:readonly CombatCarriedItem[];bulk?:CombatBulkBasis;armorCheck?:ArmorCheckProfile;links?:PackedEquipmentLink[];droppedWeapons?:string[];droppedShield?:boolean;arcaneBondItem?:ArcaneBondItem|null;commanderBanner?:CommanderBanner;apparitions?:ApparitionAuthority}>;
 export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedItemAuthority{
- return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),commanderBanner:projectCommanderBanner(p),arcaneBondItem:projectArcaneBondItem(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
+ return new Map(party.map(p=>['comb-pc-'+p.id,{items:ordinaryCombatItems(p),apparitions:apparitionAuthority(p),commanderBanner:projectCommanderBanner(p),arcaneBondItem:projectArcaneBondItem(p),bulk:combatBulkBasis(p),armorCheck:nativeArmorCheckProfile(p),links:packedEquipmentLinks(p),droppedWeapons:p.weapons.filter(w=>!availableEncounterWeapons(p).some(x=>x.id===w.id)).map(w=>w.id),droppedShield:!!p.shield&&!availableEncounterShield(p)}]));
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
   const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
+  const apparitionIssue=apparitionStateIssue(actor,trusted?.apparitions);if(apparitionIssue)return apparitionIssue;
   if(JSON.stringify(actor.commanderBanner)!==JSON.stringify(trusted?.commanderBanner))return 'Commander banner possession differs from encounter-start inventory.';
   if(JSON.stringify(actor.arcaneBondItem)!==JSON.stringify(trusted?.arcaneBondItem))return 'Arcane Bond item possession differs from encounter-start inventory.';
   const transient=(actor.consumables??[]).flatMap(c=>{const link=quickHealingDoseLink(c);return link?[link]:[];});
