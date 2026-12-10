@@ -216,3 +216,28 @@ import {parsePathbuilderJson} from '../src/lib/pathbuilderParser';
  assert.ok(rejected.diffs.some(d=>d.field==='Sync Status'&&d.after.includes('not applied')));
  assert.ok(!rejected.diffs.some(d=>d.field==='Level'));
 }
+
+import {addInventoryItem} from '../src/lib/inventoryState';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),armorId:'half_plate'});
+ const original=verifiedWornRuneCarrier(pc)!;
+ assert.ok(original);
+ const stowed=setInventoryItemCarryState(pc,original.id,'stowed');
+ assert.ok(stowed.ok);
+ // Scale Mail is a real published armor outside the old builder list.
+ const source=lookupEquipment('equipment:YMQr577asquZIP65')!;
+ assert.ok(source);
+ const acquired=addInventoryItem(stowed.sheet,{name:source.n,equipmentSourceId:source.id,carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const mail=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===source.id)!;
+ assert.ok(mail);
+ const equipped=setInventoryItemCarryState(acquired.sheet,mail.id,'worn');
+ assert.ok(equipped.ok);
+ assert.equal(equipped.sheet.ac,10+Math.min(pc.attributes.dex,2)+3+pc.level+2);
+ assert.equal(verifiedWornRuneCarrier(equipped.sheet)?.id,mail.id);
+ assert.deepEqual(verifiedWornRuneCarrier(equipped.sheet)?.armorRunes,{potency:0,resilient:0});
+ const removed=setInventoryItemCarryState(equipped.sheet,mail.id,'stowed');
+ assert.ok(removed.ok);
+ assert.equal(removed.sheet.ac,stowed.sheet.ac);
+}

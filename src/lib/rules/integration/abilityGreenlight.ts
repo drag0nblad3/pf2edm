@@ -2,9 +2,10 @@ import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../.
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
-import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
+import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
+import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
 import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
 import {rollFormula} from '../../pf2eRules';
 import {scaleSpellDamagePackets} from '../../spellEffects';
@@ -15,6 +16,8 @@ import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
 import {limitedActionGreenlightIssues} from './limitedActionGreenlight';
 import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
 import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
+import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
+import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
@@ -68,9 +71,9 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
  const rider=publishedMonsterStrikeRider(ability);
  if(!rider)return ['Rider clause not recognized'];
  if(text.split(/\.\s+(?=\S)/).length!==1)return ['Text beyond the rider clause'];
- if(!monsterStrikeRiders(actor).some(r=>r.formula===rider.formula&&r.predicate===rider.predicate))return ['Rider not projected on the spawned actor'];
+ if(!monsterStrikeRiders(actor).some(r=>r.formula===rider.formula&&r.predicate===rider.predicate&&r.weaponScope===rider.weaponScope))return ['Rider not projected on the spawned actor'];
  const melee=actor.weapons.filter(w=>!w.isRanged);
- const weapons=rider.predicate==='pack'?melee:actor.weapons;
+ const weapons=(rider.predicate==='pack'?melee:actor.weapons).filter(w=>monsterStrikeRiderApplies(rider,w));
  if(!weapons.length)return ['No Strike carries the rider'];
  const [count,sides]=rider.formula.split('d').map(Number);
  const expected=2*count*sides;
@@ -136,7 +139,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);
    if(originAfter?.actionsRemaining!==origin.actionsRemaining-d.actions)issues.push(degree+' action debit differs');
    if(d.authoredIndex!==undefined&&originAfter){
-    if(!originAfter.abilityResources?.entries.length)issues.push('Authored use not recorded');
+    if((ability.oncePerTargetPerEncounter||ability.frequency&&ability.frequency!=='unlimited')&&!originAfter.abilityResources?.entries.length)issues.push('Authored use not recorded');
     if(ability.oncePerTargetPerEncounter&&!enemyAbilityIssue(originAfter,ability,d.authoredIndex,encounter.id,g.round,target.id))issues.push('Target use not limited after save');
    }
    for(const p of outcome.persistent??[]){
@@ -155,7 +158,11 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 }
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const healing=authoredEnemyHealingIssues(actor,ability,encounter);
+ if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
+ if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
+ if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
@@ -166,7 +173,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
  if(key==='keen-eyes')return keenEyesGreenlightIssues(actor,ability,encounter);
  if(key==='ferocity'||key==='bone-armor')return damageReactionGreenlightIssues(actor,ability,encounter);
- if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
+ if(ability.type==='passive'&&(RIDER_FAMILY.has(key)||publishedMonsterStrikeRider(ability)?.weaponScope==='ranged'))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(placed){
   const index=actor.abilities?.indexOf(ability)??-1;

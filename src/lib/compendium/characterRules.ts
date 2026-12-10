@@ -116,6 +116,14 @@ function classifyFeatDisplay(
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'While raging, permit concentrate actions until the end of this turn.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'moment_of_clarity',ruleStatus:'automated'};
   }
+  if(norm==='fascinating performance'&&(category==='Skill'||category==='General')){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Perform against Will DC; critical success fascinates for 1 round in combat, with incapacitation. Focused Fascination permits single-target success. Board selects one observer.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'fascinating_performance',ruleStatus:'resolved'};
+  }
+  if(norm==='bon mot'&&(category==='Skill'||category==='General')){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Diplomacy vs Will DC: target takes a −2 status penalty to Perception and Will saves for 1 minute (−3 on critical success). Early retorts require adjudication.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'bon_mot',ruleStatus:'resolved'};
+  }
   if (norm==='goblin song'&&category==='Ancestry') {
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Performance vs Will DC of 1–8 foes within 30 ft: −1 status penalty to Perception and Will saves (1 round, or 1 minute on crit).',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'goblin_song',ruleStatus:'automated'};
@@ -206,6 +214,7 @@ function classifyFeatDisplay(
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
+    'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
     'toughness': { actions: 'passive', summary: '+1 HP per level and Recovery Check DC reduced to 9 + Dying.' },
     'cat fall': { actions: 'passive', summary: 'Treat falls as 10–50 ft shorter depending on Acrobatics proficiency.' },
@@ -245,7 +254,7 @@ function classifyFeatDisplay(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['conceal spell','lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
     };
   }
 

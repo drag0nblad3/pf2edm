@@ -249,6 +249,12 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
           damageFormula: '2d6+2',
           damageType: 'void',
           conditionApplied: { name: 'Frightened', value: 1 },
+          saveOutcomes: {
+            criticalSuccess: { damageMultiplier: 0, conditions: [] },
+            success: { damageMultiplier: 0.5, conditions: [] },
+            failure: { damageMultiplier: 1, conditions: [{ name: 'Frightened', value: 1 }] },
+            criticalFailure: { damageMultiplier: 2, conditions: [{ name: 'Frightened', value: 1 }] },
+          },
         },
       ],
       recallKnowledgeDC: 18,

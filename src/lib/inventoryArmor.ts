@@ -6,13 +6,18 @@ import {sourceClassRankFloor} from './sourceClassProgression';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
-import { resolveEquipmentReference } from './equipmentCompendium';
+import { resolveEquipmentReference,mundaneArmorRecord } from './equipmentCompendium';
 
 type ArmorCategory = 'unarmored'|'light'|'medium'|'heavy';
 const worn = (items: readonly InventoryItemEntry[]) => items.filter(i => i.category==='armor' && i.carryState==='worn' && i.quantity>0);
 function catalogArmor(item: InventoryItemEntry|undefined) {
   if (!item) return ARMOR_CATALOG.find(a=>a.id==='unarmored');
   if (item.quantity!==1 || normItemName(item.name)!==normItemName(stripItemRunes(item.name))) return undefined;
+  if(item.equipmentSourceId){
+    const source=mundaneArmorRecord(resolveEquipmentReference(item.equipmentSourceId,[],'armor'));
+    return source&&normItemName(source.name)===normItemName(item.name)?source:undefined;
+  }
+  // Compatibility for older source-less inventory; do not infer a new ID.
   return ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(item.name));
 }
 function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):number|undefined {
@@ -82,6 +87,39 @@ function nativeArmorRank(pc:CharacterSheet,category:ArmorCategory,level:number,s
  const profile=getClassProgressionProfile(pc.className);
  return Math.min(8,profile.startProf.armor+2*profile.armorBumpLevels.filter(l=>l<=level).length) as ProficiencyRank;
 }
+/** At the fresh level-one iconic acquisition boundary, record the class's
+ * pinned armor ranks and the owned mundane suit's explicit zero rune tiers.
+ * The authored AC must already agree; never repair an opaque total by guessing
+ * proficiency, and never rebind a saved character's worn equipment. */
+export function bindInitialIconicArmor(pc:CharacterSheet):CharacterSheet {
+ if(pc.source!=='iconic'||pc.level!==1||pc.inventory!==undefined||
+    (pc.armorPotency??0)!==0||(pc.armorResilient??0)!==0)return pc;
+ const inventory=ensureCharacterInventory(pc),items=worn(inventory);
+ if(items.length>1)return pc;
+ const item=items[0],armor=catalogArmor(item);
+ if(!armor)return pc;
+ if(item){
+  const id=pc.equipmentSourceIds?.[item.name];
+  const source=resolveEquipmentReference(id,[],'armor');
+  if(!id||item.equipmentSourceId!==id||!source||source.l!==0||source.category!==armor.category||
+     normItemName(source.n)!==normItemName(item.name)||!['ORC','OGL'].includes(source.license)||
+     source.t.some(t=>['magical','invested','artifact','rune'].includes(t)))return pc;
+ }
+ const floor=sourceClassRankFloor(pc.className,1,pc.subclass);
+ if(!floor)return pc;
+ const ranks={} as Record<ArmorCategory,ProficiencyRank>;
+ for(const category of categories){
+  const rank=floor[category];
+  if(rank===undefined||![0,2,4,6,8].includes(rank))return pc;
+  ranks[category]=rank as ProficiencyRank;
+ }
+ // Any source-projected class ranks must also fit the actual published build.
+ const candidate:CharacterSheet={...pc,armorPotency:0,armorResilient:0,
+  sheetDetails:{...pc.sheetDetails,proficiencies:{...pc.sheetDetails?.proficiencies,armor:ranks}},
+  inventory:inventory.map(i=>i.id===item?.id?{...i,armorRunes:{...emptyRunes}}:i)};
+ return knownArmorAC(candidate,item)===pc.ac?candidate:pc;
+}
+
 /** Advance verified mundane AC using the actual worn armor's cap and rank. */
 export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false){
  const items=worn(ensureCharacterInventory(pc)),prior=pc.sheetDetails?.proficiencies?.armor;
@@ -107,7 +145,7 @@ export function advanceVerifiedArmor(pc:CharacterSheet,level:number,attributes:C
 export function advanceOpaqueArmor(pc:CharacterSheet,level:number,attributes:CharacterSheet['attributes'],rankBump:number,sourceProjection=false):number|undefined {
  const items=worn(ensureCharacterInventory(pc));
  if(items.length>1)return;
- const armor=items.length===0?catalogArmor(undefined):items[0].quantity===1?ARMOR_CATALOG.find(a=>normItemName(a.name)===normItemName(stripItemRunes(items[0].name))):undefined;
+ const armor=items.length===0?catalogArmor(undefined):catalogArmor({...items[0],name:stripItemRunes(items[0].name)});
  if(!armor)return;
  const category=armor.category,prior=pc.sheetDetails?.proficiencies?.armor?.[category];
  const classBefore=nativeArmorRank(pc,category,pc.level,sourceProjection),classAfter=nativeArmorRank(pc,category,level,sourceProjection);
