@@ -151,3 +151,26 @@ const opaque={...starter,inventory:undefined,ac:99};
 assert.strictEqual(bindInitialIconicArmor(opaque),opaque,'Do not infer ownership against an inconsistent authored AC');
 assert.strictEqual(bindInitialIconicArmor(unarmored.sheet),unarmored.sheet,'Never overwrite a saved carry state');
 console.log('Fresh iconic armor can be removed and re-equipped through ordinary inventory settlement');
+
+// Reviewed consumable effects share the ordinary typed modifier and elapsed clock primitives.
+import {timedConsumableGrant,timedConsumableCheckModifiers} from '../src/lib/rules/integration/timedConsumableEffects';
+import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
+import {combatConditionCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+const timedDose={id:'dose',name:'Minor Elixir of Life',category:'elixir' as const,equipmentSourceId:'equipment:hDLbR56Id2OtU318',healFormula:'1d6',quantity:1,usedThisSession:0};
+const grant=timedConsumableGrant(timedDose,120,'recipient')!;
+assert.equal(grant.expiresAtSeconds,720);
+assert.equal(persistentElapsedCondition(grant),true);
+assert.equal(timedConsumableGrant({...timedDose,healFormula:'1d8'},120,'recipient'),undefined);
+assert.equal(timedConsumableCheckModifiers({...grant,value:4}).length,0);
+for(const save of ['fortitude','reflex','will'] as const){
+ const candidates=(traits?:string[])=>combatConditionCandidates({conditions:[grant]},save,undefined,undefined,traits);
+ assert.equal(stackModifiers(candidates(['disease'])).total,1);
+ assert.equal(stackModifiers(candidates(['poison','disease'])).total,1);
+ assert.equal(stackModifiers(candidates(['fear'])).total,0);
+ assert.equal(stackModifiers(candidates()).total,0);
+ assert.equal(stackModifiers([...candidates(['poison']),{source:'resilient',type:'item',value:2}]).total,2);
+}
+assert.equal(advanceElapsedConditions([grant],719).length,1);
+assert.equal(advanceElapsedConditions([grant],720).length,0);
+assert.equal(timedConsumableGrant(timedDose,undefined,'recipient')?.durationRounds,100);
