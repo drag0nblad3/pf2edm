@@ -1,3 +1,4 @@
+import {armorSkillCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
@@ -76,7 +77,7 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing',
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill):[]),...(skill==='athletics'?heritageAthleticsModifiers(c,action):[]),...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),...liveCompiledModifiers(c,skill),...(skill==='athletics'?songOfStrengthModifiers(c):[]),{source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,action)},...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])]);
   // Explicit rolled skill checks only; the compatibility accessor also feeds DCs.
   const proficiency=action&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,c.skillRanks?.[skill],base,c.playerAttributes):0;

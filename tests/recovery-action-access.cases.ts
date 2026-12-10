@@ -37,3 +37,24 @@ test('Recovery candidates and Repair use the same modifier and actual rank as th
  assert.equal(repairMinutes(clever),10);
  assert.equal(repairCheck({...clever,skills:{} as CharacterSheet['skills']},15,false,20),undefined);
 });
+
+import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../src/lib/armorCheckRules';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {challengeModifier} from '../src/lib/campaigns/challengeChecks';
+test('Published armor penalties apply to native check and speed baselines, not imported totals',()=>{
+ const fighter=createStarterRoster(1).find(p=>p.id==='iconic-valeros')!;
+ const weak={...fighter,attributes:{...fighter.attributes,str:1}};
+ const profile=nativeArmorCheckProfile(weak)!;
+ assert.equal(profile.checkPenalty,-2);
+ assert.equal(nativeArmorSpeed(weak),weak.speedFt-5);
+ assert.equal(nativeArmorSpeed(fighter),fighter.speedFt);
+ assert.equal(challengeModifier(weak,'athletics'),weak.skills.athletics.modifier-2);
+ assert.deepEqual(armorSkillCandidates(profile,1,'medicine'),[]);
+ const chain={...profile,flexible:true,noisy:true,checkPenalty:-1,strength:1};
+ assert.deepEqual(armorSkillCandidates(chain,0,'athletics'),[]);
+ assert.equal(armorSkillCandidates(chain,3,'stealth')[0].value,-1);
+ const inventory=ensureCharacterInventory(weak).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i);
+ assert.equal(nativeArmorSpeed({...weak,inventory}),weak.speedFt);
+ assert.equal(nativeArmorCheckProfile({...weak,source:'pathbuilder'}),undefined);
+});

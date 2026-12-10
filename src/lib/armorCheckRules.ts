@@ -1,0 +1,39 @@
+import type {CharacterSheet,SkillKey} from '../types/pf2e';
+import {ensureCharacterInventory,normItemName,stripItemRunes} from './inventorySynthesis';
+import {lookupEquipment} from './equipmentCompendium';
+import type {NumericModifier} from './rules/resolution/modifiers';
+
+export interface ArmorCheckProfile {
+ sourceId:string; strength:number; checkPenalty:number; speedPenalty:number;
+ flexible:boolean; noisy:boolean;
+}
+/** Native builder and fresh iconic sheets store unpenalized skill and ancestry
+ * Speed baselines. Imported totals can already contain armor penalties. */
+export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|undefined{
+ if(pc.source!=='builder'&&!(pc.source==='iconic'&&(pc.level===1||pc.armorPotency!==undefined)))return;
+ const worn=ensureCharacterInventory(pc).filter(i=>i.category==='armor'&&i.carryState==='worn'&&i.quantity>0);
+ if(worn.length!==1||worn[0].quantity!==1)return;
+ const item=worn[0],source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ if(!source||source.type!=='armor'||!['ORC','OGL'].includes(source.license)||
+    normItemName(source.n)!==normItemName(stripItemRunes(item.name))||
+    !['light','medium','heavy'].includes(source.category??''))return;
+ const {checkPenalty,speedPenalty,strength}=source.stats;
+ if(typeof checkPenalty!=='number'||!Number.isSafeInteger(checkPenalty)||checkPenalty>0||
+    typeof speedPenalty!=='number'||!Number.isSafeInteger(speedPenalty)||speedPenalty>0||
+    typeof strength!=='number'||!Number.isSafeInteger(strength))return;
+ return {sourceId:source.id,strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy')};
+}
+export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore'):NumericModifier[]{
+ if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
+ if(profile.flexible&&(skill==='acrobatics'||skill==='athletics'))return [];
+ const penalty=strength>=profile.strength&&!(profile.noisy&&skill==='stealth')?0:profile.checkPenalty;
+ return penalty?[{source:profile.sourceId+':check-penalty',type:'untyped',value:penalty}]:[];
+}
+export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfile(pc)):number{
+ if(!profile||!Number.isFinite(pc.attributes?.str))return pc.speedFt;
+ const penalty=pc.attributes.str>=profile.strength?Math.min(0,profile.speedPenalty+5):profile.speedPenalty;
+ // Unburdened Iron reduces the armor penalty by 5 feet. Its ownership
+ // must be established by the acquired feat, not ancestry alone.
+ const relief=pc.feats?.some(f=>f.name==='Unburdened Iron'&&f.category==='Ancestry'&&f.level<=pc.level)?5:0;
+ return Math.max(0,pc.speedFt+Math.min(0,penalty+relief));
+}
