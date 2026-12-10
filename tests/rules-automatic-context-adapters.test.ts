@@ -3,7 +3,7 @@ import type { Combatant, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import type { RuleSource, RuleRollScope } from '../src/lib/rules/core/contracts';
 import { bindCombatRuntimeContext } from '../src/lib/rules/integration/combatRuntimeContext';
 import { collectAcquiredFeatSources, collectInheritedClassSources, collectWornRuleSources, collectConfirmedSheetItems } from '../src/lib/rules/integration/actorSourceInventory';
-import { bindRuntimeSourceContext, evaluateRuntimePredicate, sourceOccurrenceId, projectOwnedModifiers, type RuntimeContext, type OwnedModifier } from '../src/lib/rules/core/runtimeOwnership';
+import { bindRuntimeSourceContext, evaluateRuntimePredicate, sourceOccurrenceId, projectOwnedModifiers, type OwnedModifier } from '../src/lib/rules/core/runtimeOwnership';
 import { projectOwnedRollOptions, type OwnedRollOption } from '../src/lib/rules/core/runtimeRollOptions';
 
 const source:RuleSource={id:'feats:fixture',kind:'feat',name:'Fixture',origin:'archive@pinned:fixture'};

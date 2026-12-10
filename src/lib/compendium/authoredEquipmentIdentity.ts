@@ -1,3 +1,4 @@
+import {bindAuthoredScroll} from '../rules/spellcasting/scrollCasting';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
 import {resolveEquipmentReference,resolveConsumableReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
 import {baseWeaponName,weaponPotency,weaponStriking} from '../rules/imports/equipmentProvenance';
@@ -46,6 +47,13 @@ export function linkAuthoredShield(shield:ShieldProfile):ShieldProfile{
  * Resolve only exact healing consumable names/categories with matching base
  * formulas. Scroll payloads and custom effects still require explicit links. */
 export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
+ if(item.category==='scroll'){
+  const explicit=item.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
+  if(explicit)return bindAuthoredScroll(item,explicit[1],Number(explicit[2]));
+  // These two historical authored catalog labels explicitly denote rank one.
+  if(item.name==='Scroll of Force Barrage'||item.name==='Scroll of Bless')return bindAuthoredScroll(item,item.name.slice(10),1);
+  return item;
+ }
  if(item.equipmentSourceId||!['potion','elixir'].includes(item.category)||!item.healFormula)return item;
  const source=resolveConsumableReference(undefined,item.name);
  if(!source||!['ORC','OGL'].includes(source.license)||source.category!==item.category)return item;

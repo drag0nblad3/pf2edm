@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import type {ActionDefinition} from '../src/lib/rules/core/contracts';
-import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {translateProse} from '../scripts/primitive-prose-translation.mjs';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../src/lib/rules/core/primitiveNativeBinding';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';

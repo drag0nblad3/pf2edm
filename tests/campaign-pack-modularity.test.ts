@@ -285,10 +285,10 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(ended, 1);
 }
 
-// Recall selection must open the question picker without consuming an action.
+// Recall picker does not spend an action.
 {
   const { createBoardSecretChecks } = await import('../src/lib/rules/integration/boardSecretChecks');
-  const actor = { id: 'hero', side: 'pc' } as import('../src/types/pf2e').Combatant;
+  const actor = { id: 'hero', side: 'pc', conditions: [] } as unknown as import('../src/types/pf2e').Combatant;
   const target = { id: 'enemy', side: 'enemy', defeated: false } as import('../src/types/pf2e').Combatant;
   let chosen: string | null = null, spent = 0;
   const checks = createBoardSecretChecks({ activeCombatant: actor, activeActionsRemaining: 1, recallModalTargetId: null, combatants: [actor,target], tileMap: new Map(), setRecallModalTargetId: id => { chosen = id; }, spendActions: () => { spent++; }, setCombatants: () => {}, showResultBanner: () => {}, pushLog: () => {}, pendingHeroReroll: null, selectedTarget: target });

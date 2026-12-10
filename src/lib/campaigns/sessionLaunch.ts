@@ -2,6 +2,7 @@ import type {CampaignState,SessionModule,CharacterSheet} from '../../types/pf2e'
 import {campaignRoadmap} from '../../data/campaigns/definitions';
 import {usesMilestoneAdvancement} from './milestoneAdvancement';
 import {validatePartyForSession} from '../pf2eRules';
+import {partyDniIssue} from '../dniRechoice';
 
 /** Chapter launch never settles a Starstone level-up. Only an explicit advancement
  * transaction may change a character. Custom campaigns retain legacy launch sync. */
@@ -24,4 +25,5 @@ export function sessionLaunchIssue(campaign:CampaignState,session:Pick<SessionMo
  const check=validatePartyForSession(party,session.levelRange);
  if(!check.valid)return check.reasons.join(' ');
  if(new Set(party.map(p=>p.id)).size!==party.length)return 'The deployed party contains duplicate members.';
+ return partyDniIssue(party);
 }

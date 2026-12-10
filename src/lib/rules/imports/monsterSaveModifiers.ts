@@ -1,3 +1,4 @@
+import {isPublishedRadialFollowupRoot} from '../integration/radialStrikeFollowup';
 import {isPublishedEnemyEphemeralRoot} from './enemyEphemeralOffGuard';
 import {standaloneThrownProfile} from '../integration/standaloneThrownProfiles';
 import {isPublishedRangedPrecisionRoot} from '../../monsterRules';
@@ -15,7 +16,7 @@ import {streetWatcherRootId} from '../integration/keenEyes';
 import {guardRootId} from '../integration/guardWeapons';
 import {dockhandRootId} from '../integration/dockhandSwig';
 import {wispRootId} from '../integration/wispSpellImmunity';
-import type {Combatant,CombatEncounterData,EnemyAbility,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
 import type {RuleContext,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -43,7 +44,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id);
+const savedParent=(id:string)=>byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));

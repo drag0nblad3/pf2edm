@@ -20,6 +20,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    ...(c.value===undefined?{}:{value:c.value}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
    ...(c.name==='Consumable Effect'?{checkModifiers:timedConsumableCheckModifiers(c)}:c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
+   ...(c.allowedActionIds!==undefined?{allowedActionIds:c.allowedActionIds}:{}),
  }));
  // The source effect makes the recipient off-guard for its entire clock.
  // Do not create a second independently expiring Off-Guard condition.
