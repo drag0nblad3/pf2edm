@@ -62,6 +62,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
     if (Array.isArray(v) ? v.length > 0 : Boolean(v)) c[k] = Array.isArray(v) ? [...v] : v!;
   };
   set('Subclass', d.subclassName);
+  set('Attuned apparitions (primary first)',d.animistApparitions);
   for(const choice of d.taggedClassChoices??[])set(choice.sourceId+':'+choice.flag,choice.value);
   set('Wizard Thesis', d.wizardThesis);
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);

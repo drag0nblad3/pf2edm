@@ -201,7 +201,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     hasOracularWarning ||
     !!daily.archetypeItems?.length ||
     commander;
-  const mainCantripMax = cantripLimit({ companions: draft.companions, ...(draft.spellcasters.length===1?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
+  const mainCantripMax = cantripLimit({ companions: draft.companions, ...((draft.spellcasters.length===1||pc.className==='Animist')?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-[#7C8CF0]/45 p-3 md:p-4 space-y-3">

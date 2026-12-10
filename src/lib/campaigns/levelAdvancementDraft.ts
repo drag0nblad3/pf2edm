@@ -35,6 +35,7 @@ export interface LevelAdvancementDraft {
   repertoireChoices?:RepertoireAdvanceChoices;
   preparedBookChoices?:PreparedBookChoices;
   oracleAccessChoice?:OracleAccessChoice;
+  newApparition?:string;
 }
 
 export function createLevelAdvancementDraft(pc:CharacterSheet):LevelAdvancementDraft|undefined {

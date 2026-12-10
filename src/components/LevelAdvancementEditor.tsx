@@ -1,3 +1,4 @@
+import {newApparitionOptions} from '../lib/campaigns/animistAdvancement';
 import React,{useMemo,useState} from 'react';
 import type {AttributeKey,CampaignState,CharacterSheet,SkillKey} from '../types/pf2e';
 import {ALL_SKILLS} from '../lib/pf2eRules';
@@ -71,6 +72,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
   </>}
   {requirements.classChoices.map(choice=><label key={choice.sourceId+choice.flag} className="block text-xs text-[#B4BAC6]">{choice.label}<select className={field} value={draft.classChoices?.find(c=>c.sourceId===choice.sourceId&&c.flag===choice.flag)?.value??''} onChange={e=>revise({classChoices:[...(draft.classChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag),...(e.target.value?[{sourceId:choice.sourceId,flag:choice.flag,value:e.target.value}]:[])]})}><option value="">Choose option</option>{choice.options.map(v=><option key={v} value={v}>{v}</option>)}</select></label>)}
   {(skillRequirements?.skillSlots??requirements.skillSlots).map((slot,i)=><SkillChoice key={i} label={'Skill increase '+(i+1)+(slot.restriction?' · '+slot.restriction:'')} disabled={i>draft.skillChoices.length} value={draft.skillChoices[i]} options={slot.candidates} allowLore={!slot.restriction} onChange={value=>revise({skillChoices:[...draft.skillChoices.slice(0,i),...(value?[value]:[])]})}/>)}
+  {newApparitionOptions(pc,draft.toLevel).length>0&&<label className="block text-xs text-[#B4BAC6]">New attuned apparition<select className={field} value={draft.newApparition??''} onChange={e=>revise({newApparition:e.target.value||undefined})}><option value="">Choose apparition</option>{newApparitionOptions(pc,draft.toLevel).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
   <OracleAccessFields pc={pc} draft={draft} onChange={oracleAccessChoice=>revise({oracleAccessChoice,repertoireChoices:undefined})}/>
   <PreparedBookAdvancementFields pc={pc} draft={draft} onChange={preparedBookChoices=>revise({preparedBookChoices})}/>
   <RepertoireAdvancementFields pc={pc} draft={draft} onChange={repertoireChoices=>revise({repertoireChoices})}/>
