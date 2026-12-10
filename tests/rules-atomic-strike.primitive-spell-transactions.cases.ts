@@ -259,3 +259,5 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
  const invalid=initialCombatantSnapshot([caster,{...target,traits:['construct']}]);
  assert.equal(previewCompiledEffectSpell(invalid,request,spellGeometry).allowed,false);
 }
+
+import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
