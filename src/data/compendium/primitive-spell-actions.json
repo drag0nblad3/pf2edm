@@ -34862,6 +34862,115 @@
         "Tiny-gap movement and wind-area damage remain manual.",
         "Polymorph and form restrictions require GM adjudication."
       ]
+    },
+    {
+      "sourceId": "spells:2Vkd1IxylPceUAAF",
+      "sourceFingerprint": "b0f65ae28956747ffeca4ece65d7668112578fba3cc625ed8e2a89d943114f40",
+      "name": "Regenerate",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 7,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "healing",
+        "manipulate",
+        "vitality"
+      ],
+      "traditions": [
+        "divine",
+        "primal"
+      ],
+      "target": "ally",
+      "targetText": "1 willing living creature",
+      "profiles": {
+        "7": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 15,
+              "eligibility": "living",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "regeneration": {
+                "deactivationTypes": [
+                  "acid",
+                  "fire"
+                ]
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 15,
+              "eligibility": "living",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "regeneration": {
+                "deactivationTypes": [
+                  "acid",
+                  "fire"
+                ]
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 20,
+              "eligibility": "living",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "regeneration": {
+                "deactivationTypes": [
+                  "acid",
+                  "fire"
+                ]
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.recurring-healing",
+            "input": {
+              "recipient": "recipient",
+              "amount": 20,
+              "eligibility": "living",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "regeneration": {
+                "deactivationTypes": [
+                  "acid",
+                  "fire"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch",
+      "manualFollowups": [
+        "Organ regrowth and reattaching body parts remain manual."
+      ]
     }
   ]
 }
