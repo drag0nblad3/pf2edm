@@ -101,3 +101,23 @@ import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
  const expired=after.map(c=>advanceCombatOwnedEffects(c,{kind:'turn',actorId:commander.id,boundary:'start'}));
  assert.equal(pincerAttackOffGuard(foe,expired[2],expired),false);
 }
+
+import {commanderBannerFearModifiers} from '../src/lib/rules/integration/commanderBannerAura';
+import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const banner:Combatant={...hero,id:'aura-commander',className:'Commander',level:1,feats:sheet.feats,commanderBanner:projectCommanderBanner(sheet),x:0,y:0};
+ const ally:Combatant={...hero,id:'aura-ally',x:1,y:0,conditions:[]};
+ const g=defensiveGeometry.strike, state=[banner,ally];
+ const candidates=commanderBannerFearModifiers(state,ally,'will',['fear','mental'],g);
+ assert.equal(candidates.length,1);
+ const base=resolveEffectiveSave(ally,'will').total;
+ assert.equal(resolveEffectiveSave(ally,'will',candidates).total,base+1);
+ assert.equal(resolveEffectiveSave(ally,'will',[...candidates,{source:'other-status',type:'status',value:2}]).total,base+2);
+ assert.deepEqual(commanderBannerFearModifiers(state,ally,'reflex',['fear'],g),[]);
+ assert.deepEqual(commanderBannerFearModifiers(state,ally,'will',['mental'],g),[]);
+ assert.deepEqual(commanderBannerFearModifiers(state,{...ally,x:8},'will',['fear'],g),[]);
+ assert.deepEqual(commanderBannerFearModifiers(state,{...ally,conditions:[{name:'Blinded'}]},'will',['fear'],g),[]);
+ assert.deepEqual(commanderBannerFearModifiers([{...banner,commanderBanner:undefined},ally],ally,'will',['fear'],g),[]);
+ assert.deepEqual(commanderBannerFearModifiers(state,{...ally,immunities:['mental']},'will',['fear'],g),[]);
+}

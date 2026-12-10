@@ -1,3 +1,4 @@
+import {commanderBannerFearModifiers} from './commanderBannerAura';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey, SaveKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, Json, RandomSource, RuleEvent, RuleIssue, StateChange, EventResolution } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -108,7 +109,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense,commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)).total;
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?'success':'failure'):evaluateCheckDegree(natural,total,dc);
         const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));

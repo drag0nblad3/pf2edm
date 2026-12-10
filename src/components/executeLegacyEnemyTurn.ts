@@ -1,3 +1,4 @@
+import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {nativeEnemyDecisionRequest} from '../lib/rules/integration/enemyDecisionRequest';
 import {enemyPickupGeometry} from '../lib/rules/integration/enemyPhysicalPickup';
 import {canNativeEnemyRetch} from '../lib/rules/integration/enemyRetch';
@@ -361,7 +362,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const save=spell.saveType??'will';
             const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
             const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
-            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover}]),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
+            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})]),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
             const applyFor=(nat:number)=>{
               let deg:DegreeOfSuccess;
               let packets:DamagePacket[];
@@ -483,7 +484,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const saveKey=ab.saveType??'reflex';
             const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
-            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],undefined,{damaging:!!ab.damageFormula}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
+            const saveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover},{source:'Regalia aura',type:'status',value:regaliaBonus},...commanderBannerFearModifiers(combatants,pc,saveKey,ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)],undefined,{damaging:!!ab.damageFormula}),counterAoeResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??17));
             aoeTasks.push({pc,luckContext:{kind:'save',save:saveKey},label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),fortuneApplied:()=>counterAoeResults.has(pc.id),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
             const deg=saveOf(n).degree;
             setCombatants(prev=>prev.map(c=>c.id===pc.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',activeCombatant.id)}:c));
@@ -574,7 +575,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           if (pc) {
             const regaliaBonus=ab.traits?.includes('fear')&&combatants.some(c=>c.side===pc.side&&!c.defeated&&heldImplementBonus(c,'regalia')&&creatureDistanceFt(c,pc)<=15&&!hasCondition(pc,'Blinded')&&!checkCreatureLine(pc,c,tileMap).blocked&&getTargetVisibilityState(pc,c,encounter,tileMap,lightSources,darknessZones).state!=='hidden'&&!pc.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase())))?1:0;
             const counterDebuffResults=new Map<string,CounterPerformanceResult>();
-            const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,[{source:'Regalia aura',type:'status',value:regaliaBonus},...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)]),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
+            const debuffSaveOf=(n:number)=>betterCounterResult(resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits,[{source:'Regalia aura',type:'status',value:regaliaBonus},...commanderBannerFearModifiers(combatants,pc,ab.saveType??'will',ab.traits,{encounter,tileMap,lightSources,darknessZones}),...monsterHunterCandidates(pc,'Monster Warden',activeCombatant.id)]),counterDebuffResults.get(pc.id),(nat,total)=>evaluateDegreeOfSuccess(nat,total,ab.dc??16));
             const firstNat=rollD20();
             runCounterSaveBatch([{pc,luckContext:{kind:'save',save:ab.saveType??'will'},label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,fortuneApplied:()=>counterDebuffResults.has(pc.id),totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
             const {total:saveMod,degree:deg}=debuffSaveOf(nat);
