@@ -245,3 +245,17 @@ for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual 
  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,2);
  const healed=settleCompiledRecurringHealing(result.snapshot.state,[caster.id,eidolon.id]);assert.equal(healed[0].currentHp,5);assert.equal(healed[1].currentHp,5);
 }
+
+// Fixed healing, resistance and immunities share one owned cast application.
+{
+ const spell=resolvePrimitiveSpell('Ash Form',6,'focus',11,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:11,className:'Oracle',currentHp:1,maxHp:100,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const initial=initialCombatantSnapshot([caster]);const request=compiledEffectSpellRequest('native-ash-form',{actorId:caster.id,optionKey:option.key,rank:6,actionCost:2},caster.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed Ash Form rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Ash Form receipt');
+ const after=result.snapshot.state[0];assert.equal(after.compiledEffects?.groups.length,1);assert.equal(after.compiledEffects?.groups[0].members.length,6);
+ assert.equal(after.focusPointsCurrent,0);assert.equal(after.actionsRemaining,1);assert.equal(settleCompiledRecurringHealing([after],[after.id])[0].currentHp,4);
+ assert.equal(resolveDamagePackets(after,[{type:'piercing',amount:20,precision:5},{type:'bleed',amount:5},{type:'slashing',amount:13}]).total,8);
+ let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[after.id],'start');assert.equal(expired.compiledEffects,undefined);
+}
