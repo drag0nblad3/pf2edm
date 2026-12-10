@@ -1,20 +1,12 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {footprintCells,tileKey,getTileElevationFt,creatureDistanceFt} from '../combat/gridGeometry';
 import type {EnemyAbility} from '../../../types/pf2e';
-import raw from '../../../data/compendium/creatures.json';
-import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
+import {publishedSenseSource,ownedSenseSource,impreciseRange} from './publishedSenseSource';
 
-type SenseSource={id:string;senses?:{type:string;range?:number;acuity?:string}[];abilities?:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[]};
-const sources=new Map((raw as unknown as SenseSource[]).map(c=>[c.id,c]));
 const glossaryTexts=['[Reference: Wavesense]','@Localize[PF2E.NPC.Abilities.Glossary.Wavesense]'];
-const rangeFor=(source:SenseSource|undefined)=>{
- const rows=source?.senses?.filter(s=>s.type==='wavesense')??[];
- const s=rows[0];
- return rows.length===1&&s.acuity==='imprecise'&&Number.isSafeInteger(s.range)&&s.range!>0?s.range:undefined;
-};
 /** Source roots are admitted by the structured perception sense entry, not
  * by the creature name. Unsupported acuities remain outside this primitive. */
-export const isPublishedWaterSenseRoot=(id:string)=>rangeFor(sources.get(id))!==undefined;
+export const isPublishedWaterSenseRoot=(id:string)=>impreciseRange(publishedSenseSource(id),'wavesense')!==undefined;
 const abilityKey=(a:{name:string;slug?:string})=>a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-');
 const occurrence=(a:EnemyAbility,range:number)=>a.ruleSlug==='wavesense'&&a.name==='Wavesense (Imprecise) '+range+' feet'&&
  a.type==='passive'&&a.actions==='free'&&a.traits?.length===0&&glossaryTexts.some(t=>a.description==='Published rule (manual unless separately automated): '+t);
@@ -23,9 +15,7 @@ const occurrence=(a:EnemyAbility,range:number)=>a.ruleSlug==='wavesense'&&a.name
  * accompanying action item is itself an authoritative passive declaration.
  * Any custom wavesense action stays out of this ordinary primitive. */
 export function publishedWavesenseRange(actor:Combatant):number|undefined{
- const root=actor.monsterSaveRoot;
- if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;
- const source=sources.get(root.parentId),range=rangeFor(source);
+ const source=ownedSenseSource(actor),range=impreciseRange(source,'wavesense');
  if(range===undefined||!source)return;
  const rows=source.abilities?.filter(a=>abilityKey(a)==='wavesense')??[];
  const owned=actor.abilities?.filter(a=>a.ruleSlug==='wavesense')??[];
