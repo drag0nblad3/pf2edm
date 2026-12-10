@@ -1,8 +1,10 @@
 import type {RuleContext,RuleElement} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {stackModifiers} from '../resolution/modifiers';
-import {defaultCombatOwnedRules,type FeatOwner} from './runtimeModifiers';
-import {translateVitalityRule} from './ownedVitalityTranslation';
+import {defaultCombatOwnedRules,combatFeatCatalog,type FeatOwner} from './runtimeModifiers';
+import {defaultOwnedRules} from './ownedRuleAdmission';
+import {isDniFeat} from '../../compendium/contentDni';
+import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitalityTranslation';
 
 const registry=new RuleRegistry();
 /** Read-only contributions; the HP caller owns whether the base already
@@ -51,4 +53,23 @@ export function ownedRecoveryDcReduction(owner:FeatOwner){
  * saved HP already includes prior acquisitions. */
 export function ownedMaximumHpDelta(before:FeatOwner,after:FeatOwner,legacy=false){
  return ownedMaximumHpBonus(after,legacy)-ownedMaximumHpBonus(before,legacy);
+}
+
+/** Whole-root admission for the breath domain, including sources whose
+ * existing save clauses are still in the transitional check catalog. */
+export function ownedBreathCapacity(owner:FeatOwner,baseRounds:number):number{
+ if(!owner.id||owner.side==='enemy'||!Number.isSafeInteger(owner.level)||owner.level!<1||owner.level!>20||!Number.isSafeInteger(baseRounds)||baseRounds<0||baseRounds>30)return baseRounds;
+ const revision=combatFeatCatalog.revision,admitted=defaultOwnedRules(owner,new Set(),revision),elements:RuleElement[]=[];
+ for(const source of admitted.records){
+  if(isDniFeat(source.name,source.id))continue;
+  for(const [i,raw] of source.system.rules.entries()){
+   const occurrence=source.id+'/rule:'+i;
+   if(!admitted.ruleIds.has(occurrence))continue;
+   const value=translateBreathCapacityRule(raw,baseRounds);
+   if(value===undefined)continue;
+   elements.push({id:JSON.stringify([owner.id,occurrence]),source:{id:source.id,name:source.name,kind:'feat',edition:source.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+revision+':'+source.file},type:'ActiveEffectLike',data:{selector:'breath-capacity',mode:'override',value}});
+  }
+ }
+ const result=registry.collect(elements,{actorId:owner.id,targetIds:[],actionId:'vitality:breath-capacity',source:{id:'vitality:breath-capacity',name:'Breath capacity',kind:'basic'},traits:{},options:[],facts:{'actor-level':owner.level!},roll:{id:'breath-capacity',kind:'other',selector:'breath-capacity',subjectId:owner.id}});
+ return result.issues.length?baseRounds:Math.max(baseRounds,...result.actorValues.map(v=>v.value));
 }
