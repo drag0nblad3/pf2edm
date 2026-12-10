@@ -135,9 +135,9 @@ export function regenerationBasicActionSupported(definition:ActionDefinition|und
  * transition; checkpoint reconstruction re-derives it from geometry. */
 export function regenerationDamageChangeCovers(change:StateChange,id:string):boolean{
  if(change.data.regenerationBound!==true)return false;
- if(change.type==='movement.entry-damage'||change.type==='damage.held-target'||change.type==='thaumaturge.wand-damage')return change.entityId===id;
+ if(change.type==='damage.held-target'||change.type==='thaumaturge.wand-damage')return change.entityId===id;
  if(change.type==='check.strike-followup')return change.data.targetId===id;
- if(change.type!=='strike.damage')return false;
+ if(change.type!=='strike.damage'&&change.type!=='movement.entry-damage')return false;
  if(change.entityId===id)return true;
  const plan=change.data.boneArmor as unknown as import('./ruggedTravel').BoneArmorPlan|undefined;
  return !!plan&&Array.isArray(plan.targets)&&plan.targets.some(row=>row.id===id);
