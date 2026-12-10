@@ -1,3 +1,4 @@
+import {ownsSkinIkon,skinAttunements} from './rules/imports/scopedClassRules';
 import {reconcileDailyOwnedResources,recoverDailyOwnedResources} from './rules/integration/dailyOwnedResources';
 import {companionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
@@ -252,6 +253,7 @@ export const ALL_TACTICS = listTactics();
 /** Fills in daily resources a character should have but doesn't yet (older saves, imports). */
 export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   const d: DailyResources = ensureFamiliarArcaneBond(pc,{ ...(pc.daily ?? {}) });
+  if(!ownsSkinIkon({...pc,side:'pc'})||!d.exemplarSkinDamageType||!skinAttunements.includes(d.exemplarSkinDamageType))delete d.exemplarSkinDamageType;
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;

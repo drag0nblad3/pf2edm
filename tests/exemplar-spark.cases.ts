@@ -82,3 +82,20 @@ import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifie
  assert.equal(resolveInitiativeModifier({...pistolero,feats:[]},0,[],'perception').total,0);
  assert.equal(resolveInitiativeModifier(pistolero,0,[{source:'other',type:'circumstance',value:3}],'perception').trace.some(t=>t.applied&&t.modifier.source==='actions:EeM0Czaep7G5ZSh5'),false);
 }
+
+import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses';
+import {scopedSkinResistance} from '../src/lib/rules/imports/scopedClassRules';
+{
+ const seer=buildCharacterSheetFromDraft(createRecommendedDraft('Animist',9));
+ const defense=ownedDamageDefenses({...seer,side:'pc'});
+ assert.deepEqual(defense.resistances.filter(r=>['spirit','void'].includes(r.type)).sort((a,b)=>a.type.localeCompare(b.type)),[{type:'spirit',value:4},{type:'void',value:4}]);
+ const draft=createRecommendedDraft('Exemplar',3);
+ const choices=draft.taggedClassChoices?.map(c=>c.flag==='thirdIkon'?{...c,value:'Skin Hard as Horn'}:c);
+ const skinSheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:choices});
+ const skinActor={...actor,feats:skinSheet.feats,daily:{exemplarSkinDamageType:'piercing' as const}};
+ const active=applyExemplarSparkChange([skinActor],change(SHIFT_IMMANENCE,'class-features:GyvVXuL0fDaNsa93',1))[0];
+ assert.deepEqual(scopedSkinResistance(active,false),{type:'piercing',value:1});
+ assert.equal(scopedSkinResistance(active,true),undefined);
+ assert.equal(scopedSkinResistance(skinActor,false),undefined);
+ assert.equal(scopedSkinResistance({...active,daily:{}},false),undefined);
+}
