@@ -98,6 +98,7 @@ export const nodes: Record<string, SessionNode> = {
             {
               id: 'app-s4-3a',
               label: 'Snip the taut copper trigger-wire mid-stride (Thievery DC 20)',
+              checkAction: 'disable-a-device',
               skill: 'thievery',
               dc: 20,
               flavor: 'Slice the primer cord cleanly before the pyrite pots ignite.',

@@ -474,6 +474,7 @@ export interface ChaseObstacle {
     skill: SkillKey;
     dc: number;
     flavor: string;
+    checkAction?: ExplorationHotspot['checkAction'];
   }>;
 }
 
