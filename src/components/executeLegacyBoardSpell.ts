@@ -37,7 +37,7 @@ import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
 import { buildCastOptions } from '../lib/spellcasting';
-import {applyWidenSpell} from '../lib/rules/spellcasting/wizardSpellshape';
+import {applyWidenSpell,spellshapeRange} from '../lib/rules/spellcasting/wizardSpellshape';
 import { planCastResources, planCastExecution } from '../lib/rules/integration/spellCastResources';
 import { availableCastCosts } from '../lib/rules/integration/spellCastVariants';
 import { vfxColorForDamageType } from './CombatVfxLayer';
@@ -58,7 +58,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     const castChoice=castChoiceRef.current;
     const castPlan=castChoice?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
     if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
-    if(castPlan?.ok&&castPlan.option.psiAmp&&reachSpellActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'An amp cannot be combined with spellshape.'});return;}
+    if(castPlan?.ok&&castPlan.option.psiAmp&&spellshapeActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'An amp cannot be combined with spellshape.'});return;}
     if(castPlan?.ok){
       if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
       spell=castPlan.spell;
@@ -106,15 +106,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!spell.manualOnly&&lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(!spell.manualOnly&&lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
-    const baseRange =
-      (lowerSpellName === 'heal'||lowerSpellName==='harm'||lowerSpellName==='heal animal')
-        ? cost === 1
-          ? 5
-          : 30
-        : spell.rangeFt > 0
-        ? spell.rangeFt
-        : 30;
-    const effectiveRange = !composition&&reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
+    const effectiveRange=spellshapeRange(spell,cost,!composition&&reachSpellActive);
 
     // Directional aim is not a ranged target. For ordinary area spells,
     // validate the actual geometry before spending slots/focus/actions.

@@ -1,3 +1,4 @@
+import {ownsSpellshape} from '../spellcasting/wizardSpellshape';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
@@ -316,7 +317,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       return;
     }
     if (key === 'reach_spell') {
-      if (activeActionsRemaining < 1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)) return;
+      if (activeActionsRemaining < 1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)||!ownsSpellshape(activeCombatant,'Reach Spell')||combatActionRestrictions(activeCombatant,{id:'spellshape:reach',traits:['concentrate']}).length) return;
       spendActions(activeCombatant.id, 1,0,'ordinary',true);
       setReachSpellActive(true);
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Reach Spell (1◆)', detail: 'Next spell this turn gains +30 ft range.' });
@@ -324,7 +325,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     }
     if(key==='widen_spell'){
       if(activeActionsRemaining<1||reachSpellActive||widenSpellActive||!canPay(activeCombatant,1)||
-        !activeCombatant.feats?.some(f=>f.name==='Widen Spell'&&f.level<=activeCombatant.level))return;
+        !ownsSpellshape(activeCombatant,'Widen Spell')||combatActionRestrictions(activeCombatant,{id:'spellshape:widen',traits:['manipulate']}).length)return;
       spendActions(activeCombatant.id,1,0,'ordinary',true);
       setWidenSpellActive(true);
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Widen Spell (1◆)',detail:'Your next instantaneous burst, cone or line has an enlarged area.'});

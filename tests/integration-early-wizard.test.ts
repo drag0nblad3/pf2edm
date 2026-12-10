@@ -147,7 +147,7 @@ assert.equal(invalidLevel1.feats.some(f=>f.name==='Familiar'),false);
 assert.equal(invalidLevel1.companions?.length??0,0);
 console.log('Wizard thesis selections, grants, familiar ability budget and invalid feat gating.');
 
-import {applyWidenSpell} from '../src/lib/rules/spellcasting/wizardSpellshape';
+import {applyWidenSpell,spellshapeRange,ownsSpellshape} from '../src/lib/rules/spellcasting/wizardSpellshape';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 const breatheFire=resolveSpellEntry('Breathe Fire',1,'arcane',1);
 assert.equal(applyWidenSpell(breatheFire).areaRadiusFt,20);
@@ -183,3 +183,15 @@ assert.equal(substituted[0].preparedSlots?.[subSlot.rank][subSlot.slotIndex].spe
 const expired={...subActor,spellcasters:[{...subCaster,preparedSlots:{...subCaster.preparedSlots,[subSlot.rank]:subCaster.preparedSlots![subSlot.rank].map((s,i)=>i===subSlot.slotIndex?{...s,expended:true}:s)},slotsUsed:{...subCaster.slotsUsed,[subSlot.rank]:1}}]};
 assert.equal(planWizardSubstitution(expired,subSelection,true),undefined);
 console.log('Spell Substitution enforces unspent exact slots, known spells, interruption and thesis choice.');
+
+assert.equal(ownsSpellshape(experimental,'Reach Spell'),true);
+assert.equal(ownsSpellshape({...experimental,feats:[]},'Reach Spell'),false);
+assert.equal(ownsSpellshape(wider,'Widen Spell'),true);
+assert.equal(spellshapeRange(breatheFire,2,true),spellshapeRange(breatheFire,2,false));
+assert.equal(spellshapeRange(lightning,2,true),spellshapeRange(lightning,2,false));
+assert.equal(spellshapeRange(fireball,2,true),fireball.rangeFt+30);
+const claw=resolveSpellEntry('Gouging Claw',0,'arcane',1);
+assert.equal(spellshapeRange(claw,2,true),30);
+assert.equal(spellshapeRange({...fireball,publishedSpellSourceId:'spells:wrong'},2,true),fireball.rangeFt);
+assert.strictEqual(applyWidenSpell({...fireball,publishedSpellSourceId:'spells:wrong'}).areaRadiusFt,fireball.areaRadiusFt);
+console.log('Reach/Widen spellshaping: owned action, shared preview and execution geometry, no false range on line or cone, conflicting source rejected');
