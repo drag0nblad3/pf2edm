@@ -54,7 +54,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
 /** Pure private transition for an authorized spell/effect application. The
  * transaction owner still owes resource payment, targeting and interruption.
  * Do not call after a legacy handler applied the same source. */
-export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string}):Combatant[]{
+export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;appendApplication?:boolean}):Combatant[]{
  const issue=liveCompiledEffectIssue(definition);
  if(issue)throw Error(issue);
  const ids=new Set(actors.map(a=>a.id));
@@ -67,10 +67,10 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(invalid)throw Error(invalid);
  // Recasting a reviewed simple timed buff replaces its prior application
  // rather than stacking it or rejecting a valid fresh cast.
- if(isBasicTimedBuffSource(definition.source.id)){
+ if(isBasicTimedBuffSource(definition.source.id)&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
- const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
+ const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}},application.appendApplication===true);
  return actors.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next}),application.id):a);
 }
 export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
