@@ -28,8 +28,11 @@ function resolveGrant(g:Grant,level:number):SpellEntry|undefined{
  if(!hit||hit.sourceId!==g.id||hit.r!==(g.cantrip?0:1)||!hit.t.includes('necromancer')||
    (g.cantrip?!hit.t.includes('cantrip'):!hit.fo))return;
  const spell=resolveSpellEntry(g.name,g.cantrip?0:Math.ceil(level/2),'focus',level,true);
- if(spell.publishedSpellSourceId!==g.id)return;
- return {...spell,rank:g.cantrip?0:Math.ceil(level/2),isCantrip:!!g.cantrip,isFocus:true,manualOnly:true};
+ if(spell.publishedSpellSourceId&&spell.publishedSpellSourceId!==g.id)return;
+ // A grave cantrip is an explicit exception to ordinary focus-spell
+ // identity admission: the source has cantrip/necromancer, not focus.
+ // The caller has already established the exact class grant and source ID.
+ return {...spell,publishedSpellSourceId:g.id,sourceBook:hit.src,traits:hit.t,description:hit.d,rank:g.cantrip?0:Math.ceil(level/2),tradition:'focus',isCantrip:!!g.cantrip,isFocus:true,manualOnly:true,ruleStatus:'resolved'};
 }
 export function necromancerGraveSpells(level:number,feats:readonly ImportedFeat[]):SpellEntry[]{
  if(characterSourceRevision!==revision||!Number.isInteger(level)||level<1)return [];

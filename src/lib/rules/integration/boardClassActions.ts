@@ -138,7 +138,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const issue=overdriveIssue(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap);
       if(issue){pushLog({actorName:activeCombatant.name,side:'pc',action:'Overdrive',detail:issue});return;}
       const dice:number[]=[];
-      const plan=planOverdrive(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap,sides=>{const n=rollFormula('1d'+sides);dice.push(n);return n;});
+      const plan=planOverdrive(storedCombatants,activeCombatant.id,turnOwnerId,clock,tileMap,sides=>{const n=rollFormula('1d'+sides).total;dice.push(n);return n;});
       if(!plan.ok)return;
       setCombatants(prev=>{
         let i=0;

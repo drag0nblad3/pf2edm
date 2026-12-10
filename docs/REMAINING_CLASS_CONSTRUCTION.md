@@ -80,3 +80,7 @@ Native ground-route validation and shared action debit now support Command a Thr
 ## Inventor Overdrive
 
 Exact source action actions:3D9kGfwg4LUZBR9A and effect feat-effects:1XlJ9xLzL19GHoOL now connect Crafting versus level DC, one action and once-per-round ledger, scoped one-minute effects and cooldowns, published level 3/7/15 damage increases, separate failure fire packet and critical failure fire self-damage / d4 cooldown. Retry improvements preserve original duration. Board feat activation uses the native shared planner and replays dice on mutation; ordinary Strike settlement consumes the damage contribution. Manipulation reaction windows and regeneration transactions fail closed. No innovation or ally Overdrive propagation. Tests added; CI pending.
+
+## CI repair pass
+
+The first full CI run on efbbdd99 identified a failed Necromancer starting focus pool, Overdrive board dice callback type mismatch, and an oversized character construction regression module. Corrected the exact-grant exception for grave cantrip source identity (the source omits ordinary focus traits), numeric dice return, and split the combat cases into a separate imported module with valid fixture terrain/statistics. Earlier enemy-greenlight duplicate import was reported from the merge-context build and is not modified here; branch is behind main and merge conflicts need separate reconciliation. New CI pending.
