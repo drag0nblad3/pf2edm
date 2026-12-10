@@ -1,4 +1,4 @@
-import type {ActionInstance,RuleEvent} from '../core/contracts';
+import type {ActionInstance} from '../core/contracts';
 import type {TransactionReceipt} from '../core/transactions';
 import {isNonemptyString} from '../core/predicates';
 import {bindPostResolutionEvent} from './postResolutionEvents';

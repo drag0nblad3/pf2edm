@@ -1,5 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
-import { classAdvancementEntitlements, classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
+import { classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
 import { swashbucklerStyleSkill } from '../generalFeatSlots';

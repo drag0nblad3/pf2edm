@@ -13,6 +13,7 @@ import {ancestryFallingDamage} from '../../ancestryHeritageRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {nativeRegenerationIssue,directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {planDamageTriggeredRetaliation} from './ruggedTravel';
 
 export interface MovementConsequenceAuthority {
  readonly encounterLevel:number;
@@ -57,13 +58,15 @@ export function movementConsequenceIssue(actor:Combatant,path:readonly string[],
  return undefined;
 }
 /** Replay authorized damage without drawing fresh dice. */
-export function applyMovementEntryDamage(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority){
+export function applyMovementEntryDamage(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,tiles?:Map<string,GridTile>){
  const d=change.data,amount=d.amount,tape=d.recoveryDice;
  if(change.type!=='movement.entry-damage'||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0||!Array.isArray(tape)||!tape.every(n=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=1)||typeof d.turnOwnerId!=='string'||typeof d.damageType!=='string'||!hazardDamageTypes.has(d.damageType)||d.falling===true&&d.damageType!=='bludgeoning')throw Error('Invalid movement entry damage');
- const authority=directRegenerationDamageAuthority(regeneration,change.entityId,false);
+ const boneArmor=planDamageTriggeredRetaliation(state,change.entityId,[{type:d.damageType,amount}],tiles);
+ if(JSON.stringify(d.boneArmor)!==JSON.stringify(boneArmor))throw Error('Movement retaliation plan differs from authoritative geometry');
+ const authority=directRegenerationDamageAuthority(regeneration,change.entityId,!!boneArmor);
  if((d.regenerationBound===true)!==!!authority)throw Error('Movement regeneration receipt authority mismatch');
  const dice=[...tape] as number[];
- const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{falling:d.falling===true}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid movement recovery die');return n;},authority);
+ const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{falling:d.falling===true,boneArmor}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid movement recovery die');return n;},authority);
  if(dice.length)throw Error('Unused movement recovery dice');
  return result.state;
 }
@@ -79,11 +82,17 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  const damage=(id:string,raw:number,damageType:string,critical:boolean,falling:boolean,label:string,key:string)=>{
    if(raw<=0)return;
    const recoveryDice:number[]=[];
-   const regen=directRegenerationDamageAuthority(regeneration,actorId,false);
-   const result=applyCombatDamage(working,{targetId:actorId,rawDamage:raw,damageType,isCrit:critical,extra:{falling}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
-   changes.push({id:id+':damage',type:'movement.entry-damage',entityId:actorId,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice,...(regen?{regenerationBound:true}:{})}});
+   const boneArmor=planDamageTriggeredRetaliation(working,actorId,[{type:damageType,amount:raw}],tiles);
+   const regen=directRegenerationDamageAuthority(regeneration,actorId,!!boneArmor);
+   const result=applyCombatDamage(working,{targetId:actorId,rawDamage:raw,damageType,isCrit:critical,extra:{falling,boneArmor}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
+   changes.push({id:id+':damage',type:'movement.entry-damage',entityId:actorId,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice,...(boneArmor?{boneArmor:JSON.parse(JSON.stringify(boneArmor))}:{}),...(regen?{regenerationBound:true}:{})}});
    working=result.state;
    emit(id+':after','damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
+   for(const hit of result.boneArmor?.hits??[]){
+    const base={transactionId:instance.rootId,actorId,actionId:'creature:bone-armor',targetIds:[hit.targetId],instance};
+    events.push({...base,id:id+':bone-armor:save:'+hit.targetId,type:'check.degree',data:{degree:hit.degree,saveType:'reflex'}},
+     {...base,id:id+':bone-armor:damage:'+hit.targetId,type:'damage.after',data:{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}});
+   }
  };
  const drop=Math.max(0,from.zFt-to.zFt);
  if(drop>=5&&get()){

@@ -11,16 +11,22 @@ const party=createStarterRoster(2).filter(pc=>['iconic-valeros','iconic-kyra','i
 const arena={id:'spell-greenlight-test',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3}]} as unknown as CombatEncounterData;
 const probes=initializeCombatants(party,arena,[]).filter(c=>c.side==='pc').flatMap(c=>probeCasterSpells(c));
 const byName=(n:string)=>probes.find(p=>p.name===n);
-for(const [name,route] of [['Fear','direct-save'],['Fireball','area-save'],['Lightning Bolt','area-save']] as const){
+for(const [name,route] of [['Fear','compiled-effect'],['Fireball','area-save'],['Lightning Bolt','area-save']] as const){
  assert.deepEqual(byName(name)?.issues,[],name);
  assert.equal(byName(name)?.route,route,name);
 }
 // Spells without a native route report the exact route family they need.
-assert.deepEqual(byName('Heal')?.issues,['bind:no-native-route:healing']);
+const heal=byName('Heal');
+assert.ok(heal?.testedModes?.length,'Heal must expose actual cast modes');
+assert.equal(heal.route,'compiled-effect');
+for(const mode of heal.testedModes){
+ assert.equal(mode.route,'compiled-effect',JSON.stringify(mode));
+ assert.deepEqual(mode.issues,mode.cost===3?[]:['bind:vitality-opposite-physiology-and-response-probe-pending'],JSON.stringify(mode));
+}
 assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
 assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
-console.log('Spell greenlight: real level-5 campaign casters execute native direct/area save routes; unrouted spells name their missing route family passed');
+console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
 
  // Ordinary rank-2/3 casts use the same native saves and already-published
  // scaling instead of falling back solely because of an old rank boundary.
@@ -29,8 +35,8 @@ console.log('Spell greenlight: real level-5 campaign casters execute native dire
  import type {Combatant} from '../src/types/pf2e';
  import {spellHero,directCaster} from './rules-atomic-strike.spell-transactions.cases';
  for(const [name,id,rank,level,formula,route] of [
-  ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','direct-save'],
-  ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','direct-save'],
+  ['Daze','spells:4gBIw4IDrSfFHik4',0,5,'2d6','compiled-effect'],
+  ['Electric Arc','spells:kBhaPuzLUSwS6vVf',0,5,'4d4','compiled-effect'],
   ['Frostbite','spells:IxhGEKl63R4QBvkj',0,3,'3d4','direct-save'],
   ['Frostbite','spells:IxhGEKl63R4QBvkj',0,5,'4d4','direct-save'],
   ['Chilling Spray','spells:8TQiFzGf4feoHeH0',2,3,'4d4','area-save'],
@@ -45,3 +51,24 @@ console.log('Spell greenlight: real level-5 campaign casters execute native dire
   assert.equal(row.route,route,JSON.stringify(row));assert.deepEqual(row.issues,[],JSON.stringify(row));
  }
  console.log('Basic heightened save spells: native cast routes and published rank scaling through effective rank 3.');
+
+ // Published ordinary area casts with complete existing save profiles.
+ import {resolveSpellEntry as resolveAreaContent} from '../src/lib/pf2eCompendium';
+ import {reviewedAtomicDirectSaveSource as areaContentSource} from '../src/lib/pf2eRulesCompendium';
+ import {spellHero as areaContentHero,directCaster as areaContentCaster} from './rules-atomic-strike.spell-transactions.cases';
+ for(const [name,id,rank,level,tradition,formula] of [
+  ['Haunting Hymn','spells:b5BQbwmuBhgPXTyi',0,1,'divine','1d8'],
+  ['Haunting Hymn','spells:b5BQbwmuBhgPXTyi',0,5,'divine','2d8'],
+  ['Feral Shades','spells:Ru9v8U9IRk3LtWx8',2,3,'primal','2d4'],
+  ['Feral Shades','spells:Ru9v8U9IRk3LtWx8',3,5,'primal','3d4'],
+ ] as const){
+  const spell=resolveAreaContent(name,rank,tradition,level);
+  assert.equal(spell.damageFormula,formula,name);
+  assert.equal(areaContentSource(spell,level),id,name);
+  const caster={...areaContentHero,level,spellcasters:[{...areaContentCaster,tradition,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+  const proof=probeCasterSpells(caster).find(p=>p.name===name);
+  assert.ok(proof,name+' missing cast option');
+  assert.equal(proof.route,'area-save',JSON.stringify(proof));
+  assert.deepEqual(proof.issues,[],JSON.stringify(proof));
+ }
+ console.log('Haunting Hymn and Feral Shades: basic native area casts through effective rank 3.');

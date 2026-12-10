@@ -149,3 +149,83 @@ assert.equal(after.abilityResources?.entries[0].timers[0].readyTurn,4);
 assert.ok(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,3));
 assert.equal(enemyAbilityIssue(after,wa,wi,rechargeEncounter.id,4),undefined);
 console.log('Authored recharge shares the source ledger and records the rolled delay; cone, emanation and burst compositions use the native save route.');
+
+import {monsterStrikeRiders,monsterStrikeRiderApplies,publishedMonsterStrikeRider} from '../src/lib/monsterRules';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+// Source-owned passive precision: exercise the real published NPC spawn,
+// without needing a firearm-specific action or altering printed weapon damage.
+const sniperPlacement=instantiateCreature({compendiumId:'pathfinder-npc-core:liMzj39g48s8ZtIf',id:'precision-rider-probe',spawnX:1,spawnY:1});
+const sniperEncounter={...vault,enemies:[sniperPlacement],terrainTiles:[]};
+const sniper=spawn(sniperEncounter).find(c=>c.sourceEnemyId===sniperPlacement.id)!;
+const edge=sniper.abilities!.find(a=>a.name==="Sniper's Edge")!;
+const edgeRider=publishedMonsterStrikeRider(edge)!;
+assert.deepEqual(edgeRider,{formula:'2d6',category:'precision',predicate:'off-guard',weaponScope:'ranged'});
+assert.deepEqual(monsterStrikeRiders(sniper),[edgeRider]);
+const firearm=sniper.weapons.find(w=>w.isRanged)!;
+const meleeWeapon=sniper.weapons.find(w=>!w.isRanged)!;
+assert.equal(monsterStrikeRiderApplies(edgeRider,firearm),true);
+assert.equal(monsterStrikeRiderApplies(edgeRider,meleeWeapon),false);
+const edgeTarget={...hero,x:2,y:1,zFt:0,conditions:[]};
+const precisionPlan=(owner:Combatant,w:typeof firearm,offGuard:boolean,crit:boolean)=>planStrikeDamage(owner,edgeTarget,w,[owner,edgeTarget],1,crit,offGuard,false,undefined,sides=>sides);
+const plainSniper={...sniper,abilities:sniper.abilities!.filter(a=>a!==edge)};
+for(const crit of [false,true]){
+ const bonus=crit?24:12;
+ assert.equal(precisionPlan(sniper,firearm,true,crit).precisionDmg-precisionPlan(plainSniper,firearm,true,crit).precisionDmg,bonus);
+ assert.equal(precisionPlan(sniper,firearm,false,crit).precisionDmg,precisionPlan(plainSniper,firearm,false,crit).precisionDmg);
+ assert.equal(precisionPlan(sniper,meleeWeapon,true,crit).precisionDmg,precisionPlan(plainSniper,meleeWeapon,true,crit).precisionDmg);
+}
+assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:undefined}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,abilities:[...sniper.abilities!,edge]}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,abilities:sniper.abilities!.map(a=>a===edge?{...a,description:a.description.replace('2d6','3d6')}:a)}),[]);
+assert.deepEqual(monsterStrikeRiders({...sniper,monsterSaveRoot:{...sniper.monsterSaveRoot!,actorId:'other'}}),[]);
+console.log('Published ranged precision rider: exact ownership, off-guard, ranged-only, critical doubling and modified-source refusal.');
+
+// Exact standard published reaction acquisition uses the same existing
+// native window probe as a player-owned Reactive Strike, without granting
+// the reaction or a weapon inside the probe.
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {publishedStandardReactiveStrike,monsterAbilityRuleKey} from '../src/lib/monsterRules';
+import {enemyReactiveStrikeIssues} from '../src/lib/rules/integration/partyMovementReactionGreenlight';
+const reactiveRoot=searchCreatures({maxLevel:7}).find(c=>c.strikes.some(w=>!w.isRanged)&&c.abilities.some(a=>a.action==='reaction'&&monsterAbilityRuleKey({name:a.name,ruleSlug:a.slug})==='reactive-strike'&&/^\[Reference: (?:ReactiveStrike|AttackOfOpportunity)\]$/.test(a.text)));
+assert.ok(reactiveRoot,'No standard published reaction fixture');
+const reactionPlacement=instantiateCreature({compendiumId:reactiveRoot.id,id:'standard-reactive-probe',spawnX:1,spawnY:1});
+const reactionAbility=reactionPlacement.abilities!.find(a=>monsterAbilityRuleKey(a)==='reactive-strike')!;
+assert.ok(publishedStandardReactiveStrike(reactionPlacement.abilities!,reactiveRoot));
+const reactionArena={...vault,enemies:[{...reactionPlacement,hasReactiveStrike:undefined}]};
+const enemyReactor=spawn(reactionArena)[0];
+assert.equal(enemyReactor.hasReactiveStrike,true);
+assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:false}]})[0].hasReactiveStrike,false);
+assert.equal(spawn({...reactionArena,enemies:[{...reactionPlacement,hasReactiveStrike:undefined,abilities:[]}]})[0].hasReactiveStrike,false);
+assert.deepEqual(enemyReactiveStrikeIssues({...enemyReactor,abilities:[]},reactionAbility,reactionArena),['Exact standard published Reactive Strike source unavailable']);
+const nativeReactionIssues=enemyReactiveStrikeIssues(enemyReactor,reactionAbility,reactionArena);
+assert.ok(nativeReactionIssues.includes('bind:reactive-strike-other-manipulate-and-subordinate-ranged-triggers-unverified'),JSON.stringify(nativeReactionIssues));
+console.log('Published standard enemy Reactive Strike acquisition and shared native probe passed');
+
+import {getEffectiveAC} from '../src/lib/combatEngine';
+import {enemyEphemeralAbilityFamily,publishedEnemyOffGuard} from '../src/lib/rules/imports/enemyEphemeralOffGuard';
+for(const [rootId,label,family] of [
+ ['pathfinder-npc-core:FBq4bqtKUBpJUCMU','Dread Striker','frightened'],
+ ['pathfinder-npc-core:liMzj39g48s8ZtIf','Surprise Attack','opening'],
+ ['pathfinder-monster-core:wNkS1ArFjS6ZsrPS',"Predator's Advantage",'bleeding'],
+] as const){
+ const placement=instantiateCreature({compendiumId:rootId,id:'ephemeral-'+family,spawnX:1,spawnY:1});
+ const enc={...vault,enemies:[placement]};
+ const owner:Combatant={...spawn(enc)[0],x:1,y:1,zFt:0,firstRoundActive:true,firstTurnStarted:true,conditions:[]};
+ const ability=owner.abilities!.find(a=>a.name===label)!;
+ assert.ok(ability,label);
+ assert.equal(enemyEphemeralAbilityFamily(owner,ability),family,label);
+ if(family==='frightened')assert.deepEqual(abilityGreenlightIssues(owner,ability,enc),[],label+' native Strike census');
+ const target:Combatant={...hero,x:2,y:1,zFt:0,ac:20,firstRoundActive:true,firstTurnStarted:false,conditions:family==='frightened'?[{name:'Frightened',value:1}]:family==='bleeding'?[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'}]:[]};
+ const unowned={...owner,abilities:owner.abilities!.filter(a=>a!==ability)};
+ const active=getEffectiveAC(target,owner,[owner,target],new Map(),{ranged:true});
+ const control=getEffectiveAC(target,unowned,[unowned,target],new Map(),{ranged:true});
+ assert.equal(active.isOffGuard,true,label);
+ assert.equal(control.isOffGuard,false,label);
+ assert.equal(active.ac,control.ac-2,label);
+ const options=new Set(family==='frightened'?['frightened']:[]);
+ assert.equal(publishedEnemyOffGuard({...owner,monsterSaveRoot:undefined},target,[owner,target],options),false);
+ assert.equal(publishedEnemyOffGuard({...owner,abilities:[...owner.abilities!,ability]},target,[owner,target],options),false);
+ const inactive={...target,firstTurnStarted:true,conditions:[]};
+ assert.equal(getEffectiveAC(inactive,owner,[owner,inactive],new Map(),{ranged:true}).isOffGuard,false,label);
+}
+console.log('Published enemy ephemeral Off-Guard: fear, opening and bleeding share attacker-relative AC; exact ownership and inactive predicates checked');

@@ -1,14 +1,10 @@
 import { nodes as continuation } from './sessionThreeNodes02Continuation';
 import type { SessionNode } from '../../../types/pf2e';
 import {
-  FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import grandLodgeHero from '../../../assets/images/grand_lodge_hero_1796053625333.jpg';
-import { BONDED_YARD_ENCOUNTER, FOUNDRY_RAID_ENCOUNTER, PIER_AMBUSH_ENCOUNTER, WAREHOUSE_BREACH_ENCOUNTER, VAULT_CLIMAX_ENCOUNTER } from './sessionThreeEncounters';
-
-const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
+import { FOUNDRY_RAID_ENCOUNTER } from './sessionThreeEncounters';
 const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
 const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
@@ -109,7 +105,7 @@ export const nodes: Record<string, SessionNode> = {
           approaches: [
             { id: 'inf-4a', label: 'Bluff past the clerk with confident forged freight shorthand (Deception DC 18)', skill: 'deception', dc: 18, flavor: 'Sign the Wharf Four tally sheet with crisp dock-foreman bravado.' },
             { id: 'inf-4b', label: 'Sense the arcane alarm-thread on the lockup latch (Arcana DC 18)', skill: 'arcana', dc: 18, flavor: 'Loop the harmonic thread safely around a brass nail.' },
-            { id: 'inf-4c', label: 'Track the dry mud-prints to the unguarded fence gap (Survival DC 17)', skill: 'survival', dc: 17, flavor: 'Follow the night shift’s smuggling shortcut around the clerk’s booth.' },
+            { id: 'inf-4c', label: 'Track the dry mud-prints to the unguarded fence gap (Survival DC 17)', checkAction:'track-settlement', skill: 'survival', dc: 17, flavor: 'Follow the night shift’s smuggling shortcut around the clerk’s booth.' },
           ],
         },
       ],
