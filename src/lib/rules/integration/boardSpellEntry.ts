@@ -7,6 +7,7 @@ import {planAuraCackle} from './witchHexEffects';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
 import type { CastOption } from '../../spellcasting';
+import {primitiveCastChoices,requiresPrimitiveCastChoice} from '../../compendium/primitiveSpellDisplay';
 import { planCastResources, type CastSelection } from './spellCastResources';
 import { resolveCastVariant, availableCastCosts } from './spellCastVariants';
 import { getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
@@ -48,16 +49,18 @@ interface BoardSpellEntryContext {
 export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
-    slotRank?: number
+    slotRank?: number,
+    programChoice?:string
   ): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
-    const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank}:null;
+    const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank,...(programChoice!==undefined?{programChoice}:{})}:null;
     const plan=selection?planCastResources(activeCombatant,selection):null;
     if(plan&&!plan.ok)return;
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
+    if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
