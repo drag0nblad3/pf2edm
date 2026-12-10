@@ -12,6 +12,23 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'composition.area-trigger':i=>{
+  if(!record(i)||!pos(i.count)||i.count>128||
+    !(exact(i,['mode','count'])&&i.mode==='enter'||exact(i,['mode','count','radiusFt','seconds','eligible'])&&i.mode==='dwell'&&pos(i.radiusFt)&&pos(i.seconds)&&i.eligible==='living'))
+   return issue('Expected bounded entry or living occupancy trigger');
+  return declaration('area-trigger',i,['spatial-membership-authority','trigger-transaction-owner',...(i.mode==='dwell'?['clock-authority','continuous-occupancy']:[])]);
+ },
+ 'composition.environmental-turn':i=>{
+  if(!exact(i,['initiativeModifier','actions','actionPolicy'],['distanceFt'])||!Number.isSafeInteger(i.initiativeModifier)||!pos(i.actions)||i.actions>16||
+    !(i.actionPolicy==='swept-area'&&pos(i.distanceFt)||i.actionPolicy==='prior-outcome-emitter'&&i.actions===1&&i.distanceFt===undefined))
+   return issue('Expected fixed source-owned initiative routine');
+  return declaration('environmental-turn',i,['environmental-action-owner','initiative-authority','action-budget-authority',i.actionPolicy==='swept-area'?'movement-path-authority':'outcome-target-authority']);
+ },
+ 'composition.disable-objective':i=>{
+  if(!exact(i,['required','criticalSuccess','budgetReduction'])||!pos(i.required)||i.required>128||i.criticalSuccess!==2||![0,1].includes(i.budgetReduction))
+   return issue('Expected cumulative disable objective and explicit routine action reduction');
+  return declaration('disable-objective',i,['skill-check-authority','check-progress-owner','action-budget-authority']);
+ },
  // A source's fixed environmental origin is a declaration, not a fabricated
  // creature or permission to activate an action. Native binding must own it.
  'composition.environmental-origin':i=>{
