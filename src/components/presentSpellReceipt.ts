@@ -33,7 +33,8 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           const restored=Number(healing?.data.restored??0);
           const modifier=receipt.changes.some(c=>c.type==='primitive.native-timed-modifier');
           const amount=Number(damage?.data.amount??0),kind=String(damage?.data.damageType??'force');
-          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kind+' damage':'')+(healing?' · restored '+restored+' HP':'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'');
+          const kinds=Array.isArray(damage?.data.damageTypes)?damage.data.damageTypes.join('/'):kind;
+          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'');
           if(target){
             if(damage){const col=vfxColorForDamageType(kind);spawnFloat(target.x,target.y,'-'+amount,degree==='criticalSuccess'?'crit':'hit');spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:kind,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalSuccess',diceCount:effectiveVfxDiceCount(2,degree==='criticalSuccess')},760);}
             else if(healing)spawnFloat(target.x,target.y,'+'+restored+' HP','heal');
