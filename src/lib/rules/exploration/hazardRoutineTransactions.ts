@@ -37,6 +37,8 @@ export interface RoutineEncounterAuthority extends HazardBoard{
   * elapsed events. No inferred six-second dwell from a still picture. */
  dwell?:{actorIds:readonly string[];seconds:number};
  touchedBy?:string;
+ /** A paid critical disable/counteract failure explicitly triggers the trap. */
+ forcedTrigger?:true;
  /** The triggering movement event must have entered the authored area. */
  enteredActorId?:string;
  /** Range, line of effect, discovery and target-specific authorization. */
@@ -74,7 +76,7 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   }else if(d.kind==='echo'){
    const area=mapHazardEmanation(authority,actors,origin,d.value.radiusFt,true);
    if(!area||!authority.dwell)return;
-   const result=triggerEchoHazard(d.value,actors,request.id,{...area,livingTriggerIds:authority.dwell.actorIds,continuousSeconds:authority.dwell.seconds},roll);
+   const result=triggerEchoHazard(d.value,actors,request.id,{...area,livingTriggerIds:authority.dwell.actorIds,continuousSeconds:authority.dwell.seconds},roll,authority.forcedTrigger===true);
    if(!result)return;
    actors=result.state;routine={kind:'echo',value:result.routine};outcomes=result.outcomes;
   }else{
