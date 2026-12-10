@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {SHIFT_IMMANENCE,NO_SCAR,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
-import type {Combatant} from '../src/types/pf2e';
+import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,ownedBodyIkons,empoweredBodyIkon,exemplarSparkIssue,applyExemplarSparkChange} from '../src/lib/rules/integration/exemplarSpark';
+import {collectStrikeDamageRiders,consumeSuccessfulStrikeRiders,settleStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
+import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
+import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import type {StateChange} from '../src/lib/rules/core/contracts';
 const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Exemplar',3));
 const actor={id:'exemplar',side:'pc',className:'Exemplar',level:3,feats:sheet.feats,conditions:[],currentHp:5,maxHp:30,tempHp:0,defeated:false,actionsRemaining:3} as unknown as Combatant;
@@ -25,3 +27,25 @@ assert.equal(actor.currentHp,5);
 const returned=applyExemplarSparkChange(healed,change(SHIFT_IMMANENCE,'soul',2));
 assert.equal(empoweredBodyIkon(returned[0]),undefined);
 assert.ok(exemplarSparkIssue({...actor,feats:[]},SHIFT_IMMANENCE,scar,clock,actor.id));
+
+// Gaze's transcendence survives spark transfer, expires after the next owner
+// turn end and is consumed only by a successful Strike against an enemy.
+assert.ok(exemplarSparkIssue(healed[0],MOMENT_UNENDING,scar,clock,actor.id));
+const moment=applyExemplarSparkChange(healed,change(MOMENT_UNENDING,scar,2))[0];
+assert.equal(empoweredBodyIkon(moment),scar);
+const enemy={id:'enemy',side:'enemy',conditions:[],traits:[]} as unknown as Combatant;
+const weapon={id:'sword',name:'Sword',damageType:'slashing',traits:[],isRanged:false} as WeaponAttack;
+const collect=(owner:Combatant,target=enemy)=>collectStrikeDamageRiders(owner,target,weapon,[owner,target],{critical:false,offGuard:false}).riders;
+const active=collect(moment);
+assert.equal(active.length,1);
+assert.equal(active[0].source.id,MOMENT_UNENDING);
+assert.equal(settleStrikeDamageRiders(active,false,()=>4,'slashing').precision,4);
+assert.equal(settleStrikeDamageRiders(active,true,()=>4,'slashing').precision,8);
+assert.equal(collect(moment,{...enemy,side:'pc'}).length,0);
+assert.equal(collect(consumeSuccessfulStrikeRiders(moment,enemy)).length,0);
+assert.equal(collect(moment).length,1); // planning/preview is read-only
+const afterEnd={...moment,sourceScopedEffects:advanceScopedEffects(moment.sourceScopedEffects??[],{kind:'turn',actorId:actor.id,boundary:'end'}).active};
+assert.equal(collect(afterEnd).length,1);
+const expired={...afterEnd,sourceScopedEffects:advanceScopedEffects(afterEnd.sourceScopedEffects??[],{kind:'turn',actorId:actor.id,boundary:'end'}).active};
+assert.equal(collect(expired).length,0);
+assert.equal(collect({...moment,feats:[]}).length,0);
