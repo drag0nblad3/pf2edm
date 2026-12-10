@@ -33,8 +33,8 @@ const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frighten
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
  * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
-export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean):HazardActorProjector=>(progress,hazard,pc)=>{
- if(hazard.placementId!==soloHazardPlacement(progress.currentNodeId)||!progress.restClock)return;
+export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSheet){
+ if(!progress.restClock)return;
  const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
     pc.companions?.some(c=>c.kind==='eidolon')||
@@ -63,6 +63,13 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
   heritageDiehard:projectHeritageDiehard(pc),diehardAcquisition:nativeDiehardAcquisition(pc),
   resistances:characterAncestryResistances(pc),daily:progress.partyDaily?.[pc.id]??pc.daily,conMod:pc.attributes.con,
  };
+ return {actor,held,shield,conditions};
+}
+export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean):HazardActorProjector=>(progress,hazard,pc)=>{
+ if(hazard.placementId!==soloHazardPlacement(progress.currentNodeId))return;
+ const projection=ordinaryHazardActor(progress,pc);
+ if(!projection)return;
+ const {actor,held,shield,conditions}=projection;
  // No cover at the authored pressure tile/socket; use the native trap AC
  // calculation including condition and owned trap-specific modifiers.
  const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));

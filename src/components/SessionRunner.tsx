@@ -281,6 +281,7 @@ function useSessionRunnerController({
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
   const {hotspotResults,squeezeProgress,resultsNow,squeezeNow,claimHotspot,publishSqueeze,resetExplorationAttempts}=useExplorationAttempts(savedProgress);
   const {simpleHazardStates,setSimpleHazardStates,simpleHazardReceipts,setSimpleHazardReceipts,hazardSearchRef,resetHazards}=useSessionHazardProgress(savedProgress);
+  const [pitEncounter,setPitEncounter]=useState(()=>savedProgress?.pitEncounter);
   // Secret check details are not saved.
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>(()=>savedProgress?.hotspotGmDetails??{});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
@@ -400,7 +401,7 @@ function useSessionRunnerController({
         shortRestsAtNode,
         hotspotResults,hotspotGmDetails,
         squeezeProgress,
-        simpleHazardStates,simpleHazardReceipts,
+        simpleHazardStates,simpleHazardReceipts,pitEncounter,
         inlineDialogueResults,convTurnId,
         convTranscript,
         convCompleted,
@@ -416,7 +417,7 @@ function useSessionRunnerController({
       };
   const hazard=useSessionHazardInteraction(campaign.id,session,party,session.nodes[currentNodeId],autosavePayload,progress=>{
     setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});
-    setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
+    setPitEncounter(progress.pitEncounter);setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
     flagsNow.current=progress.sessionFlags;setSessionFlags(progress.sessionFlags);
     setPartyShieldHp(progress.partyShieldHp??{});if(progress.partyCasters)setPartyCasters(progress.partyCasters);setXpLedger(progress.xpLedger??[]);if(progress.restClock)setRestClock(progress.restClock);
   });
@@ -453,7 +454,7 @@ function useSessionRunnerController({
     setShortRestsAtNode({});
     setDailyPrep(null);
     resetExplorationAttempts();
-    resetHazards();
+    resetHazards();setPitEncounter(undefined);
     setDiscoveredMarkerIds([]);
     setXpLedger([]);
     setGoldPurseGp(campaign.treasuryGp ?? STARTING_STIPEND_GP);
@@ -883,7 +884,7 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
   const context=result.context;
   const { isCombatScene } = context;
   if(props.settling)return <div role="status" className="p-6">Saving expedition state…</div>;
-  if(context.hazardBusy||context.pendingHazard)return <SessionHazardGate context={context}/>;
+  if(context.hazardBusy||context.pendingHazard||context.activePit)return <SessionHazardGate context={context}/>;
   if(needsSessionVitalityGate(context))return <SessionVitalityGate context={context}/>;
   if(context.dailyPrep)return <>{context.restAutosaveWarning&&<p role="alert">{context.restAutosaveWarning}</p>}<DailyPreparationsPanel characters={context.party.map(p=>({...p,spellcasters:context.partyCasters[p.id]??p.spellcasters,daily:context.partyDaily[p.id]??p.daily}))} mode="daily" restSummary={context.dailyPrep.summary} onSave={context.handleSaveDailyPrep} onClose={()=>context.setDailyPrep(null)}/></>;
   return (
