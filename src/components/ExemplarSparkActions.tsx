@@ -15,6 +15,6 @@ export function ExemplarSparkActions({context}:{context:TacticalBoardViewContext
   <div className="flex flex-wrap gap-1">{choices.map(i=><button key={i.id} type="button" className="rounded border px-2 py-2 disabled:opacity-40" disabled={!available(SHIFT_IMMANENCE,i.id)} onClick={()=>run(SHIFT_IMMANENCE,i.id)}>Shift → {i.name} (1◆)</button>)}</div>
   {current==='class-features:9mYcuun58wYNL1Ci'&&<div className="flex flex-wrap gap-1">{ikons.filter(f=>f.publishedFeatSourceId!==current).map(f=><button key={f.id} type="button" className="rounded border px-2 py-2 disabled:opacity-40" disabled={!available(NO_SCAR,f.publishedFeatSourceId!)} onClick={()=>run(NO_SCAR,f.publishedFeatSourceId!)}>Heal + shift → {f.name} (1◆)</button>)}</div>}
   {current==='class-features:hfn5w8ZuI22vfimn'&&<div className="flex flex-wrap gap-1">{ikons.filter(f=>f.publishedFeatSourceId!==current).map(f=><button key={f.id} type="button" className="rounded border px-2 py-2 disabled:opacity-40" disabled={!available(MOMENT_UNENDING,f.publishedFeatSourceId!)} onClick={()=>run(MOMENT_UNENDING,f.publishedFeatSourceId!)}>Prepare precision Strike + shift → {f.name} (1◆)</button>)}</div>}
-  <p className="text-[#9CA3AF]">Body-ikon passive effects and remaining transcendence actions are not yet automated.</p>
+  <p className="text-[#9CA3AF]">Scar and Gaze immanence are supported. Eye-Catching Spot, Skin Hard as Horn and their transcendence actions remain manual.</p>
  </div>;
 }
