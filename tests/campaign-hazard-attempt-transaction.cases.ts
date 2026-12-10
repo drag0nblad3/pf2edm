@@ -165,3 +165,23 @@ assert.equal(shieldResult.progress.partyHp[actor.id],90-Number(blockedStrike.rec
 assert.equal(shieldParent.partyShieldHp[actor.id],20);
 assert.equal(projectHazardCheckpoint(shieldResult.progress,area.hazard,shieldBefore,blockedStrike)?.status,'replayed');
 console.log('Hazard Shield Block: real damage choice, hardness, shield HP and casualty receipt projection.');
+
+import {bindBasicSaveHazard,resolveBasicSaveHazard} from '../src/lib/rules/exploration/hazardBasicSave';
+import {STARSTONE_BASIC_SAVE_HAZARD_BINDINGS} from '../src/data/campaigns/starstone/hazardPlacements';
+import hazardArchive from '../src/data/compendium/source-databases/hazards-001.json';
+const runePlacement=campaign.sessions.flatMap(s=>Object.values(s.nodes)).filter((n):n is ExplorationScene=>n.type==='exploration').flatMap(n=>n.hazardPlacements??[]).find(p=>p.id==='hazard-s8-citadel-fireball-rune')!;
+const runeBinding=STARSTONE_BASIC_SAVE_HAZARD_BINDINGS[runePlacement.id];
+const runeSource=(hazardArchive.records as Record<string,unknown>)[runePlacement.sourceId];
+const rune=bindBasicSaveHazard(runePlacement,runeSource,runeBinding)!;
+assert.ok(rune);assert.equal(rune.radiusFt,20);assert.equal(rune.dc,22);assert.equal(rune.formula,'6d6');
+assert.equal(rune.disable.minimumRank,4);assert.deepEqual(rune.counteract,{rank:3,dc:20});
+assert.equal(bindBasicSaveHazard(runePlacement,runeSource,{...runeBinding,triggerDescription:'changed'}),undefined);
+const runeActor={...diehardNative.actor,currentHp:90,maxHp:100,conditions:[],saves:{fortitude:0,reflex:12,will:0},feats:[],className:'Fighter',resistances:[]} as Combatant;
+const runePeer={...runeActor,id:'comb-pc-rune-peer',sourceCharacterId:'rune-peer'};
+const runeState=[runeActor,runePeer],runeAuthority={recipients:[{actorId:runeActor.id,coverBonus:0 as const},{actorId:runePeer.id,coverBonus:0 as const}],triggeringActorId:runeActor.id,allRecipientsAndResponsesAuthorized:true as const};
+let damageDice=0,saveDice=0;
+const runeResult=resolveBasicSaveHazard(rune,runeState,runeAuthority,sides=>{if(sides===6){damageDice++;return 3;}assert.equal(sides,20);saveDice++;return saveDice===1?20:1;})!;
+assert.equal(runeResult.base,18);assert.equal(damageDice,6);assert.equal(saveDice,2);
+assert.equal(runeResult.outcomes[0].amount,0);assert.equal(runeResult.outcomes[1].amount,36);
+assert.equal(runeResult.state[1].currentHp,54);assert.equal(runePeer.currentHp,90);
+console.log('Basic save trap family: exact Fireball Rune binding, one damage roll, independent native saves.');

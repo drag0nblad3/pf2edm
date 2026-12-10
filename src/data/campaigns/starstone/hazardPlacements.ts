@@ -1,5 +1,6 @@
 import type { ExplorationScene, SceneHazardPlacement, SessionNode } from '../../../types/pf2e';
 import type { SimpleHazardBinding } from '../../../lib/rules/exploration/hazardState';
+import type {BasicSaveHazardBinding} from '../../../lib/rules/exploration/hazardBasicSave';
 
 /** Reviewed composition evidence. Admission is not execution: the placement
  * remains manual until the campaign trigger/damage owner is connected. */
@@ -10,6 +11,17 @@ export const STARSTONE_SIMPLE_HAZARD_BINDINGS:Readonly<Record<string,SimpleHazar
   strikeItemId:'hazards:vlMuFskctUvjJe8X/item:B486xwl3ZYYCqNyw',
   triggerDescription:'<p><strong>Trigger</strong> Pressure is applied to the floor tile.</p>\n<hr />\n<p><strong>Effect</strong> The trap shoots a spear, making a Strike against the creature or object on the floor tile.</p>',
   disableClause:'@Check[thievery|dc:18|name:Disable Thievery] (trained) on the floor tile or wall socket',
+ },
+};
+
+/** Reviewed save-based family, not live until area/checkpoint ownership. */
+export const STARSTONE_BASIC_SAVE_HAZARD_BINDINGS:Readonly<Record<string,BasicSaveHazardBinding>>={
+ 'hazard-s8-citadel-fireball-rune':{
+  sourceId:'hazards:2GAOUxDfoA48uCWP',
+  triggerItemId:'hazards:2GAOUxDfoA48uCWP/item:uJpg7vUJ1qag7R3t',
+  triggerDescription:"<p><strong>Trigger</strong> A living creature enters the sensor area</p>\n<hr />\n<p><strong>Effect</strong> The rune detonates a @UUID[Compendium.pf2e.spells-srd.Item.Fireball] centered on the triggering creature's square. This is a 3rd-rank fireball spell that deals @Damage[6d6[fire]] damage (@Check[reflex|dc:22|basic] save).</p>",
+  disableClause:'@Check[thievery|dc:22|name:Erase the Rune] (expert) to erase the rune without triggering the sensor, or @UUID[Compendium.pf2e.spells-srd.Item.Dispel Magic] (3rd rank; counteract DC 20) to counteract the rune',
+  radiusFt:20,spellSourceId:'spells:sxQZ6yqTn0czJxVd',traits:['arcane','fire'],
  },
 };
 
