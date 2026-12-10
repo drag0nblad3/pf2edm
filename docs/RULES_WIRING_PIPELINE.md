@@ -22,6 +22,13 @@ First vertical slice:
 - Rescanning all 2,036 pinned roots yields 9 complete area-family matches, 6 already reviewed and 3 automatically generated (Arrow Salvo, Timber, Caustic Blast; 25 rank profiles). Caustic Blast uses the bounded source formula for its critical-failure acid rider; rank 1/3/10 yield 1/2/5 persistent damage. The previous 15 generated profiles remain byte-equivalent.
 - Production probes now assert persistent source ownership and rank projection as well as immediate damage and costs. Latest-head CI and census remain required; compilation is not a measured execution result.
 
+### Continuation — linked modifiers (2026-12-10)
+
+- Added the second source family: a fixed, ordinary two-action self/touch buff whose entire description and exact unique linked Foundry effect agree on typed selectors, amount, finite lifetime and all fixed rank thresholds. Unsupported clauses, unknown selectors, conflicting source rank formulas, extra rule elements and strong suitability exclusions remain blockers. The bounded rank formula parser never evaluates archive code.
+- Full scan of 2,036 spell roots found two additional complete linked programs, Heroism (8 ranks) and Fleet Step (10 ranks). Both already had ordinary gameplay routes; these are migrations from hand-authored values, not two newly playable spells. Including the three area programs, the automatic shard now has 5 roots and 43 effective rank profiles. Linked effect fingerprints are stored alongside the root fingerprint.
+- Extended the existing modifier primitive to accept a validated concrete selector group and the supported land-speed bonus range. The generated programs feed the existing timed-buff rank projection and compiled-effect transaction; no new executor. Removed the two hand-maintained entries, keeping other compatibility paths intact. Tests traverse every generated rank, reject mismatched linked values and unrecognized clauses, and exercise ordinary owned cast/resource debit.
+- The prior Caustic Blast revision f38a1bef passed the reviewed action baseline and merged foundations. The linked modifier batch's latest CI is pending. No change in measured catalog automation is claimed.
+
 ### Next implementation sequence
 
 1. Expand the bounded complete-program translator to single-target basic saves, spell attacks, direct damage/healing and linked effects, using source-independent grammar with explicit mechanical clauses and canonical identities. Replace redundant explicit review entries only after reproducibility and native probes.
