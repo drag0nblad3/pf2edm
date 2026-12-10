@@ -1,3 +1,4 @@
+import {commanderTacticIds,createCommanderTacticHandler,applyDelegatedTacticDefense} from './commanderTactics';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
 import {planFirstActionExpiry} from '../effects/firstActionCondition';
@@ -62,7 +63,7 @@ import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as 
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap);
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId));
@@ -79,6 +80,7 @@ localEffects.register(createReloadingStrikeHandler(geometry,mutate));
 localEffects.register(createExemplarSparkHandler(geometry));
 localEffects.register(composedClass.save.handler);
 localEffects.register(composedClass.condition.contract.handler);
+localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
 const rangedStart=createRangedStrikeStart(geometry,mutate,{[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
@@ -194,6 +196,10 @@ const ports: ResolverPorts<Combatant[]> = {
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
+    if(commanderTacticIds.includes(d.id)){
+      facts['commander.bannerConfirmed']=r.choices?.bannerConfirmed===true;
+      if(Array.isArray(r.choices?.recipients))facts['commander.recipients']=r.choices.recipients;
+    }
     if(d.id===BOSUN_COMMAND){
       if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
       const speaker=actorFor(state,r.actorId);

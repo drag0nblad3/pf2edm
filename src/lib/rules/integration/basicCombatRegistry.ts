@@ -1,3 +1,4 @@
+import {commanderTacticDefinitions} from './commanderTactics';
 import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
@@ -144,6 +145,7 @@ registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
+for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(bosunCommandDefinition);

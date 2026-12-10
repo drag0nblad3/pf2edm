@@ -6,7 +6,7 @@ import {isNonemptyString} from './predicates';
  * not a blanket waiver of other costs or permission to invent a grant.
  * Actual recipient consent, grant provenance, resource and trigger checks
  * are mandatory native authority ports; the root resolver owns commits. */
-export function delegatedChildCost<S>(state:Readonly<S>,invocation:ChildPreparation,definition:ActionDefinition,ports:ResolverPorts<S>):{issue?:string;costs?:readonly RuleCost[]}{
+export function delegatedChildCost<S>(state:Readonly<S>,invocation:ChildPreparation,definition:ActionDefinition,ports:Pick<ResolverPorts<S>,'authorizeDelegatedChild'>):{issue?:string;costs?:readonly RuleCost[]}{
  const d=invocation.delegation;
  if(!d)return {};
  if(!isNonemptyString(d.grantId)||!isNonemptyString(d.recipientId)||d.recipientId!==invocation.request.actorId||
