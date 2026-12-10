@@ -1,3 +1,4 @@
+import {taggedConstructionOptions} from '../lib/taggedClassChoices';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
 import {
   AttributeKey,
@@ -101,6 +102,11 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     ))}
                   </select>
                 </div>
+                {taggedConstructionOptions(draft.className,draft.level).map(choice=>{
+                  const selected=draft.taggedClassChoices?.find(c=>c.sourceId===choice.sourceId&&c.flag===choice.flag)?.value??'';
+                  const used=new Set((draft.taggedClassChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag).map(c=>c.value));
+                  return <label key={choice.sourceId+choice.flag} className="block text-xs text-[#B4BAC6]">{choice.label}<select value={selected} onChange={e=>setDraft(prev=>({...prev,taggedClassChoices:[...(prev.taggedClassChoices??[]).filter(c=>c.sourceId!==choice.sourceId||c.flag!==choice.flag),...(e.target.value?[{sourceId:choice.sourceId,flag:choice.flag,value:e.target.value}]:[])]}))} className="block w-full mt-1 px-3 py-2 rounded bg-[#11141B] text-sm"><option value="">Choose option</option>{choice.options.map(value=><option key={value} value={value} disabled={value!==selected&&used.has(value)}>{value}</option>)}</select></label>;
+                })}
                 {draft.className==='Investigator'&&draft.subclassName==='Empiricism'&&<div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Empiricism trained skill</label>
                   <select value={draft.investigatorMethodologySkill??'arcana'} onChange={e=>setDraft(prev=>({...prev,investigatorMethodologySkill:e.target.value as CharacterBuilderDraft['investigatorMethodologySkill']}))} className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm">
