@@ -1,3 +1,4 @@
+import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {reviewedSwimSpeed,waterFootprint} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
@@ -76,7 +77,8 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(mode==='swim'&&alternate===undefined)return 0;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
-  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
+  const spellSpeed=alternate===undefined&&!isFlying?Math.max(0,...liveCompiledModifiers(actor,'land-speed').filter(m=>m.applicable!==false&&m.type==='status').map(m=>m.value)):0;
+  const speed = adjustedSpeed(baseSpeed, Math.max(spellSpeed,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,hasCondition(actor,'Scamper')?5:0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)

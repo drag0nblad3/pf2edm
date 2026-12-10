@@ -1,3 +1,4 @@
+import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
 import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
 import {getEffectiveAC} from '../combat/statistics';
@@ -180,6 +181,8 @@ function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:Co
 }
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
+ if(modifier!==undefined)return modifier;
  if(enemyEphemeralAbilityFamily(actor,ability)==='frightened')return ephemeralAttackIssues(actor,ability,encounter);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;

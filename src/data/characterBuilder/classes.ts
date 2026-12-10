@@ -8,9 +8,9 @@ import { ORACLE_MYSTERY_NAMES } from '../../lib/oracleClass';
 // Dark Archive Remastered: classes:Inq4gH3P5PYjSQbD. Psi execution is manual until native amp/passive rules are bound.
 export const PSYCHIC_MINDS = {
   'The Distant Grasp': { psi: ['Telekinetic Hand', 'Telekinetic Projectile', 'Telekinetic Rend'], ranked: ['Kinetic Ram', 'Telekinetic Maneuver'] },
-  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', 'Augury'] },
+  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', 'See the Unseen'] }, // Augury is DNI (content-dni.json)
   'The Oscillating Wave': { psi: ['Frostbite', 'Ignition', 'Thermal Stasis'], ranked: ['Breathe Fire', 'Blazing Bolt'] },
-  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['Mindlink', 'Stupefy'] },
+  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['Soothe', 'Stupefy'] }, // Mindlink is DNI (content-dni.json)
   'The Tangible Dream': { psi: ['Figment', 'Shield', 'Imaginary Weapon'], ranked: ['Dizzying Colors', 'Invisibility'] },
   'The Unbound Step': { psi: ['Phase Bolt', 'Warp Step', 'Distortion Lens'], ranked: ['Thoughtful Gift', 'Enlarge'] },
 } as const;
@@ -209,7 +209,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     tradition: 'primal',
     castingType: 'prepared',
     autoFeats: ['Shield Block'],
-    recommendedFeats: ['Reach Spell', 'Widen Spell', 'Poison Resistance', 'Order Explorer', 'Enhanced Familiar', 'Call of the Wild', 'Verdant Weapon', 'Animal Empathy', 'Plant Empathy', 'Battle Medicine'],
+    recommendedFeats: ['Reach Spell', 'Widen Spell', 'Poison Resistance', 'Order Explorer', 'Enhanced Familiar', 'Call of the Wild', 'Verdant Weapon', 'Battle Medicine'],
     defaultWeaponId: 'staff',
     defaultArmorId: 'hide',
     defaultShieldId: 'wooden_shield',

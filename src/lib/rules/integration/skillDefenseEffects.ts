@@ -3,13 +3,15 @@ import type { ActionDefinition, Json, RuleEvent, RuleIssue, StateChange } from '
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { StrikeGeometry } from './atomicStrike';
 import { equalJson, isJson } from '../core/predicates';
-import { resolveCombatSkillCheck, resolveEffectiveSave } from '../combat/statistics';
+import { resolveCombatSkillCheck, resolveEffectiveSave, resolveCombatPerceptionDC } from '../combat/statistics';
 import { actionDisruption, sensoryConsequences } from '../effects/conditionChecks';
 import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck,applyDegreeAdjustments } from '../resolution/checks';
 import { projectCombatConditions } from './combatConditionProjection';
 import { explicitConditionImmunity, explicitEffectTraitImmunities } from './creatureImmunity';
 import links from '../../../data/compendium/feats-source-links.json';
 import { guidanceBonus } from '../../playerRules';
+import { detectionFor } from '../combat/stealthDetection';
+import type {NumericModifier} from '../resolution/modifiers';
 
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -20,8 +22,29 @@ type DefenseGrant={
   successRounds?:number; criticalSuccessRounds:number;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
+export type RankedHistoryAdjustment={sourceId:string;skill:SkillKey;minimumLevel:number;rankValues:readonly {rank:number;bonus:number}[]};
+export type SkillInteractionHistory={condition:ConditionInstance['name'];rounds:number;dcBonus:number;rankedAdjustment?:RankedHistoryAdjustment};
+function historyBonus(actor:Pick<Combatant,'level'|'feats'|'skillRanks'>|undefined,history:SkillInteractionHistory):number{
+ const rule=history.rankedAdjustment;
+ if(!actor||!rule||actor.level<rule.minimumLevel||!actor.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=actor.level&&
+  (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===rule.sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.sourceId):(f.publishedFeatSourceId??f.id)===rule.sourceId)))return history.dcBonus;
+ const rank=actor.skillRanks?.[rule.skill]??0;
+ return [...rule.rankValues].sort((a,b)=>b.rank-a.rank).find(row=>rank>=row.rank)?.bonus??history.dcBonus;
+}
+/** Both native opposed checks and existing composed activities use the same
+ * condition ownership, clock and typed circumstance contribution. */
+export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>):NumericModifier[]{
+ const bonus=historyBonus(actor?.id===actorId?actor:undefined,history);
+ return bonus>0&&target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:bonus}]:[];
+}
+export function interactionHistoryCondition(actorId:string,history:SkillInteractionHistory):ConditionInstance{
+ return {name:history.condition,vsId:actorId,sourceId:actorId,durationRounds:history.rounds,expiresOnId:actorId,expiresAt:'start'};
+}
 export type SkillDefensePolicy={
-  skill:SkillKey; defense:SaveKey; shared:boolean;
+  skill:SkillKey; defense:SaveKey|'perception'; shared:boolean;
+  interactionHistory?:SkillInteractionHistory;
+  observerGrant?:{state:'hidden';rounds:number};
+  totalThreshold?:boolean;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
   incapacitation?:boolean;singleTargetSuccessSource?:string;
   actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number;clearOnSuccess:boolean};
@@ -84,8 +107,9 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
-        const dc=10+resolveEffectiveSave(target,policy.defense).total;
-        const initialDegree=evaluateCheckDegree(natural,total,dc);
+        const history=policy.interactionHistory;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense).total;
+        const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?'success':'failure'):evaluateCheckDegree(natural,total,dc);
         const degree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
@@ -95,6 +119,16 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
         if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
+        if(history){
+          const condition=interactionHistoryCondition(actor.id,history);
+          changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
+          events.push(event('interaction-history:'+tid,'condition.apply',{condition:condition.name,durationRounds:history.rounds}));
+        }
+        if(policy.observerGrant&&(degree==='success'||degree==='criticalSuccess')&&detectionFor(actor.conditions,tid)==='observed'){
+          const condition:ConditionInstance={name:'Hidden',vsId:tid,sourceId:actor.id,durationRounds:policy.observerGrant.rounds,expiresOnId:actor.id,expiresAt:'end'};
+          changes.push({id:i.occurrenceId+':observer-detection:'+tid,type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
+          events.push({...event('observer-detection:'+tid,'condition.apply',{condition:'Hidden',observerId:tid}),targetIds:[actor.id]});
+        }
         for(const grant of policy.grants){
           const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds??(singleSuccess?grant.criticalSuccessRounds:undefined)):undefined;
           if(durationRounds===undefined)continue;
