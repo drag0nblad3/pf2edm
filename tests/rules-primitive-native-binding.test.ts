@@ -47,6 +47,30 @@ assert.equal(registry.bind(candidate,{...review,action:{...base,target:{kind:'mu
 const unknown=[{primitive:'effect.duration',input:{policy:'end-owning-effect'}}];
 assert.equal(registry.bind({...candidate,steps:unknown},{...review,steps:unknown},authority).ok,false);
 console.log('Actual translated healing -> compiler -> native EffectRegistry -> transaction passed');
+ 
+// The same native healing leaf serves both energy polarities. A rejected
+// physiology cannot draw a die or accept a forged/mis-targeted receipt.
+for(const polarity of ['vitality','void'] as const){
+ const typedReview:PrimitiveActionReview={...review,action:{...base,id:'heal-'+polarity}};
+ const typedBound=registry.bind(candidate,typedReview,{...authority,healingPolarity:polarity});
+ assert.ok(typedBound.ok,JSON.stringify(typedBound));
+ rules.registerAction(typedBound.definition);
+ const request={...req,id:'typed-'+polarity,actionId:typedBound.definition.id};
+ for(const physiology of [{traits:['humanoid']},{traits:['undead']},{traits:['humanoid'],voidHealing:true},{traits:['construct']}]){
+  const state={...initial,state:initial.state.map(a=>a.id==='target'?{...a,...physiology}:a)};
+  const eligible=polarity==='void'?physiology.traits.includes('undead')||physiology.voidHealing===true:!physiology.traits.includes('undead')&&!physiology.traits.includes('construct')&&!physiology.voidHealing;
+  let rolls=0;
+  const cast=resolver.execute(state,request,0,{next:()=>{rolls++;return 0.5;}});
+  assert.equal(cast.status,eligible?'completed':'rejected',JSON.stringify(cast));
+  assert.equal(rolls,eligible?2:0);
+  if(cast.status==='completed'){
+   assert.equal(cast.snapshot.state[1].currentHp,13);
+   const incompatible=state.state.map(a=>a.id==='target'?{...a,traits:['construct'],voidHealing:false}:a);
+   assert.throws(()=>native.mutate(incompatible,cast.receipt.changes[0]),/physiology/);
+  }
+ }
+}
+console.log('Typed vitality and void native healing eligibility and receipt replay passed');
 
 import {nativePrimitiveCondition,type NativeConditionReview} from '../src/lib/rules/integration/nativePrimitiveCondition';
 const conditionRules=new RuleRegistry();
