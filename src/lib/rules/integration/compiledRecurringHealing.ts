@@ -27,7 +27,7 @@ export function projectCompiledRecurringHealing(state:readonly Combatant[],start
   if(issue)throw Error(issue);
   for(const row of compiledRecurringHealing(actor.compiledEffects,actor.id)){
    const member=row.member;
-   if(!recurringHealingEligible(actor,member.eligibility))continue;
+   if(row.suppressedUntil||!recurringHealingEligible(actor,member.eligibility))continue;
    grants.push({recipientId:actor.id,sourceId:row.source.id,familyId:member.family,amount:member.amount});
   }
  }
