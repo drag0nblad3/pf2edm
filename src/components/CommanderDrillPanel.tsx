@@ -1,13 +1,13 @@
 import {useState} from 'react';
 import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import {nativeCommanderFolio,preparedTacticLimit} from '../lib/dailyResources';
-import {commanderSquadmateLimit,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
+import {commanderDrillAvailable,commanderSquadmateLimit,commanderSquadmates,validCommanderDrill} from '../lib/commanderDrill';
 export function CommanderDrillPanel({pc,party,daily,allowed,onDrill}:{pc:CharacterSheet;party:readonly CharacterSheet[];daily?:DailyResources;allowed:boolean;onDrill:(tactics:string[],ids:string[])=>void}){
  const folio=nativeCommanderFolio(pc)??[],limit=preparedTacticLimit(pc.level),squadLimit=commanderSquadmateLimit(pc);
  const [tactics,setTactics]=useState(()=>[...(daily?.preparedTactics??folio.slice(0,limit))]);
  const [ids,setIds]=useState(()=>commanderSquadmates(pc,party,daily));
  const toggle=(list:string[],id:string,set:(next:string[])=>void)=>set(list.includes(id)?list.filter(x=>x!==id):[...list,id]);
- if(!folio.length)return null;
+ if(!commanderDrillAvailable(pc))return null;
  return <details className="text-[11px] space-y-1">
   <summary className="cursor-pointer text-[#E5B85C]">Drill tactics · 10 min</summary>
   <p>Prepared tactics ({tactics.length}/{limit})</p>
