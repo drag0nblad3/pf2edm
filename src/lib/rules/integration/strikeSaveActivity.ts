@@ -84,17 +84,25 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
   }
   return mutateCombatState(state,change,g.regeneration,g);
  };
- const completeStrike=(state:readonly Combatant[],result:EventResolution):RegisteredEffectResolution=>{
+ const completeStrike=(state:readonly Combatant[],result:EventResolution,childId:string,priorHit=false):RegisteredEffectResolution=>{
+  // A failed visibility flat check does not necessarily clear lastStrikeHit.
+  // Only this subordinate Strike's own finalized attack result opens the save.
+  const freshHit=priorHit||!!result.events?.some(e=>e.instance?.id===childId&&e.type==='check.after'&&e.data.kind==='attack'&&(e.data.degree==='success'||e.data.degree==='criticalSuccess'));
+  if(result.status==='pending')return {...result,continuation:{kind:'strike-result-v1',inner:result.continuation,hit:freshHit,childId}};
   if(result.status!=='continue')return result;
   const next=applyChanges([...state],result.changes??[],mutate,new Set());
-  return {...result,outcome:hit(next)?'hit':'miss'};
+  return {...result,outcome:freshHit&&hit(next)?'hit':'miss'};
  };
  effects.register({type:STRIKE_EFFECT,outcomes:['hit','miss'],validate:state=>issues(state,false),
   begin(state,i,random){
    const a=actorFor(state,actor.id)!,parent=i.action.context.instance!;
-   return completeStrike(state,windows.begin(state,i.action,{instance:{id:i.occurrenceId,rootId:parent.rootId,parentId:parent.id,actorId:a.id,actionId:STRIKE,mode:'subordinate'},targetId,weaponId:b.weapon.id,activity:{map:a.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},random));
+   return completeStrike(state,windows.begin(state,i.action,{instance:{id:i.occurrenceId,rootId:parent.rootId,parentId:parent.id,actorId:a.id,actionId:STRIKE,mode:'subordinate'},targetId,weaponId:b.weapon.id,activity:{map:a.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},random),i.occurrenceId);
   },
-  resume(state,i,value,decision,random){return completeStrike(state,windows.resume(state,i.action,value,decision,random));}
+  resume(state,i,value,decision,random){
+   const saved=value as unknown as {kind:string;inner:Json;hit:boolean;childId:string};
+   if(saved.kind!=='strike-result-v1'||saved.childId!==i.occurrenceId||typeof saved.hit!=='boolean')throw Error('Invalid Strike result continuation');
+   return completeStrike(state,windows.resume(state,i.action,saved.inner,decision,random),i.occurrenceId,saved.hit);
+  }
  });
  function saveRun(state:readonly Combatant[],i:EffectInvocation,random:RandomSource,decisions:readonly DamageDecision[]){
   const target=actorFor(state,targetId);
