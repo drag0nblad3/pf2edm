@@ -95,7 +95,6 @@ export function scamperRequest(id: string, actorId: string, x: number, y: number
 export const ancestryActionIds = [GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER] as const;
 
 const find = (state: readonly Combatant[], id: string) => state.find((c) => c.id === id);
-const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Json;
 const isEnemyOf = (actor: Combatant, other: Combatant) => !other.defeated && (actor.side === 'enemy') !== (other.side === 'enemy');
 
 /** Player Core Goblin Song: 1 target (U/T), 2 (Expert), 4 (Master), 8 (Legendary). */
