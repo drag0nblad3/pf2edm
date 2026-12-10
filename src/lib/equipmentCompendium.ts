@@ -44,7 +44,7 @@ export function resolveEquipmentReference(id:unknown, labels:unknown[], type?:st
  * Explicit IDs remain authoritative; an alias is only a lookup spelling,
  * never a mechanical inference or a fallback for an invalid explicit ID. */
 /** Foundry represents disposable thrown bombs as weapons, not consumable documents. */
-export function isPublishedBomb(e:EquipmentRecord|undefined):e is EquipmentRecord{
+export function isPublishedBomb(e:EquipmentRecord|undefined):e is EquipmentRecord & {type:'weapon';group:'bomb'}{
  return !!e&&e.type==='weapon'&&e.group==='bomb'&&e.t.includes('bomb')&&e.t.includes('consumable');
 }
 export function resolveConsumableReference(id:unknown,label:string):EquipmentRecord|undefined{
