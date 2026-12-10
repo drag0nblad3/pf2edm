@@ -1,4 +1,6 @@
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
+import rawCreatures from '../data/compendium/creatures.json';
+import saveCatalog from '../data/compendium/runtime-monster-save-rules.json';
 import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from './rules/integration/packAnimals';
 /** Exact semantic identity. Explicit source slugs win; legacy authored
  * records without a slug may resolve an exact historical label only. */
@@ -11,6 +13,37 @@ export interface MonsterStrikeRider {
  formula: string;
  category: 'ordinary' | 'precision';
  predicate: 'off-guard' | 'pack';
+ weaponScope?: 'ranged';
+}
+
+const PUBLISHED_PREFIX='Published rule (manual unless separately automated): ';
+/** Full, bounded source clause: weapon scope and precision are independent
+ * of the ability's display name. No partial sentence or extra rider admitted. */
+function rangedPrecisionClause(text:string):MonsterStrikeRider|undefined{
+ const normalized=text.replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.Off-Guard\]/gi,'off-guard');
+ const match=normalized.match(/^The [\w '’-]+['’]s ranged Strikes deal ([1-9]\d?d(?:4|6|8|10|12)) extra precision damage to off-guard creatures\.$/i);
+ return match?{formula:match[1].toLowerCase(),category:'precision',predicate:'off-guard',weaponScope:'ranged'}:undefined;
+}
+export function monsterStrikeRiderApplies(rider:MonsterStrikeRider,weapon:Pick<WeaponAttack,'isRanged'>):boolean{
+ return rider.weaponScope!=='ranged'||weapon.isRanged===true;
+}
+type RangedPrecisionOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'abilities'>;
+type RangedPrecisionSource={name:string;action:string;actions:number|null;text:string;traits:string[];slug?:string};
+const rangedPrecisionRoots=new Map<string,RangedPrecisionSource>();
+for(const source of rawCreatures as unknown as readonly {id:string;abilities:readonly RangedPrecisionSource[]}[]){
+ const rows=source.abilities.filter(a=>a.action==='passive'&&a.actions===null&&!a.traits.length&&rangedPrecisionClause(a.text));
+ if(rows.length===1)rangedPrecisionRoots.set(source.id,rows[0]);
+}
+export const isPublishedRangedPrecisionRoot=(id:string)=>rangedPrecisionRoots.has(id);
+function ownedRangedPrecisionRider(actor:Partial<RangedPrecisionOwner>):MonsterStrikeRider|undefined{
+ const root=actor.monsterSaveRoot;
+ if(actor.side!=='enemy'||!root||root.revision!==saveCatalog.revision||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId)return;
+ const row=rangedPrecisionRoots.get(root.parentId);
+ if(!row)return;
+ const key=monsterAbilityRuleKey({name:row.name,ruleSlug:row.slug});
+ const owned=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===key);
+ if(owned.length!==1||owned[0].name!==row.name||owned[0].type!=='passive'||owned[0].actions!=='free'||!!owned[0].traits?.length||owned[0].description!==PUBLISHED_PREFIX+row.text)return;
+ return rangedPrecisionClause(row.text);
 }
 
 /** Recognize bounded passive damage clauses, not arbitrary ability prose.
@@ -18,6 +51,10 @@ export interface MonsterStrikeRider {
  * independent provenance and remain manual. */
 export function publishedMonsterStrikeRider(ability: EnemyAbility): MonsterStrikeRider | undefined {
  if (ability.type !== 'passive') return;
+ if(ability.actions==='free'&&ability.description.startsWith(PUBLISHED_PREFIX)){
+  const ranged=rangedPrecisionClause(ability.description.slice(PUBLISHED_PREFIX.length));
+  if(ranged)return ranged;
+ }
  const name=monsterAbilityRuleKey(ability);
  if (name !== 'sneak-attack' && name !== 'pack-attack') return;
  const clause=ability.description.replace(/^Published rule \(manual unless separately automated\):\s*/i,'').split(/\.\s|\.$/)[0]
@@ -33,7 +70,7 @@ export function publishedMonsterStrikeRider(ability: EnemyAbility): MonsterStrik
 
 /** Old encounter saves without ability records retain their previous formula
  * behavior. If an actual named source exists, it is authoritative. */
-export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSneakFormula'|'packAttackFormula'>): MonsterStrikeRider[] {
+export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSneakFormula'|'packAttackFormula'> & Partial<RangedPrecisionOwner>): MonsterStrikeRider[] {
  const result: MonsterStrikeRider[]=[];
  for (const [name,predicate,fallback,category] of [
   ['sneak-attack','off-guard',actor.monsterSneakFormula,'precision'],
@@ -42,9 +79,11 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
   const sources=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===name);
   if (sources.length===1) {
    const parsed=publishedMonsterStrikeRider(sources[0]);
-   if (parsed) result.push(parsed);
+   if (parsed && !parsed.weaponScope) result.push(parsed);
   } else if (!sources.length && fallback) result.push({formula:fallback,category,predicate});
  }
+ const ranged=ownedRangedPrecisionRider(actor);
+ if(ranged)result.push(ranged);
  return result;
 }
 

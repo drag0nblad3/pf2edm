@@ -13,7 +13,7 @@ import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration
 import {reviewedSedacthyJaws} from '../integration/sedacthy';
 import {chooseClockworkDefense} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
-import {packTargetKnown,packSeekIssue,hasReviewedEnemySeek} from '../integration/packAnimalSeek';
+import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
 import {chooseMorayJaws} from '../integration/morayJaws';
 import {chooseMistConstrict,chooseWolfWorry} from '../integration/monsterConstrict';
 import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal,chooseImprovedGrab} from '../integration/monsterGrab';
@@ -114,7 +114,7 @@ export function decideEnemyAction(
     (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
   );
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
-  if(livePcs.length===0&&liveParty.length&&hasReviewedEnemySeek(enemy)&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
+  if(livePcs.length===0&&liveParty.length&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
