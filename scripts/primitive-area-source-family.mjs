@@ -1,4 +1,5 @@
 import {deriveLinkedModifier,linkedModifierIndex} from './primitive-linked-modifier-family.mjs';
+import {deriveRadialAttack} from './primitive-radial-attack-source-family.mjs';
 // Whole-source family translator for ordinary area damage plus optional
 // critical-failure condition. No source IDs or names select a mechanic.
 // The full description must match the supported grammar; unfamiliar prose
@@ -88,7 +89,7 @@ export function discoverAreaPrograms(sources,dni,integrability,effects){
  return [...sources.values()].map(source=>{
   if(excluded.has(source.id))return {sourceId:source.id,name:source.name,status:'dni',blocker:'DNI'};
   if(blocked.has(source.id))return {sourceId:source.id,name:source.name,status:'blocked',blocker:'integrability:'+blocked.get(source.id)};
-  const result=linked&&!source.system?.area?deriveLinkedModifier(source,linked):deriveAreaProgram(source);
+  const result=source.system?.area?deriveAreaProgram(source):source.system?.traits?.value?.includes('attack')?deriveRadialAttack(source):linked?deriveLinkedModifier(source,linked):deriveAreaProgram(source);
   return {sourceId:source.id,name:source.name,status:result.ok?'family-complete':'blocked',...(result.ok?{review:result.review}:{blocker:result.reason})};
  });
 }
