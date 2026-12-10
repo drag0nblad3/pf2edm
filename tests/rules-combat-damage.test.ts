@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Combatant, ConditionInstance } from '../src/types/pf2e';
 import { addOrUpdateCondition } from '../src/lib/combatEngine';
-import { planPersistentDamageTicks, removePersistentDamageType, strongestPersistentConditions } from '../src/lib/rules/integration/persistentDamage';
+import { planPersistentDamageTicks, removePersistentDamageType, strongestPersistentConditions, settlePersistentRecovery } from '../src/lib/rules/integration/persistentDamage';
 import { nominalDamageMean, doubledDamageFormula } from '../src/lib/rules/resolution/damageFormula';
 import { rollFormula } from '../src/lib/pf2eRules';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
@@ -276,3 +276,26 @@ if(heroicTurn.status==='completed'){
  assert.equal(heroicTurn.snapshot.state[0].conditions.some(c=>c.name==='Dying'),false);
  assert.equal(heroicTurn.receipt.events.some(e=>e.type==='turn.recover'),true);
 }
+
+import {reconcileConditionDependencies} from '../src/lib/rules/integration/conditionDependencies';
+import {removeLiveConditionSource,reduceLiveCondition,tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+// Recovery removes the exact dependent rider, never unrelated effects.
+const linkedFire:ConditionInstance={...p('fire','1d8'),sourceId:'owner',applicationId:'fire-cast'};
+const linkedWeak:ConditionInstance={name:'Enfeebled',value:1,sourceId:'owner',applicationId:'weak-cast',expiresWithCondition:{name:'Persistent Damage',sourceId:'owner',applicationId:'fire-cast',damageType:'fire'}};
+const unrelatedWeak:ConditionInstance={name:'Enfeebled',value:2,sourceId:'other',applicationId:'other-cast'};
+const linkedActor={...base,conditions:[linkedFire,linkedWeak,unrelatedWeak,p('bleed','1d4')]};
+const recoveredFire=settlePersistentRecovery(linkedActor,[linkedFire],()=>20).actor;
+assert.deepEqual(recoveredFire.conditions,[unrelatedWeak,linkedActor.conditions[3]]);
+assert.deepEqual(settlePersistentRecovery(linkedActor,[linkedFire],()=>1).actor.conditions,linkedActor.conditions);
+// A rejected weaker packet must not lose a surviving dependency.
+assert.ok(addOrUpdateCondition(linkedActor.conditions,{...linkedFire,damageFormula:'1d4',applicationId:'weaker'}).includes(linkedWeak));
+assert.ok(!addOrUpdateCondition(linkedActor.conditions,{...linkedFire,damageFormula:'2d8',applicationId:'replacement'}).includes(linkedWeak));
+const linkedSick:ConditionInstance={name:'Sickened',value:2,sourceId:'owner',applicationId:'sick-cast',spellDC:18};
+const linkedPain:ConditionInstance={...p('mental','1d4'),sourceId:'owner',applicationId:'pain-cast',expiresWithCondition:{name:'Sickened',sourceId:'owner',applicationId:'sick-cast'}};
+assert.ok(reduceLiveCondition([linkedSick,linkedPain],'Sickened',1).includes(linkedPain));
+assert.equal(reduceLiveCondition([linkedSick,linkedPain],'Sickened',2).length,0);
+assert.equal(removeLiveConditionSource([linkedSick,linkedPain],'Sickened','owner','sick-cast').length,0);
+const expiring={...linkedSick,durationRounds:1,expiresOnId:base.id,expiresAt:'end' as const};
+assert.equal(tickConditionDurations([{...base,conditions:[expiring,linkedPain]}],[base.id],'end').combatants[0].conditions.length,0);
+assert.deepEqual(reconcileConditionDependencies([linkedWeak,unrelatedWeak]),[unrelatedWeak]);
+console.log('Exact condition lifetimes survive partial recovery and expire with the owning persistent or Sickened application');

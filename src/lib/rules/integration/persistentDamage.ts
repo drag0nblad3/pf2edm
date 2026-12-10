@@ -1,4 +1,5 @@
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
+import {reconcileConditionDependencies} from './conditionDependencies';
 import {druidPersistentRecoveryDC} from '../../playerRules';
 import {heritagePersistentRecoveryDC} from '../../ancestryHeritageRules';
 import {canonicalDamageType} from '../../damagePackets';
@@ -24,7 +25,7 @@ export function strongestPersistentConditions(conditions:readonly ConditionInsta
 }
 export function removePersistentDamageType(conditions:readonly ConditionInstance[],type:string):ConditionInstance[]{
  const canonical=canonicalDamageType(type);
- return conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==canonical);
+ return reconcileConditionDependencies(conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==canonical));
 }
 export function mergePersistentCondition(conditions:readonly ConditionInstance[],incoming:ConditionInstance):ConditionInstance[]{
  if(incoming.name!=='Persistent Damage')throw Error('Expected persistent damage condition');
@@ -32,7 +33,9 @@ export function mergePersistentCondition(conditions:readonly ConditionInstance[]
  const type=persistentDamageType(incoming);
  const related=conditions.filter(c=>c.name==='Persistent Damage'&&persistentDamageType(c)===type);
  const [strongest]=strongestPersistentConditions([...related,{...incoming,damageType:type}]);
- return [...removePersistentDamageType(conditions,type),strongest];
+ // Reconcile only after selecting the winner; removing and re-adding the
+ // same surviving occurrence must not prematurely expire its dependents.
+ return reconcileConditionDependencies([...conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==type),strongest]);
 }
 
 import {rollPersistentDamage,rollPersistentRecovery} from '../effects/persistentDamage';
