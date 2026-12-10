@@ -183,7 +183,7 @@ assert.equal(attemptHazardSearch(searchScene,foundState,[searcher],{},searcher.i
 console.log('Campaign side-area Search: secret discovery, current HP/activity/rank gates, persisted attempt and no forced entry');
 
 import {hazardToolkitAvailability,prepareHazardDisable,attemptCampaignHazardDisable} from '../src/lib/campaigns/hazardSearch';
-const disabler={...searcher,equipment:["Thieves' Toolkit"],skills:{thievery:{modifier:9,profRank:2}}} as CharacterSheet;
+const disabler={...searcher,equipment:["Thieves' Toolkit"],weapons:[],consumables:[],skills:{thievery:{modifier:9,profRank:2}},attributes:{str:0,dex:6,con:0,int:0,wis:0,cha:0}} as CharacterSheet;
 const ready={accessAndToolkitReady:true,triggerSettlementReady:true};
 assert.equal(hazardToolkitAvailability(disabler),'ordinary');
 assert.equal(hazardToolkitAvailability({equipment:["Thieves' Toolkit (Replacement Picks)"]}),'missing');
@@ -198,6 +198,10 @@ assert.equal(attemptCampaignHazardDisable(searchScene,foundState,{...disabler,cu
 assert.equal(attemptCampaignHazardDisable(searchScene,foundState,{...disabler,skills:{...disabler.skills,thievery:{modifier:99,profRank:0}}},{},ready,'check-1',never),undefined);
 const disableSuccess=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-1',()=>9)!;
 assert.equal(disableSuccess.state.phase,'disabled');assert.equal(disableSuccess.minutes,0.1);
+const infiltrator={...disabler,equipment:["Thieves' Toolkit (Infiltrator)"]};
+const improved=attemptCampaignHazardDisable(searchScene,foundState,infiltrator,{},ready,'improved-kit',()=>9)!;
+assert.equal(improved.check?.total,disableSuccess.check?.total!+1);
+
 assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-2',()=>2)?.state.phase,'discovered');
 const criticalDisable=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-3',()=>1)!;
 assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3'});
