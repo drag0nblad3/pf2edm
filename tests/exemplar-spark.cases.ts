@@ -65,3 +65,20 @@ assert.equal(scopedClassModifiers(healed[0],'ac',{ranged:false}).length,0);
 assert.equal(scopedClassModifiers(healed[0],'ac').length,0);
 assert.equal(stackModifiers([...scopedClassModifiers(healed[0],'ac',{ranged:true}),{source:'other',type:'status',value:1}]).total,2);
 assert.equal(scopedClassDyingMaximum({...shifted[0],feats:[]}),4);
+
+import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifiers';
+{
+ const seerSheet=buildCharacterSheetFromDraft(createRecommendedDraft('Animist',1));
+ const seer={id:'seer',side:'pc' as const,className:'Animist',level:1,feats:seerSheet.feats};
+ assert.equal(scopedClassModifiers(seer,'ac',{originTraits:['spirit']})[0]?.value,1);
+ assert.equal(scopedClassModifiers(seer,'will',{originTraits:['undead','incorporeal']})[0]?.value,1);
+ assert.equal(scopedClassModifiers(seer,'will',{originTraits:['undead']}).length,0);
+ assert.equal(scopedClassModifiers(seer,'will').length,0);
+ assert.equal(scopedClassModifiers({...seer,feats:[]},'ac',{originTraits:['spirit']}).length,0);
+ const draft=createRecommendedDraft('Gunslinger',1);
+ const pistolero=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='way'?{...c,value:'Way of the Pistolero — deception'}:c)});
+ const initBonus=resolveInitiativeModifier(pistolero,0,[],'perception');
+ assert.ok(initBonus.trace.some(t=>t.applied&&t.modifier.source==='actions:EeM0Czaep7G5ZSh5'&&t.modifier.value===2));
+ assert.equal(resolveInitiativeModifier({...pistolero,feats:[]},0,[],'perception').total,0);
+ assert.equal(resolveInitiativeModifier(pistolero,0,[{source:'other',type:'circumstance',value:3}],'perception').trace.some(t=>t.applied&&t.modifier.source==='actions:EeM0Czaep7G5ZSh5'),false);
+}
