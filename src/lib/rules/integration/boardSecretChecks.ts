@@ -66,6 +66,7 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
 
     const intel=getEnemyKnowledge(target);
     const willRoll=!intel.rkSecretFailedPcIds.includes(activeCombatant.id)&&!getRecallEscalationInfo(intel).exhausted;
+    if(automatic&&!willRoll)return;
     let fortune=false;
     if(etudeCasterId&&willRoll&&currentSkill.fixedTotal===undefined){
       const caster=combatants.find(c=>c.id===etudeCasterId);
