@@ -6,7 +6,7 @@ import type {MutationPort} from '../core/transactions';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import {validCompiledRecurringHealing} from '../effects/compiledRecurringHealing';
-import {isLiving,receivesVoidHealing} from '../../spellEffects';
+import {recurringHealingEligible} from './compiledRecurringHealing';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 
 const type='primitive.native-recurring-healing';
@@ -29,7 +29,7 @@ export function nativePrimitiveRecurringHealing(lookup:(id:string)=>ActionDefini
   const def=definition(action.source,effect);
   if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound recurring healing recipient');
   const target=state.find(a=>a.id===recipientId),member=def.members[0];
-  if(!target||member.kind!=='recurring-healing'||member.eligibility==='living'&&!isLiving(target)||member.eligibility==='void-healing'&&!receivesVoidHealing(target))throw Error('Invalid recurring healing physiology');
+  if(!target||member.kind!=='recurring-healing'||!recurringHealingEligible(target,member.eligibility))throw Error('Invalid recurring healing physiology');
   return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
