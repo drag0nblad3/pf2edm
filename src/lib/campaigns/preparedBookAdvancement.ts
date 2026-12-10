@@ -4,6 +4,7 @@ import {resolveSpellEntry} from '../pf2eCompendium';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from '../rules/spellcasting/magusSpellcasting';
 import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
 import {slotRanks} from '../spellcasting';
+import {necromancerSlotCapacity} from '../rules/spellcasting/lateClassSlots';
 import {ordinaryFullListCapacity,settleFullListPreparedAdvance} from './preparedSpellAdvancement';
 import {witchPatron} from '../rules/integration/witchPatrons';
 import {curriculumProgressionValid,advanceReviewedCurriculum,REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL} from '../rules/integration/curriculumResources';
@@ -19,9 +20,9 @@ const norm=normalizeRulesName;
  * No generic rank-wide learning and no refilling prepared slots. */
 export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
  if(pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>20||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
- if(!wizard&&!magus&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
- sc.tradition!==((wizard||magus)?'arcane':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
+ const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',necromancer=pc.className==='Necromancer',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
+ if(!wizard&&!magus&&!necromancer&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
+ sc.tradition!==((wizard||magus)?'arcane':necromancer?'occult':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
  !sc.preparedSlots||!Array.isArray(sc.preparedCantrips))return;
  if(wizard){
   // Other theses have distinct acquisition/resource obligations.
@@ -31,9 +32,11 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
   }else if(pc.subclass!=='School of Unified Magical Theory')return;
  }else if(magus){
   if(sc.curriculum||toLevel>(sc.magusSlotModel==='impossible-magic'?8:6))return;
+ }else if(necromancer){
+  if(sc.curriculum||toLevel>8)return;
  }else if(sc.curriculum||pc.companions?.filter(c=>c.kind==='familiar').length!==1)return;
  const remastered=magus&&sc.magusSlotModel==='impossible-magic';
- const capacityFor=magus?(remastered?remasteredMagusSlotCapacity:pinnedBoundedSlotCapacity):ordinaryFullListCapacity;
+ const capacityFor=magus?(remastered?remasteredMagusSlotCapacity:pinnedBoundedSlotCapacity):necromancer?necromancerSlotCapacity:ordinaryFullListCapacity;
  const before=capacityFor(pc.level),capacity=capacityFor(toLevel),ranks=Object.keys(before);
  if(slotRanks(sc).join(',')!==ranks.join(',')||Object.keys(sc.preparedSlots).some(r=>!ranks.includes(r)))return;
  const known=new Set<string>();
@@ -41,11 +44,11 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  for(const entry of sc.spells){
   const hit=lookupCompendiumSpell(entry.name),name=norm(entry.name);
   if(!hit?.sourceId||hit.sourceId!==entry.publishedSpellSourceId||entry.isFocus||entry.isInnate||entry.rank!==hit.r||
-   !hit.tr.includes(sc.tradition)||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
+   !(hit.tr.includes(sc.tradition)||necromancer&&entry.rank===1&&norm(entry.name)==='harm')||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
   known.add(name);
  }
- if(sc.spells.filter(s=>s.rank===0).length<(magus?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus?5:6)+2*(pc.level-1))return;
- if(sc.preparedCantrips.some(n=>!knows(n,0)))return;
+ if(sc.spells.filter(s=>s.rank===0).length<(magus||necromancer?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus||necromancer?5:6)+2*(pc.level-1))return;
+ if(sc.preparedCantrips.some(n=>!knows(n,0))||necromancer&&!knows('Harm',1))return;
  for(const r of ranks.map(Number)){
   const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum);
   if(sc.slotsMax[r]!==count||list?.length!==count||list.filter(s=>s.expended).length!==(sc.slotsUsed[r]??0)||
@@ -64,7 +67,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  const ordinary=rows.filter(s=>!s.ra||s.ra==='common').map(choice).sort(order);
  const curriculum=needsCurriculum?rows.filter(s=>s.r===maxRank&&s.rm===1&&curriculumNames.includes(norm(s.n))).map(choice).sort(order):[];
  if(ordinary.length<2||needsCurriculum&&!curriculum.length)return;
- return {pool:sc,capacity,ordinary,curriculum,needsCurriculum,bounded:magus,fixedGrants};
+ return {pool:sc,capacity,ordinary,curriculum,needsCurriculum,bounded:magus||necromancer,fixedGrants};
 }
 function resolved(req:Requirement,choice:Choice,level:number):SpellEntry|undefined{
  const entry=resolveSpellEntry(choice.name,choice.rank,req.pool.tradition,level);
