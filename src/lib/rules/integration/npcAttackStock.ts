@@ -1,4 +1,5 @@
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import {standaloneThrownRecord,reviewedStandaloneProfile} from './standaloneThrownProfiles';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
 import type {StateChange} from '../core/contracts';
@@ -14,7 +15,11 @@ const profile=(w:WeaponAttack)=>JSON.stringify([w.id,w.name,w.group,w.attackBonu
 export function authoredNpcAttackStock(a:Combatant,w:WeaponAttack,enc:CombatEncounterData):'unlimited'|'finite'|'unverified'{
  if(a.side!=='enemy'||!a.sourceEnemyId||!npcExpendableAttack(w))return 'unverified';
  const placements=enc.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(placements.length!==1||placements[0].compendiumId||a.monsterSaveRoot||a.id!=='comb-en-'+placements[0].id+'-'+enc.enemies.indexOf(placements[0]))return 'unverified';
+ if(placements.length!==1||a.id!=='comb-en-'+placements[0].id+'-'+enc.enemies.indexOf(placements[0]))return 'unverified';
+ if(placements[0].compendiumId){
+  const row=standaloneThrownRecord(placements[0].compendiumId);
+  if(!row||row.quantity!==null||row.weaponId!==w.id||reviewedStandaloneProfile(a)?.id!==w.id||a.monsterSaveRoot?.parentId!==row.parentId)return 'unverified';
+ }else if(a.monsterSaveRoot)return 'unverified';
  const owned=a.weapons.filter(v=>v.id===w.id),placed=placements[0].weapons.filter(v=>v.id===w.id);
  if(owned.length!==1||placed.length!==1||profile(owned[0])!==profile(w)||profile(placed[0])!==profile(w))return 'unverified';
  const stock=placements[0].attackStock;

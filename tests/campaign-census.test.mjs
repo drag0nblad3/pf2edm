@@ -182,7 +182,9 @@ test('census delta lists turned-on occurrences and flags any automated occurrenc
  assert.equal(reordered.turnedOff,0);assert.equal(reordered.removedOwned,0);
  const regression=censusDelta(old,report('head',[spell('slot:0','Heal','spells:heal','manual'),spell('slot:1','Fear','spells:fear','manual')]));
  assert.equal(regression.turnedOff,1);
- assert.equal(censusDelta(base,report('head',[entry('a','manual')])).turnedOff,1);
+ const removed=censusDelta(base,report('head',[entry('a','manual')]));
+ assert.equal(removed.turnedOff,0);assert.equal(removed.removedPlacement,1);
+ assert.match(removed.markdown,/Campaign placement changes/);
 
 });
 
@@ -262,18 +264,4 @@ import './campaign-census-execution.cases.mjs';
 
 import './campaign-census-party.cases.mjs';
 
-test('census recognizes mechanically matching healing dose aliases without promoting partial activation',()=>{
- const sourceId='equipment:healing-test';
- const item={id:'dose',name:'Minor Healing Potion',category:'potion',healFormula:'1d8',quantity:2,usedThisSession:0,equipmentSourceId:sourceId};
- const pc={id:'p',name:'Hero',level:2,feats:[],spellcasters:[],equipment:[item.name],weapons:[],consumables:[item]};
- const source={id:sourceId,pack:'equipment',type:'consumable',name:'Healing Potion (Minor)',parentId:null,publication:{license:'ORC'},system:{category:'potion',damage:{kind:'healing',formula:'1d8'},uses:{max:1}}};
- const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc],defenseProbes:{p:{consumables:[{itemId:'dose',sourceId,route:'native-healing-consumable',activationVerified:true,issues:['bind:published-consumable-activation-not-bound']}]}}}],playerReport:{rows:[],sourceCommit:'rev',archiveRevision:'archive'},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev',archiveSources:[source]};
- const report=buildCampaignCensus(inputs);
- assert.equal(report.entries.length,1);
- assert.equal(report.entries[0].status,'partial');
- assert.equal(report.entries[0].activationVerified,true);
- assert.ok(!report.entries[0].blockers.includes('bind:consumable-source-not-exact'));
- const wrong=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],characters:[{...pc,consumables:[{...item,healFormula:'1d10'}]}]}]});
- assert.equal(wrong.entries[0].status,'manual');
- assert.ok(wrong.entries[0].blockers.includes('bind:consumable-source-not-exact'));
-});
+import './campaign-census-healing-alias.cases.mjs';
