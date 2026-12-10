@@ -26,7 +26,7 @@ import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
-import { createHeftCrateHandler } from './dockhandHeftCrate';
+import { createHeftCrateHandler,readHeftCratePlan } from './dockhandHeftCrate';
 import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
 import {publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
@@ -63,7 +63,7 @@ localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
-const rangedStart=createRangedStrikeStart(geometry,mutate);
+const rangedStart=createRangedStrikeStart(geometry,mutate,{[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
