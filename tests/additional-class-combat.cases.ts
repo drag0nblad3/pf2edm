@@ -126,3 +126,11 @@ assert.ok(withSecond);
 assert.equal(guardianTauntContributions(withSecond,foe.id,[ally.id],true).guardians.length,2);
 assert.deepEqual(guardianTauntContributions(withSecond,foe.id,[ally.id,guardianActor.id],true).guardians,[secondGuardian.id]);
 assert.equal(guardianTauntContributions(withSecond,foe.id,[guardianActor.id,secondGuardian.id],true).guardians.length,0);
+
+import {COVERED_RELOAD,hasCoveredReload,planEquipmentAction} from '../src/lib/rules/integration/equipmentActions';
+const sniper=buildCharacterSheetFromDraft(createRecommendedDraft('Gunslinger',1));
+const sniperActor={...thrallOwner,id:'sniper',className:'Gunslinger',feats:sniper.feats};
+assert.equal(hasCoveredReload(sniperActor),true);
+assert.equal(hasCoveredReload({...sniperActor,feats:sniperActor.feats!.filter(f=>f.publishedFeatSourceId!==COVERED_RELOAD)}),false);
+assert.equal(hasCoveredReload({...sniperActor,className:'Fighter'}),false);
+assert.equal(planEquipmentAction([sniperActor],sniperActor.id,COVERED_RELOAD,{kind:'weapon',weaponId:'missing'},commandGeometry).route,'rejected');
