@@ -1478,6 +1478,22 @@
       ],
       "target": "ally",
       "recurringHealing": true
+    },
+    {
+      "sourceId": "spells:gSUQlTDYoLDGAsCP",
+      "sourceFingerprint": "c8c126cd36d3fe60f987d4b1b02e43d15400ee3f8932eed59e1b7094aef1de57",
+      "dependencies": [
+        {
+          "id": "spell-effects:C1GAlZ6Gmmw0QIJN",
+          "fingerprint": "2bfd5dd6ee7fe36931bc2eb0c5b72bf6495c2c6c1ebbcd3d00ed4a55067d6261"
+        }
+      ],
+      "target": "ally",
+      "recurringHealing": true,
+      "sustainTemporaryHp": true,
+      "castTraits": [
+        "auditory"
+      ]
     }
   ]
 }
