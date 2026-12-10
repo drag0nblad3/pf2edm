@@ -27,7 +27,7 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
   const origin=state.find(a=>a.id===originId),target=state.find(a=>a.id===targetId),data=policy(effect.data);
   const producer=action.effects.find(e=>e.id===effect.read?.effectId);
   if(!origin||origin.defeated||!target||!data||new Set(state.map(a=>a.id)).size!==state.length||action.target.min!==1||action.target.max!==1||effect.scope!=='target'||!eligible(state,originId,targetId,action.source)||
-   (data.formula!==undefined?!!effect.read||data.recipient==='recipient'&&target.defeated:originId===targetId||!producer||producer.type!=='primitive.native-damage'||producer.scope!=='target'||!['damage','hp-lost','capped-damage'].includes(effect.read?.output??'')))throw Error('Unbound temporary HP recipient or damage receipt');
+   (data.formula!==undefined?!!effect.read||data.recipient==='recipient'&&target.defeated:originId===targetId||!producer||producer.scope!=='target'||!(producer.type==='primitive.native-damage'&&['damage','hp-lost','capped-damage'].includes(effect.read?.output??'')||producer.type==='primitive.native-condition'&&effect.read?.output==='total-hp-lost')))throw Error('Unbound temporary HP recipient or damage receipt');
   return data.recipient==='origin'?origin:target;
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
@@ -52,7 +52,7 @@ export function nativePrimitiveTemporaryHp(lookup:(id:string)=>ActionDefinition|
   if(!isRecord(d))return {ok:false,reason:'Invalid temporary HP data'};
   if(!authority?.ordinaryTemporaryHp||review.action.target.min!==1||review.action.target.max!==1||op.scope!=='target')return {ok:false,reason:'Temporary HP requires one reviewed recipient'};
   if(exact(d,['recipient','rounds','formula']))return policy(d)?{ok:true,data:d}:{ok:false,reason:'Invalid temporary HP formula'};
-  if(!exact(d,['recipient','rounds','valueOutput','producerId',...(Object.hasOwn(d,'multiplier')?['multiplier']:[])])||!['damage','hp-lost','capped-damage'].includes(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Expected exact numeric receipt'};
+  if(!exact(d,['recipient','rounds','valueOutput','producerId',...(Object.hasOwn(d,'multiplier')?['multiplier']:[])])||!['damage','hp-lost','capped-damage','total-hp-lost'].includes(String(d.valueOutput))||!isNonemptyString(d.producerId))return {ok:false,reason:'Expected exact numeric receipt'};
   const data={recipient:d.recipient,rounds:d.rounds,...(d.multiplier!==undefined?{multiplier:d.multiplier}:{})};
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid temporary HP duration or recipient'};
  }},mutate(state,change){
