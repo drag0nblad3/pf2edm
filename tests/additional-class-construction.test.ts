@@ -78,3 +78,18 @@ for(const group of ['firearm','crossbow'] as const){
  assert.equal(getClassWeaponRank('Gunslinger',1,'advanced',group),2);
  assert.equal(getClassWeaponRank('Gunslinger',5,'advanced',group),4);
 }
+
+import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
+assert.deepEqual(defaultOwnedRuleDisposition('class-features:qbTwR81TKsv4fOHk'),[]);
+const armor=nativeArmorCheckProfile(guardian);
+assert.ok(armor);
+const protectedGuardian={id:'guardian-test',side:'pc' as const,level:1,feats:guardian.feats,wearingArmor:true,armorCheck:armor};
+const strike=[{type:'slashing',amount:10}];
+assert.equal(resolveDamagePackets(protectedGuardian,strike).total,9);
+assert.equal(resolveDamagePackets({...protectedGuardian,level:8},strike).total,5);
+assert.equal(resolveDamagePackets({...protectedGuardian,wearingArmor:false},strike).total,10);
+assert.equal(resolveDamagePackets({...protectedGuardian,armorCheck:undefined},strike).total,10);
+assert.equal(resolveDamagePackets({...protectedGuardian,feats:[]},strike).total,10);
+assert.equal(resolveDamagePackets(protectedGuardian,[{type:'fire',amount:10}]).total,10);

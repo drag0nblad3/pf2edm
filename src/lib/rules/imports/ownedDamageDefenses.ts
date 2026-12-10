@@ -2,9 +2,10 @@ import type {Combatant} from '../../../types/pf2e';
 import type {RuleElement,RuleIssue} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {collectDefaultCombatSources,type FeatOwner} from './runtimeModifiers';
+import {lookupEquipment} from '../../equipmentCompendium';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 
-type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'>>;
+type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'|'armorCheck'|'wearingArmor'>>;
 const registry=new RuleRegistry();
 const selector='damage-mitigation';
 /** Collect source-backed defenses into the existing damage owner. Nothing is
@@ -26,11 +27,13 @@ export function ownedDamageDefenses(actor:Owner){
    if('code' in t)continue;
    elements.push({id:JSON.stringify([owner.id,r.id,i]),type:t.type,
     source:{id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',
-      origin:'foundryvtt/pf2e@'+resistance.catalog.revision+':'+r.file},data:t.data});
+      origin:'foundryvtt/pf2e@'+resistance.catalog.revision+':'+r.file},data:t.data,predicate:t.predicate});
   }
  }
+ const armor=actor.wearingArmor&&actor.armorCheck?lookupEquipment(actor.armorCheck.sourceId):undefined;
+ const options=armor?.type==='armor'&&['light','medium','heavy'].includes(armor.category??'')?['armor:category:'+armor.category]:[];
  const result=registry.collect(elements,{actorId:owner.id,targetIds:[],actionId:'damage:owned-defenses',
-  source:{id:'damage:owned-defenses',kind:'basic',name:'Damage mitigation'},traits:{},facts:{},options:[],
+  source:{id:'damage:owned-defenses',kind:'basic',name:'Damage mitigation'},traits:{},facts:{},options,
   roll:{id:'damage:owned-defenses',kind:'damage',selector,subjectId:owner.id}});
  return {weaknesses:result.damageDefenses.filter(d=>d.kind==='weakness').map(d=>({type:d.require[0],value:d.value})),
   resistances:result.damageDefenses.filter(d=>d.kind==='resistance').map(d=>({type:d.require[0],value:d.value})),
