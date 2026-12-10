@@ -109,7 +109,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
-  const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl):undefined;
+  const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices):undefined;
   if(additionalFeatures){
     feats.push(...additionalFeatures.records);
     for(const f of additionalFeatures.records)seen.add(generalSkillFeatIdentity(f.name));

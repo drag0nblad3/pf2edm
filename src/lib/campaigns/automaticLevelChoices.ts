@@ -13,11 +13,12 @@ export function seedAutomaticLevelDraft(pc:CharacterSheet,selectedBoosts?:readon
  const priority:AttributeKey[]=[pc.keyAbility,'con',weaponAbility,'wis','dex','cha','int','str'];
  const boosts=requirement.boostCount?(selectedBoosts?[...selectedBoosts]:[...new Set(priority)].slice(0,4)):[];
  if(!requirement.boostCount&&selectedBoosts?.length)return;
- const classChoices=requirement.classChoices.map(c=>({
-   sourceId:c.sourceId,flag:c.flag,
-   value:(pc.fighterWeaponGroup&&c.options.includes(pc.fighterWeaponGroup)?pc.fighterWeaponGroup:undefined)
-    ??pc.weapons.find(w=>c.options.includes(w.group))?.group??c.options[0],
- }));
+ const selected=new Set<string>();
+ const classChoices=requirement.classChoices.map(c=>{
+   const value=(pc.fighterWeaponGroup&&c.options.includes(pc.fighterWeaponGroup)?pc.fighterWeaponGroup:undefined)
+    ??pc.weapons.find(w=>c.options.includes(w.group))?.group??c.options.find(o=>!selected.has(o))??'';
+   selected.add(value);return {sourceId:c.sourceId,flag:c.flag,value};
+ });
  return {...draft,boosts,classChoices};
 }
 
