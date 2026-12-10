@@ -5,6 +5,7 @@ import {strikeGreenlightIssues} from './strikeGreenlight';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
+import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
 import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
 import {rollFormula} from '../../pf2eRules';
 import {scaleSpellDamagePackets} from '../../spellEffects';
@@ -137,7 +138,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);
    if(originAfter?.actionsRemaining!==origin.actionsRemaining-d.actions)issues.push(degree+' action debit differs');
    if(d.authoredIndex!==undefined&&originAfter){
-    if(!originAfter.abilityResources?.entries.length)issues.push('Authored use not recorded');
+    if((ability.oncePerTargetPerEncounter||ability.frequency&&ability.frequency!=='unlimited')&&!originAfter.abilityResources?.entries.length)issues.push('Authored use not recorded');
     if(ability.oncePerTargetPerEncounter&&!enemyAbilityIssue(originAfter,ability,d.authoredIndex,encounter.id,g.round,target.id))issues.push('Target use not limited after save');
    }
    for(const p of outcome.persistent??[]){
@@ -156,6 +157,8 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 }
 
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const healing=authoredEnemyHealingIssues(actor,ability,encounter);
+ if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);

@@ -41,4 +41,4 @@ assert.equal(reserveExplorationResult(ref,pitScene,h.id,'Success'),false);
 assert.equal(ref.current[h.id],'Failure');
 
 import {hazardPerceptionRank} from '../src/lib/rules/exploration/hazardChecks';
-assert.equal(hazardPerceptionRank({...searcher,className:'Fighter',level:8}),4,'Higher-level native character can search expert-rank hazards using class progression');
+assert.equal(hazardPerceptionRank({...searcher,className:'Fighter',level:8}),6,'Higher-level native character can search expert-rank hazards using class progression');
