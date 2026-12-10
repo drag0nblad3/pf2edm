@@ -1,3 +1,4 @@
+import {timedConsumableCheckModifiers} from './timedConsumableEffects';
 import {oracleCurseConditions} from '../../oracleClass';
 import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
@@ -18,7 +19,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    duration:{kind:'until-removed'},
    ...(c.value===undefined?{}:{value:c.value}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
-   ...(c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
+   ...(c.name==='Consumable Effect'?{checkModifiers:timedConsumableCheckModifiers(c)}:c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
    ...(c.allowedActionIds!==undefined?{allowedActionIds:c.allowedActionIds}:{}),
  }));
  // The source effect makes the recipient off-guard for its entire clock.

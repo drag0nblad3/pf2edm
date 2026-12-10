@@ -1,0 +1,13 @@
+import type {EffectDefinition} from '../core/contracts';
+
+export const MANIPULATE_SEQUENCE='activity.manipulate-sequence';
+export type Step='draw-carried-consumable'|'consume-carried-consumable'|'recover-penalty';
+export const supported=new Set<Step>(['draw-carried-consumable','consume-carried-consumable','recover-penalty']);
+/** A pre-effect sequence for activities whose intermediate interactions
+ * have no independently modelled persistent mutation. The subsequent
+ * registered effects own the actual resource expenditure and outcome.
+ * Do not use for activities that must commit a separate equipment move. */
+export function manipulateSequenceEffect(id:string,steps:readonly Step[]):EffectDefinition{
+ if(!id||!steps.length||steps.length>3||steps.some(s=>!supported.has(s)))throw Error('Unsupported Manipulate sequence');
+ return {id,type:MANIPULATE_SEQUENCE,data:{steps:[...steps]}};
+}
