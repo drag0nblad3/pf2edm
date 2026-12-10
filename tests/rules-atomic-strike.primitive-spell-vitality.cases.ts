@@ -198,3 +198,19 @@ for(const [name,rank,amount,rounds] of [['Blessing of Vigor',2,6,3],['Spiritual 
  const rejected=executeCompiledEffectSpell(invalid,request,0,spellGeometry,random);
  assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,invalid);
 }
+
+// Ordinary hex casting with the witch's own familiar present.
+{
+ const spell=resolvePrimitiveSpell('Life Boost',1,'focus',3,true);
+ const caster:import('../src/types/pf2e').Combatant={...spellHero,level:3,className:'Witch',playerSubclass:'Spinner of Threads',currentHp:1,maxHp:40,focusPointsCurrent:2,focusPointsMax:2,focusSpells:[spell],hexCastThisTurn:false,conditions:[]};
+ const familiar:import('../src/types/pf2e').Combatant={...saveEnemy,id:'life-boost-familiar',side:'pc',masterCombatantId:caster.id,companionKind:'familiar',currentHp:10,maxHp:10,conditions:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1));assert.equal(option.spell.conditionApplied,undefined);
+ const initial=initialCombatantSnapshot([caster,familiar]);
+ const request=compiledEffectSpellRequest('native-life-boost',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:1},caster.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Fixed hex rolled');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Life Boost receipt');
+ const after=result.snapshot.state[0];assert.equal(after.focusPointsCurrent,1);assert.equal(after.actionsRemaining,2);assert.equal(after.hexCastThisTurn,true);assert.equal(after.witchPatronTriggerRound,spellGeometry.round);
+ assert.equal(after.compiledEffects?.recurringHealing?.[0].member.amount,4);assert.equal(settleCompiledRecurringHealing(result.snapshot.state,[after.id])[0].currentHp,5);
+ assert.equal(buildCastOptions(after).find(o=>o.spell.name===spell.name)?.usable,false);
+}
