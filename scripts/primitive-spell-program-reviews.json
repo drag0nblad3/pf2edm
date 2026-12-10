@@ -852,6 +852,37 @@
       "sourceId": "spells:sxQZ6yqTn0czJxVd",
       "sourceFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
       "target": "area"
+    },
+    {
+      "sourceId": "spells:cB17yFc9456Pyfec",
+      "sourceFingerprint": "c06c6796ef20eac89aa76fc8be7655f8a229b74cc44aed4149cb077bbac2d76e",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
     }
   ]
 }
