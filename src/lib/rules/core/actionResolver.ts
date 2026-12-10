@@ -1,9 +1,9 @@
-import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json, ActionInstance, ContinuationPhase, RuleRollScope } from './contracts';
+import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleTrace, StateChange, RuleRequirement, ReactionDecision, ActionInstance, ContinuationPhase, RuleRollScope } from './contracts';
 import { matchesPredicate, isJson, isNonemptyString } from './predicates';
 import { validModifier, validException, validRequirement } from './definitionValidation';
 import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
-import { applyChanges, checkRevision, commitResolution, findReceipt, publishPending, sameRequest, sameDecision, type MutationPort, type RuleSnapshot, type TransactionReceipt, type PendingTransaction } from './transactions';
+import { applyChanges, checkRevision, commitResolution, findReceipt, publishPending, sameRequest, sameDecision, type RuleSnapshot, type PendingTransaction } from './transactions';
 
 import { RecordedRandom, sourceCheckpoint, restoreSource } from './transactionSupport';
 

@@ -11,7 +11,6 @@ import { panacheSpeedBonus } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
-import { isWall } from './visibility';
 
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 

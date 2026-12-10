@@ -1,4 +1,4 @@
-import {advanceEffects,isValidEffectDuration,type EffectDuration,type DurationEvent,type TimedEffect} from './durations';
+import {advanceEffects,isValidEffectDuration,type DurationEvent,type TimedEffect} from './durations';
 import {settleEffectAction,type EffectActionRequest,type EffectActionBinding} from './effectActions';
 
 /** Each member is an already-created runtime occurrence, never a condition

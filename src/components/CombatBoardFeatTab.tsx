@@ -2,14 +2,9 @@ import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
-import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
+import { CombatActionFilter, PinButton } from './CombatActionFilter';
 import {
-  buildCombatantInspect,
-  buildConsumableInspect,
   buildFeatInspect,
-  buildSpellInspect,
-  buildWeaponInspect,
-  useInspect,
 } from './InspectOverlay';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 

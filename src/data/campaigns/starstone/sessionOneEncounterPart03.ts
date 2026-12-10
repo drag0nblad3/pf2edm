@@ -1,9 +1,6 @@
 import {
-  CampaignState,
   CombatEncounterData,
-  ForeshadowingSeed,
   GridTile,
-  SessionModule,
 } from '../../../types/pf2e';
 import { prepareEncounterTokens } from '../../../lib/sessionPrep';
 import cairnlandsCausewayMap from '../../../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
@@ -198,10 +195,10 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
         {
           id: 'sapper-flask',
           name: "Lesser Alchemist's Fire",
-          group: 'other',
+          group: 'bomb',
           attackBonus: 6,
           damageDice: 1,
-          damageDie: 6,
+          damageDie: 8,
           damageBonus: 0,
           damageType: 'fire',
           propertyRunes: [],
@@ -210,7 +207,13 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
           reachFt: 5,
           reload: 0,
           loaded: true,
-          traits: ['Alchemical', 'Fire'],
+          equipmentSourceId: 'equipment:yd3kEK21YknZLlcT',
+          traits: ['Alchemical', 'Bomb', 'Consumable', 'Fire', 'Splash'],
+          damageComponents: [
+            { formula: '1d8', type: 'fire' },
+            { formula: '1', type: 'fire', category: 'persistent' },
+            { formula: '1', type: 'fire', category: 'splash' },
+          ],
         },
         {
           id: 'sapper-knife',

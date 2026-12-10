@@ -4,7 +4,7 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
 import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches} from './impreciseWaterSense';
-import {hasReviewedKeenEyes,keenEyesSeekModifiers} from './keenEyes';
+import {keenEyesSeekModifiers} from './keenEyes';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
 import {getPf2eDistanceFt3D,footprintCells,creatureDistanceFt} from '../combat/gridGeometry';

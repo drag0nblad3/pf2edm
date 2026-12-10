@@ -1,0 +1,53 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionDefinition,EffectDefinition,Json,RuleSource,StateChange} from '../core/contracts';
+import type {EffectInvocation} from '../core/effectRegistry';
+import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
+import type {MutationPort} from '../core/transactions';
+import type {CompiledEffectDefinition} from '../effects/compiledEffects';
+import {equalJson,isJson,isRecord} from '../core/predicates';
+import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
+
+const type='primitive.native-timed-modifier';
+const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid timed modifier evidence');return v;};
+const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+export interface NativeTimedModifierReview {ordinaryTimedModifier:true}
+type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
+function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDefinition|undefined{
+ const d=effect.data;
+ if(!exact(d,['recipient','selectors','value','type','rounds','effectTrait'])||d.recipient!=='recipient'||!Array.isArray(d.selectors)||!d.selectors.length||!d.selectors.every(x=>typeof x==='string')||typeof d.rounds!=='number'||!Number.isSafeInteger(d.rounds)||d.rounds<1||d.rounds>600||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||!d.value||d.type!=='status'&&d.type!=='circumstance'||d.effectTrait!==null&&typeof d.effectTrait!=='string')return;
+ const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:d.rounds,seconds:d.rounds*6},members:[{id:source.id+'/rule:'+effect.id,kind:'modifier',selectors:d.selectors as string[],value:d.value,type:d.type,predicate:d.effectTrait===null?{all:[]}:{option:'effect:trait:'+d.effectTrait},requiresEffectTraits:d.effectTrait!==null}]};
+ return liveCompiledEffectIssue(def)?undefined:def;
+}
+/** One parameterized finite modifier grant. Reuse existing compiled effect
+ * ownership, stacking, expiry and checkpoint validation. */
+export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string}):{contract:PrimitiveNativeContract<Combatant[],NativeTimedModifierReview>;mutate:MutationPort<Combatant[]>}{
+ function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
+  const def=definition(action.source,effect);
+  if(!def||!eligible(state,originId,recipientId,action.source))throw Error('Unbound timed modifier recipient');
+  return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock});
+ }
+ function invoke(state:readonly Combatant[],v:EffectInvocation){
+  const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
+  if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))throw Error('Unbound timed modifier invocation');
+  transition(state,action,v.effect,context.actorId,v.targetId,v.occurrenceId);
+  return {instance,targetId:v.targetId,originId:context.actorId};
+ }
+ return {contract:{maxPlanOccurrences:1,fanout:'independent',handler:{type,targetScoped:true,
+  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-modifier-preflight',ruleId:v.effect.id,message:String(e)}];}},
+  begin(state,v){
+   const {instance,targetId,originId}=invoke(state,v);
+   return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':modifier',type,entityId:targetId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId}}]};
+  }
+ },bind(op,review,authority){
+  const effect={id:op.id,type,data:op.data};
+  if(!authority.ordinaryTimedModifier||!definition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed modifier grant'};
+  return {ok:true,data:op.data};
+ }},mutate(state,change){
+  const d=change.data;
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId'])||![d.actionId,d.effectId,d.transactionId,d.originId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid modifier receipt');
+  const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
+  const id=JSON.stringify([d.transactionId,d.effectId,change.entityId]);
+  if(!action||!effect||!equalJson(json(action.source),json(change.source))||change.id!==id+':modifier')throw Error('Unbound modifier receipt');
+  return transition(state,action,effect,String(d.originId),change.entityId,id);
+ }};
+}

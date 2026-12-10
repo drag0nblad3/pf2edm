@@ -50,7 +50,7 @@ import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 import { isMonkStance, monkStanceAttack } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, selectedRangerWardenSpells, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerFavoredTerrainGranted, computeDraftAttributes } from './characterBuilderChoices';
 import { auditDraftArchetypes } from './characterBuilderDefaults';
 import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
 import { mundaneWeaponProfile } from './inventoryWeapon';

@@ -21,7 +21,6 @@ import { HEFT_CRATE } from '../lib/rules/integration/battlefieldObjects';
 import { GUARD_RELOAD } from '../lib/rules/integration/guardWeapons';
 import { wispDarkState } from '../lib/rules/integration/wispVisibility';
 import { type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
-import { Shield } from 'lucide-react';
 import { Combatant, CombatLogEntry, DegreeOfSuccess } from '../types/pf2e';
 import { degreeLabel } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';

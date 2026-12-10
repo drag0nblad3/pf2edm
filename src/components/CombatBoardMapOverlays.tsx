@@ -2,7 +2,7 @@ import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview'
 import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
-import { RotateCcw, Shield, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { SkillKey } from '../types/pf2e';
 import { tileKey } from '../lib/combatEngine';
 import { getEnemyWoundStatus } from '../lib/enemyIntel';

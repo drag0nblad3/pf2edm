@@ -5,7 +5,6 @@ import {diagonalSteps,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {detectionFor} from '../combat/stealthDetection';
 import {getEnemyKnowledge} from '../combat/enemyDeduction';
-import {hasCondition} from '../combat/conditionState';
 import {movementAllowanceFt,reviewedFlySpeed,type ReachableCell} from '../combat/reachability';
 import {reactiveStrikeCandidates,movementSuppressesReactions} from './legacyReactiveStrike';
 import {forceBarrageProjectiles,planProjectileAllocation} from './spellAllocation';

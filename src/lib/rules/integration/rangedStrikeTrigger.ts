@@ -1,6 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ResolverPorts,PreparedAction} from '../core/actionResolver';
-import type {EventResolution,RuleEvent,RandomSource,Json,ReactionDecision} from '../core/contracts';
+import type {EventResolution,RuleEvent,Json} from '../core/contracts';
 import {applyChanges,type MutationPort} from '../core/transactions';
 import {createManipulateReactionDriver,rangedAttackThreats,manipulateThreats,rootReactionWindowsEnabled,rootManipulateReactionIssue} from './manipulateReactionDriver';
 import {STRIKE,strikePilotIssues} from './atomicStrike';

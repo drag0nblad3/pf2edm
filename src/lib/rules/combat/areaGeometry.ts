@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, sizeSquares, nearestLegalAnchor, footprintWidth } from './gridGeometry';
+import { tileKey, nearestLegalAnchor, footprintWidth } from './gridGeometry';
 export { sizeSquares, occupiedSquareKeys } from './gridGeometry';
 import { isWall, checkLineAndCover } from './visibility';
 
