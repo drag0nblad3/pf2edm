@@ -27,7 +27,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'armorCheck'|'wearingArmor'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);

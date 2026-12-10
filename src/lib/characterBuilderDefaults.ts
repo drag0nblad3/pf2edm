@@ -65,7 +65,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     }
     const trained = new Set([...builderLockedSkills(draft),...draft.trainedSkills]);
     const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
+    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(!isAdditionalClass(cls.name)&&level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
     const attributes=computeDraftAttributes({...draft,level});
     // Grants from dedications accepted earlier in slot order count toward later prerequisites.
     const dedications=resolveDedications({className:cls.name,level,
@@ -184,11 +184,11 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const prog=getClassProgressionProfile(draft.className);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
   const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
-  const trained=new Set<SkillKey>([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
+  const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);
   const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
   const skills={} as Record<SkillKey,ProficiencyRank>;
-  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(!isAdditionalClass(cls.name)&&lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
   const source=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
   const floor=(key:string,fallback:ProficiencyRank)=>(source?.[key]??fallback) as ProficiencyRank;
   return {perception:floor('perception',rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels)),
