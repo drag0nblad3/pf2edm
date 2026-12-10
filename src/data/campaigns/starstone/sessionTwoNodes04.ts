@@ -3,7 +3,6 @@ import type { SessionNode } from '../../../types/pf2e';
 import { FUTURE_SESSION_BATTLEMAPS } from '../../tokenAssets';
 
 const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
-const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s2-townhouse-entry': {
