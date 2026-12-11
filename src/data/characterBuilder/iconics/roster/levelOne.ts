@@ -12,7 +12,7 @@ type Stat = [number,number,number,number,number,number];
 type Strike = [string,WeaponAttack['group'],number,number,number,string,string[],number?,number?];
 type Profile = {
   attr: Stat; defenses: [number,number,number,number,number,number]; heritage:string; background:string;
-  trained: string; lores:string[]; feats: [ImportedFeat['category'],string][]; gear:string[];
+  trained: string; lores:string[]; feats: [ImportedFeat['category'],string,string?][]; gear:string[];
   strikes: Strike[]; languages:string[]; subclass?:string; key?:AttributeKey; vision?:CharacterSheet['vision'];
   speed?:number; shield?:CharacterSheet['shield']; spells?:[string[],string[],number]; focus?:[string[],number];
   supplies?:[string,number][]; specials:string[]; keepCompanions?:boolean;
@@ -35,7 +35,7 @@ const profiles: Record<string,Profile> = {
   kyra: {
     attr:[2,1,0,0,4,2], defenses:[16,16,7,3,4,9], heritage:'Versatile Human',background:'Acolyte',subclass:'Cloistered Cleric of Sarenrae',
     trained:'athletics diplomacy medicine performance religion',lores:['Scribing Lore'],
-    feats:[['Ancestry','Haughty Obstinacy'],['Class','Domain Initiate'],['General','Armor Proficiency'],['Skill','Student of the Canon']],
+    feats:[['Ancestry','Haughty Obstinacy'],['Class','Domain Initiate','Fire'],['General','Armor Proficiency'],['Skill','Student of the Canon']],
     strikes:[['Scimitar','sword',5,6,2,'slashing',['Forceful','Sweep']],['Sling','sling',4,6,1,'bludgeoning',['Propulsive'],50,1]],
     gear:['Chain Shirt','Healer’s Toolkit','Wooden Religious Symbol','Scimitar','Sling','Sling Bullets (×10)'],
     supplies:[['Minor Healing Potion',1]],languages:['Common','Kelish'],specials:['Remastered Divine Font (4× Heal)','Holy Sanctification'],
@@ -165,9 +165,9 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     const rank=trained.has(s.key)?2:0;
     return [s.key,{modifier:attributes[s.ability]+(rank?3:0),profRank:rank}];
   })) as CharacterSheet['skills'];
-  const feats=p.feats.map(([category,name])=>classifyImportedFeat(name,category,1));
+  const feats=p.feats.map(([category,name,extra])=>classifyImportedFeat(name,category,1,extra));
   const sc=original.spellcasters[0];
-  const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},
+  const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},preparedSlots:undefined,preparedCantrips:undefined,
     spells:[...p.spells[0].map(n=>resolveSpellEntry(n,0,sc.tradition,1)),...p.spells[1].map(n=>resolveSpellEntry(n,1,sc.tradition,1))]}]:[];
   const consumables=(p.supplies??[]).flatMap(([name,quantity],i)=>{
     const item=matchLootToConsumable(name,original.id+'-l1-'+i);
