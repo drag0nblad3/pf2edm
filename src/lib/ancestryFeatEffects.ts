@@ -7,7 +7,7 @@ import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttac
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
-import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants} from './ancestryAcquisition';
+import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -211,6 +211,7 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
 ];
 export function ancestryFeatBonusGrants(feats:readonly ImportedFeat[],fallbackFeats:readonly AncestryBonusGrant[]=[]):AncestryBonusGrant[]{
  return [...[...ancestryFixedBonusGrants,...fallbackFeats].filter(g=>hasNativeAncestryFeat(feats,g.sourceFeat)).map(g=>({...g})),
+   ...ownedFixedAncestryBonusGrants(feats).map(row=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat})),
    ...ownedFixedAncestrySkillGrants(feats).flatMap(row=>[row.extra,...(row.secondExtra?[row.secondExtra]:[])].map(extra=>({name:row.grant,category:'Skill' as const,sourceFeat:row.feat,...(extra?{extra}:{})})))];
 }
 export function stepDamageDie(die:number,step:number):number{
