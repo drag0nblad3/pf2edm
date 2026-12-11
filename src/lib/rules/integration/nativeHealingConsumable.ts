@@ -1,3 +1,4 @@
+import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement} from './reviewedMutagenLifecycle';
 import {grantRecurringConsumableTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,StateChange,ReactionDecision,EventResolution,RuleEvent} from '../core/contracts';
@@ -73,6 +74,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
+  // Other polymorph owners and Mutagenist exceptions need their own independent authority.
+  if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||activeReviewedMutagens(recipient.conditions).length>1||recipient.className==='Alchemist'))return 'Mutagen recipient requires reviewed polymorph authority';
   if(item.healFormula&&recipient.voidHealing)return 'Invalid living allied healing recipient';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
@@ -90,6 +93,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    if(!Number.isInteger(value)||value<1||value>sides)throw Error('Invalid healing die');
    return value;
   }):0;
+  const recipient=state.find(c=>c.id===recipientId)!;
+  const mutagen=reviewedMutagen(item.equipmentSourceId);
+  const natural=mutagen&&activeReviewedMutagens(recipient.conditions).length?dice[cursor++]:undefined;
   if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
   const paid=state.map(c=>{
    if(c.id!==actorId)return c;
@@ -101,8 +107,11 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
   const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'}):{state:paid,restored:0};
-  const grant=timedConsumableGrant(item,g.nowSeconds,recipientId);
-  const effected=grant?settleCombatConditionGrants(healed.state,recipientId,[grant]):healed.state;
+  const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId);
+  const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
+  const grant=replacement&&!replacement.apply?undefined:incoming;
+  const base=replacement?healed.state.map(c=>c.id===recipientId?{...c,conditions:replacement.conditions}:c):healed.state;
+  const effected=grant?settleCombatConditionGrants(base,recipientId,[grant]):base;
   const next=reconcileCombatMutation(state,grant?effected.map(c=>c.id===recipientId?grantRecurringConsumableTemporaryHp(c,grant.sourceId):c):effected);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored};
@@ -158,6 +167,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const item=itemFor(state.find(c=>c.id===actorId)!,itemId)!;
    const roll=dieRollerFromRandom(rng),dice:number[]=[];
    if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
+   if(reviewedMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
    const {amount,restored}=settle(state,dice);
    const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,dice,amount,restored}};
    return {changes:[change],events:[{id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId}}],trace:[]};

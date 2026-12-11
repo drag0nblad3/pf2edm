@@ -1,11 +1,13 @@
 import type {ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
 import type {NumericModifier} from '../resolution/modifiers';
+import {reviewedMutagens} from './reviewedMutagenLifecycle';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
+ ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.resistance,seconds:d.seconds,traits:[],stoneBody:true as const}])),
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:c21stU5rhN4F2fZl':{formula:'5d6+12',bonus:2,seconds:600,traits:['disease','poison']},
@@ -115,6 +117,7 @@ export function isPersistentTimedConsumable(c:ConditionInstance){
 export function timedConsumableCheckModifiers(c:ConditionInstance):readonly EffectCheckModifier[]{
  const def=reviewedGrant(c);
  if(!def)return [];
+ if(def.stoneBody)return [{kind:'check',selector:'reflex',type:'untyped',value:-2}];
  if(def.willBonus)return [{kind:'check',selector:'save',attribute:'wis',type:'item',value:def.bonus},...(def.fearBonus?[{kind:'check' as const,selector:'save' as const,attribute:'wis' as const,type:'item' as const,value:def.fearBonus,anyEffectTraits:['fear']}]:[])];
  if(!def.traits.length)return [];
  if(def.fortitudeOnly)return [{kind:'check',selector:'save',attribute:'con',type:'item',value:def.bonus,anyEffectTraits:def.traits}];
@@ -126,7 +129,7 @@ export function timedConsumableSpeedModifiers(conditions:readonly ConditionInsta
  return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.landSpeed?[{source:c.sourceId!,type:'status' as const,value:def.bonus}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing'].map(type=>({type,value:def.bonus})):def?.resistanceType?[{type:def.resistanceType,value:def.bonus}]:[];});
 }
 
 export function timedConsumableDarkvision(conditions:readonly ConditionInstance[]):boolean{
@@ -188,4 +191,8 @@ export function timedConsumableScopedSaveModifiers(conditions:readonly Condition
   if(!d||nowSeconds!==undefined&&c.expiresAtSeconds!==undefined&&c.expiresAtSeconds<=nowSeconds)return [];
   return d.afflictionSave&&eligibleAffliction||d.devilSave&&devil?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];
  });
+}
+
+export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>reviewedGrant(c)?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:[]);
 }

@@ -134,6 +134,11 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
     if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
     if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
+    if(def.stoneBody){
+     const baseline={...t,conditions:[],side:'ally' as const,speedFt:25,compiledEffects:undefined};
+     const active={...baseline,conditions:[expected]};
+     if(movementAllowanceFt(active,[active],'stride')!==15||resolveEffectSave(active,'reflex').total!==resolveEffectSave(baseline,'reflex').total-2||!projectPacketDefenses(active).resistances.some(r=>r.type==='piercing'&&r.value>=def.bonus)||!projectPacketDefenses(active).resistances.some(r=>r.type==='slashing'&&r.value>=def.bonus))issues.push('probe:mutagen-stone-body');
+    }
     if(def.swimEqualsLand){
      const baseline={...t,conditions:[],speedFt:30,side:'pc' as const,compiledEffects:undefined};
      const active={...baseline,conditions:[expected]};
