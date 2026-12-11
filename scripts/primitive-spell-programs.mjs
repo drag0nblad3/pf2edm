@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {groupedDamageProgram,receiptHpProgram,linkedDefenseProgram} from './primitive-spell-grouped.mjs';
+import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const archive=p=>read(p).trim().split('\n').map(JSON.parse);
@@ -51,6 +52,13 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
+  if(review.selectedDefense){
+   requireThat(review.target==='ally'&&!cantrip&&!focus&&!attack&&review.dependencies?.length===1,'Unsupported selected defense review');
+   const plan=compileSelectedDefenseSpell(s,effects.get(review.dependencies[0].id));
+   const row=selectedDefenseProgramRow(plan,compilePrimitiveSteps);
+   requireThat(row,'Uncompilable selected defense source');
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:plan.rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles:row.profiles,rangeText:plan.rangeText,castChoice:row.castChoice,targetRanks:row.targetRanks});continue;
+  }
   if(review.linkedDefense){
    const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
    const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');

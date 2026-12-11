@@ -6,7 +6,7 @@ import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
-import {projectPrimitiveSaveSpell} from '../../compendium/primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice} from '../../compendium/primitiveSpellDisplay';
 import {legacyPreparationAccess} from './preparationAccess';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
@@ -246,9 +246,9 @@ export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry
   // Re-resolve only exact published timed-buff roots. A stored manual flag
   // must not override a now-supported canonical rank profile. Other custom
   // or malformed profiles retain their existing fail-closed handling.
-  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&isBasicTimedBuffSource(spell.publishedSpellSourceId)){
+  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&(isBasicTimedBuffSource(spell.publishedSpellSourceId)||requiresPrimitiveCastChoice(spell))){
     const canonical=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&canonical.rankProfiles)
+    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&(canonical.rankProfiles||requiresPrimitiveCastChoice(canonical)))
       return {...canonical,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
   }
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
@@ -315,6 +315,7 @@ function heightenSpellDisplay(spell: SpellEntry, rank: number): SpellEntry {
     },
     rank
   ),hit,rank);
+  if(requiresPrimitiveCastChoice(spell)&&requiresPrimitiveCastChoice(h)&&!h.manualOnly)return {...h,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
   return {
     ...spell,
     rank,
