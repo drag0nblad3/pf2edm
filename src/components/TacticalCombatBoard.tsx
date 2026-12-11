@@ -1,3 +1,4 @@
+import { tryBoardObjectItem } from './boardObjectItems';
 import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
 import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
 import { useTacticalBoardPresentationState } from './useTacticalBoardPresentationState';
@@ -34,7 +35,6 @@ import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
 import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
-import { tryBoardObjectItem } from './boardObjectItems';
 import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
 
@@ -726,7 +726,7 @@ function useTacticalBoardController({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
-  const handleUseConsumable = (itemId: string) => executeBoardConsumable({ tryObjectItem:id=>tryBoardObjectItem(activeCombatant,combatantSnapshot.state,id,inspectedTile,boardStrikeGeometry(),dispatchBoardTransaction,()=>++pilotSequence.current,showResultBanner), pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId);
+  const handleUseConsumable = (itemId: string,mutagenSkill?:string) => executeBoardConsumable({ tryObjectItem:id=>tryBoardObjectItem(activeCombatant,combatantSnapshot.state,id,inspectedTile,boardStrikeGeometry(),dispatchBoardTransaction,()=>++pilotSequence.current,showResultBanner), pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId,mutagenSkill);
 
   /**
    * PF2e Remastered Companion, Eidolon & Minion RAW Controls
@@ -767,7 +767,7 @@ function useTacticalBoardController({
       publishTurnBoundary(result);
       return;
     }
-    if(nativeRegeneration){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
+    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length)){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
     if(recovery&&!legacyRecovery){
       executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
     }

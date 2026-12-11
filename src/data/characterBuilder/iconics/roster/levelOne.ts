@@ -2,6 +2,7 @@ import type { AttributeKey, CharacterSheet, ImportedFeat, WeaponAttack } from '.
 import { ALL_SKILLS } from '../../../../lib/pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCompendium';
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
+import {bindAuthoredScroll,scrollAcquisition} from '../../../../lib/rules/spellcasting/scrollCasting';
 import { matchLootToConsumable } from '../../../outfitterCatalog';
 import { objectItemSupply } from '../../../../lib/rules/integration/transformedObjectItems';
 import { bindAuthoredScroll } from '../../../../lib/rules/spellcasting/scrollCasting';
@@ -13,7 +14,7 @@ type Stat = [number,number,number,number,number,number];
 type Strike = [string,WeaponAttack['group'],number,number,number,string,string[],number?,number?];
 type Profile = {
   attr: Stat; defenses: [number,number,number,number,number,number]; heritage:string; background:string;
-  trained: string; lores:string[]; feats: [ImportedFeat['category'],string][]; gear:string[];
+  trained: string; lores:string[]; feats: [ImportedFeat['category'],string,string?][]; gear:string[];
   strikes: Strike[]; languages:string[]; subclass?:string; key?:AttributeKey; vision?:CharacterSheet['vision'];
   speed?:number; shield?:CharacterSheet['shield']; spells?:[string[],string[],number]; focus?:[string[],number];
   supplies?:[string,number][]; specials:string[]; keepCompanions?:boolean;
@@ -29,14 +30,14 @@ const profiles: Record<string,Profile> = {
     attr:[4,2,2,1,0,0], defenses:[20,18,5,7,7,3], heritage:'Skilled Human',background:'Farmhand',
     trained:'acrobatics athletics crafting diplomacy intimidation occultism',lores:['Farming Lore','Warfare Lore'],
     feats:[['Ancestry','Natural Ambition'],['Class','Double Slice'],['Class','Reactive Shield'],['Feature','Shield Block'],['Skill','Assurance (Athletics)'],['Feature','Reactive Strike']],
-    strikes:[['Longsword','sword',9,8,4,'slashing',['Versatile P']],['Shield Boss','shield',9,6,4,'bludgeoning',[]],bow(7)],
+    strikes:[['Longsword','sword',9,8,4,'slashing',['Versatile P']],['Shield Boss','shield',9,6,4,'bludgeoning',['Attached to Shield']],bow(7)],
     shield:shield('Wooden Shield',2,3,12), gear:['Breastplate','Longsword','Wooden Shield','Shield Boss','Shortbow','Arrows (×20)','Mug'],
     supplies:[['Minor Healing Potion',1]],languages:['Common','Goblin','Kelish'],specials:['Expert Martial Weapons'],
   },
   kyra: {
     attr:[2,1,0,0,4,2], defenses:[16,16,7,3,4,9], heritage:'Versatile Human',background:'Acolyte',subclass:'Cloistered Cleric of Sarenrae',
     trained:'athletics diplomacy medicine performance religion',lores:['Scribing Lore'],
-    feats:[['Ancestry','Haughty Obstinacy'],['Class','Domain Initiate'],['General','Armor Proficiency'],['Skill','Student of the Canon']],
+    feats:[['Ancestry','Haughty Obstinacy'],['Class','Domain Initiate','Fire'],['General','Armor Proficiency'],['Skill','Student of the Canon']],
     strikes:[['Scimitar','sword',5,6,2,'slashing',['Forceful','Sweep']],['Sling','sling',4,6,1,'bludgeoning',['Propulsive'],50,1]],
     gear:['Chain Shirt','Healer’s Toolkit','Wooden Religious Symbol','Scimitar','Sling','Sling Bullets (×10)'],
     supplies:[['Minor Healing Potion',1]],languages:['Common','Kelish'],specials:['Remastered Divine Font (4× Heal)','Holy Sanctification'],
@@ -164,6 +165,8 @@ function pinnedScroll(name:string,id:string){
   const scroll=bindAuthoredScroll({id,name,category:'scroll',quantity:1,usedThisSession:0},inscription[1],Number(inscription[2]));
   return scroll.scrollSpell?scroll:null;
 }
+/** Published profile retained as a migration reference, not native runtime authority. */
+export function openingIconicProfile(id:string){return profiles[id.replace(/^iconic-/,'')];}
 export function levelOneIconic(original:CharacterSheet):CharacterSheet {
   const p=profiles[original.id.replace(/^iconic-/,'')];
   if(!p)throw new Error('Missing level-one iconic profile: '+original.id);
@@ -174,13 +177,17 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     const rank=trained.has(s.key)?2:0;
     return [s.key,{modifier:attributes[s.ability]+(rank?3:0),profRank:rank}];
   })) as CharacterSheet['skills'];
-  const feats=p.feats.map(([category,name])=>classifyImportedFeat(name,category,1));
+  const feats=p.feats.map(([category,name,extra])=>classifyImportedFeat(name,category,1,extra));
   const sc=original.spellcasters[0];
-  const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},
+  const spellcasters=p.spells&&sc?[{...sc,attackBonus:7,spellDC:17,slotsMax:{1:p.spells[2]},slotsUsed:{1:0},preparedSlots:undefined,preparedCantrips:undefined,
     spells:[...p.spells[0].map(n=>resolveSpellEntry(n,0,sc.tradition,1)),...p.spells[1].map(n=>resolveSpellEntry(n,1,sc.tradition,1))]}]:[];
   const consumables=(p.supplies??[]).flatMap(([name,quantity],i)=>{
     const item=matchLootToConsumable(name,original.id+'-l1-'+i)??pinnedScroll(name,original.id+'-l1-'+i)??objectItemSupply(name,original.id+'-l1-'+i,quantity);
-    return item?[{...item,quantity,usedThisSession:0}]:[];
+    if(item)return [{...item,quantity,usedThisSession:0}];
+    // The authored rank is explicit; do not infer ranks from bare labels.
+    const inscription=/^Scroll of (.+) \(Rank ([1-3])\)$/.exec(name);
+    if(inscription&&scrollAcquisition(inscription[1],Number(inscription[2])))return [bindAuthoredScroll({id:original.id+'-l1-'+i,name,category:'scroll',quantity,usedThisSession:0,effectNote:''},inscription[1],Number(inscription[2]))];
+    return [];
   });
   const equipment=[...commonGear,...p.gear,...(p.supplies??[]).map(([name,qty])=>qty===1?name:name+' (×'+qty+')')];
   const has=(name:string)=>p.feats.some(([,n])=>n===name);

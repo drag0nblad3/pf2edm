@@ -126,8 +126,11 @@ const bestAttribute = (attrs: Record<AttributeKey, number>, keys: AttributeKey[]
 
 /** Published Eldritch Archer cantrips require a spell attack roll and a
  * common source in the selected tradition. Use the same choices in the UI. */
+export function dedicationCantripChoices(tradition:SpellTradition,attackOnly=false):string[]{
+  return [...new Set(listCompendiumSpells(s=>!!s.sourceId&&s.r===0&&!s.fo&&(!attackOnly||!!s.atk)&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).map(s=>s.n))];
+}
 export function dedicationAttackCantrips(tradition:SpellTradition):string[]{
-  return listCompendiumSpells(s=>!!s.sourceId&&s.r===0&&!s.fo&&!!s.atk&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).map(s=>s.n);
+  return dedicationCantripChoices(tradition,true);
 }
 
 export function resolveDedications(input: DedicationInput): DedicationResult {
@@ -268,20 +271,29 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
     // Spellcasting -------------------------------------------------------
     const sc = def.spellcasting;
     if (sc && !(sc.onlyWithoutSlots && input.hasSlotSpellcasting)) {
+      const chosenTradition = (['arcane','divine','occult','primal'] as const).find(t=>t===choice.tradition);
       const tradition: SpellTradition =
-        sc.tradition === 'option' ? choice.tradition ?? option?.tradition ?? 'arcane'
-        : sc.tradition === 'choice' ? choice.tradition ?? 'arcane'
+        sc.tradition === 'option' ? option?.tradition ?? chosenTradition ?? 'arcane'
+        : sc.tradition === 'choice' ? chosenTradition ?? 'arcane'
         : sc.tradition;
       const abilities = Array.isArray(sc.ability) ? sc.ability : [sc.ability];
       const ability = choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities);
       const attackOnly=def.foundryId==='oyLkqhDGwGGj40ME';
-      const pool = attackOnly ? dedicationAttackCantrips(tradition) : input.cantripPool(tradition);
-      const picked = (choice.cantrips ?? []).flatMap(n=>{
-        if(!n.trim())return [];
-        const exact=attackOnly?pool.find(p=>normalizeRulesName(p)===normalizeRulesName(n)):n;
+      const catalog = dedicationCantripChoices(tradition,attackOnly);
+      // Preserve recommended defaults without restricting legal player picks.
+      const legal = new Map(catalog.map(n=>[normalizeRulesName(n),n]));
+      const preferred = input.cantripPool(tradition).flatMap(n=>{
+        const exact=legal.get(normalizeRulesName(n));return exact?[exact]:[];
+      });
+      const pool = [...new Set([...preferred,...catalog])];
+      // Resolve saved selections against the same eligible pool as the UI.
+      // Stale cross-tradition choices and duplicate aliases cannot grant spells.
+      const eligible = new Map(pool.map(n=>[normalizeRulesName(n),n]));
+      const picked = [...new Set((choice.cantrips ?? []).flatMap(n=>{
+        const exact=typeof n==='string'?eligible.get(normalizeRulesName(n)):undefined;
         return exact?[exact]:[];
-      }).slice(0, sc.cantripsKnown);
-      const cantrips = [...picked, ...pool.filter((n) => !picked.includes(n))].slice(0, sc.cantripsKnown);
+      }))].slice(0, sc.cantripsKnown);
+      const cantrips = [...picked, ...[...eligible.values()].filter(n=>!picked.includes(n))].slice(0,sc.cantripsKnown);
       result.spellcasting.push({
         dedication: def.name, className: def.className ?? def.name.replace(/ Dedication$/, ''), tradition,
         castingType: sc.castingType, ability, cantripsKnown: sc.cantripsKnown, cantripsPrepared: sc.cantripsPrepared, cantrips,

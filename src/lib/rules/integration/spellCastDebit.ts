@@ -1,3 +1,4 @@
+import {isBardComposition} from './bardComposition';
 import {recordPsychicCast} from './psychicPsyche';
 import type {CastKind} from '../../spellcasting';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
@@ -20,6 +21,8 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  const plan=planCastExecution(actor,selection);
  if(!plan.ok)return plan;
  const {spell}=plan;
+ const composition=isBardComposition(spell);
+ if(composition&&actor.compositionUsedThisTurn)return {ok:false,reason:'Only one composition can be cast per turn'};
  if(expectedSpell&&JSON.stringify(spell)!==JSON.stringify(expectedSpell))return {ok:false,reason:'Casting definition changed'};
  const issue=spellCastingIssue(actor,spell);
  if(issue)return {ok:false,reason:issue};
@@ -27,6 +30,6 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  if(!debit)return {ok:false,reason:'Action resources unavailable'};
  // Apply both changes to a new state, without mutating the source. MAP is
  // charged at the spell attack attempt, not merely starting a spell.
- const next=applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?recordPsychicCast({...c,...plan.resources}):c);
+ const next=applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{})}):c);
  return {ok:true,spell,state:next,casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
 }

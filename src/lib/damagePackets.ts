@@ -36,8 +36,8 @@ export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
  return d===t||d==='all'||d==='all-damage'||d==='physical'&&physicalDamage(t);
 }
-export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'>,type:string):string|undefined{
- return (target.immunities??[]).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
+export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'|'id'|'compiledEffects'>,type:string):string|undefined{
+ return [...(target.immunities??[]),...compiledDamageDefenses(target.compiledEffects,target.id).immunities].find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
 }
 
 const defenseSelector=(type:string)=>type==='all'?'all-damage':type;
@@ -58,7 +58,7 @@ export function projectPacketDefenses(target:Defenses){
   for(const row of rows){const type=defenseSelector(canonicalDamageType(row.type));byType.set(type,Math.max(byType.get(type)??0,row.value));}
   return [...byType].map(([type,value])=>({type,value}));
  };
- const immunities=[...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
+ const immunities=[...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...timed.immunities.filter(t=>!suppressed.includes(t)&&t!=='fall-damage'),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
  const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
  const resistances=strongest([...(target.resistances??[]),...ownedResistances,...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
