@@ -187,3 +187,89 @@ assert.equal(thaumaturgeLanternLights([{...lanternActor,lanternLit:false}]).leng
 assert.equal(thaumaturgeLanternLights([{...lanternActor,defeated:true}]).length,0);
 assert.equal(thaumaturgeLanternLights([{...lanternActor,x:9}])[0].x,9);
 
+
+import {planAutomaticPf2eLevelUp,applyPf2eLevelUpDraft} from '../src/lib/campaigns/characterAdvancement';
+import {implementForActivity} from '../src/lib/rules/integration/implementActivitySwap';
+{
+ // Real native advancement -> persisted character -> encounter -> actions.
+ const first=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',4),subclassName:'Wand Implement (Fire)'});
+ const intent=planAutomaticPf2eLevelUp(first);
+ assert.ok(intent.ok,intent.ok?'':intent.reason);
+ const leveled=applyPf2eLevelUpDraft(first,intent.draft);
+ assert.ok(leveled.ok,leveled.ok?'':leveled.reason);
+ assert.deepEqual(leveled.character.secondImplement,{kind:'chalice'});
+ const saved=JSON.parse(JSON.stringify(leveled.character)) as typeof leveled.character;
+ const pc:Combatant={...initializeCombatants([saved],speedEncounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,conditions:[],currentHp:20,maxHp:60};
+ assert.equal(pc.thaumaturgeImplement,'wand');
+ assert.equal(pc.thaumaturgeFirstImplement,'wand');
+ assert.equal(pc.thaumaturgeWandType,'fire');
+ assert.deepEqual(pc.secondImplement,{kind:'chalice'});
+ const geometry={encounter:speedEncounter,tileMap:speedTiles,strike:{encounter:speedEncounter,tileMap:speedTiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:pc.id}};
+ const enemy:Combatant={...pc,id:'second-implement-enemy',side:'enemy',className:undefined,sourceCharacterId:undefined,sourceEnemyId:'second-implement-fixture',x:pc.x+1,conditions:[],reactionAvailable:false,weaknesses:[],resistances:[],immunities:[],saves:{fortitude:0,reflex:-20,will:0},currentHp:100,maxHp:100};
+ const initial=initialCombatantSnapshot([pc,enemy]);
+ const sip=dispatchCombatAction(initial,drinkChaliceRequest('second-implement-sip',pc.id,pc.id,'sip'),0,geometry,{next:()=>0.5});
+ const held=sip.snapshot.state[0];
+ assert.equal(sip.route.route,'resolver');
+ assert.equal(held.thaumaturgeImplement,'chalice');
+ assert.equal(held.actionsRemaining,2);
+ assert.equal(held.tempHp,5);
+ assert.deepEqual(held.heldWeaponHands,pc.heldWeaponHands);
+ assert.equal(initial.state[0].thaumaturgeImplement,'wand');
+ const wand=dispatchCombatAction(sip.snapshot,flingMagicRequest('second-implement-fling',pc.id,enemy.id,false),sip.snapshot.revision,geometry,{next:()=>0.5});
+ assert.equal(wand.route.route,'resolver');
+ assert.equal(wand.snapshot.state[0].thaumaturgeImplement,'wand');
+ assert.equal(wand.snapshot.state[0].thaumaturgeWandType,'fire');
+ assert.equal(wand.snapshot.state[0].actionsRemaining,0);
+ assert.ok(wand.snapshot.state[1].currentHp<enemy.currentHp);
+ assert.equal(implementForActivity({...pc,feats:pc.feats?.filter(f=>f.publishedFeatSourceId!=='class-features:Z8WpDAdAXyefLB7Q')},'chalice'),undefined);
+ assert.equal(implementForActivity({...pc,heldWeaponHands:{}},'chalice'),undefined);
+}
+
+import {adeptWandElement,wandDamageTypes,wandRangeFt} from '../src/lib/rules/integration/implementAdept';
+import {implementAdeptOptions} from '../src/lib/campaigns/implementAdeptAdvancement';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+{
+ let sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Thaumaturge',1),subclassName:'Wand Implement (Fire)'});
+ for(let level=2;level<=6;level++){
+  const intent=planAutomaticPf2eLevelUp(sheet);
+  assert.ok(intent.ok,intent.ok?'':intent.reason);
+  const next=applyPf2eLevelUpDraft(sheet,intent.draft);
+  assert.ok(next.ok,next.ok?'':next.reason);
+  sheet=next.character;
+ }
+ assert.deepEqual(implementAdeptOptions(sheet),['Wand (Cold)','Wand (Electricity)','Chalice']);
+ const intent=planAutomaticPf2eLevelUp(sheet);
+ assert.ok(intent.ok,intent.ok?'':intent.reason);
+ for(const secondType of ['cold','electricity'] as const){
+  const selected='Wand ('+secondType[0].toUpperCase()+secondType.slice(1)+')';
+  const draft={...intent.draft,classChoices:intent.draft.classChoices?.map(c=>c.flag==='implementAdept'?{...c,value:selected}:c)};
+  const next=applyPf2eLevelUpDraft(sheet,draft);
+  assert.ok(next.ok,next.ok?'':next.reason);
+  const saved=JSON.parse(JSON.stringify(next.character)) as typeof sheet;
+  const pc:Combatant={...initializeCombatants([saved],speedEncounter,[]).find(c=>c.side==='pc')!,actionsRemaining:3,conditions:[]};
+  assert.equal(adeptWandElement(pc),secondType);
+  assert.deepEqual(wandDamageTypes(pc),['fire',secondType]);
+  assert.equal(wandRangeFt(pc),120);
+  const enemy:Combatant={...wandEnemy,x:pc.x+1,y:pc.y,conditions:[],saves:{fortitude:0,reflex:-30,will:0},speedFt:25};
+  const geometry={...wandGeometry,strike:{...wandGeometry.strike,turnOwnerId:pc.id}};
+  const initial=initialCombatantSnapshot([pc,enemy]);
+  const cast=(element:'fire'|'cold'|'electricity')=>dispatchCombatAction(initial,flingMagicRequest('adept-'+element,pc.id,enemy.id,false,element),0,geometry,{next:()=>0.5});
+  const result=cast(secondType);
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed');
+  const victim=result.snapshot.state[1];
+  assert.ok(victim.currentHp<enemy.currentHp);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  if(secondType==='cold'){
+   assert.ok(victim.conditions.some(c=>c.name==='Fling Magic (Cold)'&&c.value===10));
+   assert.equal(movementAllowanceFt(victim,result.snapshot.state,'stride'),movementAllowanceFt(enemy,initial.state,'stride')-10);
+  }else assert.ok(victim.conditions.some(c=>c.name==='Off-Guard'&&c.expiresOnId===pc.id));
+  const fire=cast('fire');
+  assert.ok(fire.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'&&c.damageFormula==='2d10'));
+  const unowned=secondType==='cold'?'electricity':'cold';
+  const invalid=previewBasicAction(initial,flingMagicRequest('unowned-element',pc.id,enemy.id,false,unowned),geometry);
+  assert.ok(invalid.route==='resolver'&&!invalid.result.allowed);
+  const removed={...pc,feats:pc.feats?.filter(f=>f.publishedFeatSourceId!=='class-features:pax1pnWW5XFYO0Eg')};
+  assert.equal(wandRangeFt(removed),60);
+  assert.deepEqual(wandDamageTypes(removed),['fire']);
+ }
+}
