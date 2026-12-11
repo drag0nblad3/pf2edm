@@ -1,3 +1,4 @@
+import {recordContortionistEscape} from './feintAttackEffects';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -65,7 +66,7 @@ export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly 
    return [{condition:c,index,dc}];
  });
 }
-export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree):Combatant{
+export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,context?:{skill:string;creatureId?:string}):Combatant{
  const index=actor.conditions.indexOf(selected);
  // Replayed state can contain new object references: match a unique exact record.
  const matches=actor.conditions.flatMap((c,i)=>c===selected||JSON.stringify(c)===JSON.stringify(selected)?[i]:[]);
@@ -74,7 +75,9 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));
- const next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
+ let next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
+ if(!remaining.has(String(chosen))&&context?.creatureId&&context.creatureId===actor.conditions[chosen].sourceId)
+  next=recordContortionistEscape(next,context.creatureId,degree,context.skill);
  // A short board-authorized suspension owns its release position. Do not
  // move on failure, remove another hold, or synthesize a fall from height.
  const escaped=actor.conditions[chosen],s=escaped.environmentalRestraint?.suspension;
