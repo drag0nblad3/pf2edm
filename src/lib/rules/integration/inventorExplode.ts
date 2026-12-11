@@ -30,7 +30,7 @@ export function explodeOwner(state:readonly Combatant[],a:Combatant,g:StrikeGeom
  const owner=g&&state.find(c=>c.id===g.turnOwnerId);
  if(!owner||!owner.feats?.some(f=>f.publishedFeatSourceId===EXPLODE&&f.actions===2&&f.level===1)||!Number.isSafeInteger(owner.classDC))return;
  if(a.id===owner.id)return activeInnovationItemId(a)?owner:undefined;
- return activeConstructInnovation(state,owner)?.construct.id===a.id&&a.commandedThisTurn===true?owner:undefined;
+ return activeConstructInnovation(state,owner,true)?.construct.id===a.id&&a.commandedThisTurn===true?owner:undefined;
 }
 export function explodeTargets(state:readonly Combatant[],a:Combatant,g:StrikeGeometry){
  return state.filter(c=>c.id!==a.id&&!c.defeated&&creatureDistanceFt(a,c)<=5&&!checkCreatureLine(a,c,g.tileMap,5).blocked);
