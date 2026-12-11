@@ -55,6 +55,19 @@ assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
  assert.deepEqual(failed.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.square),['1,0']);
  const passed=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),r,0,g,{next:()=>0.99}).snapshot;
  assert.equal(passed.state[0].x,3);assert.equal(passed.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,1);
+ // A critical result removes only the enemy-space surcharge. Ordinary
+ // success must still have enough movement to get out of the enemy's space.
+ const acrobat={...actor,level:2,speedFt:15,skills:{...actor.skills,acrobatics:4},feats:[classifyImportedFeat('Acrobat Dedication','Archetype',2)]};
+ const critical=dispatchCombatAction(initialCombatantSnapshot([acrobat,foe]),r,0,g,{next:()=>0.99}).snapshot;
+ assert.equal(critical.state[0].x,3);
+ assert.equal(critical.receipts[0].events.filter(e=>e.type==='movement.enter').at(-1)?.data.spentFt,15);
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot([acrobat,foe]),r,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(ordinary.state[0].x,1,'normal success cannot strand actor in enemy space');
+ assert.equal(ordinary.state[0].actionsRemaining,2);
+ const longer={...acrobat,speedFt:20};
+ const affordable=dispatchCombatAction(initialCombatantSnapshot([longer,foe]),r,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(affordable.state[0].x,3);
+ assert.equal(affordable.receipts[0].events.filter(e=>e.type==='movement.enter').at(-1)?.data.spentFt,20);
  const dancer={...actor,level:4,skills:{...actor.skills,performance:15},feats:[classifyImportedFeat('Twirl Through','Skill',4)]};
  const dance=dispatchCombatAction(initialCombatantSnapshot([dancer,foe]),r,0,g,{next:()=>0.1}).snapshot;
  assert.equal(dance.state[0].x,3);
@@ -221,4 +234,39 @@ import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/re
  }
  const offTurn=previewBasicAction(start,request,{...g,movementConsequences:{...g.movementConsequences,turnOwnerId:'other'}});
  assert.ok(offTurn.route==='resolver'&&!offTurn.result.allowed);
+}
+
+import {swimCheckDegree,swimMovementAllowance} from '../src/lib/rules/combat/skillActionContributions';
+import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/combat/movementTraversal';
+// Explicit shallow water only; never infer it from tile elevation or name.
+{
+ const feat=classifyImportedFeat('Viking Dedication','Archetype',2);
+ const actor:Combatant={...mover,side:'pc',level:2,speedFt:25,actionsRemaining:3,conditions:[],feats:[feat],skills:{athletics:7},skillRanks:{athletics:2}};
+ const plain={...actor,feats:[]};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'water',shallowWater:true},{x:2,y:0,terrain:'water'},{x:3,y:0,terrain:'difficult'}]);
+ const g={...geometry,tileMap:tiles,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const path=['0,0','1,0','2,0','3,0'];
+ const reachable=(a:Combatant)=>computeReachableCells(a,g.encounter,tiles,[a],'stride',undefined,false,path);
+ assert.equal(reachable(actor).get('1,0')?.cost,5);
+ assert.equal(reachable(actor).get('2,0')?.cost,15);
+ assert.equal(reachable(actor).get('3,0')?.cost,25);
+ assert.equal(reachable(plain).get('1,0')?.cost,10);
+ assert.equal(reachable(plain).has('3,0'),false);
+ for(const denied of [{...actor,side:'enemy' as const},{...actor,feats:[feat,feat]},{...actor,feats:[{...feat,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}]){
+  assert.equal(reachable(denied).get('1,0')?.cost,10);
+  assert.equal(swimCheckDegree(denied,'success'),'success');
+ }
+ assert.equal(swimCheckDegree(actor,'success'),'criticalSuccess');
+ assert.equal(swimCheckDegree(actor,'failure'),'failure');
+ assert.equal(swimCheckDegree(actor,'criticalFailure'),'criticalFailure');
+ assert.equal(swimMovementAllowance(actor,25,'success'),15);
+ assert.equal(swimMovementAllowance(plain,25,'success'),10);
+ const start=initialCombatantSnapshot([actor]);
+ const done=dispatchCombatAction(start,moveRequest('viking-wade',actor.id,'stride',3,0,path),0,g,{next:()=>.5}).snapshot;
+ assert.equal(done.state[0].x,3);
+ assert.deepEqual(done.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.spentFt),[5,15,25]);
+ // No waiver for independent difficult terrain from blindness.
+ const blind={...actor,conditions:[{name:'Blinded' as const}]};
+ const profile=movementTraversalProfile(blind,'stride');
+ assert.equal(movementTraversalStep(blind,{x:0,y:0},{x:1,y:0},tiles,profile,0,false)?.cost,10);
 }

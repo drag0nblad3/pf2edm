@@ -5,6 +5,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
 import {reviewedGrabWeapon} from './monsterGrab';
+import {publishedMixedManeuver} from './publishedManeuverSources';
 import {reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {isReviewedWispShock} from './wispAbilities';
@@ -27,6 +28,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
  * census. They depend only on the owner, weapon and encounter placement, not
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
+ if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter'],finiteRuntime=false):string|undefined{

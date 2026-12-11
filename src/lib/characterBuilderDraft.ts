@@ -18,6 +18,10 @@ import { type PsychicSubconscious } from '../data/characterBuilder/classes';
 
 export interface CharacterBuilderDraft {
   name: string;
+  /** Cosmetic selection only; the rendered portrait is attached at creation. */
+  pcSprite?: CharacterSheet['pcSprite'];
+  portraitUrl?: string;
+  companionSpriteChoices?: Record<string, string>;
   level: number;
   faction: PfsFaction;
   ancestryName: string;
@@ -30,10 +34,15 @@ export interface CharacterBuilderDraft {
   heritageSkillChoice?: SkillKey;
   naturalSkillChoices?: SkillKey[];
   additionalLanguages?: string[];
+  /** Declared regional familiarity / cultural exposure; never grants free languages. */
+  languageAccess?:string[];
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
   backgroundLore?:string;
+  backgroundAdditionalLore?:string;
+  monkQiSpell?:'Qi Rush'|'Inner Upheaval';
+  championDeity?:{deityId:string;sanctification:NonNullable<CharacterSheet['sanctification']>};
   backgroundTraining?:'acrobatics'|'athletics';
   trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;

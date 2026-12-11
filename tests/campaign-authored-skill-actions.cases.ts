@@ -120,3 +120,16 @@ assert.equal(resolveDialogueCheck(bluff,[liar],'auto')?.actionSkill,'diplomacy')
 assert.equal(resolveDialogueNarration(bluff,liar,[liar],liar.id,()=>15)?.succeeded,true);
 assert.equal(dialogueMinutes(bluff,liar,'diplomacy'),.5);
 assert.equal(dialogueOptionAsked(bluff,[dialogueAttemptKey(bluff,liar.id)],'another-speaker'),true);
+
+const archaeology={...lockActor,level:2,lores:[],skills:{...lockActor.skills,religion:{profRank:2 as const,modifier:7},society:{profRank:4 as const,modifier:8}},feats:[classifyImportedFeat('Archaeologist Dedication','Archetype',2)]};
+const ancient:ExplorationHotspot={id:'ancient-rk',label:'Recall a First Age custom',description:'Recall a historical mariner’s invocation',checkAction:'recall-knowledge-ancient-history',skill:'religion',isSecret:true,dc:18,outcomes:{success:'Known',failure:'Unknown'}};
+const noArchaeology={...archaeology,feats:[]};
+assert.equal(resolveExplorationCheck(ancient,[archaeology],'auto')?.modifier,resolveExplorationCheck(ancient,[noArchaeology],'auto')!.modifier+1);
+assert.equal(resolveExplorationCheck({...ancient,isSecret:false},[archaeology],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...ancient,skill:'athletics'},[archaeology],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...ancient,checkAction:undefined},[archaeology],'auto')?.modifier,resolveExplorationCheck({...ancient,checkAction:undefined},[noArchaeology],'auto')?.modifier);
+for(const feats of [[{...archaeology.feats[0],publishedFeatSourceId:'feats:forged'}],[...archaeology.feats,...archaeology.feats]]){
+ assert.equal(resolveExplorationCheck(ancient,[{...archaeology,feats}],'auto')?.modifier,resolveExplorationCheck(ancient,[noArchaeology],'auto')?.modifier);
+}
+assert.equal(resolveExplorationAttempt(ancient,resolveExplorationCheck(ancient,[archaeology],'auto'),()=>10)?.succeeded,true);
+assert.equal(resolveExplorationAttempt(ancient,resolveExplorationCheck(ancient,[noArchaeology],'auto'),()=>10)?.succeeded,false);

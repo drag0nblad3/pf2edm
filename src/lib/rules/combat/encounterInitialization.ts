@@ -1,3 +1,5 @@
+import {ownsScoutDedication,ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {stagedEquipmentModifiers} from '../integration/stagedEquipmentModifiers';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {constructCombatFacts} from '../integration/constructCompanion';
@@ -98,14 +100,15 @@ export function initializeEncounterWithExploration(
 
   // Scout grants the party a +1 circumstance initiative bonus.
   const mobileParty=party.filter(p=>!explicitlyDowned(p));
-  const scoutPc = mobileParty.find((p) => p.explorationActivity === 'Scout');
+  const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
+  const scoutPc = dedicationScouts[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
   const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
-      detail: improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
     });
   }
 
@@ -127,6 +130,7 @@ export function initializeEncounterWithExploration(
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
+    const gladiator=encounter.hasSpectators===true&&!downed&&ownedArchetypeGrant({...pc,side:'pc'},'gladiator');
     let conditions: ConditionInstance[] = (pc.persistentConditions ?? []).filter(c=>c.sourceId!==INVENTORY_BULK_SOURCE).map(c=>({...c}));
     const burden=inventoryEncumbrance(pc);if(burden)conditions=addOrUpdateCondition(conditions,burden);
     if(downed)conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Unconscious'}),{name:'Prone'});
@@ -139,7 +143,7 @@ export function initializeEncounterWithExploration(
     }
 
     // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
-    let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
+    let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
     const armorCheck=nativeArmorCheckProfile(pc);
@@ -161,7 +165,10 @@ export function initializeEncounterWithExploration(
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
-    if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
+    if(activity==='Gladiator Performance Initiative'&&gladiator&&Number.isFinite(pc.skills?.performance?.modifier)){
+      rolledInitTotal=initiative(pc.skills.performance.modifier,initCircBonus,'performance');
+      explorationLogs.push({actorName:pc.name,summary:'Initiative · Gladiator Performance',detail:'Confirmed spectators allow Performance initiative.'});
+    }else if(activity==='Deception Initiative (GM)'&&Number.isFinite(pc.skills?.deception?.modifier)){
       rolledInitTotal=initiative(pc.skills.deception.modifier,initCircBonus,'deception');
       explorationLogs.push({actorName:pc.name,summary:'Initiative · Deception (GM-approved)',detail:'Roll Deception for initiative; no Avoid Notice benefits.'});
     } else if (activity === 'Avoid Notice') {
@@ -413,6 +420,12 @@ export function initializeEncounterWithExploration(
       size,
     });
 
+    if(gladiator){
+      const actor=combatants[combatants.length-1];
+      const next=grantCombatTemporaryHp(actor,actor.level,'feats:Dm0YMEvSY0qg0jA0:'+actor.id,actor.level>actor.tempHp,undefined,undefined,{kind:'turns',actorId:actor.id,boundary:'end',remaining:10});
+      combatants[combatants.length-1]=next;
+      if(next!==actor)explorationLogs.push({actorName:pc.name,summary:'Gladiator · Spectators',detail:'Gain '+actor.level+' temporary HP for 1 minute (10 rounds).'});
+    }
     if(downed){
       const actor=combatants[combatants.length-1];
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
