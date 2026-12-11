@@ -5,7 +5,7 @@ import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveVa
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import type {DieRoller} from '../resolution/checks';
 
-export interface EnvironmentalRestraintIdentity {sourceId:string;strikeId:string}
+export interface EnvironmentalRestraintIdentity {sourceId:string;strikeId:string;suspension?:{x:number;y:number;groundZFt:number;heldZFt:number}}
 const restraintPattern=/^<p>On a successful strike, the target is @UUID\[Compendium\.pf2e\.conditionitems\.Item\.Grabbed\] and pulled off the ground \(\[\[\/act escape dc=(\d+)\]\]\)\.<\/p>\s*<p>The target takes @Damage\[(\d+d\d+)\[(bludgeoning|piercing|slashing|acid)\]\] damage at the end of each of its turns as long as it's caught in the noose\.<\/p>$/;
 const triggerPattern=/^<p><strong>Trigger<\/strong> A creature steps into the square with the web tripwire\.<\/p>\s*<hr \/>\s*<p><strong>Effect<\/strong> The web lurker noose makes a noose Strike against the triggering creature\.<\/p>$/;
 export function compileEnvironmentalRestraint(sourceId:string,record:unknown){
