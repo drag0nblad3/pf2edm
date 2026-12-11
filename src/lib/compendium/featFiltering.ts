@@ -1,3 +1,4 @@
+import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION,selectedConstructChoice,acquiredConstructStage,type ConstructStage} from '../rules/integration/constructCompanion';
 import { matchesAncestryFeat } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
@@ -41,6 +42,8 @@ const RANK_VALUES: Record<string, ProficiencyRank> = { trained: 2, expert: 4, ma
 
 export interface CharacterFilterContext {
   level: number;
+  /** Source-backed progression from a settled/staged character, not display names. */
+  constructProgression?:{innovation:boolean;stage:ConstructStage};
   className: string;
   ancestry: string;
   heritage: string;
@@ -66,6 +69,7 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
   for (const [k, v] of Object.entries(pc.skills ?? {})) skills[k as SkillKey] = v.profRank;
   return {
     level: pc.level,
+    constructProgression:{innovation:!!selectedConstructChoice(pc),stage:acquiredConstructStage(pc)},
     className: pc.className,
     ancestry: pc.ancestry,
     heritage: pc.heritage,
@@ -275,7 +279,13 @@ export function checkFeatEligibility(
   }
 
   const prerequisiteContext=kind==='skill'&&ctx.owned.has('versatile performance')?{...ctx,skills:{...ctx.skills,...Object.fromEntries((['deception','diplomacy','intimidation'] as const).map(sk=>[sk,Math.max(ctx.skills[sk]??0,ctx.skills.performance??0)]))} as CharacterFilterContext['skills']}:ctx;
-  if (f.pre) {
+  const constructRequirement=f.sourceId===ADVANCED_CONSTRUCT_COMPANION?{stage:0,label:'construct companion'}:f.sourceId===INCREDIBLE_CONSTRUCT_COMPANION?{stage:1,label:'Advanced Construct Companion'}:f.sourceId===PARAGON_CONSTRUCT_COMPANION?{stage:2,label:'Incredible Construct Companion'}:undefined;
+  const constructProgression=ctx.constructProgression;
+  // The pinned Paragon prerequisite uses a shortened label; bind the exact
+  // feat chain instead of granting authority through an ambiguous name alias.
+  if(constructRequirement&&constructProgression){
+    if(!constructProgression.innovation||constructProgression.stage<constructRequirement.stage)reasons.push('Needs '+constructRequirement.label);
+  }else if (f.pre) {
     for (const clause of f.pre.split(/;\s*/)) {
       if (!clause.trim()) continue;
       const res = prereqClauseStatus(clause, prerequisiteContext);
