@@ -1,4 +1,5 @@
 import {publishedBombItem} from '../alchemistClass';
+import {authoredTorchStock} from '../torchStock';
 import {bindAuthoredScroll} from '../rules/spellcasting/scrollCasting';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
 import {resolveEquipmentReference,resolveConsumableReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
@@ -95,6 +96,6 @@ export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipm
 }
 export function linkAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
  if(pc.source!=='iconic')return pc;
- return {...pc,equipmentSourceIds:linkAuthoredGearLabels(pc),weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
-  ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})};
+ return authoredTorchStock({...pc,equipmentSourceIds:linkAuthoredGearLabels(pc),weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
+  ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})});
 }

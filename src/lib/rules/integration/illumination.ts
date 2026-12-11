@@ -1,0 +1,53 @@
+import type {Combatant,ConditionInstance,MapLightSource} from '../../../types/pf2e';
+
+export const TORCH_SOURCE='equipment:8Jdw4yAzWYylGePS';
+export const FLINT_SOURCE='equipment:UlIxxLm71UdRgCFE';
+export const LIGHT_SOURCE='spells:WBmvzNDfpwka3qT4';
+/** A source-owned light effect, stored in the existing condition application
+ * ledger. Radii describe actual illuminated squares, not vision of the bearer. */
+export interface IlluminationGrant {
+ sourceId:string;
+ ownerId:string;
+ brightRadiusFt:number;
+ dimRadiusFt:number;
+ magical:boolean;
+ heldHands?:1;
+ untilDailyPreparations?:true;
+}
+export function illuminationGrant(c:ConditionInstance):IlluminationGrant|undefined{
+ const g=c.illumination;
+ if(c.name!=='Illumination'||!g||!g.ownerId||!c.applicationId||
+    c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined)return;
+ if(g.sourceId===TORCH_SOURCE&&g.brightRadiusFt===20&&g.dimRadiusFt===40&&!g.magical&&g.heldHands===1&&
+    !g.untilDailyPreparations&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0)return g;
+ if(g.sourceId===LIGHT_SOURCE&&[20,60].includes(g.brightRadiusFt)&&g.dimRadiusFt===2*g.brightRadiusFt&&g.magical&&
+    !g.heldHands&&g.untilDailyPreparations===true&&c.expiresAtSeconds===undefined)return g;
+}
+export function illuminationCondition(g:IlluminationGrant,applicationId:string,expiresAtSeconds?:number):ConditionInstance{
+ const condition:ConditionInstance={name:'Illumination',sourceId:g.sourceId,applicationId,illumination:g,...(expiresAtSeconds!==undefined?{expiresAtSeconds}:{})};
+ if(!illuminationGrant(condition))throw Error('Invalid illumination grant');
+ return condition;
+}
+export function lightHandCount(conditions:readonly ConditionInstance[]|undefined):number{
+ return (conditions??[]).reduce((n,c)=>n+(illuminationGrant(c)?.heldHands??0),0);
+}
+export function activeIllumination(conditions:readonly ConditionInstance[],nowSeconds:number|undefined){
+ return conditions.filter(c=>!!illuminationGrant(c)&&(c.expiresAtSeconds===undefined||nowSeconds!==undefined&&c.expiresAtSeconds>nowSeconds));
+}
+/** Project attached emitters from authoritative live positions. Static terrain
+ * lights remain static. No separate position or duration state is created. */
+export function carriedIlluminationLights(state:readonly Combatant[]):MapLightSource[]{
+ return state.flatMap(actor=>actor.conditions.flatMap(c=>{
+  const g=illuminationGrant(c);
+  if(!g||!c.applicationId||g.heldHands&&(actor.defeated||actor.currentHp<=0||actor.conditions.some(k=>k.name==='Unconscious')))return [];
+  return [{id:'owned-light:'+c.applicationId,label:g.magical?'Light':'Torch',x:actor.x,y:actor.y,brightRadiusFt:g.brightRadiusFt,dimRadiusFt:g.dimRadiusFt,attachedToCombatantId:actor.id,...(g.magical?{magical:true as const}:{})}];
+ }));
+}
+export function projectAttachedLights(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
+ return lights.flatMap(l=>{
+  if(l.id.startsWith('owned-light:'))return [];
+  if(!l.attachedToCombatantId)return [l];
+  const bearer=state.find(a=>a.id===l.attachedToCombatantId);
+  return bearer?[{...l,x:bearer.x,y:bearer.y}]:[];
+ });
+}
