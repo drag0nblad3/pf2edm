@@ -2,7 +2,10 @@ import {advanceAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {magicalScholasticsCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
-import type {CharacterSheet,ImportedFeat} from '../src/types/pf2e';
+import type {CharacterSheet,ImportedFeat,Combatant,WeaponAttack} from '../src/types/pf2e';
+import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {acquireAdvancementFeat,applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
@@ -136,6 +139,40 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  }
  assert.equal(advancementFeatCandidates({...loreBase,skills:{...loreBase.skills,athletics:{...loreBase.skills.athletics,profRank:0 as const}}},freeIndex,[viking],true).length,0);
  assert.equal(advancementFeatCandidates(loreBase,freeIndex,[glad],true).length,0);
+ // Mauler: actual slot acquisition and the shared weapon rank projection.
+ const mauler=lookupCompendiumFeat('Mauler Dedication')!;
+ const strongWizard={...wizard,source:'builder' as const,attributes:{...wizard.attributes,str:2}};
+ const maulerFree=advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype');
+ const greatsword=WEAPON_CATALOG.find(w=>w.id==='greatsword')!;
+ const bastardSword=WEAPON_CATALOG.find(w=>w.id==='bastard_sword')!;
+ const warAxe=WEAPON_CATALOG.find(w=>w.id==='dwarven_war_axe')!;
+ const longsword=WEAPON_CATALOG.find(w=>w.id==='longsword')!;
+ const longbow=WEAPON_CATALOG.find(w=>w.id==='longbow')!;
+ const staff=WEAPON_CATALOG.find(w=>w.id==='staff')!;
+ for(const index of [wizardClassIndex,maulerFree]){
+  const acquired=acquireAdvancementFeat(strongWizard,{slotIndex:index,sourceId:mauler.sourceId!},true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  const owner=acquired.character;
+  assert.equal(acquired.record.publishedFeatSourceId,'feats:AimSmPyiMhJZVZRq');
+  assert.equal(owner.hasShieldBlock,strongWizard.hasShieldBlock);
+  assert.equal(archetypeWeaponCategory(owner,greatsword),'simple');
+  assert.equal(archetypeWeaponCategory(owner,bastardSword),'simple');
+  assert.equal(archetypeWeaponCategory(owner,warAxe),'martial');
+  assert.equal(archetypeWeaponCategory(owner,longsword),undefined);
+  assert.equal(archetypeWeaponCategory(owner,longbow),undefined);
+  assert.equal(nativeAncestryWeaponRank('Wizard',2,greatsword,owner.feats),2);
+  assert.equal(nativeAncestryWeaponRank('Wizard',2,longsword,owner.feats),nativeAncestryWeaponRank('Wizard',2,longsword,strongWizard.feats));
+  const actor={side:'pc',className:'Fighter',level:2,feats:owner.feats} as Combatant;
+  const strike=(w:typeof greatsword)=>({name:w.name,group:w.group,weaponCategory:w.category,isRanged:w.isRanged,traits:w.traits} as WeaponAttack);
+  assert.equal(archetypeWeaponCritical(actor,strike(greatsword)),true);
+  assert.equal(archetypeWeaponCritical(actor,strike(staff)),true);
+  assert.equal(archetypeWeaponCritical(actor,strike(longbow)),false);
+  assert.equal(archetypeWeaponCritical({...actor,className:'Wizard'},strike(greatsword)),false);
+  assert.equal(archetypeWeaponCategory({...owner,feats:[...owner.feats,acquired.record]},greatsword),undefined);
+  assert.equal(archetypeWeaponCategory({...owner,feats:owner.feats.map(f=>f===acquired.record?{...f,publishedFeatSourceId:'feats:forged',sourceLink:undefined}:f)},greatsword),undefined);
+  assert.equal(archetypeWeaponCategory(owner,{...greatsword,equipmentSourceId:'equipment:invalid'}),undefined);
+ }
+ assert.equal(advancementFeatCandidates({...strongWizard,attributes:{...strongWizard.attributes,str:1}},maulerFree,[mauler],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }

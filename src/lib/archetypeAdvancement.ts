@@ -47,24 +47,31 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
 }
 
+function weaponDedicationGrant(feat:CompendiumFeat){
+ if(isDniFeat(feat.n,feat.sourceId))return;
+ if(feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg')return 'archerWeapons' as const;
+ if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
+}
 export function reviewedWeaponDedication(feat:CompendiumFeat){
- return feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg'&&!isDniFeat(feat.n,feat.sourceId);
+ return weaponDedicationGrant(feat)!==undefined;
 }
 function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
  if(candidate.publishedFeatSourceId!==feat.sourceId)return false;
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
- const archer=reviewedWeaponDedication(feat);
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(!archer&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,archer?'archerWeapons':'vikingWeapons');
+ const grant=weaponDedicationGrant(feat)??'vikingWeapons';
+ if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
- const archer=reviewedWeaponDedication(feat);
- if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!archer)return after;
+ const dedication=weaponDedicationGrant(feat);
+ if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!dedication)return after;
+ const grant=dedication??'vikingWeapons';
  if(!canAcquireArchetypeWeapon(before,feat)||
-   !ownedArchetypeGrant({...after,side:'pc'},archer?'archerWeapons':'vikingWeapons'))return;
+   !ownedArchetypeGrant({...after,side:'pc'},grant))return;
  const weapons=after.weapons.map(w=>{
    const input=fighterWeaponRankInput(before,w);
    if(!input)return w;
@@ -73,7 +80,7 @@ export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:Char
    return old===next?w:{...w,attackBonus:w.attackBonus+(next?after.level+next:0)-(old?before.level+old:0),
     damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
  });
- return {...after,weapons,...(!archer?{hasShieldBlock:true}:{})};
+ return {...after,weapons,...(grant==='vikingWeapons'?{hasShieldBlock:true}:{})};
 }
 
 /** Fixed Lore grants need no elective choice except the already-trained

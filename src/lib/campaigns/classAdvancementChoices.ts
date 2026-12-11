@@ -76,7 +76,7 @@ export function fighterWeaponRankInput(pc:CharacterSheet,w:WeaponAttack){
    return {name:w.name,category:'unarmed' as const,group:w.group,traits:w.traits};
  const source=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
  if(!source||source.group!==w.group||source.category!==w.weaponCategory||!w.weaponCategory)return undefined;
- return {name:source.n,category:w.weaponCategory,group:w.group,traits:source.t};
+ return {name:source.n,category:w.weaponCategory,group:w.group,traits:source.t,equipmentSourceId:source.id};
 }
 export function fighterWeaponChoiceDelta(pc:CharacterSheet,w:WeaponAttack,toLevel:number,selectedGroup:WeaponGroup|undefined){
  const input=fighterWeaponRankInput(pc,w);
