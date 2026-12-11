@@ -19,6 +19,7 @@ import {resolveSkillAssurance,assuranceResult} from '../exploration/medicineFeat
 import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
 import {bestCombatSkillStatistic,climbMovementAllowance,skillMovementHasFullSpeed} from '../combat/skillActionContributions';
 import {movementAllowanceFt} from '../combat/reachability';
+import {timedConsumableClimbSpeed} from './timedConsumableEffects';
 
 const result=(changes:StateChange[]=[],events:RuleEvent[]=[],disrupted=false)=>({status:disrupted?'disrupted' as const:'continue' as const,changes,events,trace:[]});
 const success=(d:DegreeOfSuccess)=>d==='success'||d==='criticalSuccess';
@@ -50,6 +51,8 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):15;
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
+ // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
+ if(climb&&timedConsumableClimbSpeed(actor.conditions)!==undefined)return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);

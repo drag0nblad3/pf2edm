@@ -1,10 +1,10 @@
-import {timedConsumableSpeedModifiers} from '../integration/timedConsumableEffects';
+import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed} from '../integration/timedConsumableEffects';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep} from './movementTraversal';
-import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance} from './skillActionContributions';
+import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance,skillMovementHasFullSpeed} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
@@ -76,7 +76,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const alternate=mode==='swim'?reviewedSwimSpeed(actor):customSpeedFt;
+  const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?timedConsumableClimbSpeed(actor.conditions):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
@@ -99,7 +99,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? climbMovementAllowance(actor,speed,'criticalSuccess')
+      ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride'):0)
       : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 

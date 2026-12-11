@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -64,6 +64,9 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:GyO89RBVjAKFxsFm':{bonus:1,seconds:18,traits:[],targetingConcealment:true},
  'equipment:Ax8XcBd0rRd1Z7hN':{bonus:1,seconds:60,traits:[],targetingConcealment:true},
  'equipment:04giYigfDL5geu5f':{bonus:1,seconds:300,traits:[],targetingConcealment:true},
+ 'equipment:HuyWiPnkDZoAVhW9':{bonus:1,seconds:60,traits:[],climbSpeed:15},
+ 'equipment:L4Db3CncPcZFPzGN':{bonus:2,seconds:600,traits:[],climbSpeed:20},
+ 'equipment:ETLSXa4Po518z9Qx':{bonus:3,seconds:3600,traits:[],climbSpeed:25},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -150,4 +153,15 @@ export function timedConsumablePerceptionModifiers(conditions:readonly Condition
 /** Restricted concealment leaves the recipient's position obvious. */
 export function timedConsumableTargetingConcealment(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.targetingConcealment===true);
+}
+
+/** Acquired movement speeds are alternatives, not bonuses to land Speed. */
+export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[]):number|undefined{
+ const values=conditions.flatMap(c=>{const n=reviewedGrant(c)?.climbSpeed;return n===undefined?[]:[n];});
+ return values.length?Math.max(...values):undefined;
+}
+/** Only the explicitly rolled Climb action receives the printed item bonus. */
+export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
+ if(skill!=='athletics'||action!=='climb')return [];
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.climbSpeed?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
 }

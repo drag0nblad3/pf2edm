@@ -279,3 +279,43 @@ for(const [id,seconds] of [['GyO89RBVjAKFxsFm',18],['Ax8XcBd0rRd1Z7hN',60],['04g
  assert.equal(probePartyConsumables({...owner,sourceCharacterId:'mistform-probe'},geometry.encounter)[0].activationVerified,true);
 }
 console.log('Three Mistform tiers: targeting-only concealment, independent shelter, duration, stock and action debit');
+
+import {timedConsumableClimbSpeed} from '../src/lib/rules/integration/timedConsumableEffects';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+for(const [id,speed,bonus,seconds] of [['HuyWiPnkDZoAVhW9',15,1,60],['L4Db3CncPcZFPzGN',20,2,600],['ETLSXa4Po518z9Qx',25,3,3600]] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source.d.includes('climb Speed of '+speed+' feet'));
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,x:0,y:0,zFt:0,size:'Medium',speedFt:30,skills:{athletics:5},feats:[],className:undefined,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'spiderfoot:'+id,owner.id,dose.id,g,{next:()=>{throw Error('Spiderfoot must not roll healing');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Spiderfoot failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(timedConsumableClimbSpeed(after.conditions),speed);
+ assert.equal(movementAllowanceFt(after,[after],'climb'),speed);
+ assert.equal(movementAllowanceFt(after,[after],'stride'),30);
+ assert.equal(resolveCombatSkillCheck(after,'athletics',[],'climb').total,resolveCombatSkillCheck(owner,'athletics',[],'climb').total+bonus);
+ assert.equal(resolveCombatSkillCheck(after,'athletics').total,resolveCombatSkillCheck(owner,'athletics').total);
+ const expired={...after,conditions:advanceElapsedConditions(after.conditions,120+seconds)};
+ assert.equal(timedConsumableClimbSpeed(expired.conditions),undefined);
+ assert.equal(movementAllowanceFt(expired,[expired],'climb'),10);
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ assert.equal(timedConsumableClimbSpeed([{...effect,value:99}]),undefined);
+ const encounter={...geometry.encounter,gridWidth:8,gridHeight:8};
+ const tiles=new Map();
+ const movement={encounter,tileMap:tiles,strike:{...g,encounter,tileMap:tiles},movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:owner.id}};
+ assert.ok(computeReachableCells(after,encounter,tiles,[after],'climb').has(speed/5+',0'));
+ const start=initialCombatantSnapshot([after]);
+ const moved=dispatchCombatAction(start,moveRequest('spiderfoot-climb:'+id,owner.id,'climb',speed/5,0),0,movement,{next:()=>{throw Error('Ordinary acquired climb Speed rolled');}});
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ assert.equal(moved.snapshot.state[0].x,speed/5);
+ assert.equal(moved.snapshot.state[0].actionsRemaining,1);
+ assert.equal(moved.snapshot.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,0);
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(probePartyConsumables({...owner,sourceCharacterId:'spiderfoot-probe'},geometry.encounter)[0].activationVerified,true);
+}
+console.log('Spiderfoot: three acquired climb Speeds, native Climb without a roll on ordinary terrain, scoped Athletics bonuses and expiry');
