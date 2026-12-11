@@ -20,12 +20,22 @@ export interface ConstructPrototypeChoice{
  secondary:'piercing'|'slashing';
  modification:ConstructModification;
 }
-const modifications:readonly ConstructModification[]=['accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
+export const modifications:readonly ConstructModification[]=['accelerated-mobility','increased-size','wonder-gears','projectile-launcher-b','projectile-launcher-p'];
 export function validConstructChoice(c:ConstructPrototypeChoice|undefined):c is ConstructPrototypeChoice{
  return !!c&&c.sourceId===CONSTRUCT_INNOVATION&&['Small','Medium'].includes(c.size)&&['piercing','slashing'].includes(c.secondary)&&modifications.includes(c.modification);
 }
 export function ownsConstructInnovation(a:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant){
  return a.className==='Inventor'&&(!('side' in a)||a.side==='pc'&&!a.masterCombatantId)&&ownsClassChoice(a,{className:'Inventor',level:1,parentId:innovationParent,choiceId:CONSTRUCT_INNOVATION});
+}
+const modificationLabels:Record<ConstructModification,string>={'accelerated-mobility':'Accelerated Mobility','increased-size':'Increased Size','wonder-gears':'Wonder Gears','projectile-launcher-b':'Projectile Launcher (B)','projectile-launcher-p':'Projectile Launcher (P)'};
+export const constructChoiceOptions=(['Small','Medium'] as const).flatMap(size=>(['piercing','slashing'] as const).flatMap(secondary=>modifications.map(modification=>{
+ const choice:ConstructPrototypeChoice={sourceId:CONSTRUCT_INNOVATION,size,secondary,modification};
+ return {choice,extra:[size,secondary,modification].join(':'),label:'Construct Innovation — '+(modification==='increased-size'?'Large (base '+size+')':size)+', '+secondary+', '+modificationLabels[modification]};
+})));
+export function selectedConstructChoice(a:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>|Combatant){
+ if(!ownsConstructInnovation(a))return;
+ const picks=a.feats?.filter(f=>f.publishedFeatSourceId===CONSTRUCT_INNOVATION&&f.actions==='passive'&&f.level===1)??[];
+ return picks.length===1?constructChoiceOptions.find(o=>o.extra===picks[0].extra)?.choice:undefined;
 }
 export function createPrototypeConstruct(id:string,name:string,level:number,choice:ConstructPrototypeChoice):CompanionProfile{
  if(!id||!Number.isSafeInteger(level)||level<1||level>20||!validConstructChoice(choice))throw Error('Invalid prototype construct selection');
@@ -53,7 +63,7 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
 /** Bind exact independent companion identity and the acquired feature. The
  * profile may exist in fixtures before player-facing acquisition is enabled. */
 export function ownedPrototype(owner:CharacterSheet,comp:CompanionProfile){
- return ownsConstructInnovation(owner)&&comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)&&
+ return ownsConstructInnovation(owner)&&comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(comp.constructPrototype)&&
   owner.companions?.filter(c=>c.kind==='minion'&&validConstructChoice(c.constructPrototype)).length===1&&
   !owner.companions?.some(c=>c.kind==='animal_companion')&&owner.companions?.filter(c=>c.id===comp.id).length===1;
 }
