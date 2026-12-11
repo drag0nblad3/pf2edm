@@ -124,13 +124,22 @@ export function independentConstructDamageRecipient(state:readonly Combatant[],t
  }
  return children.length>0&&children.every(c=>c.side==='pc'&&!c.mountedOnId&&!c.mountedRiderId&&isOwnedConstructInnovation(state,target,c)&&!state.some(x=>x.masterCombatantId===c.id));
 }
-/** The ranged trait gate admits only the factory's exact unarmed projectile.
- * No generic Propulsive support for arbitrary player weapon records. */
+/** Exact native unarmed profile, including stage progression. No fabricated
+ * runes, extra damage packets, or arbitrary propulsive weapon admission. */
+type ConstructWeaponOwner=Partial<Pick<Combatant,'id'|'name'|'level'|'side'|'constructPrototype'|'constructAdvanced'|'constructStage'|'companionKind'|'masterCombatantId'|'isSummoned'|'weapons'>>;
+export function reviewedConstructWeapon(a:ConstructWeaponOwner,w:WeaponAttack):boolean{
+ if(a.side!=='pc'||!isPrototypeConstruct(a)||!a.id?.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype)||!Number.isSafeInteger(a.level))return false;
+ const stage=projectedConstructStage(a);
+ if(![0,1,2,3].includes(stage)||a.level!<[1,4,8,14][stage]||a.level!>20||!!a.constructAdvanced!==(stage>=1))return false;
+ const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name??'Prototype',a.level!,a.constructPrototype,stage).weapons.find(x=>x.id===w.id);
+ if(!expected||a.weapons?.filter(x=>x.id===w.id).length!==1)return false;
+ return w.isRanged===expected.isRanged&&w.reload===expected.reload&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.reachFt===expected.reachFt&&w.weaponCategory==='unarmed'&&w.attackAttribute===expected.attackAttribute&&w.damageDice===expected.damageDice&&w.damageDie===expected.damageDie&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&w.potency===0&&w.striking===0&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
+}
 export function prototypeProjectile(a:Combatant,w:WeaponAttack){
- if(!isPrototypeConstruct(a)||!a.id.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype))return false;
- const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name,a.level,a.constructPrototype,projectedConstructStage(a)).weapons.find(x=>x.isRanged);
- if(!expected||a.weapons.filter(x=>x.id===w.id).length!==1)return false;
- return w.id===expected.id&&w.isRanged&&w.reload===0&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.weaponCategory==='unarmed'&&w.attackAttribute==='dex'&&w.damageDice===expected.damageDice&&w.damageDie===4&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
+ return w.isRanged&&reviewedConstructWeapon(a,w);
+}
+export function constructStrikeIsMagical(a:ConstructWeaponOwner,w:WeaponAttack){
+ return projectedConstructStage(a)>=2&&reviewedConstructWeapon(a,w);
 }
 /** This marker records an irrevocably chosen autonomous turn allowance,
  * not a second unrestricted action pool. */
