@@ -80,6 +80,18 @@ export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Comb
  return ownsConstructInnovation(owner)&&isPrototypeConstruct(target)&&JSON.stringify(selectedConstructChoice(owner))===JSON.stringify(target.constructPrototype)&&target.masterCombatantId===owner.id&&
   state.filter(c=>c.masterCombatantId===owner.id&&isPrototypeConstruct(c)).length===1;
 }
+/** Independent construct HP can use ordinary damage settlement without
+ * admitting eidolon shared pools, nested companions or mounted links. */
+export function independentConstructDamageRecipient(state:readonly Combatant[],target:Combatant){
+ if(target.mountedOnId||target.mountedRiderId)return false;
+ const children=state.filter(c=>c.masterCombatantId===target.id);
+ if(target.masterCombatantId||target.companionKind){
+  const owner=state.find(c=>c.id===target.masterCombatantId);
+  return !!owner&&target.side==='pc'&&children.length===0&&isOwnedConstructInnovation(state,owner,target)&&!owner.mountedOnId&&!owner.mountedRiderId&&
+   state.filter(c=>c.masterCombatantId===owner.id).every(c=>c.id===target.id);
+ }
+ return children.length>0&&children.every(c=>c.side==='pc'&&!c.mountedOnId&&!c.mountedRiderId&&isOwnedConstructInnovation(state,target,c)&&!state.some(x=>x.masterCombatantId===c.id));
+}
 /** The ranged trait gate admits only the factory's exact unarmed projectile.
  * No generic Propulsive support for arbitrary player weapon records. */
 export function prototypeProjectile(a:Combatant,w:WeaponAttack){
