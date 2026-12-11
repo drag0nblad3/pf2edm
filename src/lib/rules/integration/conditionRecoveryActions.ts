@@ -76,7 +76,9 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));
  let next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
- if(!remaining.has(String(chosen))&&context?.creatureId&&context.creatureId===actor.conditions[chosen].sourceId)
+ const escapedCondition=actor.conditions[chosen];
+ if(!remaining.has(String(chosen))&&context?.creatureId&&context.creatureId===escapedCondition.sourceId&&
+    !escapedCondition.environmentalRestraint&&(!escapedCondition.spellDC||escapedCondition.combatGrabHold||escapedCondition.holdingReachFt))
   next=recordContortionistEscape(next,context.creatureId,degree,context.skill);
  // A short board-authorized suspension owns its release position. Do not
  // move on failure, remove another hold, or synthesize a fall from height.
