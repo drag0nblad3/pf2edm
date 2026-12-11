@@ -3,7 +3,7 @@ import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication,ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication} from './rules/imports/archetypeGrants';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
 import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
@@ -23,6 +23,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'||reviewedWeaponDedication(feat)){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
  }
+ if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
    // Medicine rank and exact Battle Medicine ownership, not a legacy UI flag.
    if((pc.skills.medicine?.profRank??0)<2||!ownsBattleMedicinePrerequisite(pc))return;
