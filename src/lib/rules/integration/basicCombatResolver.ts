@@ -1,4 +1,7 @@
 import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
+import {DOCTORS_VISITATION} from './medicActions';
+import {createMoveThenActionHandler} from './moveThenAction';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {BATTLE_MEDICINE,nativeBattleMedicineEligible,createBattleMedicineHandler} from './nativeBattleMedicine';
 import {LONG_JUMP,createRunUpJumpHandler} from './runUpJump';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
@@ -174,13 +177,20 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>definition.id===DOCTORS_VISITATION&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
-    if(d.id===BATTLE_MEDICINE&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
+    if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
+    if(d.id===DOCTORS_VISITATION){
+      if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
+      if(r.choices?.path!==undefined)facts['activity.path']=r.choices.path;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
