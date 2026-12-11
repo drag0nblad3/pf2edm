@@ -1901,5 +1901,18 @@
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
       "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
     ]
+  },
+  {
+    "id": "movement.completion-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/movementWindows.ts",
+      "symbol": "createMovementWindowHandler"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: opens completed voluntary move reaction window independently of departure reactions",
+      "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
+    ],
+    "testCandidate": "tests/rules-movement-windows.test.ts"
   }
 ]
