@@ -19,6 +19,9 @@ import {COMMANDER_TACTICS,EXPERT_TACTICIAN,ownedCommanderTacticNames} from '../s
 {
  const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',7));
  assert.equal(ownedCommanderTacticNames(pc).length,7);
+ const wait=pc.feats.find(f=>f.publishedFeatSourceId==='actions:5stdIykWux9WHqce');
+ assert.equal(wait?.sourceBook,"Pathfinder #223: Hell's Destiny");
+ assert.ok(ownedCommanderTacticNames(pc).includes('Wait For It...'));
  const noExpert={...pc,feats:pc.feats.filter(f=>f.publishedFeatSourceId!==EXPERT_TACTICIAN)};
  assert.equal(ownedCommanderTacticNames(noExpert).length,5);
 }
