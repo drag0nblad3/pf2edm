@@ -26,11 +26,11 @@ export type EmergencyAction={actorId:string;targetId:string;kind:'first-aid'|'do
 type State={party:readonly CharacterSheet[];hp:Record<string,number>;conditions:Conditions;heroPoints:Record<string,number>;used:Record<string,string[]>;casters?:Record<string,SpellcasterProfile[]>;daily?:Record<string,DailyResources>};
 const canonical=(s:string)=>s.toLowerCase().replace(/[’']/g,"'").trim();
 const heldHands=(pc:CharacterSheet)=>ensureCharacterInventory(pc).filter(i=>i.carryState==='held').reduce((n,i)=>n+(i.hands??1),0);
-function canAssist(pc:CharacterSheet){
+export function canAssist(pc:CharacterSheet){
  const effects=projectCombatConditions({conditions:pc.persistentConditions??[]});
  return canParticipate(pc)&&!pc.persistentConditions?.some(c=>['Grabbed','Confused','Fleeing','Controlled','Blinded'].includes(c.name))&&!conditionRestrictions(effects,{id:'emergency-aid',traits:['manipulate']}).length;
 }
-function toolkit(pc:CharacterSheet){
+export function emergencyFirstAidToolkit(pc:CharacterSheet){
  return ensureCharacterInventory(pc).some(i=>{
   if(i.quantity!==1||i.containerId||!['held','worn'].includes(i.carryState))return false;
   const source=resolveEquipmentReference(i.equipmentSourceId,[i.name],'equipment');
@@ -89,7 +89,7 @@ export function emergencyOptions(s:State):{action:EmergencyAction;label:string}[
   const physical=ordinaryCombatItems(actor),inventory=ensureCharacterInventory(actor);
   return patients.flatMap(patient=>{
    const rows:{action:EmergencyAction;label:string}[]=[];
-   if(patient.persistentConditions?.some(c=>c.name==='Dying')&&toolkit(actor)&&actor.skills?.medicine&&[0,2,4,6,8].includes(actor.skills.medicine.profRank))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'first-aid'},label:actor.name+' — First Aid for '+patient.name});
+   if(patient.persistentConditions?.some(c=>c.name==='Dying')&&emergencyFirstAidToolkit(actor)&&actor.skills?.medicine&&[0,2,4,6,8].includes(actor.skills.medicine.profRank))rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'first-aid'},label:actor.name+' — First Aid for '+patient.name});
    if(living(patient)&&patient.persistentConditions?.some(c=>c.name==='Dying'))for(const spell of stabilizeOptions(actor,s.casters?.[actor.id])){
     rows.push({action:{actorId:actor.id,targetId:patient.id,kind:'stabilize',itemId:spell.key},label:actor.name+' — Stabilize '+patient.name});
    }
