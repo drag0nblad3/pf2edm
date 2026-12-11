@@ -1,3 +1,5 @@
+import {advanceAdditionalLores,loreIdentity} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {magicalScholasticsCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat} from '../src/types/pf2e';
@@ -116,6 +118,24 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.equal(magicalScholasticsCaster([learned.record],4,0,2),undefined);
  assert.equal(magicalScholasticsCaster([...learned.character.feats,learned.record],4,0,2),undefined);
  assert.equal(advancementFeatCandidates({...archaeologyFour,feats:base.feats},scholasticsIndex,[scholastics],true).length,0);
+ const viking=lookupCompendiumFeat('Viking Dedication')!;
+ const glad=lookupCompendiumFeat('Gladiator Dedication')!;
+ const loreBase={...athletic,source:'builder' as const,lores:[]};
+ for(const index of [classIndex,freeIndex]){
+  const acquiredViking=acquireAdvancementFeat(loreBase,{slotIndex:index,sourceId:viking.sourceId!},true);
+  assert.ok(acquiredViking.ok,JSON.stringify(acquiredViking));
+  assert.deepEqual(acquiredViking.character.lores.map(l=>[loreIdentity(l.name),l.profRank,l.modifier]),[['sailing',2,4+loreBase.attributes.int],['warfare',2,4+loreBase.attributes.int]]);
+  assert.deepEqual(advanceAdditionalLores(acquiredViking.character,3,0).map(l=>l.profRank),[4,4]);
+  assert.deepEqual(advanceAdditionalLores(acquiredViking.character,7,0).map(l=>l.profRank),[6,6]);
+  const impressive=classifyImportedFeat('Impressive Performance','Skill',1);
+  const actor={...loreBase,feats:[...loreBase.feats,impressive]};
+  const acquiredGladiator=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:glad.sourceId!},true);
+  assert.ok(acquiredGladiator.ok,JSON.stringify(acquiredGladiator));
+  assert.deepEqual(acquiredGladiator.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['gladiatorial',2]]);
+  assert.equal(advancementFeatCandidates({...actor,lores:[{name:'Gladiatorial Lore',profRank:2,modifier:5}]},index,[glad],true).length,0);
+ }
+ assert.equal(advancementFeatCandidates({...loreBase,skills:{...loreBase.skills,athletics:{...loreBase.skills.athletics,profRank:0 as const}}},freeIndex,[viking],true).length,0);
+ assert.equal(advancementFeatCandidates(loreBase,freeIndex,[glad],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
