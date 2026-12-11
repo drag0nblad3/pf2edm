@@ -1,4 +1,4 @@
-import {staggeringFireAvailable,staggeringFireCondition,staggeringFireSpeedModifiers} from '../src/lib/rules/integration/staggeringFire';
+import {staggeringFireRequest,staggeringFireAvailable,staggeringFireCondition,staggeringFireSpeedModifiers} from '../src/lib/rules/integration/staggeringFire';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {elbowBreakerRequest,elbowBreakerAvailable,applyElbowBreakerSettlement,elbowBreakerSettlement} from '../src/lib/rules/integration/wrestlerElbowBreaker';
 import {enemyRegripWeapon,applyEnemyRegrip,elbowGripCondition} from '../src/lib/rules/integration/enemyEquipmentRecovery';
@@ -27,7 +27,7 @@ import {exactingStrikeRequest} from '../src/lib/rules/integration/basicCombatAct
 import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
 {
  const root=wrestlerFeat('Archer Dedication','Archetype',2),feat=wrestlerFeat('Staggering Fire','Archetype',6);
- const bow={...sword,id:'stagger-bow',name:'Shortbow',group:'bow' as const,isRanged:true,reload:0,rangeIncrementFt:60};
+ const bow={...sword,id:'stagger-bow',name:'Shortbow',group:'bow' as const,isRanged:true,reload:0,rangeIncrementFt:60,damageType:'piercing',traits:[]};
  const a={...hero,level:6,feats:[root,feat],weapons:[bow]};
  assert.ok(staggeringFireAvailable(a,bow));
  assert.ok(!staggeringFireAvailable(a,sword));
@@ -37,6 +37,18 @@ import { sword, hero, enemy, encounter, tileMap, geometry, defensiveGeometry } f
  assert.equal(staggeringFireSpeedModifiers(t).length,2);
  assert.equal(movementAllowanceFt(t,[a,t],'stride'),enemy.speedFt-10);
  assert.equal(movementAllowanceFt(t,[a,t],'step'),5);
+ const expired=tickConditionDurations([a,t],[t.id],'end').combatants.find(c=>c.id===t.id)!;
+ assert.equal(staggeringFireSpeedModifiers(expired).length,0);
+ const foe={...enemy,currentHp:100,maxHp:100};
+ const req=staggeringFireRequest('stagger-crit',a.id,foe.id,bow.id);
+ const snap=initialCombatantSnapshot([a,foe]);
+ const preview=previewBasicAction(snap,req,geometry);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const result=dispatchCombatAction(snap,req,0,geometry,{next:()=>.999999}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[0].attacksThisTurn,1);
+ assert.equal(result.state[1].conditions.find(c=>c.name==='Staggering Fire')?.value,10);
 }
 
 {
