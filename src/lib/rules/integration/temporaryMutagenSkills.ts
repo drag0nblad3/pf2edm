@@ -32,6 +32,7 @@ export function mutagenLoreSubject(name:string):string|undefined{
  return subject;
 }
 export function parseTemporarySkillKey(raw:string):TemporarySkillKey|undefined{
+ if(typeof raw!=='string')return;
  if(skillRow(raw))return raw as SkillKey;
  if(!raw.startsWith('lore:'))return;
  const subject=mutagenLoreSubject(raw.slice(5));
@@ -54,7 +55,7 @@ export function createdMutagenChoice(sourceId:string,itemId:string,raw:string|un
 }
 export function storedMutagenChoice(item:ConsumableItem):TemporaryMutagenSkillChoice|undefined{
  const c=item.mutagenSkillChoice;
- if(!c||!item.equipmentSourceId)return;
+ if(!c||typeof c!=='object'||typeof c.skill!=='string'||!item.equipmentSourceId)return;
  const validated=createdMutagenChoice(item.equipmentSourceId,item.id,c.skill);
  return validated&&c.sourceId===validated.sourceId&&c.itemId===validated.itemId&&c.selectedAt==='creation'&&c.skill===validated.skill?validated:undefined;
 }
