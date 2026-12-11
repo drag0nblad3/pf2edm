@@ -22,13 +22,180 @@ const reviewed={
   "equipment:uKB9FBAoAsj46UgA": {"key":"FlatModifier","selector":"religion","type":"item","value":3,"slug":"culstist-cowl-religion"},
   "equipment:uj09q6x8wPAZcMs9": {"key":"FlatModifier","selector":["athletics","acrobatics"],"type":"item","value":3},
 };
+// Exact contextual clauses. Scope is a reviewed runtime action/sense token, not a general skill bonus.
+const scopedReviewed={
+  "equipment:3R13WDcHOnc5pzfm": [
+    {
+      "index": 0,
+      "actions": [
+        "leap"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "action:leap"
+        ],
+        "selector": "athletics",
+        "type": "item",
+        "value": 1
+      }
+    },
+    {
+      "index": 1,
+      "actions": [
+        "balance",
+        "maneuver-in-flight"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          {
+            "or": [
+              "action:balance",
+              "action:maneuver-in-flight"
+            ]
+          }
+        ],
+        "selector": "acrobatics",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:Epc1e1Q9M9bcwOR0": [
+    {
+      "index": 0,
+      "actions": [
+        "perform:dance"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "action:perform:dance"
+        ],
+        "selector": "performance",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:MKupH1T018JubYJW": [
+    {
+      "index": 0,
+      "actions": [
+        "perform:acting",
+        "perform:orating",
+        "perform:comedy",
+        "perform:singing"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "label": "Persona Mask (acting, orating, comedy, singing)",
+        "predicate": [
+          {
+            "or": [
+              "acting",
+              "orating",
+              "performing-comedy",
+              "singing"
+            ]
+          }
+        ],
+        "selector": "performance",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:R1NuaPMcEP4rHBhU": [
+    {
+      "index": 0,
+      "actions": [
+        "swim"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "action:swim"
+        ],
+        "selector": [
+          "athletics"
+        ],
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:UaOrOGrjcXgSeBvr": [
+    {
+      "index": 0,
+      "actions": [
+        "lie",
+        "feint"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          {
+            "or": [
+              "action:lie",
+              "action:feint"
+            ]
+          }
+        ],
+        "selector": "deception",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:ZEqAx8jEc6zhX3V1": [
+    {
+      "index": 0,
+      "actions": [
+        "sense-direction",
+        "track"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "label": "Tracker's Goggles (Sense Direction & Track)",
+        "predicate": [
+          {
+            "or": [
+              "action:sense-direction",
+              "action:track"
+            ]
+          }
+        ],
+        "selector": "survival",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:ksNUlyRHFUSK9xmz": [
+    {
+      "index": 1,
+      "auditory": true,
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "auditory"
+        ],
+        "selector": "perception",
+        "type": "circumstance",
+        "value": -2
+      }
+    }
+  ]
+};
 const sameRule=(actual,expected)=>actual&&Object.keys(actual).sort().join('|')===Object.keys(expected).sort().join('|')&&Object.keys(expected).every(key=>JSON.stringify(actual[key])===JSON.stringify(expected[key]));
 export function projectWornItems(root){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
  if(manifest.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(manifest.revision))throw Error('Invalid source archive');
  const pack=manifest.packs.find(p=>p.pack==='equipment');
  if(!pack)throw Error('Missing equipment archive');
- const records=[],seenReviewed=new Set();
+ const records=[],seenReviewed=new Set(),seenScoped=new Set();
  for(const f of pack.source.files){
    const bytes=fs.readFileSync(path.join(root,f.file));
    if(createHash('sha256').update(bytes).digest('hex')!==f.sha256)throw Error('Archive hash mismatch: '+f.file);
@@ -40,11 +207,14 @@ export function projectWornItems(root){
        if(!sameRule(x.system.rules[0],expected)||seenReviewed.has(x.id))throw Error('Changed reviewed worn skill source: '+x.id);
        seenReviewed.add(x.id);
      }
-     const covered=(rule,index)=>eligible(rule)||Boolean(expected&&index===0);
-     const modifiers=x.system.rules.flatMap((rule,index)=>covered(rule,index)?[rule.selector].flat().map(selector=>({index,selector,value:rule.value})):[]);
+     const scoped=scopedReviewed[x.id]??[];
+     if(scoped.length){if(seenScoped.has(x.id)||scoped.some(p=>!sameRule(x.system.rules[p.index],p.source)))throw Error('Changed reviewed scoped worn skill source: '+x.id);seenScoped.add(x.id);}
+     const covered=(rule,index)=>eligible(rule)||Boolean(expected&&index===0)||scoped.some(p=>p.index===index);
+     const modifiers=x.system.rules.flatMap((rule,index)=>covered(rule,index)?[rule.selector].flat().map(selector=>{const scope=scoped.find(p=>p.index===index);return {index,selector,value:rule.value,...(scope?{type:rule.type,...(scope.actions?{actions:scope.actions}:{}),...(scope.auditory?{auditory:true}:{})}:{})};}):[]);
      if(modifiers.length)records.push({id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,modifiers,unhandled:x.system.rules.filter((rule,index)=>rule.ignored!==true&&!covered(rule,index)).length});
    }
  }
+ if(seenScoped.size!==Object.keys(scopedReviewed).length)throw Error('Missing reviewed scoped worn source');
  if(seenReviewed.size!==Object.keys(reviewed).length)throw Error('Missing reviewed worn skill source');
  records.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  if(new Set(records.map(x=>x.id)).size!==records.length||!records.length)throw Error('Invalid equipment projection');
