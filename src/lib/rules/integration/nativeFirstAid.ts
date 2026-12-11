@@ -1,0 +1,115 @@
+import type {Combatant,ConditionInstance} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
+import {checkedDie,dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {actionDisruption} from '../effects/conditionChecks';
+import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {getConditionValue,hasCondition} from '../combat/conditionState';
+import {ownedRecoveryCheckDC,settleOrdinaryStabilization,settleDyingRecovery,sharedHpPartner} from './dyingState';
+import {strongestPersistentConditions,persistentDamageType,persistentRecoveryDC,removePersistentDamageType,planPersistentDamageBatch} from './persistentDamage';
+import {settleCombatConditionList} from './combatConditionGrants';
+import {applyCombatDamage} from './combatDamage';
+import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {assuranceResult} from '../exploration/medicineFeats';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
+import type {StrikeGeometry} from './atomicStrike';
+import type {GroundGeometry} from './groundMovement';
+
+export const FIRST_AID='basic:administer-first-aid',FIRST_AID_TREATMENT='medicine.first-aid';
+type AidMode='stabilize'|'stop-bleeding';
+const source={id:FIRST_AID,kind:'skill' as const,name:'Administer First Aid'};
+const traits=['manipulate'];
+export const firstAidDefinition:ActionDefinition={
+ id:FIRST_AID,source,automation:'automated',traits:{action:traits.map(id=>({id}))},
+ costs:[{id:FIRST_AID+':cost',resource:'actions',amount:2}],target:{kind:'creature',min:1,max:1},
+ effects:[manipulateSequenceEffect(FIRST_AID+':manipulate',['first-aid']),{id:FIRST_AID+':treat',type:FIRST_AID_TREATMENT,data:{}}]
+};
+export function firstAidRequest(id:string,actorId:string,targetId:string,mode:AidMode,assured=false):ActionRequest{
+ return {id,actorId,actionId:FIRST_AID,targetIds:[targetId],choices:{mode,assured}};
+}
+type Choice={mode:AidMode;dc:number;bleed?:ConditionInstance};
+/** Stop Bleeding requires original source DC evidence; no default level DC.
+ * Critical failure damage uses the same selected persistent packet as a tick. */
+export function firstAidChoices(target:Combatant):Choice[]{
+ if(target.defeated||hasCondition(target,'Dead'))return [];
+ const out:Choice[]=[];
+ const dying=getConditionValue(target,'Dying');
+ if(target.currentHp===0&&dying>0)out.push({mode:'stabilize',dc:5+ownedRecoveryCheckDC(target,dying)});
+ const bleed=strongestPersistentConditions(target.conditions).find(c=>persistentDamageType(c)==='bleed');
+ const dc=bleed?.counteractTarget?.dc??bleed?.spellDC;
+ if(bleed&&!bleed.afflictionGrant&&Number.isSafeInteger(dc)&&dc!>0)out.push({mode:'stop-bleeding',dc:dc!,bleed});
+ return out;
+}
+function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,mode:unknown,assured:unknown,g?:StrikeGeometry){
+ const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
+ if(!g||g.turnOwnerId!==actorId||g.regeneration?.grants.length||!actor||!target||actor.id===target.id||
+   actor.side!=='pc'||target.side!=='pc'||actor.currentHp<=0||actor.defeated||target.defeated||
+   actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
+   sharedHpPartner(state,target)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
+   combatActionRestrictions(actor,{id:FIRST_AID,traits}).length||
+   !withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked||
+   (actor.skillRanks?.medicine??0)<2||typeof assured!=='boolean')return;
+ const kit=battleMedicineToolkit(actor),choice=firstAidChoices(target).find(c=>c.mode===mode);
+ const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
+ if(!kit||!choice||assured&&fixed===undefined)return;
+ return {actor,target,kit,choice,fixed,assured};
+}
+type Plan=NonNullable<ReturnType<typeof eligible>>;
+function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoller){
+ const natural=p.assured?10:checkedDie(roll,20);
+ const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}]);
+ const degree=evaluateCheckDegree(natural,total,p.choice.dc);
+ let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeGuidance(c.conditions)}:c);
+ let recovery=false,damage=0;
+ const success=degree==='success'||degree==='criticalSuccess';
+ if(p.choice.mode==='stabilize'){
+   next=next.map(c=>c.id!==p.target.id?c:success?settleOrdinaryStabilization(c)??c:
+     degree==='criticalFailure'?settleDyingRecovery(c,'failure').actor:c);
+ }else if(success){
+   const check=resolveFlatCheck(Math.min(10,persistentRecoveryDC(p.target,'bleed')),roll);
+   recovery=check.success;
+   if(recovery)next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,removePersistentDamageType(c.conditions,'bleed')):c);
+ }else if(degree==='criticalFailure'){
+   const packet=planPersistentDamageBatch([p.choice.bleed!],roll)[0];
+   if(!packet)throw Error('Missing persistent bleed packet');
+   const hit=applyCombatDamage(next,{targetId:p.target.id,rawDamage:packet.rawDamage,damageType:'bleed'},g.turnOwnerId,roll);
+   damage=hit.damage;next=hit.state;
+ }
+ return {state:next,natural,total,degree,recovery,damage};
+}
+function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){
+ const c=i.action.context;
+ return i.action.definition.id===FIRST_AID&&c.targetIds.length===1&&i.targetId===undefined?
+  eligible(state,c.actorId,c.targetIds[0],c.facts['medicine.firstAidMode'],c.facts['medicine.assured'],g):undefined;
+}
+export function nativeFirstAidEligible(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){return !!fromInvocation(state,i,g);}
+export function createFirstAidHandler(geometry?:GroundGeometry):EffectHandler<Combatant[]>{
+ const g=geometry?.strike;
+ return {type:FIRST_AID_TREATMENT,validate(state,i){return fromInvocation(state,i,g)?[]:[{code:'first-aid-unavailable',ruleId:i.effect.id,message:'Adjacent eligible patient, ready healer toolkit, and known First Aid DC required'}];},
+ begin(state,i,random){
+  const p=fromInvocation(state,i,g),ctx=i.action.context;
+  if(!p||!g||!ctx.instance)return {status:'disrupted',changes:[],events:[],trace:[]};
+  const roll=dieRollerFromRandom(random);
+  const flat=actionDisruption(projectCombatConditions(p.actor),{id:FIRST_AID,traits});
+  if(flat&&!resolveFlatCheck(flat.dc,roll).success)return {status:'disrupted',changes:[],events:[],trace:[]};
+  const dice:{sides:number;value:number}[]=[];
+  const {natural,total,degree,recovery,damage}=resolve(state,p,g,sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;});
+  return {status:'continue',trace:[],events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:ctx.instance.rootId,actorId:p.actor.id,actionId:ctx.actionId,targetIds:[p.target.id],instance:ctx.instance,data:{kind:'first-aid',mode:p.choice.mode,dc:p.choice.dc,natural,total,degree,recovery,damage}}],
+    changes:[{id:i.occurrenceId,type:FIRST_AID_TREATMENT,entityId:p.target.id,source,data:{actorId:p.actor.id,mode:p.choice.mode,assured:p.assured,dc:p.choice.dc,natural,total,degree,recovery,damage,dice}}]};
+ }};
+}
+export function applyFirstAidChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+ const d=change.data,p=typeof d.actorId==='string'?eligible(state,d.actorId,change.entityId,d.mode,d.assured,g):undefined;
+ if(change.type!==FIRST_AID_TREATMENT||JSON.stringify(change.source)!==JSON.stringify(source)||!p||!g||!Array.isArray(d.dice)||d.dc!==p.choice.dc)throw Error('Unbound First Aid receipt');
+ const dice=d.dice;let index=0;
+ const result=resolve(state,p,g,sides=>{
+   const die=dice[index++];
+   if(!die||typeof die!=='object'||Array.isArray(die)||!('sides' in die)||die.sides!==sides||!('value' in die)||typeof die.value!=='number')throw Error('Malformed First Aid dice');
+   return checkedDie(()=>die.value as number,sides);
+ });
+ if(index!==dice.length||result.natural!==d.natural||result.total!==d.total||result.degree!==d.degree||result.recovery!==d.recovery||result.damage!==d.damage)throw Error('First Aid replay mismatch');
+ return result.state;
+}
