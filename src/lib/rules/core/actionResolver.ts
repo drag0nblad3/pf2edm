@@ -20,7 +20,7 @@ export class ActionResolver<S> {
 
   private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution', scope?: RuleRollScope, instance = this.rootInstance(request), extraExceptions: readonly RuleException[] = []) {
     if (scope && !this.ports.contextForRoll) throw new Error('Roll-scoped context provider unavailable');
-    const supplied = scope ? this.ports.contextForRoll!(state, definition, request, scope, instance) : this.ports.context(state, definition, request, instance);
+    const supplied = scope ? this.ports.contextForRoll!(state, definition, request, scope, instance) : this.ports.context(state, definition, request, instance, phase);
     const context: RuleContext = { ...supplied, source: definition.source, actionId: definition.id,
       actorId: request.actorId, targetIds: [...request.targetIds], instance, roll: scope };
     const active = this.ports.contribute?.(state, definition, context, phase) ?? {};

@@ -544,7 +544,7 @@ export function rescaleCompanionToLevel(
     : rebuilt;
   const prevAutoSprite = resolveCompanionSpriteUri(comp);
   const portraitUrl =
-    !comp.portraitUrl || (isCompanionSpriteUri(comp.portraitUrl) && comp.portraitUrl === prevAutoSprite)
+    !comp.portraitUrl || (!comp.companionSpriteOverride && isCompanionSpriteUri(comp.portraitUrl) && comp.portraitUrl === prevAutoSprite)
       ? rebuilt.portraitUrl ?? resolveCompanionSpriteUri(projected)
       : comp.portraitUrl;
   return {
@@ -556,6 +556,7 @@ export function rescaleCompanionToLevel(
     tokenArtRequest: comp.tokenArtRequest,
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl,
+    companionSpriteOverride:comp.companionSpriteOverride,
   };
 }
 
