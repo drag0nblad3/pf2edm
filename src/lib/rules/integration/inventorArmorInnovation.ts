@@ -37,7 +37,7 @@ const breakthroughUpgrades:readonly ArmorUpgrade[]=[
  {id:'class-features:ySkTxnoNuDluk6Cb',name:'Antimagic Plating'}
 ];
 const revolutionaryUpgrades:readonly ArmorUpgrade[]=[
- ...armorPhysical,
+ ...breakthroughUpgrades,
  {id:'class-features:vUt71oX9QNLAUmZn',name:'Energy Barrier',initial:energyInitial},
  {id:'class-features:82rxCGBb5qf9fwbp',name:'Incredible Resistance',breakthrough:armorPhysical.map(m=>m.id)},
  {id:'class-features:8jELNQUBMAXUj3zR',name:'Physical Protections',breakthrough:armorPhysical.map(m=>m.id)}
@@ -87,9 +87,10 @@ export function wornArmorInnovationId(a:Combatant):string|undefined{
 export function innovationArmorResistances(a:Combatant,overdriveActive=false):{type:string;value:number}[]{
  if(!wornArmorInnovationId(a))return [];
  const resistance=chosenSuit(a)?.modification.resistance,b=acquiredArmorUpgrade(a,7),r=acquiredArmorUpgrade(a,15);
+ const hasUpgrade=(id:string)=>b?.id===id||r?.id===id;
  const half=Math.floor(a.level/2),rows:{type:string;value:number}[]=[];
  if(resistance){
-  const value=resistance.base+(b?.id==='class-features:T3742fu7oIM3W6Gz'?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
+  const value=resistance.base+(hasUpgrade('class-features:T3742fu7oIM3W6Gz')?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
   const types=[...resistance.types];
   if(resistance.otherworldly){
    types.push(a.voidHealing?'vitality':'void');
@@ -107,14 +108,14 @@ export function innovationArmorResistances(a:Combatant,overdriveActive=false):{t
 }
 export function innovationArmorSpellDefense(a:Combatant,actualSpell:boolean):NumericModifier[]{
  if(!actualSpell||!wornArmorInnovationId(a))return [];
- const b=acquiredArmorUpgrade(a,7);
- return b?.id==='class-features:ySkTxnoNuDluk6Cb'?[{source:b.id,type:'circumstance',value:1}]:[];
+ const upgrade=[acquiredArmorUpgrade(a,7),acquiredArmorUpgrade(a,15)].find(u=>u?.id==='class-features:ySkTxnoNuDluk6Cb');
+ return upgrade?[{source:upgrade.id,type:'circumstance',value:1}]:[];
 }
 /** Same typed modifier pipeline as other live statistic contributions. */
 export function innovationArmorModifiers(a:Combatant,selector:string,overdriveActive=false):NumericModifier[]{
  if(!wornArmorInnovationId(a))return [];
- const b=acquiredArmorUpgrade(a,7);
- if(selector==='land-speed'&&b?.id==='class-features:V5qmKLmI3RL68RGb')return [{source:b.id,type:'status',value:overdriveActive?(a.skillRanks?.crafting??0)>=8?30:20:10}];
+ const upgrade=[acquiredArmorUpgrade(a,7),acquiredArmorUpgrade(a,15)].find(u=>u?.id==='class-features:V5qmKLmI3RL68RGb');
+ if(selector==='land-speed'&&upgrade)return [{source:upgrade.id,type:'status',value:overdriveActive?(a.skillRanks?.crafting??0)>=8?30:20:10}];
  const m=chosenSuit(a)?.modification,rule=m?.modifier;
  if(!m||!rule||rule.selector!==selector)return [];
  const value=overdriveActive?(rule.master!==undefined&&(a.skillRanks?.crafting??0)>=6?rule.master:rule.overdrive):rule.base;
