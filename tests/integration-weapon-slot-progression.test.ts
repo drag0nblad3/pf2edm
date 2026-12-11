@@ -24,9 +24,10 @@ const sourceWeapons=weapons.map(([key,name,category,group])=>{
  return {key,name,category,group,id:candidates[0].id};
 });
 const weaponExpertise={
- 'class-features:9nRT8aq05Fy2D3i3':{classes:['Gunslinger'],clause:/simple weapons, martial weapons, and unarmed attacks increases to expert/i},
+ 'class-features:0NyPgi6UACMTmAGE':{classes:['Inventor'],clause:/simple and martial weapons and unarmed attacks increase to expert/i},
  'class-features:VCJVuqByBxnUxQoH':{classes:['Commander'],clause:/martial weapons, simple weapons, and unarmed attacks increases to expert/i},
- 'class-features:9XLUh9iMepZesdmc':{classes:['Champion','Magus','Investigator','Swashbuckler','Thaumaturge','Guardian'],clause:/simple weapons.*martial weapons|martial weapons.*simple weapons/i},
+ 'class-features:9nRT8aq05Fy2D3i3':{classes:['Gunslinger'],clause:/simple weapons, martial weapons, and unarmed attacks increases to expert/i},
+ 'class-features:9XLUh9iMepZesdmc':{classes:['Champion','Magus','Investigator','Swashbuckler','Thaumaturge','Guardian','Exemplar','Runesmith'],clause:/simple weapons.*martial weapons|martial weapons.*simple weapons/i},
  'class-features:EEUTd0jAyfwTLzjk':{classes:['Barbarian'],clause:/simple weapons, martial weapons, and unarmed attacks increase to expert/i},
  'class-features:QhoW8ivPvYmWzyEZ':{classes:['Ranger'],clause:/martial weapons, simple weapons, and unarmed attacks increases to expert/i},
  'class-features:v8UNEJR5IDKi8yqa':{classes:['Rogue'],clause:/expert proficiency in simple weapons, martial weapons, and unarmed attacks/i},

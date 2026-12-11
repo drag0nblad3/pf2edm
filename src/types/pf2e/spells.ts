@@ -217,6 +217,14 @@ export interface SpellcasterProfile {
 export interface DailyResources {
   /** Source IDs of automatically spent once-per-day class features. */
   classFeatureDailyUses?: string[];
+  /** The exact innovation item requiring ten minutes of retuning. */
+  unstableInnovationItemId?:string;
+  /** One actual melee weapon chosen for armor innovation Offensive Boost. */
+  inventorBoostWeaponId?:string;
+  /** Skin Hard as Horn attunement selected during daily preparation. */
+  exemplarSkinDamageType?: 'bludgeoning'|'piercing'|'slashing';
+  /** Exact acquisition-owned persistent pools; never refreshed on encounter entry. */
+  ownedPools?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
   /** Investments spent today, including items no longer invested. Reset only at daily preparation. */
   investmentsUsed?: number;
   /** Once-per-day ancestry abilities, shared across encounters. */
@@ -247,6 +255,8 @@ export interface DailyResources {
   preparedTactics?: string[];
   /** Roster IDs drilled alongside the Commander; the Commander counts separately. */
   squadmateIds?: string[];
+  /** Stable character IDs explicitly drilled by this commander; self is implicit. */
+  commanderSquadmateIds?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
