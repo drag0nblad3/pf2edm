@@ -52,14 +52,14 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 
 {
  const draft=createRecommendedDraft('Necromancer',1);
  const pc=buildCharacterSheetFromDraft({...draft,subclassName:'Puppeteer — Blood'});
- const owner={id:'necromancer',name:'Necromancer',side:'pc',className:'Necromancer',level:1,x:0,y:0,zFt:0,size:'Medium',currentHp:10,maxHp:20,tempHp:0,conditions:[],feats:pc.feats,focusSpells:pc.focusSpells,focusPointsCurrent:2,spellcasters:pc.spellcasters,weapons:[],skills:{},vision:'normal',initiative:20,speedFt:25,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,heroPoints:0,defeated:false} as Combatant;
+ const owner:Combatant={ac:17,perception:5,saves:{fortitude:5,reflex:5,will:7},hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,tokenColor:'#fff',subtitle:'Necromancer',id:'necromancer',name:'Necromancer',side:'pc',className:'Necromancer',level:1,x:0,y:0,zFt:0,size:'Medium',currentHp:10,maxHp:20,tempHp:0,conditions:[],feats:pc.feats,focusSpells:pc.focusSpells,focusPointsCurrent:2,spellcasters:pc.spellcasters,weapons:[],skills:{},vision:'normal',initiative:20,speedFt:25,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,heroPoints:0,defeated:false};
  assert.ok(thrallProfile(owner));assert.ok(ownsCommandThrall(owner));
  const encounter={id:'live-thralls',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
@@ -128,6 +128,19 @@ import {computeReachableCells} from '../src/lib/rules/combat/reachability';
  assert.equal(miss.state[1].currentHp,16);
  const invalid=thrallActionRequest('thrall-strike-invalid',owner.id,COMMAND_THRALL,{...attackChoice,damageType:'fire'});
  assert.equal(dispatchCombatAction(fight,invalid,fight.revision,g,{next:()=>{throw Error('Invalid Strike must not roll');}}).snapshot.revision,fight.revision);
+ const immediate=thrallActionRequest('create-and-strike',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'}],immediateStrike:{strikeTargetId:victim.id,damageType:'slashing'}});
+ const instant=dispatchCombatAction(initialCombatantSnapshot([owner,victim]),immediate,0,g,{next:()=>0.55}).snapshot;
+ assert.equal(instant.receipts.at(-1)?.status,'completed');assert.equal(instant.state[0].actionsRemaining,2);assert.equal(instant.state[0].attacksThisTurn,1);assert.equal(instant.state[0].thralls?.length,1);assert.equal(instant.state[1].currentHp,16);
+ const chargeVictim={...victim,x:3};
+ const chargeStart=dispatchCombatAction(initialCombatantSnapshot([owner,chargeVictim]),request,0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+ const chargeChoice={thrallId:chargeStart.state[0].thralls![0].id,strikeTargetId:victim.id,damageType:'slashing',destination:{x:2,y:0},sacrifice:false};
+ const charge=thrallActionRequest('charge',owner.id,THRALL_CHARGE,chargeChoice);
+ const charged=dispatchCombatAction(chargeStart,charge,chargeStart.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(charged.receipts.at(-1)?.status,'completed');assert.equal(charged.state[0].actionsRemaining,0);assert.equal(charged.state[0].attacksThisTurn,1);assert.equal(charged.state[0].focusPointsCurrent,2);assert.equal(charged.state[0].thralls?.[0].x,2);assert.equal(charged.state[1].currentHp,12);
+ const sacrificed=dispatchCombatAction(chargeStart,thrallActionRequest('charge-sacrifice',owner.id,THRALL_CHARGE,{...chargeChoice,sacrifice:true}),chargeStart.revision,g,{next:()=>0.55}).snapshot;
+ assert.equal(sacrificed.receipts.at(-1)?.status,'completed');assert.equal(sacrificed.state[0].thralls?.length,1);assert.equal(sacrificed.state[0].currentHp,11);assert.equal(sacrificed.state[1].currentHp,11);
+ const badCharge=thrallActionRequest('charge-invalid',owner.id,THRALL_CHARGE,{...chargeChoice,destination:{x:7,y:7}});
+ assert.equal(dispatchCombatAction(chargeStart,badCharge,chargeStart.revision,g,{next:()=>{throw Error('Rejected charge must not roll');}}).snapshot.revision,chargeStart.revision);
  const overlap=thrallActionRequest('occupied',owner.id,CREATE_THRALL,{placements:[{x:3,y:0,size:'Small'},{x:3,y:0,size:'Small'}]});
  assert.equal(dispatchCombatAction(moved,overlap,moved.revision,g,{next:()=>0.5}).snapshot.revision,moved.revision);
  let expired=moved.state;

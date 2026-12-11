@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
-import {CREATE_THRALL,createThrallPlacement,thrallProfile,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,createThrallPlacement,thrallProfile,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -13,8 +13,10 @@ import {boneArmorTemplate} from './ruggedTravel';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {RecordedRandom} from '../core/transactionSupport';
 import {applyChanges} from '../core/transactions';
+import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
 export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
+export const THRALL_CHARGE='spells:NWDTNTpfPEc821pu';
 const command=COMMAND_THRALL;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
 type CommandRequest={ownerId:string;turnOwnerId:string;thrallId:string;encounterId:string};
@@ -114,18 +116,25 @@ import {computeReachableCells} from '../combat/reachability';
 export const THRALL_EFFECT='entity.owned-thrall';
 export const thrallActionDefinitions:ActionDefinition[]=[
  {id:CREATE_THRALL,source:{id:CREATE_THRALL,kind:'spell',name:'Create Thrall'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer','thrall'].map(id=>({id}))},costs:[{id:CREATE_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:CREATE_THRALL+':placement',type:THRALL_EFFECT,data:{}}]},
- {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]}
+ {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]},
+ {id:THRALL_CHARGE,source:{id:THRALL_CHARGE,kind:'spell',name:'Thrall Charge'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer'].map(id=>({id}))},costs:[{id:THRALL_CHARGE+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:THRALL_CHARGE+':activity',type:THRALL_EFFECT,data:{}}]}
 ];
 export const thrallActionIds=thrallActionDefinitions.map(d=>d.id);
-type ThrallStrikeChoice={thrallId:string;strikeTargetId:string;damageType:string};
-type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number}}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice;
+type StrikeChoice={strikeTargetId:string;damageType:string};
+type ThrallStrikeChoice=StrikeChoice&{thrallId:string};
+type ThrallChargeChoice=ThrallStrikeChoice&{destination:{x:number;y:number};sacrifice:boolean};
+type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number};immediateStrike?:StrikeChoice}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'}|ThrallStrikeChoice|ThrallChargeChoice;
+const strikeChoice=(v:unknown):v is StrikeChoice=>isRecord(v)&&typeof v.strikeTargetId==='string'&&typeof v.damageType==='string';
+const attacks=(c:ThrallChoice)=>'strikeTargetId' in c||'placements' in c&&c.immediateStrike!==undefined;
 const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
 function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
- if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>square(p)&&isRecord(p)&&(p.size==='Small'||p.size==='Medium'))&&(raw.destination===undefined||square(raw.destination))){
-  if(Object.keys(raw).some(k=>!['placements','destination'].includes(k)))return;
-  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}})};
+ if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>isRecord(p)&&(p.size==='Small'||p.size==='Medium')&&square(p))&&(raw.destination===undefined||square(raw.destination))){
+  if(Object.keys(raw).some(k=>!['placements','destination','immediateStrike'].includes(k)))return;
+  if(raw.immediateStrike!==undefined&&(!strikeChoice(raw.immediateStrike)||Object.keys(raw.immediateStrike).some(k=>!['strikeTargetId','damageType'].includes(k))||raw.destination!==undefined))return;
+  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}}),...(strikeChoice(raw.immediateStrike)?{immediateStrike:{strikeTargetId:raw.immediateStrike.strikeTargetId,damageType:raw.immediateStrike.damageType}}:{})};
  }
+ if(id===THRALL_CHARGE&&typeof raw.thrallId==='string'&&typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&square(raw.destination)&&typeof raw.sacrifice==='boolean'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType','destination','sacrifice'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType,destination:raw.destination,sacrifice:raw.sacrifice};
  if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'){
   if(typeof raw.strikeTargetId==='string'&&typeof raw.damageType==='string'&&Object.keys(raw).every(k=>['thrallId','strikeTargetId','damageType'].includes(k)))return {thrallId:raw.thrallId,strikeTargetId:raw.strikeTargetId,damageType:raw.damageType};
   if(square(raw.destination)&&(raw.mode===undefined||raw.mode==='crawl')&&Object.keys(raw).every(k=>['thrallId','destination','mode'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination,...(raw.mode==='crawl'?{mode:'crawl' as const}:{})};
@@ -142,7 +151,7 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
  const owner=state.find(c=>c.id===actorId),strike=g?.strike;
  if(!g||!strike||!owner||owner.id!==strike.turnOwnerId||!thrallProfile(owner)||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  const snapshot=liveThrallSnapshot(state);
- if(actionId===CREATE_THRALL&&'placements' in choice){
+ if(actionId===CREATE_THRALL&&'placements' in choice&&!choice.immediateStrike){
   // The casting reaction window is not yet migrated for this entity effect.
   if(reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
   const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}};
@@ -168,22 +177,54 @@ function nativeThrallStrikePlan(state:readonly Combatant[],actorId:string,choice
  if(strikePilotIssues(plan.projected,plan.attacker.id,target.id,plan.weapon.id,geometry,'subordinate',0,false,STRIKE,true).length)return;
  return {plan,geometry};
 }
-function settleNativeThrallStrike(state:readonly Combatant[],actorId:string,choice:ThrallStrikeChoice,rootId:string,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
- const binding=nativeThrallStrikePlan(state,actorId,choice,g);
+/** Compose the same Strike with placement or movement before rolling. */
+function prepareThrallAttack(state:readonly Combatant[],actorId:string,actionId:string,occurrenceId:string,choice:ThrallChoice,g?:GroundGeometry){
+ const strike=g?.strike,owner=state.find(c=>c.id===actorId);
+ if(!g||!strike||!owner||strike.turnOwnerId!==owner.id||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
+ let working=[...state],selection:ThrallStrikeChoice,extraDice=0,statusDamageBonus=0,sacrifice=false;
+ const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,encounterId:g.encounter.id};
+ const spellSafe=()=>!reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length;
+ if(actionId===CREATE_THRALL&&'placements' in choice&&choice.immediateStrike&&!choice.destination){
+  if(!spellSafe())return;
+  const placed=createThrallPlacement(liveThrallSnapshot(state),{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},{...request,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}},1,true);
+  if(!placed)return;
+  working=storeThrallSnapshot(placed);selection={thrallId:placed.created[0].id,...choice.immediateStrike};
+ }else if(actionId===THRALL_CHARGE&&'strikeTargetId' in choice&&'destination' in choice&&'sacrifice' in choice){
+  const spell=owner.focusSpells?.find(s=>s.publishedSpellSourceId===THRALL_CHARGE&&s.isFocus&&s.isCantrip);
+  if(!spell||spellCastingIssue(owner,spell)||spellDisruptionRequirement(owner,spell)||!spellSafe()||!planThrallSacrifice(liveThrallSnapshot(state),actorId,choice.thrallId,g.encounter.id,g.tileMap,30))return;
+  const moved=stride(liveThrallSnapshot(state),g,{...request,thrallId:choice.thrallId,...choice.destination},false);
+  if(!moved)return;
+  working=storeThrallSnapshot(moved);selection=choice;
+  const rank=Math.ceil(owner.level/2);extraDice=rank>=10?4:rank>=6?3:rank>=2?2:1;
+  sacrifice=choice.sacrifice;statusDamageBonus=sacrifice?rank:0;
+ }else if(actionId===COMMAND_THRALL&&'strikeTargetId' in choice&&!('destination' in choice))selection=choice;
+ else return;
+ const binding=nativeThrallStrikePlan(working,actorId,selection,g);
+ return binding?{...binding,working,selection,extraDice,statusDamageBonus,sacrifice}:undefined;
+}
+function settleNativeThrallStrike(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,rootId:string,occurrenceId:string,random:RandomSource,g?:GroundGeometry){
+ const binding=prepareThrallAttack(state,actorId,actionId,occurrenceId,choice,g);
  if(!binding)throw Error('Thrall Strike unavailable');
- const {plan,geometry}=binding;
+ const {plan,geometry,working,selection,extraDice,statusDamageBonus,sacrifice}=binding;
  const instance:ActionInstance={id:occurrenceId+':strike',rootId,parentId:rootId,actionId:STRIKE,actorId:plan.attacker.id,mode:'subordinate'};
- const result=beginStrikePhase(plan.projected,{instance,targetId:plan.targetId,weaponId:plan.weapon.id,activity:{map:plan.previousAttacks,deferMap:true,penalty:0,collectDamage:false}},geometry,random);
+ const result=beginStrikePhase(plan.projected,{instance,targetId:plan.targetId,weaponId:plan.weapon.id,activity:{map:plan.previousAttacks,deferMap:true,penalty:0,collectDamage:false,damageContributions:{extraDice,statusDamageBonus}}},geometry,random);
  if(result.status!=='finished'||result.collected)throw Error('Thrall Strike needs unsupported reaction settlement');
  const settled=applyChanges(plan.projected,result.changes,(s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),new Set());
- const ids=new Set(state.map(c=>c.id));
+ const ids=new Set(working.map(c=>c.id));
  if(settled.some(c=>!ids.has(c.id)&&(c.defeated||c.currentHp!==1)))throw Error('Temporary entity damage requires its own destruction authority');
- const combatants=applyCombatActionDebit(settled.filter(c=>ids.has(c.id)),plan.debit);
+ let combatants=applyCombatActionDebit(settled.filter(c=>ids.has(c.id)),plan.debit);
+ if(sacrifice){
+  const destroyed=settleThrallDestruction(liveThrallSnapshot(combatants),[selection.thrallId],geometry.encounter.id);
+  if(!destroyed)throw Error('Thrall Charge sacrifice unavailable');
+  // Flesh terrain is optional; this route explicitly declines that choice.
+  combatants=storeThrallSnapshot(destroyed);
+ }
  return {combatants,events:result.events};
 }
 /** Board previews use exactly the same geometry and source gates as resolution. */
 export function nativeThrallAvailable(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,g?:GroundGeometry){
- return 'strikeTargetId' in choice?actionId===COMMAND_THRALL&&!!nativeThrallStrikePlan(state,actorId,choice,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',choice,g);
+ const parsed=readChoice(actionId,choice);
+ return !!parsed&&(attacks(parsed)?!!prepareThrallAttack(state,actorId,actionId,'thrall-preview',parsed,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',parsed,g));
 }
 export function thrallStrideOptions(state:readonly Combatant[],actorId:string,thrallId:string,g:GroundGeometry){
  const owner=state.find(c=>c.id===actorId),t=owner?.thralls?.find(t=>t.id===thrallId);
@@ -196,10 +237,11 @@ export function thrallStrideOptions(state:readonly Combatant[],actorId:string,th
 export function applyNativeThrallChange(state:readonly Combatant[],change:StateChange,g?:GroundGeometry):Combatant[]{
  const d=change.data,choice=readChoice(change.source.id,d.choice);
  if(change.type!==THRALL_EFFECT||!choice||typeof d.occurrenceId!=='string'||change.id!==d.occurrenceId+':thrall')throw Error('Invalid thrall activity receipt');
- if('strikeTargetId' in choice){
-  if(change.source.id!==COMMAND_THRALL||typeof d.rootId!=='string'||d.occurrenceId!==JSON.stringify([d.rootId,COMMAND_THRALL+':stride'])||!Array.isArray(d.draws)||d.draws.length>256||!d.draws.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<1))throw Error('Invalid thrall Strike receipt');
+ if(attacks(choice)){
+  const definition=thrallActionDefinitions.find(a=>a.id===change.source.id);
+  if(!definition||typeof d.rootId!=='string'||d.occurrenceId!==JSON.stringify([d.rootId,definition.effects[0].id])||!Array.isArray(d.draws)||d.draws.length>256||!d.draws.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<1))throw Error('Invalid thrall Strike receipt');
   const replay=new RecordedRandom({next:()=>{throw Error('Missing thrall Strike draw');}},{cursor:0,draws:d.draws as number[]});
-  const result=settleNativeThrallStrike(state,change.entityId,choice,d.rootId,d.occurrenceId,replay,g);
+  const result=settleNativeThrallStrike(state,change.entityId,change.source.id,choice,d.rootId,d.occurrenceId,replay,g);
   if(replay.checkpoint().cursor!==d.draws.length)throw Error('Unused thrall Strike draw');
   return result.combatants;
  }
@@ -210,13 +252,13 @@ export function applyNativeThrallChange(state:readonly Combatant[],change:StateC
 export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],i:EffectInvocation)=>{
   const c=i.action.context,choice=readChoice(c.actionId,c.facts['thrall.choice']);
-  return choice&&c.instance?.mode==='ordinary'&&('strikeTargetId' in choice?c.actionId===COMMAND_THRALL&&nativeThrallStrikePlan(state,c.actorId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
+  return choice&&c.instance?.mode==='ordinary'&&(attacks(choice)?prepareThrallAttack(state,c.actorId,c.actionId,i.occurrenceId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
  };
  return {type:THRALL_EFFECT,validate(state,i){return read(state,i)?[]:[{code:'thrall-action-unavailable',ruleId:i.effect.id,message:'Choose a valid owned thrall activity and safe placement or route'}];},begin(state,i,random){
   const choice=read(state,i);if(!choice)throw Error('Thrall activity unavailable');
   const rootId=i.action.context.instance!.rootId;
   const recorded=new RecordedRandom(random);
-  const strike='strikeTargetId' in choice?settleNativeThrallStrike(state,i.action.context.actorId,choice,rootId,i.occurrenceId,recorded,g):undefined;
+  const strike=attacks(choice)?settleNativeThrallStrike(state,i.action.context.actorId,i.action.context.actionId,choice,rootId,i.occurrenceId,recorded,g):undefined;
   return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??[],trace:[]};
  }};
 }
