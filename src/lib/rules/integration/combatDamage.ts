@@ -1,3 +1,4 @@
+import {innovationArmorResistances} from './inventorArmorInnovation';
 import {scopedSkinResistance} from '../imports/scopedClassRules';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
 import type {DurationClockContext} from '../effects/durations';
@@ -78,7 +79,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:curseWeak.length?[...(target.weaknesses??[]),...curseWeak]:target.weaknesses,
-    resistances:[...kept(target.resistances),
+    resistances:[...kept(target.resistances),...kept(innovationArmorResistances(target)),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(skin?[skin]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
