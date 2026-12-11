@@ -19,7 +19,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'stageFighting'))return;
  }
- if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'){
+ if(feat.sourceId==='feats:j9Rp4fOZIxizyvYy'||reviewedWeaponDedication(feat)){
    if(!canAcquireArchetypeWeapon(pc,feat))return;
  }
  if(reviewedRecoveryDedication(feat)){
@@ -43,19 +43,24 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
 }
 
+export function reviewedWeaponDedication(feat:CompendiumFeat){
+ return feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg'&&!isDniFeat(feat.n,feat.sourceId);
+}
 function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
  if(candidate.publishedFeatSourceId!==feat.sourceId)return false;
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&f.publishedFeatSourceId!=='feats:JuEUNrvsxOYdXeYL')&&!!ownedArchetypeGrant(preview,'vikingWeapons');
+ const archer=reviewedWeaponDedication(feat);
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(!archer&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,archer?'archerWeapons':'vikingWeapons');
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
- if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy')return after;
+ const archer=reviewedWeaponDedication(feat);
+ if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!archer)return after;
  if(!canAcquireArchetypeWeapon(before,feat)||
-   !ownedArchetypeGrant({...after,side:'pc'},'vikingWeapons'))return;
+   !ownedArchetypeGrant({...after,side:'pc'},archer?'archerWeapons':'vikingWeapons'))return;
  const weapons=after.weapons.map(w=>{
    const input=fighterWeaponRankInput(before,w);
    if(!input)return w;
@@ -64,5 +69,5 @@ export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:Char
    return old===next?w:{...w,attackBonus:w.attackBonus+(next?after.level+next:0)-(old?before.level+old:0),
     damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
  });
- return {...after,weapons,hasShieldBlock:true};
+ return {...after,weapons,...(!archer?{hasShieldBlock:true}:{})};
 }
