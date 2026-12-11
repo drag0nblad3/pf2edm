@@ -1,3 +1,5 @@
+import {settleConditionRecurringHealing} from './conditionRecurringHealing';
+import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './combatTemporaryHp';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {effectiveRageVision} from '../../playerRules';
@@ -89,7 +91,7 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
  if(links.length!==1||item.quantity<=item.usedThisSession){issues.push('bind:healing-consumable-physical-stock-unverified');return false;}
  const link=links[0],amount=item.healFormula?rollReviewedFormula(item.healFormula,sides=>sides):0;
- const damaged={...actor,currentHp:1,maxHp:Math.max(actor.maxHp,amount+2),tempHp:0,defeated:false};
+ const damaged={...actor,currentHp:1,maxHp:Math.max(actor.maxHp,amount+2,30),tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,defeated:false};
  const ally={...damaged,id:'healing-probe-ally',name:'Probe ally',x:1,y:0,side:'ally' as const,voidHealing:false,masterCombatantId:undefined,companionKind:undefined,consumables:[],carriedItems:undefined,heldItemHands:undefined,heldWeaponHands:undefined,combatBulkBasis:undefined,packedEquipmentLinks:undefined,unpackedItemIds:undefined,sourceCharacterId:undefined,conditions:[],weapons:[],shield:undefined,shieldHeld:false,actionsRemaining:1} as Combatant;
  try{
   for(const recipient of [damaged,ally]){
@@ -130,6 +132,8 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.resistanceType&&!projectPacketDefenses(t).resistances.some(r=>r.type===def.resistanceType&&r.value>=def.bonus))issues.push('probe:timed-dose-resistance');
     if(def.darkvision&&effectiveRageVision({...t,vision:'normal'})!=='darkvision')issues.push('probe:timed-dose-darkvision');
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
+    if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
+    if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
     if(def.targetingRange){
      const observer={...t,vision:'normal' as const,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
      const foe={...observer,id:'timed-dose-concealed',side:'enemy' as const,conditions:[{name:'Concealed' as const}],x:1};

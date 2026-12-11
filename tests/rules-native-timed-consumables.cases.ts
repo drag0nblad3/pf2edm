@@ -5,7 +5,7 @@ import {routeNativeHealingConsumable,isOrdinaryHealingConsumable} from '../src/l
 import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 const item:ConsumableItem={id:'healing-elixir',name:'Test elixir',category:'elixir',healFormula:'1d6+2',quantity:1,usedThisSession:0};
-const actor:Combatant={...hero,currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'owned-elixir':1},carriedItems:[{id:'owned-elixir',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,attacksThisTurn:2};
+const actor:Combatant={...hero,saves:{fortitude:5,reflex:4,will:3},currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'owned-elixir':1},carriedItems:[{id:'owned-elixir',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,attacksThisTurn:2};
 const geometry={...defensiveGeometry.strike!,turnOwnerId:actor.id};
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumableGreenlight';
@@ -167,3 +167,51 @@ for(const [id,kind,seconds] of [['bQPRKEpnLakJBAAh','targeting',60],['zcJgT5RS8p
  assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
 }
 console.log('Cat eye and sea touch: actual range-sensitive visibility and swim Speed consumption');
+
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {grantCombatTemporaryHp,settleCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+const tonicRows=[
+ ['V35j3JEJMUbuJZNX',2,'temporaryHp'],
+ ['7D6ENmL3mRfUOMwf',5,'temporaryHp'],
+ ['WnJwPbObxmTNvYJy',10,'temporaryHp'],
+ ['wuVD3kolQaFAEeBK',15,'temporaryHp'],
+ ['EAgWYY1C4mDRfwqo',20,'temporaryHp'],
+ ['7VDf5tQKh01XV6HQ',25,'temporaryHp'],
+ ['zA2UPGE9RYwlLPZJ',1,'fastHealing'],
+ ['RM7WoJYfd2edlNZ8',3,'fastHealing'],
+ ['HIPkTfJLlLu4bWE3',5,'fastHealing'],
+ ['UeUPNFw600HEdDgF',10,'fastHealing'],
+] as const;
+for(const [id,value,kind] of tonicRows){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source);
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ const owner:Combatant={...actor,currentHp:1,maxHp:100,conditions:[],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'tonic:'+id,owner.id,dose.id,g,{next:()=>0.5});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Tonic failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,1);
+ assert.equal(after.tempHp,kind==='temporaryHp'?value:0);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ const incoming=settleCombatTemporaryHp(after,0);
+ const foe:Combatant={...enemy,id:'tonic-foe',conditions:[],saves:owner.saves};
+ const turn=(recipient:Combatant,round=1)=>settleTurnBoundary([recipient,foe],foe.id,round,new Set([foe.id]),{encounterStartSeconds:120}).state[0];
+ const renewed=turn(incoming);
+ assert.equal(renewed.currentHp,kind==='fastHealing'?1+value:1);
+ assert.equal(renewed.tempHp,kind==='temporaryHp'?value:0);
+ const expired=advanceCombatOwnedEffects(renewed,{kind:'time',nowSeconds:180});
+ assert.equal(expired.conditions.some(c=>c.sourceId===source.id),false);
+ assert.equal(expired.tempHp,0);
+ assert.equal(turn(expired,10).currentHp,renewed.currentHp);
+ if(kind==='temporaryHp'){
+  const unrelated=grantCombatTemporaryHp(after,value+1,'unrelated-pool');
+  const kept=turn(unrelated);
+  assert.equal(kept.temporaryHpSource,'unrelated-pool');
+  assert.equal(advanceCombatOwnedEffects(kept,{kind:'time',nowSeconds:180}).tempHp,value+1);
+ }
+ const proof=probePartyConsumables({...owner,sourceCharacterId:'tonic-probe'},geometry.encounter)[0];
+ assert.equal(proof.activationVerified,true,JSON.stringify(proof));
+}
+console.log('Ten tonic variants: action and stock, initial temp HP, actual start boundary, expiry and competing pools');
