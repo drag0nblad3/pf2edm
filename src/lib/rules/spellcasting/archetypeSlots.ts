@@ -1,6 +1,7 @@
-import type {ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
+import type {CharacterSheet,ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
+import featLinks from '../../../data/compendium/feats-source-links.json';
 import {findDedication} from '../../../data/archetypes/dedications';
-import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
+import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName,type CompendiumFeat} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniCompendiumFeat,isDniCompendiumSpell} from '../../compendium/contentDni';
 import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
@@ -130,4 +131,52 @@ export function toggleArchetypePreparedCantrip(pc:CasterOwner,sc:SpellcasterProf
  const fullList=['Cleric','Druid','Animist'].includes(entitled.owner);
  if(!known&&!(fullList&&source?.sourceId&&!isDniCompendiumSpell(source)&&source.r===0&&!source.fo&&source.tr.includes(sc.tradition)&&(!source.ra||source.ra==='common')))return sc;
  return {...sc,preparedCantrips:[...prior,known?.name??source!.n]};
+}
+
+/** Reviewed level-four standard slot acquisitions. Magus and Eldritch Archer
+ * start later; Summoner creates a new pool and needs separate acquisition.
+ * Supplemental deity/apparition/mystery/bloodline access is not inferred here. */
+const basicLevelFourSources:Readonly<Record<string,string>>={
+ Animist:'feats:l64p70oQ6a3AtMq9',Bard:'feats:NSyzjkDdQU2A75mX',
+ Cleric:'feats:gc24C5CyWgqn1Lbl',Druid:'feats:PNG7e39mEhq1MorG',
+ Necromancer:'feats:EwXyc7vjIDpIDtc2',Oracle:'feats:7ycF0fgSw1ovUPit',
+ Psychic:'feats:ePKe13FzKWaQqLo6',Sorcerer:'feats:AvfswILmh3BwNbyR',
+ Witch:'feats:nU5Pow4HMzoDHa8Z',Wizard:'feats:SHUfHzElHZPXJFiP',
+};
+export function isBasicLevelFourSpellcasting(feat:CompendiumFeat){
+ return Object.entries(basicLevelFourSources).some(([name,id])=>feat.n==='Basic '+name+' Spellcasting'||feat.sourceId===id);
+}
+function exactSlotRow(row:ImportedFeat,id:string){
+ return row.publishedFeatSourceId===id&&!!row.slot&&
+  (!row.sourceLink||row.sourceLink.documentId===id&&row.sourceLink.revision===featLinks.revision);
+}
+/** Immediate elective acquisition of a standard spell-slot tier, not an
+ * automatic repertoire choice. Reject opaque or duplicated pools rather
+ * than rebuild them or infer their provenance from the pool label. */
+export function applyBasicLevelFourSpellcasting(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(!isBasicLevelFourSpellcasting(feat))return after;
+ const name=Object.keys(basicLevelFourSources).find(n=>feat.n==='Basic '+n+' Spellcasting');
+ if(!name||feat.sourceId!==basicLevelFourSources[name]||feat.l!==4||isDniCompendiumFeat(feat)||
+  before.source!=='builder'||after.source!=='builder'||before.level!==after.level||before.level<4||
+  before.className.trim().toLowerCase()===name.toLowerCase())return;
+ const def=findDedication(name+' Dedication');
+ if(!def?.spellcasting)return;
+ const rootId='feats:'+def.foundryId;
+ const roots=before.feats.filter(f=>f.publishedFeatSourceId===rootId);
+ if(roots.length!==1||!exactSlotRow(roots[0],rootId))return;
+ const acquiredBefore=before.feats.filter(f=>f.publishedFeatSourceId===feat.sourceId);
+ const acquiredAfter=after.feats.filter(f=>f.publishedFeatSourceId===feat.sourceId);
+ if(acquiredBefore.length||acquiredAfter.length!==1||!exactSlotRow(acquiredAfter[0],feat.sourceId)||
+  acquiredAfter[0].level!==after.level||after.feats.filter(f=>f.slot===acquiredAfter[0].slot).length!==1)return;
+ const pools=after.spellcasters.filter(sc=>sc.archetypeDedicationSourceId===rootId);
+ const prior=before.spellcasters.filter(sc=>sc.archetypeDedicationSourceId===rootId);
+ if(pools.length!==1||prior.length!==1||prior[0]!==pools[0])return;
+ const sc=pools[0];
+ const oldEntitlement=archetypeCasterEntitlement(before,sc);
+ const nextEntitlement=archetypeCasterEntitlement(after,sc);
+ if(!oldEntitlement||!nextEntitlement||Object.keys(oldEntitlement.slotsMax).length||
+  !nextEntitlement.slotsMax[1]||Object.values(sc.slotsUsed).some(n=>n!==0))return;
+ const next=advanceArchetypeSlotCapacity(sc,oldEntitlement,nextEntitlement,[]);
+ if(next===sc)return;
+ return {...after,spellcasters:after.spellcasters.map(pool=>pool===sc?next:pool)};
 }
