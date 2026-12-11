@@ -1,6 +1,7 @@
 import type {CharacterSheet,Combatant,ConditionInstance,ConsumableItem,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
-import type {DegreeAdjustment} from '../resolution/checks';
+import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
+import type {DegreeOfSuccess} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
 
 type Rank=0|2|4|6|8;
@@ -126,6 +127,11 @@ export function stagedChoiceSkillDegrees(conditions:readonly ConditionInstance[]
  const {g,rule}=a,source=g.sourceId;
  if(rule.mode==='untrained')return [...(social.includes(skill)?[{source,from:'criticalFailure' as const,to:'failure' as const}]:[]),...(action==='recall-knowledge'?[{source,from:'failure' as const,to:'criticalFailure' as const}]:[])];
  return action==='recall-knowledge'?[{source,from:'criticalFailure',to:'failure'}]:[];
+}
+/** Apply the same source-owned degree adjustment to ordinary rolled skill
+ * outcomes in native and transitional board paths. Fixed totals stay separate. */
+export function temporaryMutagenRolledDegree(conditions:readonly ConditionInstance[],skill:string,action:string,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return applyDegreeAdjustments(degree,stagedChoiceSkillDegrees(conditions,skill,action)).degree;
 }
 export function stagedChoiceWeaponAttackDrawbacks(conditions:readonly ConditionInstance[]):NumericModifier[]{
  const a=stagedChoiceEffect(conditions);
