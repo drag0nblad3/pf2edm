@@ -4,7 +4,8 @@ import {hero,enemy,sword,defensiveGeometry} from './rules-atomic-strike.core-rea
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
-import {INTERCEPT_ATTACK,rawPhysicalInterceptPackets} from '../src/lib/rules/integration/guardianIntercept';
+import {rawPhysicalInterceptPackets} from '../src/lib/rules/integration/guardianIntercept';
+import {INTERCEPT_ATTACK} from '../src/lib/rules/integration/guardianActions';
 
 assert.ok(rawPhysicalInterceptPackets([{type:'slashing',amount:10}]));
 assert.ok(rawPhysicalInterceptPackets([{type:'slashing',amount:10,precision:3},{type:'bludgeoning',amount:5}]));
