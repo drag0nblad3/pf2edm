@@ -59,3 +59,15 @@ assert.equal(ladderClimbDc({...up,points:[{x:6,y:6,zFt:0},{x:6,y:7,zFt:0}]},map)
 // A forged receipt for a ladder square that is not clear fails projection.
 const forged=s.receipts.map(r=>({...r,changes:r.changes.map(c=>({...c,data:{...c.data,baseFt:5}}))}));
 assert.throws(()=>projectBattlefieldTiles(arena,forged,s.state,tiles));
+// Board entry: without a chosen square it asks for one; with an adjacent
+// square it dispatches the native request.
+{
+ const {tryBoardObjectItem}=await import('../src/components/boardObjectItems');
+ const banners:string[]=[],sent:string[]=[];
+ const held=before,state=[held];
+ const dispatch=(r:{actionId:string;choices?:Record<string,unknown>})=>{sent.push(r.actionId+':'+r.choices?.x+','+r.choices?.y);return true;};
+ assert.equal(tryBoardObjectItem(held,state,item.id,null,geo as never,dispatch as never,()=>1,b=>banners.push(b.headline)),true);
+ assert.deepEqual([banners,sent],[['Choose a square'],[]]);
+ tryBoardObjectItem(held,state,item.id,{x:2,y:3},geo as never,dispatch as never,()=>2,b=>banners.push(b.headline));
+ assert.deepEqual(sent,['item:transform-into-object:2,3']);
+}
