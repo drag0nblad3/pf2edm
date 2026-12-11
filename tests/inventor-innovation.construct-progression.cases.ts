@@ -133,7 +133,7 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:starting});
  const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
  const options=taggedClassChoiceOptions('Inventor',7,sheet.feats).find(o=>o.sourceId===BREAKTHROUGH_INNOVATION)!;
- assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)','Accelerated Mobility','Increased Size','Projectile Launcher (B)','Projectile Launcher (P)']);
+ assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)','Accelerated Mobility','Increased Size','Projectile Launcher (B)','Projectile Launcher (P)','Amphibious Construction','Sensory Array']);
  const pick={sourceId:BREAKTHROUGH_INNOVATION,flag:options.flag,value:'Marvelous Gears'};
  assert.ok(taggedConstructionOptions('Inventor',7,starting).some(o=>o.sourceId===pick.sourceId));
  assert.ok(validTaggedConstructionChoices('Inventor',7,[...starting,pick]));
@@ -186,12 +186,15 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
  const other=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:wonder-gears')!.choice;
  assert.ok(!constructBreakthroughOptions(other).some(o=>o.value==='turret-configuration'));
  for(const [selected,index] of [['advanced-weaponry-primary-entangling',0],['advanced-weaponry-secondary-entangling',1]] as const){
-  const p=createPrototypeConstruct('advanced-weaponry','Test',7,choice,1,selected);
-  for(const trait of ['Disarm','Grapple','Trip']){
-   assert.ok(p.weapons[index].traits.includes(trait));
-   assert.ok(!p.weapons[1-index].traits.includes(trait));
-   assert.ok(!p.weapons[2].traits.includes(trait));
+  for(const p of [createPrototypeConstruct('advanced-weaponry','Test',7,choice,1,selected),createPrototypeConstruct('advanced-weaponry','Test',15,choice,1,'durable-construction',true,selected)]){
+   for(const trait of ['Disarm','Grapple','Trip']){
+    assert.ok(p.weapons[index].traits.includes(trait));
+    assert.ok(!p.weapons[1-index].traits.includes(trait));
+    assert.ok(!p.weapons[2].traits.includes(trait));
+   }
   }
+  assert.ok(constructRevolutionOptions(choice,'durable-construction').some(o=>o.value===selected));
+  assert.ok(!constructRevolutionOptions(choice,selected).some(o=>o.value.startsWith('advanced-weaponry-')));
  }
 }
 
