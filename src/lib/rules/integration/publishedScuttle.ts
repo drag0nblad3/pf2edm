@@ -21,7 +21,7 @@ function owns(a:Combatant,g:GroundGeometry){
  const exact=(v:typeof owned[number])=>v.actions==='reaction'&&v.type==='manual'&&v.description==='Published rule (manual unless separately automated): '+ruleText&&v.traits?.length===0;
  return a.side==='enemy'&&ordinary(a)&&goblin(a)&&a.level===-1&&source?.length===1&&placed.length===1&&placed[0].compendiumId===rootId&&placed[0].level===-1&&!placed[0].appliedTemplate&&templateForCreature(placed[0],g.encounter.creatureTemplates,'none')==='none'&&a.id==='comb-en-'+placed[0].id+'-'+g.encounter.enemies.indexOf(placed[0])&&owned.length===1&&exact(owned[0])&&placed[0].abilities.filter(v=>v.name==='Goblin Scuttle'&&exact(v)).length===1;
 }
-export const isScuttleCompletion=(e:RuleEvent)=>e.type==='action.completed'&&e.data.movementCompleted===true;
+export const isScuttleCompletion=(e:RuleEvent)=>e.type==='movement.completed'&&e.data.movementCompleted===true;
 function options(state:readonly Combatant[],moverId:string,reactorId:string,g:GroundGeometry){
  const mover=state.find(a=>a.id===moverId),a=state.find(c=>c.id===reactorId);
  if(!mover||!a||mover.id===a.id||mover.side!==a.side||!ordinary(mover)||!goblin(mover)||!owns(a,g)||!combatReactionEligible(a,action)||mover.zFt!==a.zFt||creatureDistanceFt(a,mover)!==5)return [];
