@@ -11,6 +11,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
+import {applyCombatDamage} from './combatDamage';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -75,6 +76,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
   // Other polymorph owners and Mutagenist exceptions need their own independent authority.
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1||recipient.className==='Alchemist'))return 'Mutagen recipient requires reviewed polymorph authority';
   if(item.healFormula&&recipient.voidHealing)return 'Invalid living allied healing recipient';
@@ -112,7 +114,17 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
   const grant=replacement&&!replacement.apply?undefined:incoming;
   const base=replacement?healed.state.map(c=>c.id===recipientId?reconcileCombatTemporaryHp({...c,conditions:replacement.conditions}):c):healed.state;
-  const effected=grant?settleCombatConditionGrants(base,recipientId,[grant]):base;
+  // The new polymorph must win before its mandatory damage applies. Use
+  // ordinary damage settlement, including temporary HP, IWR and zero HP.
+  let withDrawback=base,ownedGrant=grant;
+  if(grant&&mutagen?.family==='quicksilver'){
+   const before=base.find(c=>c.id===recipientId)!;
+   const damage=applyCombatDamage(base,{targetId:recipientId,rawDamage:2*recipient.level!,damageType:'untyped'},g.turnOwnerId,()=>{throw Error('Unsupported Quicksilver damage reaction');},g.regeneration);
+   withDrawback=damage.state;
+   const after=withDrawback.find(c=>c.id===recipientId)!;
+   ownedGrant={...grant,unrecoverableHp:Math.max(0,before.currentHp-after.currentHp)};
+  }
+  const effected=ownedGrant?settleCombatConditionGrants(withDrawback,recipientId,[ownedGrant]):withDrawback;
   const next=reconcileCombatMutation(state,grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored,counteract:replacement?.outcome};

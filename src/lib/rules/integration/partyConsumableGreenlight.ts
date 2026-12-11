@@ -91,7 +91,8 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
  if(links.length!==1||item.quantity<=item.usedThisSession){issues.push('bind:healing-consumable-physical-stock-unverified');return false;}
  const link=links[0],amount=item.healFormula?rollReviewedFormula(item.healFormula,sides=>sides):0;
- const damaged={...actor,currentHp:1,maxHp:Math.max(actor.maxHp,amount+2,30),tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,defeated:false};
+ const quicksilver=preventiveDoseEffect(item)?.quicksilverSpeed!==undefined;
+ const damaged={...actor,currentHp:quicksilver?Math.max(50,2*(actor.level??1)+10):1,maxHp:Math.max(actor.maxHp,amount+2,30,quicksilver?Math.max(50,2*(actor.level??1)+10):0),tempHp:0,temporaryHpSource:undefined,temporaryHpExpiresWith:undefined,temporaryHpTurnDuration:undefined,defeated:false};
  const ally={...damaged,id:'healing-probe-ally',name:'Probe ally',x:1,y:0,side:'ally' as const,voidHealing:false,masterCombatantId:undefined,companionKind:undefined,consumables:[],carriedItems:undefined,heldItemHands:undefined,heldWeaponHands:undefined,combatBulkBasis:undefined,packedEquipmentLinks:undefined,unpackedItemIds:undefined,sourceCharacterId:undefined,conditions:[],weapons:[],shield:undefined,shieldHeld:false,actionsRemaining:1} as Combatant;
  try{
   for(const recipient of [damaged,ally]){
@@ -110,7 +111,7 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    const after=native.result.snapshot,a=after.state.find(c=>c.id===damaged.id)!,t=after.state.find(c=>c.id===recipient.id)!;
    const stock=a.consumables?.find(i=>i.id===item.id),before=start.state.find(c=>c.id===damaged.id)!;
    if(stock?.usedThisSession!==item.usedThisSession+1||stock.quantity!==item.quantity||a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn)issues.push('probe:healing-consumable-debit');
-   if((item.healFormula?t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp:t.currentHp!==recipient.currentHp)||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
+   if((item.healFormula?t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp:quicksilver?t.currentHp!==recipient.currentHp-2*(recipient.level??1):t.currentHp!==recipient.currentHp)||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
    if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
    const expected=timedConsumableGrant(item,g.nowSeconds,recipient.id);
    if(expected){
@@ -119,10 +120,10 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     for(const save of ['fortitude','reflex','will'] as const){
      const count=(traits?:readonly string[])=>combatConditionCandidates(t,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect'&&m.type==='item').map(m=>m.value);
      for(const trait of ['poison','disease','fear'] as const){
-      const expectedBonus=def.juggernautHp&&save==='fortitude'?[def.bonus]:def.willBonus&&save==='will'?[def.bonus,...(trait==='fear'&&def.fearBonus?[def.fearBonus]:[])]:def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
+      const expectedBonus=(def.quicksilverSpeed&&save==='reflex'||def.juggernautHp&&save==='fortitude')?[def.bonus]:def.willBonus&&save==='will'?[def.bonus,...(trait==='fear'&&def.fearBonus?[def.fearBonus]:[])]:def.traits.includes(trait)&&(!def.fortitudeOnly||save==='fortitude')?[def.bonus]:[];
       if(JSON.stringify(count([trait]))!==JSON.stringify(expectedBonus))issues.push('probe:healing-dose-save-predicate');
      }
-     if(JSON.stringify(count())!==JSON.stringify((def.willBonus&&save==='will'||def.juggernautHp&&save==='fortitude')?[def.bonus]:[]))issues.push('probe:healing-dose-save-predicate');
+     if(JSON.stringify(count())!==JSON.stringify((def.willBonus&&save==='will'||def.juggernautHp&&save==='fortitude'||def.quicksilverSpeed&&save==='reflex')?[def.bonus]:[]))issues.push('probe:healing-dose-save-predicate');
     }
     if(def.landSpeed){
      const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
@@ -134,6 +135,11 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
     if(def.temporaryHp&&(t.tempHp!==def.bonus||grantRecurringConsumableTemporaryHp(settleCombatTemporaryHp(t,0)).tempHp!==def.bonus))issues.push('probe:timed-dose-recurring-temporary-hp');
     if(def.fastHealing&&settleConditionRecurringHealing([t],[t.id],'after-duration','fast-healing')[0].currentHp!==Math.min(t.maxHp,t.currentHp+def.bonus))issues.push('probe:timed-dose-fast-healing');
+    if(def.quicksilverSpeed){
+     const baseline={...t,conditions:[],side:'ally' as const,speedFt:25,compiledEffects:undefined,feats:[],className:undefined};
+     const active={...baseline,conditions:t.conditions};
+     if(movementAllowanceFt(active,[active],'stride')!==25+def.quicksilverSpeed||resolveEffectSave(active,'fortitude').total!==resolveEffectSave(baseline,'fortitude').total-2||!t.conditions.some(c=>c.sourceId===expected.sourceId&&c.unrecoverableHp===2*(t.level??1)))issues.push('probe:mutagen-quicksilver');
+    }
     if(def.juggernautHp){
      const baseline={...t,conditions:[],compiledEffects:undefined};
      const active={...baseline,conditions:[expected]};
