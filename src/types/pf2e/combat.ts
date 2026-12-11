@@ -179,6 +179,8 @@ export interface ConditionInstance {
   holdingWeaponId?: string;
   /** Native Combat Grab occupies one of the source's hands while this record exists. */
   combatGrabHold?: boolean;
+  /** Source-owned non-creature hold; fixed DC and damage use its pinned source. */
+  environmentalRestraint?: import('../../lib/rules/integration/environmentalRestraint').EnvironmentalRestraintIdentity;
   /** Separate one-turn global Off-Guard from Fighter Press failure/hit effects. */
   fighterPressOffGuard?: boolean;
   /** Martial Performance extends each composition casting at most once. */

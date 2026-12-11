@@ -7,6 +7,7 @@ import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition } from '../../combatEngine';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageBatch } from './persistentDamage';
+import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
 import type {CombatDamageInput} from './combatDamage';
 import { oracleCurseFireDamage } from '../../oracleClass';
 import { settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC } from './dyingState';
@@ -70,6 +71,11 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
         packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),
         persistentRecovery:ticks.map(t=>t.condition)
       });
+    }
+
+    for(const unit of endingUnits)for(const tick of planEnvironmentalRestraintDamage(unit,rollDie)){
+      applyDamageToCombatant(unit.id,tick.amount,tick.type,false,'Environmental restraint');
+      pushLog({actorName:unit.name,side:unit.side,action:'Environmental restraint',detail:'Rolled '+tick.amount+' '+tick.type+' damage.'});
     }
 
     // Curse of Engulfing Flames: fire damage equal to cursebound at the end of the oracle's turn.
