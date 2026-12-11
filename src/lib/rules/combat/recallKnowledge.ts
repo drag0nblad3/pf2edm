@@ -117,10 +117,11 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
   // Investigator progression edge lqbki, class-features:DZWQspPi4IkfXV2E.
   // An explicit untrained rank and a known unmodified ability base are needed.
   // Do not add the full level to an opaque or already-bonused imported total.
+  const projected=projectCombatTemporarySkill(actor,skill);
   if(actor.side!=='pc'||actor.className?.trim().toLowerCase()!=='investigator'||
-     !Number.isSafeInteger(actor.level)||actor.level<3||actor.skillRanks?.[skill]!==0)return 0;
+     !Number.isSafeInteger(actor.level)||actor.level<3||(projected?.rank??actor.skillRanks?.[skill])!==0)return 0;
   const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
-  const base=actor.skills[skill];
+  const base=projected?.base??actor.skills[skill];
   if(!ability||!Number.isSafeInteger(base)||base!==actor.playerAttributes?.[ability])return 0;
   return actor.level;
 }
@@ -319,7 +320,9 @@ function resolveRecallKnowledgeInner(
   const selectedId=current.id.replace(/^assurance:/,'');
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
   const matchingLore=loreName===undefined?[]:(actor.lores??[]).filter(l=>l.name===loreName);
-  const contributions=skillOutcomeContributions(actor,'recall-knowledge',loreName===undefined?'skill':'lore',matchingLore.length===1?matchingLore[0].profRank:undefined);
+  const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
+  const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
+  const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
   const degree=applyDegreeAdjustments(initialDegree,[...contributions.degreeAdjustments,...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
