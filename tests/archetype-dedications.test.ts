@@ -120,6 +120,25 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(pc.skills.nature.profRank, 2);
 }
 
+// Saved selections must not override the selected bloodline/patron or
+// introduce ranked, foreign-tradition, unknown or duplicate cantrips.
+{
+  const pc=build('Fighter',2,{freeArchetypeFeats:['Wizard Dedication'],
+    dedicationChoices:{'Wizard Dedication':{cantrips:['Electric Arc','electric arc','Heal','not a spell']}}});
+  const sc=pc.spellcasters.find(s=>s.name.startsWith('Wizard Dedication'))!;
+  assert.equal(sc.spells.length,4);
+  assert.equal(new Set(sc.spells.map(s=>s.name.toLowerCase())).size,4);
+  assert.equal(sc.spells.filter(s=>s.name==='Electric Arc').length,1);
+  assert.ok(!sc.spells.some(s=>['Heal','not a spell'].includes(s.name)));
+  const fey=build('Fighter',2,{freeArchetypeFeats:['Sorcerer Dedication'],
+    dedicationChoices:{'Sorcerer Dedication':{option:'Fey',tradition:'divine',cantrips:['Divine Lance','Electric Arc']}}});
+  const sorcerer=fey.spellcasters.find(s=>s.name.startsWith('Sorcerer Dedication'))!;
+  assert.equal(sorcerer.tradition,'primal');
+  assert.equal(sorcerer.spells.length,2);
+  assert.ok(!sorcerer.spells.some(s=>s.name==='Divine Lance'));
+  assert.ok(sorcerer.spells.some(s=>s.name==='Electric Arc'));
+}
+
 // Sentinel: untrained armor becomes trained; class armor is not changed.
 {
   const plain = build('Wizard', 2, { armorId: 'breastplate' }, ['Sentinel Dedication']);
