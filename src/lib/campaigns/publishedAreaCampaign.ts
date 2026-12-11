@@ -1,12 +1,20 @@
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import {STARSTONE_AREA_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 import {projectHazardCampaignActors} from './hazardCampaignActors';
-import {initialSimpleHazardState,restoreSimpleHazardState} from '../rules/exploration/hazardState';
-import {bindPublishedAreaHazard} from '../rules/exploration/publishedAreaHazard';
+import {initialSimpleHazardState,restoreSimpleHazardState,disableSimpleHazard} from '../rules/exploration/hazardState';
+import {bindPublishedAreaHazard,publishedAreaRecipients} from '../rules/exploration/publishedAreaHazard';
 import {moveThroughPublishedAreaHazard} from '../rules/integration/publishedAreaMovement';
 import {dispatchCombatAction,standRequest} from '../rules/integration/basicCombatActions';
 import {buildTileMap} from '../rules/combat/gridGeometry';
-import type {RuleSnapshot} from '../rules/core/transactions';
+import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
+import {publishedAreaDisableChecks,type AreaDisableSkill} from '../rules/exploration/publishedAreaDisable';
+import {settlePublishedAreaEntry} from '../rules/exploration/publishedAreaHazardTransactions';
+import {dieRollerFromRandom} from '../rules/resolution/checks';
+import {challengeModifier} from './challengeChecks';
+import {canUseHazardToolkit} from './hazardCampaignActors';
+import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
+import {ordinaryHazardActor} from './sideOfficeHazard';
+import {combatActionRestrictions} from '../rules/integration/combatConditionProjection';
 import type {HazardSettlementState} from '../rules/exploration/hazardSettlement';
 import type {Json,RandomSource} from '../rules/core/contracts';
 import {equalJson} from '../rules/core/predicates';
@@ -16,7 +24,7 @@ import {awardHazardResolutionXp} from './hazardRewards';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
 
-export type AreaApproach={actorId:string;formation:'scout'|'close'};
+export type AreaApproach={actorId:string;formation:'scout'|'close';disable?:AreaDisableSkill};
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 function area(scene:ExplorationScene){
  const placements=(scene.hazardPlacements??[]).filter(p=>STARSTONE_AREA_HAZARD_BINDINGS[p.id]?.sceneId===scene.id);
@@ -38,10 +46,25 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
  if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0})))return;
  return {bound,state};
 }
+function prepareDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
+ const evidence=publishedAreaDisableChecks(sourceId).find(e=>e.statistic===skill),projection=ordinaryHazardActor(p,pc),stat=pc.skills?.[skill];
+ if(!evidence||!projection||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<evidence.minimumRank||
+  combatActionRestrictions(projection.actor,{id:'disable-a-device',traits:['manipulate']}).length)return;
+ if(skill==='thievery'&&!canUseHazardToolkit(pc,p)||skill!=='thievery'&&projection.held.freeHands<1)return;
+ const live={...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[]};
+ const modifier=skill==='thievery'?toolkitCheckModifier(live,skill,ownedToolkit([pc],'thievery')):challengeModifier(live,skill);
+ if(!Number.isSafeInteger(modifier))return;
+ return {evidence,actor:{id:projection.actor.id,currentHp:live.currentHp,statistic:skill,modifier,rank:stat.profRank}};
+}
 export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
- if(!available(scene,p,party))return [];
+ const ready=available(scene,p,party);
+ if(!ready)return [];
  return party.flatMap(pc=>[{action:{actorId:pc.id,formation:'scout' as const},label:pc.name+' · Approach alone'},
-  ...(party.length>1?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[])]);
+  ...(party.length>1?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[]),
+  ...(ready.state.phase==='discovered'?publishedAreaDisableChecks(ready.bound.binding.sourceId).flatMap(e=>{
+   const skill=e.statistic as AreaDisableSkill;
+   return prepareDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'}]:[];
+  }):[])]);
 }
 /** The outer ledge is always outside the widest published area. Close
  * formation is fixed map geometry, never a player-selected recipient list.
@@ -50,7 +73,7 @@ function approachActors(p:SavedSessionProgress,party:readonly CharacterSheet[],c
  const other=party.filter(pc=>pc.id!==choice.actorId).map(pc=>pc.id);
  const near=[[4,3],[3,4],[4,4],[5,3],[5,4],[3,5],[4,5]];
  return projectHazardCampaignActors(p,party,pc=>{
-  if(pc.id===choice.actorId)return {x:2,y:3,zFt:0};
+  if(pc.id===choice.actorId)return {x:choice.disable?4:2,y:3,zFt:0};
   const i=other.indexOf(pc.id),position=choice.formation==='close'?near[i]:[8,i+1];
   return {x:position[0],y:position[1],zFt:0};
  });
@@ -64,8 +87,33 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
  if(!actors)return;
  const targetId='comb-pc-'+choice.actorId;
  const snapshot:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:state,combatants:actors}};
- const result=moveThroughPublishedAreaHazard(snapshot,bound.binding,bound.board,0,targetId,{transactionId:tx,actorId:targetId,x:3,y:3,mode:'step'},random);
- if(!result?.triggered||result.snapshot.state.hazard.phase!=='spent'||result.receipt.request.id!==tx+':hazard')return;
+ const attemptFlag='hazard-attempt:'+encodeURIComponent(tx);
+ if(progress.sessionFlags.includes(attemptFlag))return;
+ let result:ReturnType<typeof settlePublishedAreaEntry>;
+ if(choice.disable){
+  const pc=party.find(p=>p.id===choice.actorId)!,prepared=prepareDisable(progress,pc,bound.binding.sourceId,choice.disable);
+  const targets=publishedAreaRecipients(bound.board,actors,bound.binding);
+  if(!prepared||!targets||targets.recipients.length!==1||targets.recipients[0].actorId!==targetId)return;
+  const draws:number[]=[];
+  const transition=disableSimpleHazard({...bound.binding,disable:prepared.evidence},state,prepared.actor,true,tx+':hazard',dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}));
+  if(!transition?.check)return;
+  const req={id:tx,actorId:targetId,actionId:'hazard:disable',targetIds:[bound.placement.id],choices:{statistic:choice.disable,sourceId:bound.binding.sourceId}};
+  const check=transition.check;
+  const event={id:tx+':check',transactionId:tx,actorId:targetId,actionId:req.actionId,targetIds:req.targetIds,type:'check.degree' as const,data:{degree:check.degree,dc:prepared.evidence.dc,statistic:choice.disable}};
+  const checked=commitResolution(snapshot,{hazard:transition.state,combatants:actors},req,{events:[event],changes:[],trace:[]},'completed',[],draws);
+  if(transition.state.phase!=='trigger-pending'){
+   const next={...progress,sessionFlags:[...progress.sessionFlags,attemptFlag],restClock:advanceMinutes(progress.restClock!,.1,'Disable a Device'),simpleHazardStates:{...progress.simpleHazardStates,[bound.placement.id]:transition.state}};
+   const rewarded=transition.state.phase==='disabled'?awardHazardResolutionXp(next,bound.placement,party):next;
+   if(!rewarded)return;
+   return {progress:rewarded,receipt:checked.receipt,receipts:checked.snapshot.receipts};
+  }
+  result=settlePublishedAreaEntry(checked.snapshot,bound.binding,bound.board,checked.snapshot.revision,random);
+ }else{
+  const moved=moveThroughPublishedAreaHazard(snapshot,bound.binding,bound.board,0,targetId,{transactionId:tx,actorId:targetId,x:3,y:3,mode:'step'},random);
+  if(!moved?.triggered)return;
+  result=moved;
+ }
+ if(!result||result.snapshot.state.hazard.phase!=='spent'||result.receipt.request.id!==tx+':hazard')return;
  // End the isolated one-shot chamber, not an ongoing combat. If Steam Vents
  // left a conscious PC Prone, use the ordinary Stand action before leaving
  // the chamber. Downed actors retain the native vitality consequences.
@@ -90,7 +138,7 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
    [...original.conditions.filter(c=>!v.conditions.some(k=>k.name===c.name)),...v.conditions];
   if(!isFatiguedFromAwakeTime(progress.restClock!,id)&&isFatiguedFromAwakeTime(clock,id)&&!conditions[id].some(c=>c.name==='Fatigued'))conditions[id].push({name:'Fatigued'});
  }
- const next:SavedSessionProgress={...progress,partyHp:hp,partyConditions:conditions,restClock:clock,
+ const next:SavedSessionProgress={...progress,sessionFlags:[...progress.sessionFlags,attemptFlag],partyHp:hp,partyConditions:conditions,restClock:clock,
   simpleHazardStates:{...progress.simpleHazardStates,[bound.placement.id]:result.snapshot.state.hazard},
   simpleHazardReceipts:{...progress.simpleHazardReceipts,[bound.placement.id]:result.receipt}};
  const rewarded=awardHazardResolutionXp(next,bound.placement,party);
