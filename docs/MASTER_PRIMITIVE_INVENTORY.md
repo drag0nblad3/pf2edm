@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 209 |
+| Canonical mechanical concepts | 212 |
 | defined | 68 |
 | implemented | 80 |
-| integrated | 61 |
+| integrated | 64 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 17 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 688 |
+| Rules modules indexed for reuse review | 692 |
 
 ## Native spell operation bindings
 
@@ -230,6 +230,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `check.flat` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveFlatCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.fortune-misfortune` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.hero-point` | defined | — | — |
+| `check.movement-outcome-save-context` | integrated | [src/lib/rules/integration/deadweightMutagenRules.ts](../src/lib/rules/integration/deadweightMutagenRules.ts) · `movementSaveContext` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `check.roll` | implemented | [src/lib/rules/resolution/checks.ts](../src/lib/rules/resolution/checks.ts) · `resolveCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `check.secret` | integrated | [src/lib/pf2eRules.ts](../src/lib/pf2eRules.ts) · `rollSecretCheck` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `composition.action-restriction` | defined | — | — |
@@ -292,6 +293,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `damage.persistent-assistance` | implemented | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `assistPersistentDamage` | [tests/rules-effects-lifecycle.test.ts](../tests/rules-effects-lifecycle.test.ts) |
 | `damage.persistent-recovery` | integrated | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `rollPersistentRecovery` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
 | `damage.persistent-tick` | integrated | [src/lib/rules/effects/persistentDamage.ts](../src/lib/rules/effects/persistentDamage.ts) · `rollPersistentDamage` | [tests/rules-combat-damage.test.ts](../tests/rules-combat-damage.test.ts) |
+| `damage.persistent-tick-resistance` | integrated | [src/lib/rules/integration/timedConsumableEffects.ts](../src/lib/rules/integration/timedConsumableEffects.ts) · `timedPersistentDamageResistance` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `damage.recipient-redirection` | implemented | [src/lib/rules/integration/damageRedirection.ts](../src/lib/rules/integration/damageRedirection.ts) · `redirectDamageRecipient` | [tests/rules-atomic-strike.redirect.cases.ts](../tests/rules-atomic-strike.redirect.cases.ts) |
 | `damage.shield-block` | implemented | [src/lib/rules/resolution/damage.ts](../src/lib/rules/resolution/damage.ts) · `resolveShieldBlock` | [tests/rules-numerics.test.ts](../tests/rules-numerics.test.ts) |
 | `damage.splash` | defined | — | — |
@@ -334,6 +336,7 @@ Source: [src/lib/rules/diagnostics/mechanicalConcepts.json](../src/lib/rules/dia
 | `equipment.bulk` | defined | — | — |
 | `equipment.draw-stow` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
 | `equipment.hands` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
+| `equipment.immutable-creation-energy` | integrated | [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts) · `createdEnergyChoice` | [tests/rules-native-mutagen-deadweight-energy.cases.ts](../tests/rules-native-mutagen-deadweight-energy.cases.ts) |
 | `equipment.investment` | defined | — | — |
 | `equipment.physical-instance-binding` | implemented | [src/lib/rules/integration/actorSourceInventory.ts](../src/lib/rules/integration/actorSourceInventory.ts) · `bindPhysicalWeaponSource` | [tests/additional-class-construction.test.ts](../tests/additional-class-construction.test.ts) |
 | `equipment.reload` | implemented | [src/lib/rules/integration/equipmentActionPlan.ts](../src/lib/rules/integration/equipmentActionPlan.ts) · `planEquipmentAction` | [tests/rules-basic-combat-actions.test.ts](../tests/rules-basic-combat-actions.test.ts) |
@@ -710,6 +713,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/damageReactionEligibility.ts](../src/lib/rules/integration/damageReactionEligibility.ts)
 - [src/lib/rules/integration/damageReactionGreenlight.ts](../src/lib/rules/integration/damageReactionGreenlight.ts)
 - [src/lib/rules/integration/damageRedirection.ts](../src/lib/rules/integration/damageRedirection.ts)
+- [src/lib/rules/integration/deadweightMutagenProfiles.ts](../src/lib/rules/integration/deadweightMutagenProfiles.ts)
+- [src/lib/rules/integration/deadweightMutagenRules.ts](../src/lib/rules/integration/deadweightMutagenRules.ts)
 - [src/lib/rules/integration/dedicationCombatEffects.ts](../src/lib/rules/integration/dedicationCombatEffects.ts)
 - [src/lib/rules/integration/delegatedTacticMovement.ts](../src/lib/rules/integration/delegatedTacticMovement.ts)
 - [src/lib/rules/integration/dockhandActionGreenlight.ts](../src/lib/rules/integration/dockhandActionGreenlight.ts)
@@ -732,6 +737,8 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/enemyModifierActivity.ts](../src/lib/rules/integration/enemyModifierActivity.ts)
 - [src/lib/rules/integration/enemyPhysicalPickup.ts](../src/lib/rules/integration/enemyPhysicalPickup.ts)
 - [src/lib/rules/integration/enemyRetch.ts](../src/lib/rules/integration/enemyRetch.ts)
+- [src/lib/rules/integration/energyMutagenProfiles.ts](../src/lib/rules/integration/energyMutagenProfiles.ts)
+- [src/lib/rules/integration/energyMutagenRules.ts](../src/lib/rules/integration/energyMutagenRules.ts)
 - [src/lib/rules/integration/environmentalRestraint.ts](../src/lib/rules/integration/environmentalRestraint.ts)
 - [src/lib/rules/integration/environmentalRoutineCompilation.ts](../src/lib/rules/integration/environmentalRoutineCompilation.ts)
 - [src/lib/rules/integration/environmentalSaveBinding.ts](../src/lib/rules/integration/environmentalSaveBinding.ts)
