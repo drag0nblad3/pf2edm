@@ -265,6 +265,8 @@ test('Natural Medicine substitutes trained Nature only for single-target Treat W
  assert.deepEqual(treatWoundsDegree('nature-assurance',99,15,undefined,fixed),{total:17,degree:'success'});
  assert.equal(treatWoundsDegree('nature',5,15,10).degree,'success');
 });
+import {runMedicRecoveryCases} from './medic-recovery.cases';
+runMedicRecoveryCases();
 test('Robust Health grants patient-level circumstance healing and shared one-hour immunity',()=>{
  const robust={id:'robust',level:3,feats:[{name:'Robust Health'}]};
  assert.equal(medicineHealingBonus(robust,'success'),3);
