@@ -1,3 +1,4 @@
+import type {ConstructBreakage} from '../../lib/rules/integration/constructVitality';
 import type {ConstructPrototypeChoice} from '../../lib/rules/integration/constructCompanion';
 import type { AttributeKey, SkillKey, SaveKey, ProficiencyRank, VisionType, PfsFaction, ExplorationActivity, WeaponGroup, RangerTerrain } from './core';
 import type { InventoryItemEntry, WeaponAttack } from './equipment';
@@ -225,6 +226,9 @@ export interface CharacterSheetDetails extends ActorSheetDetails {
 
 export interface CompanionProfile {
   constructPrototype?: ConstructPrototypeChoice;
+  constructDestroyed?:boolean;
+  constructBreakage?:ConstructBreakage;
+  constructVitalityAtSeconds?:number;
   sheetDetails?: ActorSheetDetails;
   id: string;
   name: string;
