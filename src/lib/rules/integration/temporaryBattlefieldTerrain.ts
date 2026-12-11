@@ -1,9 +1,11 @@
-import type {CombatEncounterData,GridTile,SaveKey} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,SaveKey} from '../../../types/pf2e';
 import {footprintCells,getTileElevationFt,tileKey,type Footprint} from '../combat/gridGeometry';
 import {bindDurationTemplate,type DurationBindingContext} from '../effects/durationBinding';
 import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
+import type {TransactionReceipt} from '../core/transactions';
+import {equalJson,isJson,isRecord} from '../core/predicates';
 
 export type TerrainDamageTrigger='enter-square'|'enter-area'|'end-turn';
 export interface TerrainDamagePolicy {
@@ -128,4 +130,66 @@ export function advanceTemporaryTerrain(grants:readonly TemporaryTerrainGrant[],
   active.push(duration===grant.duration?grant:{...grant,duration});
  }
  return {active,expired};
+}
+
+/** A cast-owned roster lives in the actor snapshot, not a mutable tile map.
+ * The zone stays at its original cells as its owner moves or is defeated. */
+export function combatTerrainRoster(state:readonly Combatant[],board:Board):TemporaryTerrainGrant[]{
+ const roster=state.flatMap(actor=>{
+  if(actor.temporaryTerrain===undefined)return [];
+  if(!Array.isArray(actor.temporaryTerrain)||actor.temporaryTerrain.some(g=>g.originId!==actor.id||!state.some(c=>c.id===g.duration.actorId)))throw Error('Foreign terrain grant owner or clock');
+  return actor.temporaryTerrain;
+ });
+ validateRoster(roster,board);
+ return roster;
+}
+export function grantCombatTerrain(state:readonly Combatant[],board:Board,grant:TemporaryTerrainGrant):Combatant[]{
+ const roster=combatTerrainRoster(state,board);
+ validateRoster([...roster,grant],board);
+ if(!state.some(a=>a.id===grant.originId&&!a.defeated)||!state.some(a=>a.id===grant.duration.actorId))throw Error('Missing terrain grant owner or clock');
+ return state.map(a=>a.id===grant.originId?{...a,temporaryTerrain:[...(a.temporaryTerrain??[]),grant]}:a);
+}
+export function advanceCombatTerrain(state:Combatant[],board:Board,events:readonly DurationEvent[]):Combatant[]{
+ if(!state.some(a=>a.temporaryTerrain?.length))return state;
+ let roster=combatTerrainRoster(state,board);
+ for(const event of events)roster=advanceTemporaryTerrain(roster,board,event).active;
+ return state.map(a=>{
+  if(!a.temporaryTerrain?.length)return a;
+  const owned=roster.filter(g=>g.originId===a.id);
+  if(owned.length===a.temporaryTerrain.length&&owned.every((g,i)=>g===a.temporaryTerrain![i]))return a;
+  return {...a,temporaryTerrain:owned.length?owned:undefined};
+ });
+}
+
+/** Checkpoint authority: committed cast receipts introduce fixed applications;
+ * turn receipts may only retain, decrement or expire those applications.
+ * Pending damage windows cannot publish a terrain change. */
+export function validateCombatTerrainHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[],board:Board|undefined,pending?:readonly Combatant[]){
+ const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||Object.hasOwn(c.data,'terrainAfter')));
+ if(!relevant)return;
+ if(!board)throw Error('Terrain checkpoint requires authoritative battlefield');
+ let active:TemporaryTerrainGrant[]=[];
+ const same=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
+ for(const receipt of receipts)for(const change of receipt.changes){
+  if(change.type==='primitive.native-terrain'){
+   const d=change.data,grant=d.grant as unknown as TemporaryTerrainGrant;
+   if(receipt.status!=='completed'||!isRecord(grant)||d.transactionId!==receipt.request.id||d.originId!==receipt.request.actorId||
+    grant.originId!==d.originId||grant.sourceId!==change.source.id||change.source.kind!=='spell'||!receipt.request.targetIds.includes(change.entityId)||
+    grant.id!==JSON.stringify([d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(change.type==='lifecycle.turn-boundary'&&(active.length||Object.hasOwn(change.data,'terrainAfter'))){
+   const after=change.data.terrainAfter as unknown as TemporaryTerrainGrant[];
+   if(receipt.status!=='completed'||!Array.isArray(after))throw Error('Missing terrain boundary history');
+   validateRoster(after,board);
+   for(const g of after){
+    const prior=active.find(p=>p.id===g.id);
+    if(!prior||g.duration.remaining>prior.duration.remaining||g.duration.remaining<prior.duration.remaining-1||
+      !same({...prior,duration:{...prior.duration,remaining:g.duration.remaining}},g))throw Error('Invalid terrain boundary change');
+   }
+   if(active.some(p=>!after.some(g=>g.id===p.id)&&p.duration.remaining!==1))throw Error('Premature terrain expiry');
+   active=after;
+  }else if(Object.hasOwn(change.data,'terrainAfter'))throw Error('Foreign terrain boundary evidence');
+ }
+ const sorted=(g:readonly TemporaryTerrainGrant[])=>[...g].sort((a,b)=>a.id.localeCompare(b.id));
+ if(!same(sorted(active),sorted(combatTerrainRoster(state,board)))||pending&&!same(sorted(active),sorted(combatTerrainRoster(pending,board))))throw Error('Terrain snapshot differs from committed history');
 }
