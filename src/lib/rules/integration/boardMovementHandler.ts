@@ -1,4 +1,4 @@
-import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct} from './constructCompanion';
+import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
@@ -51,7 +51,7 @@ return createMovementWindowHandler<Combatant[]>({
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
+    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||(isPrototypeConstruct(actor)?!ownedConstructFly(state,actor,geometry.strike?.turnOwnerId):geometry.strike?.turnOwnerId!==actor.id)||
       actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     if(invocation.action.definition.id===SWIM&&((isPrototypeConstruct(actor)?!reviewedSwimTurn(state,actor,geometry.strike?.turnOwnerId):!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
