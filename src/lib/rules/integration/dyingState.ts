@@ -1,3 +1,5 @@
+import {isPrototypeConstruct} from './constructCompanion';
+import {settleConstructZeroHp} from './constructVitality';
 import {settleDailyDyingPrevention,spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {scopedClassDyingMaximum} from '../imports/scopedClassRules';
@@ -158,6 +160,7 @@ export function shiftKnockedOutInitiative(state:Combatant[],actorId:string,turnO
 /** A first knockout from non-damage HP loss uses the ordinary zero-HP
  * policy, but never damage mitigation, reactions or repeated Dying increases. */
 function settleVitalityKnockout(actor:Combatant,v:Vitality,regenerating=false):Combatant{
+ if(isPrototypeConstruct(actor))return settleConstructZeroHp(actor,false);
  const {vitality:dying,daily}=preventDyingIncrease(actor,v,settleZeroHpDamage({...v,hp:0},false,true,dyingMaximum(actor),regenerating));
  let conditions=addOrUpdateCondition(addOrUpdateCondition(actor.conditions,{name:'Unconscious'}),{name:'Prone'});
  const defeated=actor.side==='enemy'&&!regenerating||!!actor.isSummoned||actor.companionKind==='eidolon'||actor.companionKind==='familiar'||dying.dead;
