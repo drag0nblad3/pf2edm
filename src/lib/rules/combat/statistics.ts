@@ -277,7 +277,7 @@ export function getEffectiveAttackBonus(
   const attribute=alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon);
   const dexItem=timedConsumableDexAttackModifiers(attacker.conditions,attribute);
   const knownPotency=!alternate&&Number.isSafeInteger(weapon.potency)&&weapon.potency!>=0&&weapon.potency!<=4;
-  const projectedDexItem=dexItem.length&&(knownPotency||alternate)?dexItem:[];
+  const projectedDexItem=dexItem.length&&knownPotency?dexItem:[];
   const includedPotency=projectedDexItem.length&&knownPotency?weapon.potency!:0;
   const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment)-includedPotency;
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
