@@ -228,6 +228,8 @@ export interface CompanionProfile {
   constructPrototype?: ConstructPrototypeChoice;
   constructAdvanced?:boolean;
   constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
+  constructBreakthrough?:import('../../lib/rules/integration/constructCompanion').ConstructBreakthrough;
+  constructRevolutionary?:boolean;
   constructDestroyed?:boolean;
   constructBreakage?:ConstructBreakage;
   constructVitalityAtSeconds?:number;
