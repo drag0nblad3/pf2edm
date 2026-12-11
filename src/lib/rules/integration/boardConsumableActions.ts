@@ -1,3 +1,4 @@
+import {isPreventiveDoseSource} from './timedConsumableEffects';
 import {TORCH_SOURCE} from './illumination';
 import {settleCombatConditionGrants,clearCombatConditions} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -341,6 +342,7 @@ export function executeBoardConsumable({ pendingHeroReroll, tryNativeDamageItem,
     } else {
       const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
       if(tryNativeHealingItem?.(item.id,recipient.id))return;
+      if(isPreventiveDoseSource(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This preventive dose needs its supported native activation and exact payload.',tone:'info'});return;}
       spendActions(activeCombatant.id, 1);
       const effects: string[] = [];
 
