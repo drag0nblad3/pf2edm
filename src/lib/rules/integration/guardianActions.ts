@@ -10,7 +10,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {settleCombatConditionGrants} from './combatConditionGrants';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {hasCondition} from '../combat/conditionState';
 import {projectGroundMove,type GroundGeometry} from './groundMovement';
@@ -95,7 +95,7 @@ export function guardianInterceptOptions(state:readonly Combatant[],guardianId:s
  const adjacent=(x:number,y:number,zFt:number)=>creatureDistanceFt({...actor,x,y,zFt},ally)<=5;
  const endpoints=(mode:'step'|'stride')=>[...computeReachableCells(actor,g.encounter,g.tileMap,[...state],mode)].flatMap(([key,cell])=>{
   const [x,y]=key.split(',').map(Number);
-  const zFt=g.tileMap.get(key)?.elevationFt??0;
+  const zFt=getTileElevationFt(x,y,g.tileMap);
   return (x!==actor.x||y!==actor.y)&&adjacent(x,y,zFt)?[{x,y,path:cell.path}]:[];
  });
  const steps=endpoints('step');
@@ -143,6 +143,8 @@ export function applyGuardianRedirectChange(state:readonly Combatant[],change:St
   working=projectGroundMove(state,change.entityId,plan,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
   if(!stationaryIntercept(working,change.entityId,d.originalTargetId,packets,encounterId))throw Error('Intercept must finish adjacent');
  }
- if(d.restricted===true&&(!encounterId||d.encounterId!==encounterId))throw Error('Invalid restricted Intercept clock');
+ const reactor=working.find(c=>c.id===change.entityId)!;
+ const restricted=guardianRestrictedReactionEligible(reactor,interceptReaction,encounterId);
+ if((d.restricted===true)!==restricted||restricted&&(!encounterId||d.encounterId!==encounterId))throw Error('Invalid restricted Intercept clock');
  return working.map(c=>c.id===change.entityId?(d.restricted===true?spendGuardianRestrictedReaction(c,interceptReaction,encounterId):spendCombatReaction(c,interceptReaction)):c);
 }
