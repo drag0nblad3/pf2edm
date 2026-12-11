@@ -61,7 +61,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
@@ -95,6 +95,25 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
  }
  const encounter={id:'live-thralls',gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map(),strike={encounter,tileMap,turnOwnerId:owner.id,round:1,lightSources:[],darknessZones:[]},g={encounter,tileMap,strike};
+ // Dead Weight at levels 1 and 4: actual Flesh grant, exact secondary
+ // target, four degree outcomes, one Focus/two actions, one destruction.
+ for(const level of [1,4]){
+  const flesh=buildCharacterSheetFromDraft(withNecromancerChoices(createRecommendedDraft('Necromancer',level),'Puppeteer','Flesh'));
+  const actor:Combatant={...owner,level,feats:flesh.feats,focusSpells:flesh.focusSpells,spellcasters:flesh.spellcasters,focusPointsCurrent:1};
+  const dc=flesh.spellcasters.find(c=>c.tradition==='occult')!.spellDC;
+  const foe:Combatant={...owner,id:'dead-weight-target',side:'enemy',className:undefined,feats:[],focusSpells:[],x:3,y:0,saves:{fortitude:dc-10,reflex:0,will:0}};
+  const begin=initialCombatantSnapshot([actor,foe]);
+  const placed=dispatchCombatAction(begin,thrallActionRequest('dead-weight-create',actor.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]}),0,g,{next:()=>{throw Error('Placement does not roll');}}).snapshot;
+  assert.equal(placed.receipts.at(-1)?.status,'completed');
+  for(const [natural,slowed,off] of [[20,0,false],[10,0,true],[5,1,true],[1,2,true]] as const){
+   const req=thrallActionRequest('dead-weight-'+natural,actor.id,DEAD_WEIGHT,{sacrificeThrallId:placed.state[0].thralls![0].id,saveTargetId:foe.id});
+   const result=dispatchCombatAction(placed,req,placed.revision,g,{next:()=>(natural-.5)/20});
+   assert.equal(result.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(result.route));
+   assert.equal(result.snapshot.state[0].actionsRemaining,0);assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].thralls?.length,1);
+   assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),off);
+   assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Slowed')?.value??0,slowed);
+  }
+ }
  const initial=initialCombatantSnapshot([owner]);
  const request=thrallActionRequest('create-two',owner.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
  assert.equal(normalizeTraits(['thrall'],'action').inputs[0]?.status,'recognized');
