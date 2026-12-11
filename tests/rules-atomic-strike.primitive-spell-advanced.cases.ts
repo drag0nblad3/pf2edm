@@ -79,3 +79,35 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
   assert.equal(lethal.snapshot.state[1].conditions.some(c=>c.name==='Sickened'),false);
  }
 
+
+// Missed Cue: real acquired cast, four degrees, rank scaling and effective-condition lifetime.
+for(const rank of [6,10]){
+ const spell=resolvePrimitiveSpell('Missed Cue',rank,'arcane',rank*2-1);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,spellDC:20,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:200,maxHp:200,tempHp:0,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ assert.equal(option.spell.saveOutcomes?.failure.conditions[1]?.expiresWhileCondition,'Frightened');
+ for(const [bonus,roll,mult,fear] of [[0,.01,2,3],[5,.5,1,2],[10,.5,.5,1],[20,.99,0,0]] as const){
+  const initial=initialCombatantSnapshot([caster,{...target,saves:{...target.saves,will:bonus}}]);
+  const request=compiledEffectSpellRequest('missed-cue:'+rank+':'+fear,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+  let draws=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>++draws===1?roll:.01});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  const after=result.snapshot.state[1];
+  assert.equal(after.currentHp,200-(12+2*(rank-6))*mult);
+  assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value??0,fear);
+  const slowed=after.conditions.find(c=>c.name==='Slowed');
+  assert.equal(slowed?.value,fear>=2?1:undefined);
+  if(slowed){
+   assert.equal(slowed.expiresWhileCondition,'Frightened');assert.equal(slowed.durationRounds,undefined);
+   const other={name:'Frightened' as const,value:1,sourceId:'other-source',applicationId:'other-fear'};
+   const withoutOwnFear=after.conditions.filter(c=>c.name!=='Frightened');
+   const retained=tickConditionDurations([{...after,conditions:[...withoutOwnFear,other]}],[after.id],'end').combatants[0];
+   assert.ok(retained.conditions.some(c=>c.name==='Slowed'));
+   const expired=tickConditionDurations([{...retained,conditions:retained.conditions.filter(c=>c.name!=='Frightened')}],[after.id],'end').combatants[0];
+   assert.ok(!expired.conditions.some(c=>c.name==='Slowed'));
+  }
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ }
+}
