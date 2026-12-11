@@ -1,3 +1,4 @@
+import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
 import {deadweightManeuverModifiers} from './deadweightMutagenRules';
 import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
@@ -19,7 +20,8 @@ export function healingDoseEffect(item:ConsumableItem){
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
- return def&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ // A preventive source must be available in the admitted equipment catalog.
+ return def&&id&&lookupEquipment(id)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir')&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -45,6 +47,7 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
 function reviewedGrant(c:ConditionInstance){
  if(c.name!=='Consumable Effect'||!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
+ if(!def.formula&&!lookupEquipment(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
