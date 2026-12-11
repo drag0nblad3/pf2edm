@@ -247,4 +247,20 @@ import {constructInnovationResourceId} from '../src/lib/rules/integration/invent
  assert.ok(foeAfter.currentHp<foe.currentHp&&allyAfter.currentHp<ally.currentHp);
  const locked=initialCombatantSnapshot([{...inventor,daily:ownerAfter.daily},comp,foe,ally]);
  assert.equal(dispatchCombatAction(locked,request,0,g,{next:()=>0}).snapshot.revision,0);
+ // The nearby owner is a distinct HP recipient, not a shared-health partner.
+ const adjacent={...inventor,x:3,y:0,saves:{reflex:0,fortitude:0,will:0}};
+ const linked=initialCombatantSnapshot([adjacent,comp,foe,ally]);
+ const nearbyRequest=explodeRequest('construct-explode-nearby-owner',linked.state,comp,g.strike);
+ assert.deepEqual(nearbyRequest.targetIds,[adjacent.id,foe.id,ally.id]);
+ const nearby=dispatchCombatAction(linked,nearbyRequest,0,g,{next:()=>0});
+ assert.ok(nearby.route.route==='resolver'&&nearby.route.result.status==='completed',JSON.stringify(nearby.route));
+ assert.equal(nearby.snapshot.state[0].currentHp,adjacent.currentHp-6);
+ assert.equal(nearby.snapshot.state[0].actionsRemaining,3);
+ assert.equal(nearby.snapshot.state[1].currentHp,comp.currentHp-1);
+ assert.equal(nearby.snapshot.state[1].actionsRemaining,0);
+ // Shared HP and unreviewed linked recipients still reject before payment.
+ const eidolon:Combatant={...ally,id:'linked-eidolon',companionKind:'eidolon',masterCombatantId:ally.id};
+ const shared=initialCombatantSnapshot([inventor,comp,foe,ally,eidolon]);
+ const sharedRequest=explodeRequest('construct-explode-shared-hp',shared.state,comp,g.strike);
+ assert.equal(dispatchCombatAction(shared,sharedRequest,0,g,{next:()=>0}).snapshot.revision,0);
 }
