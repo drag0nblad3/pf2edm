@@ -387,7 +387,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const giant=cls.name==='Barbarian'&&draft.subclassName.toLowerCase()==='giant instinct'&&
       item&&!item.traits.some(t=>t.toLowerCase()==='unarmed')&&record?.type==='weapon'&&record.ra==='common'&&
       typeof record.priceGp==='number'&&record.priceGp<=9;
-    weapons.push(giant?{...w1,titanMaulerOversized:true}:w1);
+    const innovationBase=cls.name==='Inventor'&&item&&record?.type==='weapon'&&record.l===0&&record.category===item.category&&record.group===item.group?{...w1,equipmentSourceId:record.id,sourceItemLevel:record.l}:w1;
+    weapons.push(giant?{...innovationBase,titanMaulerOversized:true}:innovationBase);
   }
   if (draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId) {
     const w2 = makeWeapon(draft.secondaryWeaponId);

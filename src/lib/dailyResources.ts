@@ -1,4 +1,4 @@
-import {retuneInnovation} from './rules/integration/inventorUnstable';
+import {retuneInnovation} from './rules/integration/inventorInnovation';
 import {ownsSkinIkon,skinAttunements} from './rules/imports/scopedClassRules';
 import {reconcileDailyOwnedResources,recoverDailyOwnedResources} from './rules/integration/dailyOwnedResources';
 import {companionHp} from './campaigns/companionVitality';
