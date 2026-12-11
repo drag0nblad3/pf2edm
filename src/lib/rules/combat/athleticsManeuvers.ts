@@ -1,3 +1,4 @@
+import {deadweightSizeLimit} from '../integration/deadweightMutagenRules';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 import {creatureSizeRank} from './gridGeometry';
@@ -15,8 +16,8 @@ export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'s
    (f.publishedFeatSourceId??f.id)===titanSource)));
  return titan?(rank>=8?3:2):1;
 }
-export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>,target:Pick<Combatant,'size'>){
- return creatureSizeRank(target.size)-creatureSizeRank(actor.size)<=athleticsTargetSizeLimit(actor);
+export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Pick<Combatant,'conditions'>>,target:Pick<Combatant,'size'>,action?:string){
+ return creatureSizeRank(target.size)-creatureSizeRank(actor.size)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action));
 }
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
  return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);
