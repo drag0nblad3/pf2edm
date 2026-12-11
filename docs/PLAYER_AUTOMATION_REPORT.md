@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`ba90c4853b`](https://github.com/drag0nblad3/pf2edm/commit/ba90c4853b62dc18e7758c9c8ea2fef92d9250d7). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`05ea0f452c`](https://github.com/drag0nblad3/pf2edm/commit/05ea0f452c4307795e0a9ee2b15b46fba6bb787d). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -210,7 +210,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 63; shape-blocked 4588. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 64; shape-blocked 4587. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
@@ -221,7 +221,7 @@ Pinned rule-bearing roots: 4651; shape-admissible 63; shape-blocked 4588. 10274 
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 13 | 76 |
 | BaseSpeed | no | 120 | 0 | 59 |
-| Resistance | yes | 232 | 14 | 29 |
+| Resistance | yes | 232 | 15 | 28 |
 | AdjustModifier | no | 169 | 0 | 25 |
 | Strike | no | 97 | 0 | 23 |
 | DamageDice | yes | 225 | 2 | 20 |
