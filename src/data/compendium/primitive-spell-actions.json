@@ -33774,6 +33774,163 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:WBmvzNDfpwka3qT4",
+      "sourceFingerprint": "552d9dd54d21b811783553cd83a24606d58d93278039a2c2619a80c010694f19",
+      "name": "Light",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 0,
+      "cost": 2,
+      "rangeFt": 120,
+      "cantrip": true,
+      "focus": false,
+      "traits": [
+        "cantrip",
+        "concentrate",
+        "light",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult",
+        "primal"
+      ],
+      "target": "ally",
+      "targetText": "",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 20,
+              "dimRadiusFt": 40,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 20,
+              "dimRadiusFt": 40,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 20,
+              "dimRadiusFt": 40,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.illumination",
+            "input": {
+              "recipient": "recipient",
+              "brightRadiusFt": 60,
+              "dimRadiusFt": 120,
+              "magical": true,
+              "lifetime": "until-daily-preparations",
+              "maxActivePerOrigin": 4
+            }
+          }
+        ]
+      }
     }
   ]
 }

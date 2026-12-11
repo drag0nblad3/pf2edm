@@ -64,3 +64,18 @@ export function stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,
  for(let rank=baseRank;rank<=10;rank++){const steps=[{primitive:'vitality.stabilize',input:{recipient:'recipient'}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
+/** A reviewed attached light emitter: fixed radii by rank from the published
+ * heightened entry, lifetime and per-caster cap from the source text. */
+export function illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const base=/sheds bright light in a (\d+)-foot radius \(and dim light for the next \1 feet\)/.exec(text),high=/Heightened \((\d+)(?:st|nd|rd|th)\) The orb sheds light in a (\d+)-foot radius \(and dim light for the next \2 feet\)/.exec(text),cap=/already have (four|\d+) light spells active/i.exec(text);
+ requireThat(review.target==='ally'&&cantrip&&!focus&&sys.target.value===''&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===2&&
+  sys.duration?.value==='until your next daily preparations'&&!sys.duration.sustained&&/attach the light to the creature/.test(text)&&base&&high&&cap&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported illumination source');
+ const max=cap[1]==='four'?4:Number(cap[1]),from=Number(high[1]),profiles={};
+ for(let rank=1;rank<=10;rank++){
+  const r=Number(rank>=from?high[2]:base[1]);
+  const steps=[{primitive:'effect.illumination',input:{recipient:'recipient',brightRadiusFt:r,dimRadiusFt:2*r,magical:true,lifetime:'until-daily-preparations',maxActivePerOrigin:max}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}
