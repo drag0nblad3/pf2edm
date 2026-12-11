@@ -374,7 +374,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: resolveAthleticsDefenseDC(target,'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
-      disarm: { dc: resolveAthleticsDefenseDC(target,'reflex'), stat: 'reflex' as const, label: 'Disarm' },
+      disarm: { dc: maneuverDefenseDC(target,'reflex','disarm'), stat: 'reflex' as const, label: 'Disarm' },
       feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':'Feint' },
     }[kind];
 
