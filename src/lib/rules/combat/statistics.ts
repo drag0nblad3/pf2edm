@@ -430,8 +430,9 @@ export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:bo
   const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
   // Stage Fighting waives the penalty only for choosing nonlethal.
   const stageFighting=nonlethal&&!natural&&actor&&ownedArchetypeGrant(actor,'stageFighting');
-  const wrestler=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&ownedArchetypeGrant(actor,'wrestler');
-  return {nonlethal,penalty:nonlethal===natural||stageFighting||wrestler?0:-2};
+  const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
+    (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist'));
+  return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed?0:-2};
 }
 
 /** The targeted skill boundary supplies real action and target context. Only a

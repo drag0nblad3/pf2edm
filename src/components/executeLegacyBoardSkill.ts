@@ -192,7 +192,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
-      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg,{skill:escapeSkill,creatureId:prev.find(t=>t.id===choice.condition.sourceId&&!t.defeated)?.id}):c)));
       spawnFloat(activeCombatant.x,activeCombatant.y,succeeded?(deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE'):deg==='criticalFailure'?'PINNED!':'STILL HELD',succeeded?'heal':'miss');
 
       showResultBanner({

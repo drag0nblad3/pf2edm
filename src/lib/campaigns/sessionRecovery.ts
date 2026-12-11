@@ -7,6 +7,7 @@ import {toolkitCheckModifier} from '../equipmentToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
 import {canParticipate,projectSessionParty} from './challengeChecks';
+import {nightlyArmorOption} from '../inventoryArmor';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
@@ -333,10 +334,17 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   /** Rest for the night (8 hours) and make daily preparations. */
-  const handleDailyRest = () => {
-    if (!dailyRestCheck.allowed) return;
+  const handleDailyRest = (armoredSleepIds:readonly string[]=[]) => {
+    if (!dailyRestCheck.allowed||!Array.isArray(armoredSleepIds)||new Set(armoredSleepIds).size!==armoredSleepIds.length) return;
+    const options=new Map(eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[[pc.id,option] as const]:[];}));
+    if(armoredSleepIds.some(id=>!options.has(id)))return;
     const summary: string[] = [];
-    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p))]));
+    const armored=new Set(armoredSleepIds);
+    const rested=new Map(party.map(p=>[p.id,settleNightlyVitality(p,partyHp[p.id]??p.maxHp,partyConditions[p.id]??[],nightlyRestHp(p),nightlyConditionReduction(p),armored.has(p.id)&&options.get(p.id)?.causesFatigue===true)]));
+    for(const p of party)if(armored.has(p.id)){
+      const option=options.get(p.id)!;
+      summary.push(p.name+' slept in '+option.name+(option.causesFatigue?' and woke Fatigued.':' without armor-induced fatigue.'));
+    }
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
     setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));

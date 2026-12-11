@@ -1,3 +1,5 @@
+import {openingMoveProfile} from './gunslingerOpeningMove';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
@@ -7,7 +9,6 @@ import type {RuleEvent,ReactionChoice} from '../core/contracts';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
-import {openingMoveProfile} from './gunslingerOpeningMove';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
@@ -81,10 +82,32 @@ return createMovementWindowHandler<Combatant[]>({
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }
     const profile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
-    const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,blockingMovementEnemies(actor,to,state).length>0);
+    const foes=blockingMovementEnemies(actor,to,state);
+    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
+    const waived=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false;
+    const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
+    // A normal success on an optimistic route must afford the entire crossing
+    // before entering the foe, including the first unoccupied square.
+    if(mode==='tumble'&&foes.length&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
+      const raw=invocation.action.context.facts['movement.path'];
+      if(!Array.isArray(raw))return null;
+      const index=raw.indexOf(tileKey(to.x,to.y));
+      if(index<1)return null;
+      let previous=from,spent=progress.spentFt,diag=diagonalSteps(actor),rugged=progress.ruggedUsed,exit=false;
+      for(const key of raw.slice(index)){
+        if(typeof key!=='string')return null;
+        const [x,y]=key.split(',').map(Number);
+        const point={x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)};
+        const blocked=blockingMovementEnemies(actor,point,state).length>0;
+        const part=movementTraversalStep(actor,previous,point,geometry.tileMap,profile,diag,rugged,blocked);
+        if(!part||(spent+=part.cost)>allowance)return null;
+        previous=point;diag=part.diagonalCount;rugged=part.ruggedUsed;
+        if(!blocked){exit=true;break;}
+      }
+      if(!exit)return null;
+    }
     if(!step)return null;
     const spentFt=progress.spentFt+step.cost;
-    const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
     return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),

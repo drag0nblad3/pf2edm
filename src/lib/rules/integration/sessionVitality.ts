@@ -25,7 +25,7 @@ export function restClearsWounded(pc:Patient,hp:number,conditions:readonly Condi
  return before.wounded>0&&clearWounded(before,{kind:'rest',minutes}).wounded===0;
 }
 /** Carry remaining condition applications, not fresh anonymous replacements. */
-export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,reduction=1){
+export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,reduction=1,armoredSleepFatigue=false){
  const before=sessionVitality(pc,hp,conditions);
  if(before.dead||before.dying>0)return {hp:before.hp,maxHp:before.maxHp,conditions:[...conditions]};
  // An uninterrupted night exceeds every reviewed Quicksilver duration.
@@ -42,6 +42,7 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
+ if(armoredSleepFatigue&&!next.some(c=>c.name==='Fatigued'))next.push({name:'Fatigued',sourceId:'rest:armored-sleep'});
  return {hp:after.hp,maxHp:after.maxHp,conditions:next};
 }
 export function sessionDeathMaximum(pc:CharacterSheet):number{return nativeDiehardAcquisition(pc)||projectHeritageDiehard(pc)?5:4;}
