@@ -52,11 +52,11 @@ export function treatConditionRequest(id:string,actorId:string,targetId:string,c
 function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,conditionId:unknown,g?:StrikeGeometry){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!g||g.turnOwnerId!==actorId||g.regeneration?.grants.length||!actor||!target||
-   actor.side!=='pc'||target.side!=='pc'||actor.id===target.id||actor.currentHp<=0||actor.defeated||target.defeated||
+   actor.side!=='pc'||target.side!=='pc'||actor.currentHp<=0||actor.defeated||target.defeated||
    actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
    hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
    combatActionRestrictions(actor,{id:TREAT_CONDITION,traits}).length||
-   !withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked||
+   actor.id!==target.id&&(!withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked)||
    (actor.skillRanks?.medicine??0)<2||typeof conditionId!=='string')return;
  const kit=battleMedicineToolkit(actor),selected=conditionTreatmentChoices(actor,target).find(c=>c.id===conditionId);
  if(!kit||!selected)return;
