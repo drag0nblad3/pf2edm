@@ -24,6 +24,7 @@ import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
 import {innovationArmorResistances} from '../src/lib/rules/integration/inventorArmorInnovation';
 import {taggedClassChoiceOptions} from '../src/lib/taggedClassChoices';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {replaceExclusiveScopedEffect} from '../src/lib/rules/effects/sourceScopedEffects';
@@ -115,7 +116,10 @@ const rng={next:()=>0.5};
  for(const req of [autonomousConstructRequest('construct-auto-repeat',owner.id,comp.id),minionCommandRequest('construct-auto-command',owner.id,comp.id),moveRequest('construct-auto-step',comp.id,'step',2,1),standRequest('construct-auto-stand',comp.id)]){
   assert.equal(dispatchCombatAction(snapshot,req,snapshot.revision,g,rng).snapshot.revision,snapshot.revision);
  }
- const moved=dispatchCombatAction(snapshot,moveRequest('construct-auto-stride',comp.id,'stride',2,1),snapshot.revision,g,rng);
+ const path=planGroundMovement(snapshot.state,comp.id,'stride',2,1,g);
+ assert.equal(path.route,'resolver');
+ if(path.route!=='resolver')throw Error('Expected valid autonomous Stride path');
+ const moved=dispatchCombatAction(snapshot,moveRequest('construct-auto-stride',comp.id,'stride',2,1,path.path),snapshot.revision,g,rng);
  assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
  assert.equal(moved.snapshot.state[1].actionsRemaining,0);
  assert.equal(moved.snapshot.state[1].y,1);

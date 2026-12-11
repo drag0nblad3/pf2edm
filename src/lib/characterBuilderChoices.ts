@@ -19,6 +19,7 @@ import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
 import { alchemistResearchField, defaultFormulaBook, formulaBookBudget, formulaFamily } from './alchemistClass';
 import type { ClassOption } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
+import {selectedChampionDeity} from './rules/progression/championDeity';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
@@ -71,7 +72,8 @@ export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]
  const order=druidOrder(cls.name,draft.subclassName);
  const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
  const way=gunslingerWay(cls.name,draft.subclassName);
- return [...cls.autoSkills,...(draft.taggedClassChoices?.length?taggedStartingSkills(cls.name,draft.taggedClassChoices):way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
+ const deity=selectedChampionDeity(cls.name,draft.subclassName,draft.championDeity);
+ return [...cls.autoSkills,...(deity?[deity.skill]:[]),...(draft.taggedClassChoices?.length?taggedStartingSkills(cls.name,draft.taggedClassChoices):way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));

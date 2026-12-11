@@ -11,6 +11,8 @@ on:
       - 'src/types/pf2e/**'
       - 'tests/level1-ancestry-rules.test.ts'
       - 'tests/ancestry-passive-batch.test.ts'
+      - 'tests/foundry-compat-fixed-ancestry-lore.test.ts'
+      - 'src/data/compendium/ancestry-fixed-*.json'
       - 'tests/player-verification/**'
       - 'scripts/player-automation-evidence.json'
       - 'src/lib/rules/effects/afflictions.ts'
@@ -66,6 +68,7 @@ jobs:
       - run: bun scripts/build-heritage-passives.mjs --check
       - run: bun tests/ancestry-archive-catalog.test.ts
       - run: bun tests/ancestry-passive-batch.test.ts
+      - run: bun tests/foundry-compat-fixed-ancestry-lore.test.ts
       - run: bun tests/level1-ancestry-rules.test.ts
       - run: bun test tests/player-verification/goblin-song.test.ts tests/player-verification/catfolk-dance.test.ts tests/player-verification/grasping-reach.test.ts tests/player-verification/scamper.test.ts tests/player-verification/cringe.test.ts tests/player-verification/titan-slinger.test.ts
       - run: bun tests/class-feats.test.ts

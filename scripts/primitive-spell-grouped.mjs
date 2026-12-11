@@ -67,7 +67,8 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat){
  const defenses=rules.flatMap(rule=>{
   requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
   const m=typeof rule.value==='string'&&/^@item\.level(?:\s*\*\s*([1-9]))?$/.exec(rule.value);
-  const value=m?rank*Number(m[1]??1):rule.value;
+  const f=typeof rule.value==='string'&&/^([1-9])\s*\*\s*floor\(@item\.level\/([2-9])\)$/.exec(rule.value);
+  const value=m?rank*Number(m[1]??1):f?Number(f[1])*Math.floor(rank/Number(f[2])):rule.value;
   const types=Array.isArray(rule.type)?rule.type:[rule.type];
   requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');
   return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value}));
@@ -117,14 +118,28 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
  * recipient's shared damage leaf on the reviewed degrees with the reviewed
  * multiplier; `living` wraps the save so only living recipients are affected. */
 export function areaRiders(review,sys,rank,requireThat,steps){
+ const id=review.areaFlatPersistent;
+ if(id!==undefined){
+  const p=sys.damage?.[id],h=sys.heightening,inc=h?.damage?.[id],integer=s=>typeof s==='string'&&/^[1-9][0-9]{0,3}$/.test(s);
+  requireThat(typeof id==='string'&&!review.persistentRider&&sys.defense?.save?.basic===true&&Object.keys(sys.damage??{}).length===2&&p?.category==='persistent'&&p.type==='bleed'&&p.kinds?.length===1&&p.kinds[0]==='damage'&&!p.applyMod&&!p.materials?.length&&integer(p.formula)&&integer(inc)&&Number.isSafeInteger(h.interval)&&h.interval>0,'Unsupported structured flat persistent area damage');
+  const amount=Number(p.formula)+Math.floor((rank-sys.level.value)/h.interval)*Number(inc);
+  const [roll,save,table]=steps,branches=Object.fromEntries(Object.entries(table.input.branches).map(([degree,leaves])=>[degree,leaves.map(leaf=>{
+   if(leaf.using!=='shared-amount')return leaf;
+   const value=Math.max(1,Math.floor(amount*leaf.input.multiplier));
+   return {...leaf,input:{...leaf.input,persistent:[{formula:String(value),type:p.type}]}};
+  })]));
+  return [roll,save,{...table,input:{...table.input,branches}}];
+ }
  const rider=review.persistentRider;
  if(!rider)return steps;
  const text=String(sys.description?.value??'');
- requireThat(['bleed','fire','acid','cold','electricity','poison','void','mental'].includes(rider.type)&&text.includes('@Damage[(@item.level)['+rider.type+']]')&&
+ const stepped=rider.base!==undefined||rider.interval!==undefined;
+ const formula=stepped&&Number.isSafeInteger(rider.base)&&rider.base>0&&Number.isSafeInteger(rider.interval)&&rider.interval>0&&rider.interval===sys.heightening?.interval&&sys.level.value===1&&text.includes('@Damage[('+rider.base+'+floor((@item.rank -1)/'+rider.interval+'))[persistent,'+rider.type+']]')?rider.base+Math.floor((rank-sys.level.value)/rider.interval):undefined;
+ requireThat(['bleed','fire','acid','cold','electricity','poison','void','mental'].includes(rider.type)&&(stepped?formula!==undefined:text.includes('@Damage[(@item.level)['+rider.type+']]'))&&
   rider.degrees&&Object.keys(rider.degrees).every(d=>['failure','criticalFailure'].includes(d))&&Object.values(rider.degrees).every(m=>[1,2].includes(m))&&
   (!rider.living||/\bto living creatures\b/.test(text)&&/\bEach living creature\b/.test(text)),'Unsupported area persistent rider');
  const [amount,save,table]=steps,branches={...table.input.branches};
- for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String(rank*m),type:rider.type}]}}:leaf);
+ for(const [d,m] of Object.entries(rider.degrees))branches[d]=branches[d].map(leaf=>leaf.using==='shared-amount'?{...leaf,input:{...leaf.input,persistent:[{formula:String((stepped?formula:rank)*m),type:rider.type}]}}:leaf);
  const out=[save,{...table,input:{...table.input,branches}}];
  return rider.living?[amount,{primitive:'composition.branch',input:{when:{recipient:{trait:'living'}},then:out}}]:[amount,...out];
 }
