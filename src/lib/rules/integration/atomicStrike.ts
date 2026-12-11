@@ -1,4 +1,5 @@
 import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
+import {verifiedMutagenWeapon} from './mutagenWeapons';
 import {planStrikeAffliction} from './strikeAffliction';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
@@ -167,6 +168,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(geometry.legacyDynamicStrike)state=projectCombatReadState(state,geometry.tileMap);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(!verifiedMutagenWeapon(a,w))return ['Exact temporary mutagen Strike unavailable'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
  const reloadBinding=publishedReloadBinding(a,w.id),carriedIssue=publishedCarriedStrikeIssue(a,w,mode,actionId,geometry);
