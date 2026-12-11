@@ -22,6 +22,38 @@ export const armorModifications:readonly ArmorModification[]=[
  {id:'class-features:X3TtVdNhrydeQ3SX',name:'Subtle Dampeners',suit:innovationSuits[1].id,modifier:{selector:'stealth',type:'circumstance',base:0,overdrive:1,master:2}},
  {id:'class-features:jHE4fPwU0sSIAjMo',name:'Otherworldly Protection',resistance:{types:['spirit'],base:3,otherworldly:true}},
 ];
+export const armorBreakthroughParent='class-features:78HIjRbGoONMpF31',armorRevolutionParent='class-features:tXbadIT3LzwuSR19';
+type ArmorUpgrade={id:string;name:string;physical?:string;initial?:readonly string[];breakthrough?:readonly string[]};
+const armorPhysical:readonly ArmorUpgrade[]=[
+ {id:'class-features:svGLZdD4PF7miAKA',name:'Dense Plating',physical:'slashing'},
+ {id:'class-features:hwqaS9m2RwGe0kJk',name:'Layered Mesh',physical:'piercing'},
+ {id:'class-features:SRS8102DGTzJ4NmC',name:'Tensile Absorption',physical:'bludgeoning'}
+];
+const energyInitial=armorModifications.filter(m=>m.resistance&&!m.resistance.otherworldly).map(m=>m.id);
+const breakthroughUpgrades:readonly ArmorUpgrade[]=[
+ ...armorPhysical,
+ {id:'class-features:T3742fu7oIM3W6Gz',name:'Enhanced Resistance',initial:armorModifications.filter(m=>m.resistance).map(m=>m.id)},
+ {id:'class-features:V5qmKLmI3RL68RGb',name:'Hyper Boosters',initial:['class-features:sTWY6PLqr1X7icgZ']},
+ {id:'class-features:ySkTxnoNuDluk6Cb',name:'Antimagic Plating'}
+];
+const revolutionaryUpgrades:readonly ArmorUpgrade[]=[
+ {id:'class-features:vUt71oX9QNLAUmZn',name:'Energy Barrier',initial:energyInitial},
+ {id:'class-features:82rxCGBb5qf9fwbp',name:'Incredible Resistance',breakthrough:armorPhysical.map(m=>m.id)},
+ {id:'class-features:8jELNQUBMAXUj3zR',name:'Physical Protections',breakthrough:armorPhysical.map(m=>m.id)}
+];
+type ArmorChoiceRecord=Pick<ImportedFeat,'publishedFeatSourceId'>;
+export function armorProgressionChoices(owned:readonly ArmorChoiceRecord[],level:number){
+ const ids=new Set(owned.map(f=>f.publishedFeatSourceId));
+ if(!ids.has(ARMOR_INNOVATION))return [];
+ return (level===7?breakthroughUpgrades:level===15?revolutionaryUpgrades:[]).filter(m=>!ids.has(m.id)&&(!m.initial||m.initial.some(id=>ids.has(id)))&&(!m.breakthrough||m.breakthrough.some(id=>ids.has(id))));
+}
+function acquiredArmorUpgrade(a:Owner,level:7|15){
+ if(!chosenSuit(a))return;
+ const parentId=level===7?armorBreakthroughParent:armorRevolutionParent;
+ // Exclude the current edge's own selection from the prerequisite inventory.
+ const candidates=armorProgressionChoices((a.feats??[]).filter(f=>f.level<level),level).filter(m=>ownsClassChoice(a,{className:'Inventor',level,parentId,choiceId:m.id}));
+ return candidates.length===1?candidates[0]:undefined;
+}
 type Owner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[]};
 function chosenSuit(a:Owner){
  const picks=a.feats?.filter(f=>f.publishedFeatSourceId===ARMOR_INNOVATION&&f.level===1&&f.actions==='passive')??[];
@@ -53,23 +85,34 @@ export function wornArmorInnovationId(a:Combatant):string|undefined{
 }
 export function innovationArmorResistances(a:Combatant,overdriveActive=false):{type:string;value:number}[]{
  if(!wornArmorInnovationId(a))return [];
- const resistance=chosenSuit(a)?.modification.resistance;
- if(!resistance)return [];
- const value=resistance.base+Math.floor(a.level/2)+(overdriveActive?(resistance.overdriveBonus??0):0);
- const types=[...resistance.types];
- if(resistance.otherworldly){
-  types.push(a.voidHealing?'vitality':'void');
-  // Positive wearer facts are captured from the owning sheet, never inferred
-  // from the source of an incoming sanctified attack or a feat name.
-  const sanctification=a.armorCheck?.wearerSanctification;
-  if(sanctification==='holy')types.push('unholy');
-  if(sanctification==='unholy')types.push('holy');
+ const resistance=chosenSuit(a)?.modification.resistance,b=acquiredArmorUpgrade(a,7),r=acquiredArmorUpgrade(a,15);
+ const half=Math.floor(a.level/2),rows:{type:string;value:number}[]=[];
+ if(resistance){
+  const value=resistance.base+(b?.name==='Enhanced Resistance'?a.level:half)+(overdriveActive?(resistance.overdriveBonus??0):0);
+  const types=[...resistance.types];
+  if(resistance.otherworldly){
+   types.push(a.voidHealing?'vitality':'void');
+   const sanctification=a.armorCheck?.wearerSanctification;
+   if(sanctification==='holy')types.push('unholy');
+   if(sanctification==='unholy')types.push('holy');
+  }
+  if(value>0)rows.push(...types.map(type=>({type,value})));
  }
- return value>0?types.map(type=>({type,value})):[];
+ if(b?.physical)rows.push({type:b.physical,value:r?.name==='Incredible Resistance'?a.level:half});
+ if(r?.name==='Physical Protections')rows.push(...['bludgeoning','piercing','slashing','bleed'].map(type=>({type,value:half})));
+ if(r?.name==='Energy Barrier')rows.push(...['acid','cold','electricity','fire','force','sonic','vitality','void'].map(type=>({type,value:half+2})));
+ return rows;
+}
+export function innovationArmorSpellDefense(a:Combatant,actualSpell:boolean):NumericModifier[]{
+ if(!actualSpell||!wornArmorInnovationId(a))return [];
+ const b=acquiredArmorUpgrade(a,7);
+ return b?.name==='Antimagic Plating'?[{source:b.id,type:'circumstance',value:1}]:[];
 }
 /** Same typed modifier pipeline as other live statistic contributions. */
 export function innovationArmorModifiers(a:Combatant,selector:string,overdriveActive=false):NumericModifier[]{
  if(!wornArmorInnovationId(a))return [];
+ const b=acquiredArmorUpgrade(a,7);
+ if(selector==='land-speed'&&b?.name==='Hyper Boosters')return [{source:b.id,type:'status',value:overdriveActive?(a.skillRanks?.crafting??0)>=8?30:20:10}];
  const m=chosenSuit(a)?.modification,rule=m?.modifier;
  if(!m||!rule||rule.selector!==selector)return [];
  const value=overdriveActive?(rule.master!==undefined&&(a.skillRanks?.crafting??0)>=6?rule.master:rule.overdrive):rule.base;
