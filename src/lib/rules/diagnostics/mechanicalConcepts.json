@@ -1853,5 +1853,19 @@
       "src/lib/rules/integration/combatDamageMitigation.ts: only source-matched persistent tick defenses",
       "src/lib/rules/integration/persistentDamage.ts: Blood Booster recovery DC"
     ]
+  },
+  {
+    "id": "equipment.contextual-worn-check",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wornItemModifiers.ts",
+      "symbol": "wornSkillModifiers"
+    },
+    "testCandidate": "tests/rules-worn-save-ownership.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/statistics.ts: actual skill and auditory Perception scopes use verified worn subtotal",
+      "src/lib/rules/exploration/untrainedImprovisation.ts: authored action context passed to worn item resolver",
+      "src/lib/rules/imports/wornSaveModifiers.ts: explicit auditory save trait scope"
+    ]
   }
 ]
