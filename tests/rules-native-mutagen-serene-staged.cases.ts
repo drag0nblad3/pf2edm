@@ -7,6 +7,7 @@ import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveEffectSave,a
 import {resolveSpellDC,resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
 import {rollSpellDamagePackets,scaleBasicPackets} from '../src/lib/spellEffects';
 import {rollFormula} from '../src/lib/pf2eRules';
+import {rollAllocatedProjectiles} from '../src/lib/rules/integration/spellAllocation';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
@@ -41,7 +42,11 @@ for(const [id,d] of Object.entries(sereneMutagenTiers)){
  const spell={damageFormula:'4d6',damageType:'fire'};
  const packets=rollSpellDamagePackets(spell,f=>rollFormula(f,()=>3).total,active);
  assert.equal(packets[0].amount,8);assert.equal(scaleBasicPackets(packets,'criticalFailure')[0].amount,16);assert.equal(scaleBasicPackets(packets,'success')[0].amount,4);
- assert.equal(sereneSharedSpellDamage(active.conditions,12,'4d6'),8);
+ const sharedAmount=12;
+ assert.equal(sereneSharedSpellDamage(active.conditions,sharedAmount,'4d6'),8);
+ assert.equal(sharedAmount,12); // healing still reads the unmodified shared amount
+ const projectile=rollAllocatedProjectiles({count:2,formula:'1d4+1',type:'force'},[{target:{id:'target'},count:2}],f=>rollFormula(sereneSpellDamageFormula(active.conditions,f),()=>3).total);
+ assert.equal(projectile[0].packet.amount,6);
  assert.throws(()=>sereneSharedSpellDamage(active.conditions,12,undefined));
  assert.equal(sereneSpellDamageFormula(active.conditions,'2d6'),'2d6-2');
  const expired=advanceElapsedConditions(active.conditions,120+d.seconds);
