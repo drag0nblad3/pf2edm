@@ -210,6 +210,8 @@ export interface SpellcasterProfile {
 export interface DailyResources {
   /** The exact innovation item requiring ten minutes of retuning. */
   unstableInnovationItemId?:string;
+  /** One actual melee weapon chosen for armor innovation Offensive Boost. */
+  inventorBoostWeaponId?:string;
   /** Skin Hard as Horn attunement selected during daily preparation. */
   exemplarSkinDamageType?: 'bludgeoning'|'piercing'|'slashing';
   /** Exact acquisition-owned persistent pools; never refreshed on encounter entry. */
