@@ -181,7 +181,8 @@ export function normalizeTraits(raw: readonly string[], scope: TraitScope): Trai
   for (const [id,group] of groups) {
     // Different parameters on one trait are ambiguous. Never choose silently.
     const values = new Set(group.map(t=>JSON.stringify(t.parameter ?? null)));
-    if (values.size > 1 || inputs.some(t=>t.id===id && t.status==='invalid-parameter')) conflicts.push(id);
+    if ((id!=='versatile'&&values.size > 1) || inputs.some(t=>t.id===id && t.status==='invalid-parameter')) conflicts.push(id);
+    else if(id==='versatile')active.push(...new Map(group.map(t=>[JSON.stringify(t.parameter),t])).values());
     else active.push(group[0]);
   }
   // RAW implications apply to the effect itself, not to every effect of a
