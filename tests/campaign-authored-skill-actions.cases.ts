@@ -107,3 +107,16 @@ const exposed=resolveDialogueNarration(lieOption,liar,[liar],liar.id,()=>1)!;
 assert.equal(exposed.succeeded,false);assert.match(exposed.text,/twisting words/);assert.equal(exposed.secret,true);
 assert.equal(dialogueMinutes(lieOption,liar,'diplomacy'),.1);
 assert.equal(dialogueMinutes({...lieOption,timeMinutes:2},liar,'diplomacy'),2);
+
+assert.equal(dialogueMinutes({...lieOption,timeMinutes:0},liar,'diplomacy'),.1);
+import {nodes as standoffNodes} from '../src/data/campaigns/starstone/sessionSevenNodes02';
+import {dialogueOptionAsked,dialogueAttemptKey} from '../src/lib/storyChoices';
+const standoff=standoffNodes['node-s7-rival-standoff'];
+assert.ok(standoff.type==='conversation');
+const bluff=standoff.turns[standoff.startTurnId].options.find(o=>o.id==='opt-s7-standoff-bluff')!;
+assert.equal(bluff.checkAction,'lie');assert.equal(bluff.isSecret,true);
+assert.equal(bluff.setsFlag,'s7_selene_rattled');
+assert.equal(resolveDialogueCheck(bluff,[liar],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveDialogueNarration(bluff,liar,[liar],liar.id,()=>15)?.succeeded,true);
+assert.equal(dialogueMinutes(bluff,liar,'diplomacy'),.5);
+assert.equal(dialogueOptionAsked(bluff,[dialogueAttemptKey(bluff,liar.id)],'another-speaker'),true);
