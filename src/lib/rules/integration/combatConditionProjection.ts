@@ -7,7 +7,7 @@ import { conditionRestrictions, effectiveConditions, type ConditionAction, type 
 
 type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
-type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>;
+type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'>>;
 
 /** Read-only bridge: the legacy list remains the persistence owner. The
  * synthetic IDs are local to this projection, not durable effect identities.
@@ -38,7 +38,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
 /** The same inherited restrictions govern preview, execution, and resume.
  * Conditions with an observer-specific scope must not become global. */
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
- if(actor.defeated)return [{condition:'defeated',reason:'Cannot act'}];
+ if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate'))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
