@@ -76,3 +76,23 @@ assert.equal(resolveExplorationCheck(divine,[theorist],'auto')?.actionSkill,'arc
 assert.equal(resolveExplorationAttempt(divine,resolveExplorationCheck(divine,[theorist],'auto'),()=>10)?.succeeded,true);
 assert.equal(resolveExplorationCheck(divine,[{...theorist,feats:[]}],'auto'),undefined);
 assert.equal(resolveExplorationCheck(divine,[{...theorist,skills:{...theorist.skills,arcana:{profRank:6 as const,modifier:25}}}],'auto'),undefined);
+
+import {resolveDialogueNarration,resolveExplorationAssurance} from '../src/lib/campaignExploration';
+import {nodes as lodgeNodes} from '../src/data/campaigns/starstone/sessionOneNodes02';
+import {nodes as teahouseNodes} from '../src/data/campaigns/starstone/sessionOneNodes03';
+const observer={...base,perception:8,skills:{...base.skills,society:{modifier:25,profRank:2 as const},deception:{modifier:25,profRank:2 as const}},persistentConditions:[]};
+const other={...observer,id:'other',perception:10};
+const observations=Object.values({...lodgeNodes,...teahouseNodes}).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).filter(o=>o.checkAction==='sense-motive');
+assert.equal(observations.length,2);
+for(const option of observations){
+ assert.equal(option.skill,undefined);assert.equal(option.isSecret,true);
+ const chosen=resolveDialogueCheck(option,[observer,other],'auto')!;
+ assert.equal(chosen.actor.id,other.id);assert.equal(chosen.modifier,10);
+ assert.equal(chosen.label,'Perception · Sense Motive');
+ const result=resolveDialogueNarration(option,observer,[observer],observer.id,()=>10)!;
+ assert.equal(result.secret,true);assert.equal(result.succeeded,true);
+ assert.match(result.gmDetail!,/Perception · Sense Motive/);
+ assert.equal(resolveDialogueCheck({...option,isSecret:false},[observer],'auto'),undefined);
+ assert.equal(resolveDialogueCheck({...option,skill:'deception'},[observer],'auto'),undefined);
+ assert.equal(resolveExplorationAssurance({id:option.id,label:option.label,description:option.label,checkAction:'sense-motive',isSecret:true,dc:15,outcomes:option.outcomes},[observer],'auto'),undefined);
+}
