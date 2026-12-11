@@ -23,7 +23,8 @@ for(const mode of heal.testedModes){
  assert.equal(mode.route,'compiled-effect',JSON.stringify(mode));
  assert.deepEqual(mode.issues,[],JSON.stringify(mode));
 }
-assert.deepEqual(byName('Fire Ray')?.issues,['bind:no-native-route:spell-attack']);
+// Fire Ray now runs through its native spell-attack and burning-ground route.
+assert.deepEqual(byName('Fire Ray')?.issues,[]);
 const levelOneKyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-kyra'),arena,[]).filter(c=>c.side==='pc');
 // Stabilize runs the shared stabilization leaf on a dying ally (Dying removed,
 // Wounded +1, still Unconscious at 0 HP) and refuses a recipient that is not dying.
