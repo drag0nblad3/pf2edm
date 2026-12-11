@@ -260,7 +260,8 @@ for(const rank of [3,4])for(const holy of [false,true])for(const critical of [fa
  assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
  const request=compiledEffectSpellRequest('chilling:'+rank+':'+holy+':'+critical,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
  const geometry={...spellGeometry,lightSources:[]};
- assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
+ const preview=previewCompiledEffectSpell(initial,request,geometry);
+ assert.ok(preview.allowed,JSON.stringify(preview));
  const light={...geometry,lightSources:[{id:'magic-lit',x:target.x,y:target.y,magical:true as const,brightRadiusFt:20,dimRadiusFt:40}]};
  assert.equal(previewCompiledEffectSpell(initial,request,light).allowed,false);
  const blocked=executeCompiledEffectSpell(initial,request,0,light,{next:()=>{throw Error('Blocked cast rolled');}});

@@ -40,6 +40,8 @@ export interface PrimitiveNativeContract<S,A> {
  readonly degreeInput?:{readonly producerType:string;readonly outcomes:readonly string[]};
  /** Guard against simultaneously reachable applications of what must be one native effect. */
  readonly maxPlanOccurrences?:number;
+ /** A reviewed unconditional operation separate from the degree outcome table. */
+ readonly independentOfEmptyOutcome?:true;
  /** A lifetime consumer may reference an earlier native grant in the same recipient and reachable branch. */
  readonly lifetimeInput?:{readonly producerType:string}|{readonly producerTypes:readonly string[]};
  /** Only the exact operation is supplied, never the source name or neighboring
@@ -98,6 +100,7 @@ export class PrimitiveNativeRegistry<S,A>{
   if(!mixed&&review.targetOrder!==undefined)
    fail(review.action.id,'unexpected-target-order','Mixed-scope ordering is not applicable');
   const effects:EffectDefinition[]=[];
+  const independentOfEmptyOutcome=new Set<string>();
   const domains=new Map<string,readonly string[]>();
   const producers=new Map<string,PrimitiveOperation>();
   const numericProducers=new Map<string,PrimitiveOperation>();
@@ -156,6 +159,7 @@ export class PrimitiveNativeRegistry<S,A>{
     if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
     if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
     effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
+    if(contract.independentOfEmptyOutcome&&!gate&&!read)independentOfEmptyOutcome.add(id);
     return true;
    };
    if(Object.hasOwn(op.data,'valueOutput')){
@@ -202,7 +206,7 @@ export class PrimitiveNativeRegistry<S,A>{
    if(!validEffectOutcomeGate(m.when)){fail(m.id,'conflicting-outcome-marker','Malformed no-effect marker');continue;}
    const tests=effectOutcomeTests(m.when);
    if(!tests.every(t=>domains.get(t.effectId)&&t.outcomes.every(v=>domains.get(t.effectId)!.includes(v)))||
-    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&e.scope==='target'&&
+    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&!(m.outcome==='explicit-empty'&&independentOfEmptyOutcome.has(e.id))&&e.scope==='target'&&
       (!e.when||!effectOutcomeTests(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
     fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }
