@@ -23,7 +23,8 @@ export const armorModifications:readonly ArmorModification[]=[
  {id:'class-features:jHE4fPwU0sSIAjMo',name:'Otherworldly Protection',resistance:{types:['spirit'],base:3,otherworldly:true}},
 ];
 export const armorBreakthroughParent='class-features:78HIjRbGoONMpF31',armorRevolutionParent='class-features:tXbadIT3LzwuSR19';
-type ArmorUpgrade={id:string;name:string;suit?:string;physical?:string;initial?:readonly string[];breakthrough?:readonly string[]};
+type ArmorUpgrade={id:string;name:string;suit?:string;physical?:string;initial?:readonly string[];breakthrough?:readonly string[];selectionLabel?:string;extra?:string};
+const ENHANCED_RESISTANCE='class-features:T3742fu7oIM3W6Gz';
 const armorPhysical:readonly ArmorUpgrade[]=[
  {id:'class-features:svGLZdD4PF7miAKA',name:'Dense Plating',physical:'slashing'},
  {id:'class-features:hwqaS9m2RwGe0kJk',name:'Layered Mesh',physical:'piercing'},
@@ -49,17 +50,21 @@ export function armorProgressionChoices(owned:readonly ArmorChoiceRecord[],level
  const suits=owned.filter(f=>f.publishedFeatSourceId===ARMOR_INNOVATION);
  const suit=suits.length===1?suits[0].extra:undefined;
  const priorResistance=armorModifications.filter(m=>m.resistance&&ids.has(m.id));
- // The source allows unused initial modifications in either later slot.
- // Enhanced Resistance with multiple possible recipients needs its own
- // explicit nested choice; never silently boost all of them.
+ // Both later slots admit unused initial modifications. Multiple eligible
+ // Enhanced Resistance recipients require a choice carried by the same
+ // published feature grant, not another invented source or a global flag.
  const available:readonly ArmorUpgrade[]=level===7?[...breakthroughUpgrades,...armorModifications]:level===15?[...revolutionaryUpgrades,...armorModifications]:[];
- return available.filter(m=>!ids.has(m.id)&&(!m.suit||m.suit===suit)&&(!m.initial||m.initial.some(id=>ids.has(id)))&&(!m.breakthrough||m.breakthrough.some(id=>ids.has(id)))&&(m.id!=='class-features:T3742fu7oIM3W6Gz'||priorResistance.length===1));
+ return available.filter(m=>!ids.has(m.id)&&(!m.suit||m.suit===suit)&&(!m.initial||m.initial.some(id=>ids.has(id)))&&(!m.breakthrough||m.breakthrough.some(id=>ids.has(id)))).flatMap(m=>m.id!==ENHANCED_RESISTANCE||priorResistance.length===1?[m]:priorResistance.map(recipient=>({...m,selectionLabel:m.name+' — '+recipient.name,extra:recipient.id})));
 }
 function acquiredArmorUpgrade(a:Owner,level:7|15){
  if(!chosenSuit(a))return;
  const parentId=level===7?armorBreakthroughParent:armorRevolutionParent;
  // Exclude the current edge's own selection from the prerequisite inventory.
- const candidates=armorProgressionChoices((a.feats??[]).filter(f=>f.level<level),level).filter(m=>ownsClassChoice(a,{className:'Inventor',level,parentId,choiceId:m.id}));
+ const candidates=armorProgressionChoices((a.feats??[]).filter(f=>f.level<level),level).filter(m=>{
+  if(!ownsClassChoice(a,{className:'Inventor',level,parentId,choiceId:m.id}))return false;
+  const rows=a.feats?.filter(f=>f.level===level&&f.publishedFeatSourceId===m.id)??[];
+  return rows.length===1&&rows[0].extra===m.extra;
+ });
  return candidates.length===1?candidates[0]:undefined;
 }
 type Owner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[]};
@@ -102,7 +107,7 @@ export function innovationArmorResistances(a:Combatant,overdriveActive=false):{t
  const mods=activeArmorModifications(a,b,r);
  // A later initial resistance does not change the recipient of an
  // already acquired Enhanced Resistance.
- const enhanced=b?.id==='class-features:T3742fu7oIM3W6Gz'?mods[0].id:r?.id==='class-features:T3742fu7oIM3W6Gz'?mods.find(m=>m.resistance)?.id:undefined;
+ const enhanced=b?.id===ENHANCED_RESISTANCE?b.extra??mods[0]?.id:r?.id===ENHANCED_RESISTANCE?r.extra??mods.find(m=>m.resistance)?.id:undefined;
  const half=Math.floor(a.level/2),rows:{type:string;value:number}[]=[];
  for(const m of mods){
   const resistance=m.resistance;
