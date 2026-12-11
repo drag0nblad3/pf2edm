@@ -67,3 +67,4 @@ import './rules-atomic-strike.guardian-taunt.cases';
 import './rules-atomic-strike.guardian-intercept.cases';
 
 import './rules-atomic-strike.inventor-blunt-shot.cases';
+import './rules-atomic-strike.commoner-mob.cases';
