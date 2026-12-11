@@ -1,3 +1,4 @@
+import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
 import {scopedIncomingAttackModifiers} from '../lib/rules/imports/scopedClassRules';
 import {effectiveShieldHardness} from '../lib/playerRules';
@@ -113,6 +114,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
+    if(isPrototypeConstruct(attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Construct Strike requires native settlement.'});return false;}
     if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
