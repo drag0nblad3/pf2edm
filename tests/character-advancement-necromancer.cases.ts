@@ -29,7 +29,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
  const graveCantrips=pc.focusSpells.filter(s=>s.isCantrip);
  assert.deepEqual(graveCantrips.map(s=>s.publishedSpellSourceId).sort(),['spells:1JaRoJvlf8EPvnnD','spells:NWDTNTpfPEc821pu'].sort());
  assert.ok(graveCantrips.every(s=>s.rank===0&&s.isFocus&&s.tradition==='focus'));
- const options=buildCastOptions({...pc,focusPointsCurrent:0}).filter(o=>o.casterIndex===-1);
+ const options=buildCastOptions({...pc,focusPointsCurrent:0}).filter(o=>o.key.startsWith('f-'));
  assert.equal(options.length,4);
  assert.equal(options.filter(o=>o.kind==='cantrip'&&o.usable&&o.spell.manualOnly).length,2);
  assert.equal(options.filter(o=>o.kind==='focus'&&!o.usable&&o.spell.manualOnly).length,2);
