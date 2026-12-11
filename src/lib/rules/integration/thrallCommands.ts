@@ -22,7 +22,7 @@ export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant
  return {id:t.id,name:'Thrall',side:owner.side,level:-1,traits:p.traits,vision:'normal',x:t.x,y:t.y,zFt:t.zFt,size:t.size,maxHp:1,currentHp:1,tempHp:0,ac:0,speedFt:p.speedFt,perception:0,initiative:owner.initiative,
   saves:{fortitude:0,reflex:0,will:0},skills:{},weapons:[weapon],immunities:p.immunities,
   hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,
-  actionsRemaining:0,reactionAvailable:false,attacksThisTurn:0,conditions:[],heroPoints:0,tokenColor:owner.tokenColor,subtitle:'Thrall',defeated:false,masterCombatantId:owner.id};
+  actionsRemaining:0,reactionAvailable:false,attacksThisTurn:0,conditions:t.prone?[{name:'Prone'}]:[],heroPoints:0,tokenColor:owner.tokenColor,subtitle:'Thrall',defeated:false,masterCombatantId:owner.id};
 }
 function commandContext(state:ThrallSnapshot,r:CommandRequest){
  const owner=state.combatants.find(c=>c.id===r.ownerId),selected=state.thralls.filter(t=>t.id===r.thrallId);
@@ -39,13 +39,15 @@ function commandContext(state:ThrallSnapshot,r:CommandRequest){
  if(projections.some(p=>!p))return;
  return {owner,actor,actors:[...state.combatants,...projections as Combatant[]],thrall:selected[0]};
 }
-type StrideRequest=CommandRequest&{x:number;y:number;path?:readonly string[]};
+type StrideRequest=CommandRequest&{x:number;y:number;path?:readonly string[];mode?:'crawl'};
 /** Shared native ground route, no action economy on the temporary actor.
  * Routes needing hazards/fall/reaction settlement fail closed for now. */
 function stride(state:ThrallSnapshot,g:Geometry,r:StrideRequest,paid:boolean){
  if(g.encounter.id!==r.encounterId)return;
  const ctx=commandContext(state,r);if(!ctx)return;
- const route=planGroundMovement(ctx.actors,ctx.actor.id,'stride',r.x,r.y,{encounter:g.encounter,tileMap:g.tileMap},r.path);
+ const mode=r.mode??'stride';
+ if(!!ctx.thrall.prone!==(mode==='crawl'))return;
+ const route=planGroundMovement(ctx.actors,ctx.actor.id,mode,r.x,r.y,{encounter:g.encounter,tileMap:g.tileMap},r.path);
  if(route.route!=='resolver')return;
  const debit=paid?planCombatActionDebit(state.combatants,ctx.owner.id,1,0,'ordinary'):undefined;
  if(paid&&!debit)return;
@@ -53,6 +55,20 @@ function stride(state:ThrallSnapshot,g:Geometry,r:StrideRequest,paid:boolean){
  return {combatants,thralls:state.thralls.map(t=>t.id===ctx.thrall.id?{...t,x:route.x,y:route.y,zFt:route.zFt}:t),route};
 }
 export function planCommandThrallStride(state:ThrallSnapshot,g:Geometry,r:StrideRequest){return stride(state,g,r,true);}
+/** Posture is stored on the owned token; ordinary condition projection and
+ * stationary move reaction discovery remain the authorities. */
+function posture(state:ThrallSnapshot,g:Geometry,r:CommandRequest&{posture:'drop-prone'|'stand'}){
+ if(g.encounter.id!==r.encounterId)return;
+ const ctx=commandContext(state,r);if(!ctx)return;
+ const down=r.posture==='drop-prone';
+ if(!!ctx.thrall.prone===down||combatActionRestrictions(ctx.actor,{id:r.posture,traits:['move']}).length)return;
+ if(reactiveStrikeCandidates(ctx.actor,ctx.actor,ctx.actors,'stationary',(reactor,p)=>!checkCreatureLine(reactor,{...ctx.actor,...p},g.tileMap).blocked).length)return;
+ return {combatants:[...state.combatants],thralls:state.thralls.map(t=>{
+  if(t.id!==ctx.thrall.id)return t;
+  if(down)return {...t,prone:true as const};
+  const {prone:_prone,...standing}=t;return standing;
+ })};
+}
 /** Create one thrall and immediately Command it to Stride as one activity.
  * A Puppeteer may optionally add a second uncommanded thrall. */
 export function planCreateAndStrideThrall(state:ThrallSnapshot,g:Geometry,r:CreateThrallRequest,destination:{x:number;y:number;path?:readonly string[]},alreadyPaid=false){
@@ -94,7 +110,7 @@ export const thrallActionDefinitions:ActionDefinition[]=[
  {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]}
 ];
 export const thrallActionIds=thrallActionDefinitions.map(d=>d.id);
-type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number}}|{thrallId:string;destination:{x:number;y:number}};
+type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number}}|{thrallId:string;destination:{x:number;y:number};mode?:'crawl'}|{thrallId:string;posture:'drop-prone'|'stand'};
 const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
 function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
  if(!isRecord(raw))return;
@@ -102,7 +118,10 @@ function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
   if(Object.keys(raw).some(k=>!['placements','destination'].includes(k)))return;
   return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:(p as ThrallPlacement).size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}})};
  }
- if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'&&square(raw.destination)&&Object.keys(raw).every(k=>['thrallId','destination'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination};
+ if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'){
+  if(square(raw.destination)&&(raw.mode===undefined||raw.mode==='crawl')&&Object.keys(raw).every(k=>['thrallId','destination','mode'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination,...(raw.mode==='crawl'?{mode:'crawl' as const}:{})};
+  if((raw.posture==='drop-prone'||raw.posture==='stand')&&Object.keys(raw).every(k=>['thrallId','posture'].includes(k)))return {thrallId:raw.thrallId,posture:raw.posture};
+ }
 }
 export function thrallActionRequest(id:string,actorId:string,actionId:string,choice:ThrallChoice):ActionRequest{
  return {id,actorId,actionId,targetIds:[],choices:{thrall:JSON.parse(JSON.stringify(choice)) as Json}};
@@ -121,7 +140,10 @@ function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:str
   return choice.destination?planCreateAndStrideThrall(snapshot,g,request,choice.destination,true):
    createThrallPlacement(snapshot,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},request,2,true);
  }
- if(actionId===COMMAND_THRALL&&'thrallId' in choice)return stride(snapshot,g,{ownerId:actorId,turnOwnerId:strike.turnOwnerId,thrallId:choice.thrallId,encounterId:g.encounter.id,...choice.destination},false);
+ if(actionId===COMMAND_THRALL&&'thrallId' in choice){
+  const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,thrallId:choice.thrallId,encounterId:g.encounter.id};
+  return 'posture' in choice?posture(snapshot,g,{...request,posture:choice.posture}):stride(snapshot,g,{...request,...choice.destination,mode:choice.mode},false);
+ }
 }
 /** Board previews use exactly the same geometry and source gates as resolution. */
 export function nativeThrallAvailable(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,g?:GroundGeometry){
@@ -131,8 +153,9 @@ export function thrallStrideOptions(state:readonly Combatant[],actorId:string,th
  const owner=state.find(c=>c.id===actorId),t=owner?.thralls?.find(t=>t.id===thrallId);
  const projection=t&&owner?thrallCombatProjection(t,owner):undefined;
  if(!projection)return [];
- const cells=computeReachableCells(projection,g.encounter,g.tileMap,[...state,projection],'stride');
- return [...cells.keys()].flatMap(key=>{const [x,y]=key.split(',').map(Number);return nativeThrallAvailable(state,actorId,COMMAND_THRALL,{thrallId,destination:{x,y}},g)?[{x,y}]:[];});
+ const mode=t?.prone?'crawl':'stride';
+ const cells=computeReachableCells(projection,g.encounter,g.tileMap,[...state,projection],mode);
+ return [...cells.keys()].flatMap(key=>{const [x,y]=key.split(',').map(Number);return nativeThrallAvailable(state,actorId,COMMAND_THRALL,{thrallId,destination:{x,y},...(mode==='crawl'?{mode:'crawl' as const}:{})},g)?[{x,y}]:[];});
 }
 export function applyNativeThrallChange(state:readonly Combatant[],change:StateChange,g?:GroundGeometry):Combatant[]{
  const d=change.data,choice=readChoice(change.source.id,d.choice);

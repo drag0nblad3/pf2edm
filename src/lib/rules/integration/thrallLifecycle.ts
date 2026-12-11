@@ -47,6 +47,8 @@ export type ThrallPlacement={x:number;y:number;size:'Small'|'Medium'};
 export interface ThrallEntity extends ThrallPlacement {
  id:string;ownerId:string;encounterId:string;sourceId:typeof create;zFt:number;
  duration:Extract<EffectDuration,{kind:'turns'}>;
+ /** Absent for standing tokens and older saves. */
+ prone?:true;
 }
 export function thrallProfile(owner:Owner){
  const f=selectedFascination(owner);
@@ -58,7 +60,7 @@ export function thrallProfile(owner:Owner){
 }
 export function validThrall(t:ThrallEntity,encounterId:string){
  return !!t&&typeof t.id==='string'&&!!t.id&&typeof t.ownerId==='string'&&!!t.ownerId&&t.encounterId===encounterId&&t.sourceId===create&&Number.isInteger(t.x)&&Number.isInteger(t.y)&&Number.isFinite(t.zFt)&&
-  ['Small','Medium'].includes(t.size)&&isValidEffectDuration(t.duration)&&t.duration.kind==='turns'&&
+  ['Small','Medium'].includes(t.size)&&(t.prone===undefined||t.prone===true)&&isValidEffectDuration(t.duration)&&t.duration.kind==='turns'&&
   t.duration.actorId===t.ownerId&&t.duration.boundary==='start'&&t.duration.remaining<=10;
 }
 export type ThrallGeometry={gridWidth:number;gridHeight:number;tiles:Map<string,GridTile>};
