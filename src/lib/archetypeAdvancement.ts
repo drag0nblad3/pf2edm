@@ -37,6 +37,10 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'quickShot'))return;
  }
+ if(feat.sourceId==='feats:elbj75qsUerbM725'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'scoutSpeed'))return;
+ }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){

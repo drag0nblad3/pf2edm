@@ -1,3 +1,4 @@
+import {scoutSpeedStatus} from '../rules/imports/archetypeGrants';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
@@ -91,6 +92,12 @@ export function sceneTravel(from:SessionNode|undefined,to:SessionNode,visited:bo
  const shared=tokens(a).some(t=>tokens(b).includes(t));
  return shared?{minutes:EXPLORATION_TIME.localTransition,basis:'local-estimate'}:
  {minutes:EXPLORATION_TIME.districtTransition,basis:'district-estimate'};
+}
+/** Exploration-map travel uses the slowest member's travel Speed, not
+ * the fastest scout's Speed. Authored scene time overrides are unaffected. */
+export function explorationPartyTravelSpeed(party:readonly Pick<CharacterSheet,'speedFt'|'level'|'feats'|'source'>[]):number{
+ return Math.min(...party.map(pc=>pc.speedFt>0&&Number.isFinite(pc.speedFt)?
+   pc.speedFt+(pc.source==='builder'?scoutSpeedStatus({...pc,side:'pc'},true):0):0).filter(n=>n>0));
 }
 type Point={x:number;y:number};
 /** Travel at exploration pace (half a movement Speed per round), rounding
