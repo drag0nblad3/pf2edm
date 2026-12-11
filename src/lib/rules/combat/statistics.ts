@@ -1,4 +1,4 @@
-import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
+import {timedConsumableFearSuccessUpgrade,timedConsumablePerceptionModifiers,timedConsumableSkillModifiers,timedConsumableScopedSaveModifiers,timedConsumableSaveDrawbacks,timedConsumableFortitudeDegree,timedConsumableDexAttackModifiers,type AfflictionSaveContext} from '../integration/timedConsumableEffects';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -274,13 +274,20 @@ export function getEffectiveAttackBonus(
   if(alternate&&(!alternate.sourceId||!Number.isSafeInteger(alternate.total)||!['str','dex','con','int','wis','cha'].includes(alternate.attribute)))throw Error('Invalid alternate Strike statistic');
   if(alternate&&opts?.attackAttributeOverride&&opts.attackAttributeOverride!==alternate.attribute)throw Error('Conflicting Strike statistic attribute');
   const kickback=publishedKickbackModifiers(attacker,weapon);
-  const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment);
+  const attribute=alternate?.attribute??opts?.attackAttributeOverride??weaponConditionAttribute(weapon);
+  const dexItem=timedConsumableDexAttackModifiers(attacker.conditions,attribute);
+  const knownPotency=!alternate&&Number.isSafeInteger(weapon.potency)&&weapon.potency!>=0&&weapon.potency!<=4;
+  const projectedDexItem=dexItem.length&&(knownPotency||alternate)?dexItem:[];
+  const includedPotency=projectedDexItem.length&&knownPotency?weapon.potency!:0;
+  const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment)-includedPotency;
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
   const owned=ownedCombatFlatModifiers(attacker,'attack');
   const candidates:NumericModifier[]=[
     ...owned.candidates,
     ...kickback.attack,
+    ...projectedDexItem,
+    ...(includedPotency?[{source:'baked-weapon-potency',type:'item' as const,value:includedPotency}]:[]),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal).penalty},

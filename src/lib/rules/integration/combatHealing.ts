@@ -1,3 +1,4 @@
+import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
 import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
@@ -27,7 +28,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const poolHp=sharedCurrentHp(target,peer);
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
-   const before={...combatVitality(c),maxHp:cap,hp:poolHp};
+   const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
    const healed=healHp(before,amount);
    const hp=healed.hp;
    let conditions=c.conditions;

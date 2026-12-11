@@ -3,6 +3,8 @@ export interface Vitality {
   hp: number;
   maxHp: number;
   temporaryHp: number;
+  /** Already lost HP that cannot be recovered while an exact effect is active. */
+  unrecoverableHp?: number;
   temporarySource?: string;
   dying: number;
   wounded: number;
@@ -57,7 +59,9 @@ export function stabilizeVitality(v:Vitality):Vitality{
 }
 export function healHp(v:Vitality, healing:number):Vitality {
   amount(healing);if(v.dead||healing===0)return v;
-  const hp=Math.min(v.maxHp,v.hp+healing);
+  const locked=amount(v.unrecoverableHp??0);
+  const ceiling=Math.max(0,v.maxHp-locked);
+  const hp=Math.max(v.hp,Math.min(ceiling,v.hp+healing));
   const recovered=hp>0&&v.dying>0;
   return {...v,hp,dying:recovered?0:v.dying,wounded:v.wounded+Number(recovered)};
 }

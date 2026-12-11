@@ -5,9 +5,9 @@ import {reviewedMutagens} from './reviewedMutagenLifecycle';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both'};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number;targetingConcealment?:true;climbSpeed?:number;swimEqualsLand?:true;afflictionSave?:true;devilSave?:true;stoneBody?:true;juggernautHp?:number;fortitudeUpgrade?:'success'|'both';quicksilverSpeed?:number};
 const definitions:Readonly<Record<string,DoseDefinition>>={
- ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(d.family==='stone-body'?{stoneBody:true as const}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
+ ...Object.fromEntries(Object.entries(reviewedMutagens).map(([id,d])=>[id,{bonus:d.value,seconds:d.seconds,traits:[],...(d.family==='stone-body'?{stoneBody:true as const}:d.family==='quicksilver'?{quicksilverSpeed:d.speedBonus}:{juggernautHp:d.temporaryHp,fortitudeUpgrade:d.fortitudeUpgrade})}])),
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:c21stU5rhN4F2fZl':{formula:'5d6+12',bonus:2,seconds:600,traits:['disease','poison']},
@@ -118,6 +118,7 @@ export function timedConsumableCheckModifiers(c:ConditionInstance):readonly Effe
  const def=reviewedGrant(c);
  if(!def)return [];
  if(def.juggernautHp)return [{kind:'check',selector:'save',attribute:'con',type:'item',value:def.bonus}];
+ if(def.quicksilverSpeed)return [{kind:'check',selector:'reflex',type:'item',value:def.bonus}];
  if(def.willBonus)return [{kind:'check',selector:'save',attribute:'wis',type:'item',value:def.bonus},...(def.fearBonus?[{kind:'check' as const,selector:'save' as const,attribute:'wis' as const,type:'item' as const,value:def.fearBonus,anyEffectTraits:['fear']}]:[])];
  if(!def.traits.length)return [];
  if(def.fortitudeOnly)return [{kind:'check',selector:'save',attribute:'con',type:'item',value:def.bonus,anyEffectTraits:def.traits}];
@@ -173,8 +174,7 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 }
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
- if(skill!=='athletics'||action!=='climb')return [];
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.climbSpeed?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d&&(d.climbSpeed&&skill==='athletics'&&action==='climb'||d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill))?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
 }
 
 export function timedConsumableSwimEqualsLand(conditions:readonly ConditionInstance[]):boolean{
@@ -194,12 +194,12 @@ export function timedConsumableScopedSaveModifiers(conditions:readonly Condition
 }
 
 export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>reviewedGrant(c)?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:[]);
+ return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:d?.quicksilverSpeed?[{source:c.sourceId!,type:'status' as const,value:d.quicksilverSpeed}]:[];});
 }
 
 /** Untyped mutagen drawbacks are not coerced into a typed penalty. */
 export function timedConsumableSaveDrawbacks(conditions:readonly ConditionInstance[],save:'fortitude'|'reflex'|'will'):NumericModifier[]{
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.stoneBody&&save==='reflex'||d?.juggernautHp&&save==='will'?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[];});
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.stoneBody&&save==='reflex'||d?.juggernautHp&&save==='will'||d?.quicksilverSpeed&&save==='fortitude'?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[];});
 }
 export function timedConsumableFortitudeDegree(conditions:readonly ConditionInstance[],degree:import('../effects/afflictions').SaveDegree){
  const upgrades=conditions.map(c=>reviewedGrant(c)?.fortitudeUpgrade);
@@ -208,4 +208,11 @@ export function timedConsumableFortitudeDegree(conditions:readonly ConditionInst
 /** Distinct from per-turn temporary HP. The enclosing owner proves continuous full HP. */
 export function timedConsumableFullHealthGrants(conditions:readonly ConditionInstance[]){
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.juggernautHp?[{condition:c,amount:d.juggernautHp,intervalSeconds:60}]:[];});
+}
+
+/** Quicksilver affects only an actual Dexterity-based attack. The attack
+ * owner supplies the baked item bonus to remove before typed stacking. */
+export function timedConsumableDexAttackModifiers(conditions:readonly ConditionInstance[],attribute:string|undefined):NumericModifier[]{
+ if(attribute!=='dex')return [];
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.quicksilverSpeed?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
 }
