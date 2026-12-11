@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
-import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,planThrallSave,settleThrallSave,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -17,7 +17,7 @@ import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
 import {CONSUME_THRALL} from './dailyOwnedResources';
 export {CONSUME_THRALL} from './dailyOwnedResources';
-export {COMMAND_THRALL,THRALL_CHARGE} from './thrallLifecycle';
+export {COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT} from './thrallLifecycle';
 const command=COMMAND_THRALL;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
 type CommandRequest={ownerId:string;turnOwnerId:string;thrallId:string;encounterId:string};
@@ -104,6 +104,7 @@ import {computeReachableCells} from '../combat/reachability';
 
 export const THRALL_EFFECT='entity.owned-thrall';
 export const thrallActionDefinitions:ActionDefinition[]=[
+ {id:DEAD_WEIGHT,source:{id:DEAD_WEIGHT,kind:'spell',name:'Dead Weight'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:DEAD_WEIGHT+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:DEAD_WEIGHT+':save',type:THRALL_EFFECT,data:{}}]},
  {id:CONSUME_THRALL,source:{id:CONSUME_THRALL,kind:'class',name:'Consume Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','occult'].map(id=>({id}))},costs:[],target:{kind:'self',min:0,max:0},effects:[{id:CONSUME_THRALL+':consume',type:THRALL_EFFECT,data:{}}]},
  {id:CREATE_THRALL,source:{id:CREATE_THRALL,kind:'spell',name:'Create Thrall'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer','thrall'].map(id=>({id}))},costs:[{id:CREATE_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:CREATE_THRALL+':placement',type:THRALL_EFFECT,data:{}}]},
  {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]},
@@ -194,7 +195,7 @@ function settleNativeThrallStrike(state:readonly Combatant[],actorId:string,acti
 /** Board previews use exactly the same geometry and source gates as resolution. */
 export function nativeThrallAvailable(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,g?:GroundGeometry){
  const parsed=readChoice(actionId,choice);
- return !!parsed&&(attacks(parsed)?!!prepareThrallAttack(state,actorId,actionId,'thrall-preview',parsed,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',parsed,g));
+ return !!parsed&&('saveTargetId' in parsed?!!planThrallSave(state,actorId,actionId,parsed,g):attacks(parsed)?!!prepareThrallAttack(state,actorId,actionId,'thrall-preview',parsed,g):!!nativeThrallPlan(state,actorId,actionId,'thrall-preview',parsed,g));
 }
 export function thrallStrideOptions(state:readonly Combatant[],actorId:string,thrallId:string,g:GroundGeometry){
  const owner=state.find(c=>c.id===actorId),t=owner?.thralls?.find(t=>t.id===thrallId);
@@ -207,11 +208,11 @@ export function thrallStrideOptions(state:readonly Combatant[],actorId:string,th
 export function applyNativeThrallChange(state:readonly Combatant[],change:StateChange,g?:GroundGeometry):Combatant[]{
  const d=change.data,choice=readChoice(change.source.id,d.choice);
  if(change.type!==THRALL_EFFECT||!choice||typeof d.occurrenceId!=='string'||change.id!==d.occurrenceId+':thrall')throw Error('Invalid thrall activity receipt');
- if(attacks(choice)){
+ if(attacks(choice)||'saveTargetId' in choice){
   const definition=thrallActionDefinitions.find(a=>a.id===change.source.id);
   if(!definition||typeof d.rootId!=='string'||d.occurrenceId!==JSON.stringify([d.rootId,definition.effects[0].id])||!Array.isArray(d.draws)||d.draws.length>256||!d.draws.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<1))throw Error('Invalid thrall Strike receipt');
   const replay=new RecordedRandom({next:()=>{throw Error('Missing thrall Strike draw');}},{cursor:0,draws:d.draws as number[]});
-  const result=settleNativeThrallStrike(state,change.entityId,change.source.id,choice,d.rootId,d.occurrenceId,replay,g);
+  const result='saveTargetId' in choice?settleThrallSave(state,change.entityId,change.source.id,choice,d.occurrenceId,replay,g):settleNativeThrallStrike(state,change.entityId,change.source.id,choice,d.rootId,d.occurrenceId,replay,g);
   if(replay.checkpoint().cursor!==d.draws.length)throw Error('Unused thrall Strike draw');
   return result.combatants;
  }
@@ -222,14 +223,15 @@ export function applyNativeThrallChange(state:readonly Combatant[],change:StateC
 export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],i:EffectInvocation)=>{
   const c=i.action.context,choice=readChoice(c.actionId,c.facts['thrall.choice']);
-  return choice&&c.instance?.mode==='ordinary'&&(attacks(choice)?prepareThrallAttack(state,c.actorId,c.actionId,i.occurrenceId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
+  return choice&&c.instance?.mode==='ordinary'&&('saveTargetId' in choice?planThrallSave(state,c.actorId,c.actionId,choice,g):attacks(choice)?prepareThrallAttack(state,c.actorId,c.actionId,i.occurrenceId,choice,g):nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g))?choice:undefined;
  };
  return {type:THRALL_EFFECT,validate(state,i){return read(state,i)?[]:[{code:'thrall-action-unavailable',ruleId:i.effect.id,message:'Choose a valid owned thrall activity and safe placement or route'}];},begin(state,i,random){
   const choice=read(state,i);if(!choice)throw Error('Thrall activity unavailable');
   const rootId=i.action.context.instance!.rootId;
   const recorded=new RecordedRandom(random);
   const strike=attacks(choice)?settleNativeThrallStrike(state,i.action.context.actorId,i.action.context.actionId,choice,rootId,i.occurrenceId,recorded,g):undefined;
-  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??[],trace:[]};
+  const save='saveTargetId' in choice?settleThrallSave(state,i.action.context.actorId,i.action.context.actionId,choice,i.occurrenceId,recorded,g):undefined;
+  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json,...(strike||save?{rootId,draws:[...recorded.checkpoint().draws]}:{})}}],events:strike?.events??(save?.check&&'saveTargetId' in choice?[{id:i.occurrenceId+':save',type:'check.degree',transactionId:rootId,actorId:i.action.context.actorId,actionId:i.action.context.actionId,instance:i.action.context.instance!,targetIds:[choice.saveTargetId],data:{subjectId:choice.saveTargetId,statistic:'fortitude',natural:save.check.natural,dc:save.check.dc,total:save.check.rollTotal,degree:save.check.degree}}]:[]),trace:[]};
  }};
 }
 

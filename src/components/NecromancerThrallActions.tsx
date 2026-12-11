@@ -1,14 +1,14 @@
 import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {CREATE_THRALL,thrallProfile,liveThrallSnapshot,type ThrallPlacement} from '../lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions,createThrallStrideOptions} from '../lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,DEAD_WEIGHT,nativeThrallAvailable,thrallActionRequest,thrallStrideOptions,createThrallStrideOptions} from '../lib/rules/integration/thrallCommands';
 import {creatureDistanceFt,footprintsOverlap,footprintFits,getTileElevationFt} from '../lib/rules/combat/gridGeometry';
 import {checkCreatureLine} from '../lib/rules/combat/visibility';
 
 export function NecromancerThrallActions({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant:a,storedCombatants,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,canPay}=context;
  const [createMode,setCreateMode]=useState<'two'|'stride'|'strike'>('two'),[createDestination,setCreateDestination]=useState(''),[createTarget,setCreateTarget]=useState('');
- const [chargeTarget,setChargeTarget]=useState(''),[sacrifice,setSacrifice]=useState(false);
+ const [chargeTarget,setChargeTarget]=useState(''),[sacrifice,setSacrifice]=useState(false),[saveTarget,setSaveTarget]=useState('');
  const [first,setFirst]=useState(''),[second,setSecond]=useState(''),[third,setThird]=useState(''),[size,setSize]=useState<'Small'|'Medium'>('Medium'),[thrallId,setThrallId]=useState(''),[destination,setDestination]=useState('');
  const [strikeTarget,setStrikeTarget]=useState(''),[damageType,setDamageType]=useState('bludgeoning');
  if(!a||!thrallProfile(a))return null;
@@ -36,6 +36,8 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  const chargeTargets=chosen&&route?storedCombatants.filter(c=>nativeThrallAvailable(storedCombatants,a.id,THRALL_CHARGE,{thrallId:chosen.id,strikeTargetId:c.id,damageType:selectedDamage,destination:route,sacrifice},g)):[];
  const chargeVictim=chargeTargets.find(c=>c.id===chargeTarget);
  const chargeChoice=chosen&&route&&chargeVictim?{thrallId:chosen.id,strikeTargetId:chargeVictim.id,damageType:selectedDamage,destination:route,sacrifice}:undefined;
+ const saveTargets=chosen?storedCombatants.filter(c=>nativeThrallAvailable(storedCombatants,a.id,DEAD_WEIGHT,{sacrificeThrallId:chosen.id,saveTargetId:c.id},g)):[];
+ const selectedSaveTarget=saveTargets.find(c=>c.id===saveTarget);
  const run=(id:string,choice:Parameters<typeof thrallActionRequest>[3])=>dispatchBoardTransaction(thrallActionRequest('board:thrall:'+(++pilotSequence.current),a.id,id,choice),boardStrikeGeometry());
  const select=(label:string,value:string,change:(v:string)=>void)=><label className="block">{label}<select className="block w-full bg-[#11141B] border rounded p-1" value={value} onChange={e=>change(e.target.value)}><option value="">Choose square</option>{squares.map(p=><option key={p.key} value={p.key}>{p.x+1}, {p.y+1}</option>)}</select></label>;
  return <div className="rounded border border-violet-400/50 p-2 space-y-2 text-xs">
@@ -58,7 +60,9 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
   <p className="font-semibold">Thrall Charge (2◆) — uses selected movement destination</p>
   <label className="block">Charge target<select className="block w-full bg-[#11141B] rounded border" value={chargeVictim?.id??''} onChange={e=>setChargeTarget(e.target.value)}><option value="">Choose enemy adjacent to destination</option>{chargeTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
   <label className="block"><input type="checkbox" checked={sacrifice} onChange={e=>setSacrifice(e.target.checked)}/> Destroy thrall for damage bonus (no optional Flesh terrain)</label>
-  <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!chargeChoice||!canPay(a,2)} onClick={()=>chargeChoice&&run(THRALL_CHARGE,chargeChoice)}>Cast Thrall Charge</button></>:<p>No active thralls.</p>}
+  <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!chargeChoice||!canPay(a,2)} onClick={()=>chargeChoice&&run(THRALL_CHARGE,chargeChoice)}>Cast Thrall Charge</button>
+  {a.focusSpells?.some(s=>s.publishedSpellSourceId===DEAD_WEIGHT)&&<><p className="font-semibold">Dead Weight (2◆, 1 Focus)</p><label className="block">Target within 15 ft of thrall<select className="block w-full bg-[#11141B] rounded border" value={selectedSaveTarget?.id??''} onChange={e=>setSaveTarget(e.target.value)}><option value="">Choose creature</option>{saveTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!selectedSaveTarget||!canPay(a,2)} onClick={()=>selectedSaveTarget&&run(DEAD_WEIGHT,{sacrificeThrallId:chosen.id,saveTargetId:selectedSaveTarget.id})}>Cast Dead Weight (destroy thrall)</button></>}
+  </>:<p>No active thralls.</p>}
   {a.daily?.graveFocusRestricted&&<p>1 Focus Point is reserved for a grave spell.</p>}
   <p>Other commands, enemy targeting and destruction effects requiring a choice remain manual.</p>
  </div>;
