@@ -1,6 +1,7 @@
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
 import { hasActionGrant } from '../imports/actionGrants';
+import {PAIRED_RECHARGE,pairedRechargeIssue,planPairedRecharge} from './pairedActivityRecharge';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import type { Combatant } from '../../../types/pf2e';
@@ -42,6 +43,8 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  }
  if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
  if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
+ const rechargeIssue=pairedRechargeIssue(a,pairedActionId(id),{encounterId:geometry.encounter.id,round:geometry.round});
+ if(rechargeIssue)return [rechargeIssue];
  if(a.finisherUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Actor cannot use this attack activity'];
  if(pairedActivityFlourish(id)&&a.flourishUsed)return ['Flourish already used'];
  if(weaponIds.length!==2)return ['Two Strike weapon selections required'];
@@ -127,8 +130,11 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const r=windows.resume(working,invocation.action,saved.child.continuation,response,random);
      const pending=settleChild(r,saved.child.id);
      if(pending)return pending;
-   }else if(pairedActivityFlourish(saved.id)){
-     delta(parent.id+':flourish','strike.flourish',{});
+   }else{
+     const actor=find(working,saved.actorId)!;
+     const recharge=planPairedRecharge(actor,parent.actionId,{encounterId:geometry.encounter.id,round:geometry.round},random);
+     if(recharge)delta(parent.id+':recharge',PAIRED_RECHARGE,recharge);
+     if(pairedActivityFlourish(saved.id))delta(parent.id+':flourish','strike.flourish',{});
    }
    while(saved.activity.status==='running'){
      const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,series?stepTargets![index]:saved.targetId);

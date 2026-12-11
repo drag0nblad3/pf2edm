@@ -4,6 +4,8 @@ import type {CharacterSheet,ImportedFeat,ProficiencyRank,SkillKey} from '../../.
 import {warfareLoreRank} from '../../commanderTactics';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {isDniFeat} from '../../compendium/contentDni';
+import featLinks from '../../../data/compendium/feats-source-links.json';
 import {canAttemptSkillAction,type SkillActionOwner} from './skillActionAccess';
 
 function choice(name:string,feat:string,extra?:string):string|undefined{
@@ -45,6 +47,38 @@ export function additionalLoreRank(level:number):ProficiencyRank{
  return level>=15?8:level>=7?6:level>=3?4:2;
 }
 type Lore=CharacterSheet['lores'][number];
+/** Fixed Additional Lore children named in the pinned feat text. A grant
+ * owns its Lore identity and normal Additional Lore rank curve; it consumes
+ * no separately purchased feat slot. Unchosen/replacement Lores are not
+ * inferred (Pirate and Gladiator's extra trained choice remain separate). */
+const fixedAdditionalLoreGrants=[
+ {sourceId:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',minimumLevel:2,lores:['sailing','warfare']},
+ {sourceId:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',minimumLevel:2,lores:['gladiatorial']},
+] as const;
+function ownedFixedAdditionalLores(feats:readonly ImportedFeat[],level:number):Set<string>{
+ const out=new Set<string>();
+ for(const grant of fixedAdditionalLoreGrants){
+   const rows=feats.filter(f=>f.name===grant.name&&f.category==='Archetype'&&!!f.slot&&
+    Number.isSafeInteger(f.level)&&f.level>=grant.minimumLevel&&f.level<=level&&
+    (f.sourceLink?f.sourceLink.documentId===grant.sourceId&&f.sourceLink.revision===featLinks.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===grant.sourceId):f.publishedFeatSourceId===grant.sourceId)&&
+    !isDniFeat(f.name,grant.sourceId));
+   if(rows.length===1)for(const lore of grant.lores)out.add(lore);
+ }
+ return out;
+}
+function projectFixedAdditionalLores(lores:readonly Lore[],feats:readonly ImportedFeat[],level:number,intelligence:number):Lore[]{
+ const result=[...lores],rank=additionalLoreRank(level);
+ for(const id of ownedFixedAdditionalLores(feats,level)){
+   const indices=result.flatMap((l,i)=>loreIdentity(l.name)===id?[i]:[]);
+   if(indices.length>1)continue; // ambiguous saved identity: no duplicate or guessed upgrade
+   const name=id.replace(/(^|[ -])\p{L}/gu,c=>c.toUpperCase())+' Lore';
+   if(indices.length===0){result.push({name,profRank:rank,modifier:intelligence+level+rank});continue;}
+   const index=indices[0],current=result[index];
+   if(current.profRank>=rank)continue;
+   result[index]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?level:0)};
+ }
+ return result;
+}
 /** Build a new specific Lore from an assigned skill/general feat. */
 export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readonly Lore[],level:number,intelligence:number):Lore[]{
  const lores=[...base],seen=new Set(base.map(l=>loreIdentity(l.name)));
@@ -58,18 +92,23 @@ export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readon
    const name=id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
    lores.push({name,profRank:rank,modifier:intelligence+level+rank});
  }
- return lores;
+ return projectFixedAdditionalLores(lores,feats,level,intelligence);
 }
 /** Only native builder-derived Lore increases are applied here. Imported
  * blueprints have their own advancement path; do not double-count them. */
 export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intelligenceDelta:number):Lore[]{
- return pc.lores.map(l=>{
+ const fixed=pc.source==='builder'?ownedFixedAdditionalLores(pc.feats,pc.level):new Set<string>();
+ const advanced=pc.lores.map(l=>{
    const id=loreIdentity(l.name);
    const feat=pc.source==='builder'&&pc.feats.find(f=>additionalLoreChoice(f.name,f.extra)===id&&f.category==='Skill'&&!!f.slot&&!f.isFreeArchetype&&f.sourceBook===lookupCompendiumFeat('Additional Lore')?.src&&f.level<=pc.level);
    const necromancerRank=pc.className==='Necromancer'&&id==='undead'&&pc.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId==='class-features:kSSD172CQdHmfvoH'&&f.level===1)?(toLevel>=15?8:toLevel>=7?6:toLevel>=3?4:2):0;
-   const rank:ProficiencyRank=necromancerRank?Math.max(l.profRank,necromancerRank) as ProficiencyRank:pc.source==='builder'&&pc.className==='Commander'&&id==='warfare'&&pc.feats.some(f=>f.publishedFeatSourceId==='class-features:2IysodKQuf62jmd7')?Math.max(l.profRank,warfareLoreRank(toLevel)) as ProficiencyRank:feat?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
+   const rank:ProficiencyRank=necromancerRank?Math.max(l.profRank,necromancerRank) as ProficiencyRank:pc.source==='builder'&&pc.className==='Commander'&&id==='warfare'&&pc.feats.some(f=>f.publishedFeatSourceId==='class-features:2IysodKQuf62jmd7')?Math.max(l.profRank,warfareLoreRank(toLevel)) as ProficiencyRank:(feat||fixed.has(id)&&pc.lores.filter(x=>loreIdentity(x.name)===id).length===1)?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
    return {...l,profRank:rank,modifier:l.modifier+intelligenceDelta+(rank>0?toLevel+rank-(l.profRank>0?pc.level+l.profRank:0):0)};
  });
+ // Older native sheets can have an unparameterized grant or missing row.
+ // Reconcile the exact granted identities at the new level, not imported
+ // sheets and not unrelated Lore choices.
+ return pc.source==='builder'?projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta):advanced;
 }
 
 /** Lore-specific Assurance never applies to a different Lore or a normal skill. */

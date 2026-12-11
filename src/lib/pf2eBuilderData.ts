@@ -322,7 +322,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // HP
   const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0));
-  const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + ownedMaximumHpBonus({id:'builder:hp',level:lvl,feats}));
+  const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + ownedMaximumHpBonus({id:'builder:hp',className:cls.name,level:lvl,feats}));
 
   // Proficiencies scaled cleanly by level
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)

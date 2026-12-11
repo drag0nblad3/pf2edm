@@ -1,3 +1,4 @@
+import './campaign-hazard-compilation.cases';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {complexHazardChoices,complexHazardCheckpointIssue,planComplexHazardAction} from '../src/lib/campaigns/complexHazardCampaign';

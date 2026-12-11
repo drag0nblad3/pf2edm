@@ -1,3 +1,4 @@
+import './rules-environmental-restraint.cases';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import archive from '../src/data/compendium/source-databases/hazards-001.json';
