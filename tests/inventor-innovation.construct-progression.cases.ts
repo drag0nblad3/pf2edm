@@ -133,7 +133,7 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:starting});
  const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
  const options=taggedClassChoiceOptions('Inventor',7,sheet.feats).find(o=>o.sourceId===BREAKTHROUGH_INNOVATION)!;
- assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)','Accelerated Mobility','Increased Size']);
+ assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction','Advanced Weaponry — primary attack (Entangling Form)','Advanced Weaponry — secondary attack (Entangling Form)','Accelerated Mobility','Increased Size','Projectile Launcher (B)','Projectile Launcher (P)']);
  const pick={sourceId:BREAKTHROUGH_INNOVATION,flag:options.flag,value:'Marvelous Gears'};
  assert.ok(taggedConstructionOptions('Inventor',7,starting).some(o=>o.sourceId===pick.sourceId));
  assert.ok(validTaggedConstructionChoices('Inventor',7,[...starting,pick]));
@@ -245,4 +245,27 @@ import {actor} from './inventor-innovation.weapon-armor.cases';
  assert.ok(!validTaggedConstructionChoices('Inventor',15,selected('Durable Construction','Marvelous Gears')));
  assert.ok(!constructRevolutionOptions(initial.choice,'accelerated-mobility').some(o=>o.value==='accelerated-mobility'));
  assert.throws(()=>createPrototypeConstruct(original.id,original.name,15,initial.choice,0,'durable-construction',true,'durable-construction'));
+}
+
+/** Projectile Launcher remains one modification with two damage choices,
+ * even when learned through a later class feature. */
+{
+ const choice=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!.choice;
+ for(const [type,mod] of [['bludgeoning','projectile-launcher-b'],['piercing','projectile-launcher-p']] as const){
+  const early=createPrototypeConstruct('late-projectile','Test',7,choice,1,mod);
+  const late=createPrototypeConstruct('late-projectile','Test',15,choice,3,'durable-construction',true,mod);
+  for(const [p,level] of [[early,7],[late,15]] as const){
+   const live:Combatant={...actor,id:'comb-comp-'+p.id,level,companionKind:'minion',masterCombatantId:'owner',constructPrototype:p.constructPrototype,constructAdvanced:p.constructAdvanced,constructStage:p.constructStage,constructBreakthrough:p.constructBreakthrough,constructRevolutionary:p.constructRevolutionary,constructRevolution:p.constructRevolution,weapons:p.weapons};
+   assert.equal(p.weapons.length,3);
+   const w=p.weapons[2];
+   assert.equal(w.damageType,type);assert.equal(w.rangeIncrementFt,30);
+   assert.ok(prototypeProjectile(live,w));
+   assert.equal(prototypeProjectile(live,{...w,rangeIncrementFt:60}),false);
+   assert.equal(prototypeProjectile({...live,constructRevolution:'projectile-launcher-b',constructRevolutionary:true,level:7},w),false);
+  }
+  assert.ok(!constructRevolutionOptions(choice,mod).some(o=>o.value.startsWith('projectile-launcher-')));
+ }
+ const launcher=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:projectile-launcher-p')!.choice;
+ assert.ok(!constructBreakthroughOptions(launcher).some(o=>o.value.startsWith('projectile-launcher-')));
+ assert.ok(!constructRevolutionOptions(launcher,'durable-construction').some(o=>o.value.startsWith('projectile-launcher-')));
 }
