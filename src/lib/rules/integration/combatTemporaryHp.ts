@@ -1,3 +1,4 @@
+import {timedConsumableRecurringGrants} from './timedConsumableEffects';
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,type Vitality} from '../effects/vitality';
 import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';
@@ -66,3 +67,16 @@ export function grantSustainedTemporaryHp(actor:Combatant,condition:import('../.
  return grantCombatTemporaryHp(actor,amount,source,amount>=actor.tempHp,expiresWith,owner);
 }
 
+
+/** Source-bound recurring temporary HP uses the existing non-stacking pool.
+ * Choose the strongest current grant, preserving an equal or larger pool
+ * from another source. On expiration the chosen grant disappears, not the
+ * unrelated pool. The action/turn transaction owns the timing and replay. */
+export function grantRecurringConsumableTemporaryHp(actor:Combatant,sourceId?:string):Combatant{
+ if(actor.defeated)return actor;
+ const grants=timedConsumableRecurringGrants(actor.conditions,'temporaryHp').filter(g=>sourceId===undefined||g.condition.sourceId===sourceId);
+ const strongest=grants.sort((a,b)=>b.amount-a.amount||(a.condition.sourceId??'').localeCompare(b.condition.sourceId??''))[0];
+ if(!strongest||strongest.amount<=actor.tempHp)return actor;
+ const c=strongest.condition,source=JSON.stringify(['recurring-temporary-hp',actor.id,c.sourceId,c.applicationId]);
+ return grantCombatTemporaryHp(actor,strongest.amount,source,true,{name:c.name,sourceId:c.sourceId,applicationId:c.applicationId});
+}

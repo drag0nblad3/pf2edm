@@ -1,3 +1,4 @@
+import {grantRecurringConsumableTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,StateChange,ReactionDecision,EventResolution,RuleEvent} from '../core/contracts';
 import {applyChanges,sameRequest,type RuleSnapshot} from '../core/transactions';
@@ -102,7 +103,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'}):{state:paid,restored:0};
   const grant=timedConsumableGrant(item,g.nowSeconds,recipientId);
   const effected=grant?settleCombatConditionGrants(healed.state,recipientId,[grant]):healed.state;
-  const next=reconcileCombatMutation(state,effected);
+  const next=reconcileCombatMutation(state,grant?effected.map(c=>c.id===recipientId?grantRecurringConsumableTemporaryHp(c,grant.sourceId):c):effected);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored};
  }

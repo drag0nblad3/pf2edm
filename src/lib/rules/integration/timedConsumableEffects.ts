@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -46,6 +46,16 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:sWPkbSlWAEAStBqD':{bonus:3,seconds:3600,traits:[],willBonus:true,fearBonus:4,fearSuccessUpgrade:true},
  'equipment:bQPRKEpnLakJBAAh':{bonus:1,seconds:60,traits:[],targetingRange:30},
  'equipment:zcJgT5RS8p2MEbOB':{bonus:20,seconds:600,traits:[],swimSpeed:20},
+ 'equipment:V35j3JEJMUbuJZNX':{bonus:2,seconds:60,traits:[],temporaryHp:true},
+ 'equipment:7D6ENmL3mRfUOMwf':{bonus:5,seconds:60,traits:[],temporaryHp:true},
+ 'equipment:WnJwPbObxmTNvYJy':{bonus:10,seconds:60,traits:[],temporaryHp:true},
+ 'equipment:wuVD3kolQaFAEeBK':{bonus:15,seconds:60,traits:[],temporaryHp:true},
+ 'equipment:EAgWYY1C4mDRfwqo':{bonus:20,seconds:60,traits:[],temporaryHp:true},
+ 'equipment:7VDf5tQKh01XV6HQ':{bonus:25,seconds:60,traits:[],temporaryHp:true},
+ 'equipment:zA2UPGE9RYwlLPZJ':{bonus:1,seconds:60,traits:[],fastHealing:true},
+ 'equipment:RM7WoJYfd2edlNZ8':{bonus:3,seconds:60,traits:[],fastHealing:true},
+ 'equipment:HIPkTfJLlLu4bWE3':{bonus:5,seconds:60,traits:[],fastHealing:true},
+ 'equipment:UeUPNFw600HEdDgF':{bonus:10,seconds:60,traits:[],fastHealing:true},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -116,4 +126,10 @@ export function timedConsumableTargetingDC(conditions:readonly ConditionInstance
 export function timedConsumableSwimSpeed(conditions:readonly ConditionInstance[]):number|undefined{
  const values=conditions.flatMap(c=>{const n=reviewedGrant(c)?.swimSpeed;return n===undefined?[]:[n];});
  return values.length?Math.max(...values):undefined;
+}
+
+/** Recurring grants are projected from the same validated timed rows as all
+ * other drink effects. The turn owner, not this catalog, supplies the boundary. */
+export function timedConsumableRecurringGrants(conditions:readonly ConditionInstance[],kind:'temporaryHp'|'fastHealing'){
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.[kind]?[{condition:c,amount:d.bonus}]:[];});
 }
