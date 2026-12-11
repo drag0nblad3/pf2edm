@@ -106,13 +106,25 @@ export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skil
  {feat:'Story Crooner',sourceId:'feats:Lug2p9E065L05Rhi',skill:'performance',grant:'Impressive Performance'},
  {feat:'Sinister Appearance',sourceId:'feats:Hy8SPadSjukKq078',skill:'intimidation',grant:'Intimidating Glare'},
  {feat:'You\'re So Cute!',sourceId:'feats:z5meCd4ZidBAPtUt',skill:'performance',grant:'Impressive Performance',replaceDuplicate:false},
+ {"feat":"Creative Prodigy","sourceId":"feats:3J0NxeHcA1h9eToK","skill":"performance","grant":"Impressive Performance"},
+ {"feat":"Scholar's Inheritance","sourceId":"feats:KRMdfPcNCE7AVsEo","skill":"crafting","grant":"Alchemical Crafting"},
 ];
 export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
  return fixedAncestrySkillGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
 }
 
 /** Fixed bonus feats that do not confer skill training. */
+export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;grant:string;category:'Skill'|'General';extra?:string}[]=[
+ {feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',grant:'Quick Identification',category:'Skill'},
+ {"feat":"Covet Hoard","sourceId":"feats:zoZRiXMyAuULzChA","grant":"Hefty Hauler","category":"Skill"},
+ {"feat":"Climbing Tail","sourceId":"feats:1XuytsxHDUMgyVH1","grant":"Combat Climber","category":"Skill"},
+ {"feat":"Whitecape","sourceId":"feats:lLO0WSxE3tO3Ovsq","grant":"Steady Balance","category":"Skill"},
+ {"feat":"Uncanny Agility","sourceId":"feats:qpVB9F9DURW4Lti1","grant":"Steady Balance","category":"Skill"},
+ {"feat":"Seven Changes Performance","sourceId":"feats:sleWJp0dtIuZ3DPq","grant":"Quick Disguise","category":"Skill"},
+ {"feat":"Reptile Rider","sourceId":"feats:k31sg0xBIwvkfWyg","grant":"Ride","category":"General"},
+ {"feat":"Water Nagaji","sourceId":"feats:U09VfgU7alL0acWv","grant":"Breath Control","category":"General"},
+ {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
+];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
- const rows=[{feat:'Appraiser’s Eye',sourceId:'feats:NgPNbMSlcuYOXZRW',grant:'Quick Identification'}];
- return rows.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
+ return fixedAncestryBonusGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
 }
