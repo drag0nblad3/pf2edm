@@ -139,7 +139,15 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: node --test tests/campaign-census.test.mjs
       - run: bun tests/opening-census-probes.test.ts
-      - run: node scripts/run-session-enemy-audit.mjs --opening-census opening-census.json
+      - run: node scripts/run-session-enemy-audit.mjs --opening-census opening-census.json > /tmp/opening-census-full-summary.json
+      - name: Summarize expanded census for review
+        run: node scripts/opening-census-summary.mjs opening-census.json > opening-census-summary.md
+      - name: Publish expanded census summary
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file opening-census-summary.md
       - if: always()
         uses: actions/upload-artifact@v4
         with:
