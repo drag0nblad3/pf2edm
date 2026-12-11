@@ -2,7 +2,8 @@ import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import {bindPublishedHazard,resolveHazardSaveEffect,type PublishedHazardBinding,type BoundPublishedHazard,type HazardArea,type HazardSaveEffect} from './hazardSaveEffects';
 import {resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
 import {checkedDie,type DieRoller} from '../resolution/checks';
-import {spendAction} from '../resolution/resources';
+import {spendAction,loseActions} from '../resolution/resources';
+import {isNextOwnedRound} from '../combat/initiativeOrder';
 import {settleCheckProgress,multiSuccessCheckProgress} from '../resolution/checkProgress';
 export interface MovingHazardDefinition extends BoundPublishedHazard{
  actions:number;distancePerAction:number;disableSuccesses:number;triggerCount:number;effect:HazardSaveEffect;
@@ -27,8 +28,8 @@ export function activateMovingHazard(d:MovingHazardDefinition,tx:string,entered:
 }
 const matches=(d:MovingHazardDefinition,s:MovingHazardState)=>s.placementId===d.placementId&&!!s.transactionId&&Number.isSafeInteger(s.successes)&&s.successes>=0&&s.successes<=d.disableSuccesses;
 export function startMovingHazardTurn(d:MovingHazardDefinition,s:MovingHazardState,round:number,ownerId:string){
- if(!matches(d,s)||round!==s.round+1||ownerId!==d.placementId||s.actionsRemaining>0)return;
- return {...s,round,actionsRemaining:Math.max(0,d.actions-s.successes)};
+ if(!matches(d,s)||!isNextOwnedRound(d.placementId,s.round,{turnOwnerId:ownerId,round})||s.actionsRemaining>0)return;
+ return {...s,round,actionsRemaining:loseActions({regular:d.actions,quickened:0,quickenedActions:[],reactionAvailable:false},s.successes).regular};
 }
 export function disableMovingHazard(d:MovingHazardDefinition,s:MovingHazardState,actor:HazardCheckActor,authorized:boolean,roll:DieRoller){
  if(!matches(d,s)||s.successes>=d.disableSuccesses||!authorized)return;
@@ -39,7 +40,7 @@ export function disableMovingHazard(d:MovingHazardDefinition,s:MovingHazardState
  const progress=settleCheckProgress({required:d.disableSuccesses,completed:s.successes},check.degree,multiSuccessCheckProgress);
  if(!progress)return;
  const successes=progress.completed;
- return {check,state:{...s,successes,actionsRemaining:Math.min(s.actionsRemaining,Math.max(0,d.actions-successes))},disabled:progress.finished};
+ return {check,state:{...s,successes,actionsRemaining:Math.min(s.actionsRemaining,loseActions({regular:d.actions,quickened:0,quickenedActions:[],reactionAvailable:false},successes).regular)},disabled:progress.finished};
 }
 export interface MovingPath extends HazardArea{
  turnOwnerId:string;round:number;startPositionId:string;endPositionId:string;distanceFt:number;pathAndCollisionAuthorized:true;
