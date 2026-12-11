@@ -73,7 +73,7 @@ export function createRunUpJumpHandler(geometry:GroundGeometry|undefined,mutate:
  const program={id:'run-up-jump',mapTiming:'sequential',steps:[{actionId:stride.id,binding:{intent:'move'}},{actionId:checkedLeap.id,binding:{intent:'move'}}]} as const;
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
   const parent=i.action.context.instance,s=select(i);
-  if(!parent||!geometry||saved.activity.instanceId!==parent.id||saved.activity.plan.id!==program.id||JSON.stringify(s)!==JSON.stringify(saved.selection))throw Error('Invalid run-up jump continuation');
+  if(!parent||!geometry||saved.activity.instanceId!==parent.id||JSON.stringify(saved.activity.plan)!==JSON.stringify(program)||JSON.stringify(s)!==JSON.stringify(saved.selection))throw Error('Invalid run-up jump continuation');
   const child=(id:string,index:number)=>activityChildInvocation(parent,id,index===0?stride:checkedLeap,movementChildFacts(saved.move));
   return runSequentialActivity(state,saved,{
    mutate,
