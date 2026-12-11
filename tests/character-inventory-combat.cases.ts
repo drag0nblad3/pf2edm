@@ -43,7 +43,8 @@ import {conditionTreatmentChoices} from '../src/lib/rules/integration/nativeCond
 import {recentOrdinaryDeath} from '../src/lib/rules/integration/dyingState';
 import {settleCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
-import {preventativeTreatmentRequest,firstAidRequest,doctorsFirstAidVisitRequest,doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persistentPoisonChoices} from '../src/lib/rules/integration/afflictionConditions';
+import {treatPoisonRequest,doctorsPoisonVisitRequest,preventativeTreatmentRequest,firstAidRequest,doctorsFirstAidVisitRequest,doctorsConditionVisitRequest,treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
@@ -174,6 +175,26 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(bleedResult.receipts[0]?.status,'completed');
  assert.equal(bleedResult.state.find(c=>c.id===p.id)?.conditions.some(c=>c.damageType==='bleed'),false);
  assert.equal(bleedResult.state.find(c=>c.id===p.id)?.conditions.some(c=>c.damageType==='fire'),true);
+ const venomSource='pathfinder-monster-core:6aaBmiOgqZ5h2IhW/item:K56mdzOHeveTvQ5D';
+ const venom=settlePersistentAfflictionExposure(p.conditions,venomSource,{kind:'expose',instanceId:'wasp-venom',ownerId:'wasp',recipientId:p.id,nowSeconds:0},'failure',()=>{throw Error('Fixed poison stage should not roll duration');});
+ const poisoned={...p,conditions:venom.conditions};
+ assert.equal(persistentPoisonChoices(poisoned.conditions,p.id,0).length,1);
+ const poisonRequest=treatPoisonRequest('treat-venom',m.id,p.id,'wasp-venom');
+ const poisonResult=dispatchCombatAction(initialCombatantSnapshot([m,poisoned]),poisonRequest,0,geometry,{next:()=>.95}).snapshot;
+ assert.equal(poisonResult.receipts[0]?.status,'completed');
+ assert.equal(poisonResult.state[0].actionsRemaining,2);
+ assert.equal(poisonResult.state[1].conditions.find(c=>c.affliction)?.affliction?.treatment?.value,4);
+ assert.equal(persistentPoisonChoices(poisonResult.state[1].conditions,p.id,0).length,0);
+ const progressed=advancePersistentAfflictions(poisonResult.state[1].conditions,p.id,6,input=>{
+  assert.equal(input.modifiers[0]?.value,4);return 'failure';
+ },()=>{throw Error('Fixed poison stage should not roll duration');},'poison');
+ assert.equal(progressed.conditions.find(c=>c.name==='Clumsy')?.value,2);
+ assert.equal(progressed.conditions.find(c=>c.affliction)?.affliction?.treatment,undefined);
+ const poisonVisit=doctorsPoisonVisitRequest('visit-poison',doctor.id,p.id,3,1,'wasp-venom');
+ const visitedPoison=dispatchCombatAction(initialCombatantSnapshot([doctor,{...poisoned,x:4}]),poisonVisit,0,geometry,{next:()=>.95}).snapshot;
+ assert.equal(visitedPoison.receipts[0]?.status,'completed');
+ assert.equal(visitedPoison.state[0].x,3);
+ assert.equal(visitedPoison.state[0].actionsRemaining,2);
  const remote={...p,x:4};
  const visit=doctorsVisitationRequest('visit',doctor.id,remote.id,3,1,20);
  const start=initialCombatantSnapshot([doctor,remote]);
