@@ -1,4 +1,5 @@
 import type {Combatant,SpellSaveOutcomes} from '../../../types/pf2e';
+import {energyBurstPlan} from './energyMutagenRules';
 import {dragonbloodBreathSpec,canDragonbloodBreath} from './dragonbloodBreath';
 import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAuthority';
 import {canPsiBurst,type PsiBurstMode} from './psychicFeats';
@@ -8,13 +9,20 @@ import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSave
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
-export type PlayerSaveChoice={kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string};
+export const ENERGY_MUTAGEN_BURST='item:energy-mutagen-burst';
+export type PlayerSaveChoice={kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,
  * damage, DC, targets or resource policy is authoritative. */
 function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityBinder{
  return (a:Combatant):OwnedSaveAbility|undefined=>{
+  if(choice.kind==='energy-mutagen'){
+   const p=g.nowSeconds===undefined?undefined:energyBurstPlan(a,g.nowSeconds);
+   if(!p)return;
+   const zero=Object.fromEntries(Object.keys(outcomes).map(k=>[k,{damageMultiplier:0,conditions:[]}])) as SpellSaveOutcomes;
+   return {owner:'player',id:ENERGY_MUTAGEN_BURST,source:{id:ENERGY_MUTAGEN_BURST,kind:'item',name:'Energy Mutagen Burst',origin:p.sourceId},frequency:'unlimited',actions:2,traits:[p.type],save:'reflex',dc:p.dc,magical:false,target:{kind:'area',shape:'cone',rangeFt:30,sizeFt:30,includeOrigin:false},damage:p.dice?[{formula:p.dice+'d6',type:p.type}]:[],outcomes:p.dice?outcomes:zero,consumeDose:{sourceId:p.sourceId,applicationId:p.applicationId,expiresAtSeconds:p.expiresAtSeconds}};
+  }
   if(choice.kind==='breath'){
    const spec=dragonbloodBreathSpec(a);
    if(!spec||!canDragonbloodBreath(a,g.round,g.encounter.id))return;
@@ -30,7 +38,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
 export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,choice:PlayerSaveChoice,g:SaveAbilityGeometry,random:RandomSource,decision?:ReactionDecision){
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
- const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind==='breath'?{kind:'area',aim:choice.aim}:{kind:'direct',targetId:choice.targetId,damageMode:choice.mode});
+ const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind!=='psi'?{kind:'area',aim:choice.aim}:{kind:'direct',targetId:choice.targetId,damageMode:choice.mode});
  if(decision){
   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
   if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Player ability request changed'};
