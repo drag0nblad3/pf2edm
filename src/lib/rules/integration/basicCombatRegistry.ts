@@ -1,3 +1,4 @@
+import {minionCommandDefinitions} from './minionCommand';
 import {explodeDefinition} from './inventorExplode';
 import {overdriveDefinition} from './inventorOverdriveAction';
 import {circleOfSpiritsDefinition} from './animistCircle';
@@ -67,6 +68,7 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+for(const command of minionCommandDefinitions)registry.registerAction(command);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
