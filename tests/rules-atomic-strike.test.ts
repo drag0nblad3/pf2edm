@@ -45,3 +45,5 @@ import './rules-compiled-penalty-recovery.cases';
 import './rules-atomic-strike.penalty-interact.cases';
 
 import './rules-atomic-strike.terrain-contact.cases';
+
+import './rules-atomic-strike.light-counteract.cases';
