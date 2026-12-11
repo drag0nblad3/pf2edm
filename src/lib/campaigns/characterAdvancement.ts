@@ -1,3 +1,4 @@
+import {isNecromancerGraveSpell,refreshNecromancerGraveSpell} from '../rules/spellcasting/necromancerAcquisition';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
 import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
@@ -337,7 +338,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
 
   // Auto-heighten Focus Spells to Math.ceil(toLevel / 2)
   const updatedFocusSpells = pc.focusSpells.map((fs) =>
-    resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
+    isNecromancerGraveSpell(fs)?(pc.className==='Necromancer'?refreshNecromancerGraveSpell(fs,pc.subclass??'',toLevel):undefined)??{...fs,manualOnly:true}:resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
   );
   if (toLevel % 2 === 1 && (pc.spellcasters.length > 0 || pc.focusSpells.length > 0)) {
     highlights.push(`Cantrips & Focus Spells → Rank ${highestUnlockedRank}`);
