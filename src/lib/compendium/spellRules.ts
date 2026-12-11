@@ -3,6 +3,7 @@ import {basicTimedBuffSpell} from './basicTimedBuffSpells';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
+import {blessAuraSourceReview} from '../rules/integration/reviewedBlessSource';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
@@ -214,6 +215,8 @@ function resolveSpellDisplay(
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Sure Strike', durationRounds: 1 }, description: 'Roll twice on your next attack roll this turn and take the higher result (Fortune).' };
   }
   if (norm === 'bless') {
+    // The pinned remaster source runs as a native paid aura (reviewedBlessSource.ts); other rows keep the legacy aura marker.
+    if (compendiumHit?.sourceId === blessAuraSourceReview.spell.id) return { ...base, actions: 2, targetType: 'emanation', rangeFt: 0, areaRadiusFt: 15, description: '15-ft aura granting you and allies +1 status bonus to attack rolls.' };
     return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {

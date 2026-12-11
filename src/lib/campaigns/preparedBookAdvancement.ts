@@ -1,16 +1,18 @@
 import type {CharacterSheet,SpellEntry,SpellcasterProfile,PreparedSlot} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
+import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from '../rules/spellcasting/magusSpellcasting';
 import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
 import {slotRanks} from '../spellcasting';
+import {necromancerSlotCapacity} from '../rules/spellcasting/lateClassSlots';
 import {ordinaryFullListCapacity,settleFullListPreparedAdvance} from './preparedSpellAdvancement';
 import {witchPatron} from '../rules/integration/witchPatrons';
-import {curriculumProgressionValid,advanceReviewedCurriculum} from '../rules/integration/curriculumResources';
+import {curriculumProgressionValid,advanceReviewedCurriculum,REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL} from '../rules/integration/curriculumResources';
 import catalog from '../../data/compendium/reviewed-restricted-spell-sources.json';
 
 export interface PreparedBookChoices {ordinarySourceIds:string[];curriculumSourceId?:string}
 type Choice={sourceId:string;name:string;rank:number};
-type Requirement={pool:SpellcasterProfile;capacity:Record<number,number>;ordinary:Choice[];curriculum:Choice[];needsCurriculum:boolean;bounded:boolean};
+type Requirement={pool:SpellcasterProfile;capacity:Record<number,number>;ordinary:Choice[];curriculum:Choice[];needsCurriculum:boolean;bounded:boolean;fixedGrants:SpellEntry[]};
 const norm=normalizeRulesName;
 /** Wizard Spellcasting S6WW4Yyg4XonXGHD and Familiar (Witch)
  * yksPhweBZYVCsE1A: two new known spells, of any available rank.
@@ -18,20 +20,23 @@ const norm=normalizeRulesName;
  * No generic rank-wide learning and no refilling prepared slots. */
 export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
  if(pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>20||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
- if(!wizard&&!magus&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
- sc.tradition!==((wizard||magus)?'arcane':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
+ const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',necromancer=pc.className==='Necromancer',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
+ if(!wizard&&!magus&&!necromancer&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
+ sc.tradition!==((wizard||magus)?'arcane':necromancer?'occult':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
  !sc.preparedSlots||!Array.isArray(sc.preparedCantrips))return;
  if(wizard){
   // Other theses have distinct acquisition/resource obligations.
   if(pc.wizardThesis!=='Spell Substitution'&&pc.wizardThesis!=='Experimental Spellshaping')return;
   if(sc.curriculum){
-   if(toLevel>5||sc.curriculum.ownerId!==pc.id||!curriculumProgressionValid(sc,pc.level))return;
+   if(toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||sc.curriculum.ownerId!==pc.id||!curriculumProgressionValid(sc,pc.level))return;
   }else if(pc.subclass!=='School of Unified Magical Theory')return;
  }else if(magus){
-  if(toLevel>6||sc.curriculum)return; // Studious Spells requires its own restricted resource.
+  if(sc.curriculum||toLevel>(sc.magusSlotModel==='impossible-magic'?8:6))return;
+ }else if(necromancer){
+  if(sc.curriculum||toLevel>8)return;
  }else if(sc.curriculum||pc.companions?.filter(c=>c.kind==='familiar').length!==1)return;
- const capacityFor=magus?pinnedBoundedSlotCapacity:ordinaryFullListCapacity;
+ const remastered=magus&&sc.magusSlotModel==='impossible-magic';
+ const capacityFor=magus?(remastered?remasteredMagusSlotCapacity:pinnedBoundedSlotCapacity):necromancer?necromancerSlotCapacity:ordinaryFullListCapacity;
  const before=capacityFor(pc.level),capacity=capacityFor(toLevel),ranks=Object.keys(before);
  if(slotRanks(sc).join(',')!==ranks.join(',')||Object.keys(sc.preparedSlots).some(r=>!ranks.includes(r)))return;
  const known=new Set<string>();
@@ -39,26 +44,30 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  for(const entry of sc.spells){
   const hit=lookupCompendiumSpell(entry.name),name=norm(entry.name);
   if(!hit?.sourceId||hit.sourceId!==entry.publishedSpellSourceId||entry.isFocus||entry.isInnate||entry.rank!==hit.r||
-   !hit.tr.includes(sc.tradition)||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
+   !(hit.tr.includes(sc.tradition)||necromancer&&entry.rank===1&&norm(entry.name)==='harm')||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
   known.add(name);
  }
- if(sc.spells.filter(s=>s.rank===0).length<(magus?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus?5:6)+2*(pc.level-1))return;
- if(sc.preparedCantrips.some(n=>!knows(n,0)))return;
+ if(sc.spells.filter(s=>s.rank===0).length<(magus||necromancer?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus||necromancer?5:6)+2*(pc.level-1))return;
+ if(sc.preparedCantrips.some(n=>!knows(n,0))||necromancer&&!knows('Harm',1))return;
  for(const r of ranks.map(Number)){
   const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum);
   if(sc.slotsMax[r]!==count||list?.length!==count||list.filter(s=>s.expended).length!==(sc.slotsUsed[r]??0)||
     list.some(s=>s.font||s.spellName&&!knows(s.spellName,r)))return;
  }
- const maxRank=Math.ceil(toLevel/2),needsCurriculum=!!sc.curriculum&&toLevel%2===1;
+ const priorGrants=remastered?magusStudiousBookGrants(pc.subclass,pc.level):[];
+ const nextGrants=remastered?magusStudiousBookGrants(pc.subclass,toLevel):[];
+ if(!priorGrants||!nextGrants||priorGrants.some(g=>!sc.spells.some(s=>s.publishedSpellSourceId===g.publishedSpellSourceId)))return;
+ const fixedGrants=nextGrants.filter(g=>!known.has(norm(g.name)));
+ const maxRank=Math.min(magus?9:10,Math.ceil(toLevel/2)),needsCurriculum=!!sc.curriculum&&toLevel%2===1;
  const school=sc.curriculum&&catalog.schools.find(s=>s.id===sc.curriculum!.schoolId);
  const curriculumNames=((school?.curriculum as Record<string,readonly (readonly string[])[]>|null|undefined)?.[String(maxRank)]??[]).map(x=>norm(x[0]));
- const rows=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=maxRank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(sc.tradition)&&!known.has(norm(s.n)))
+ const rows=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=maxRank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(sc.tradition)&&!known.has(norm(s.n))&&!fixedGrants.some(g=>norm(g.name)===norm(s.n)))
  const choice=(s:typeof rows[number]):Choice=>({sourceId:s.sourceId!,name:s.n,rank:s.r});
  const order=(a:Choice,b:Choice)=>b.rank-a.rank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId);
  const ordinary=rows.filter(s=>!s.ra||s.ra==='common').map(choice).sort(order);
  const curriculum=needsCurriculum?rows.filter(s=>s.r===maxRank&&s.rm===1&&curriculumNames.includes(norm(s.n))).map(choice).sort(order):[];
  if(ordinary.length<2||needsCurriculum&&!curriculum.length)return;
- return {pool:sc,capacity,ordinary,curriculum,needsCurriculum,bounded:magus};
+ return {pool:sc,capacity,ordinary,curriculum,needsCurriculum,bounded:magus||necromancer,fixedGrants};
 }
 function resolved(req:Requirement,choice:Choice,level:number):SpellEntry|undefined{
  const entry=resolveSpellEntry(choice.name,choice.rank,req.pool.tradition,level);
@@ -78,10 +87,10 @@ export function settlePreparedBook(req:Requirement,projected:SpellcasterProfile,
  const picked=[...choices.ordinarySourceIds.map(id=>req.ordinary.find(c=>c.sourceId===id)),...(req.needsCurriculum?[req.curriculum.find(c=>c.sourceId===choices.curriculumSourceId)]:[])];
  const entries=picked.map(c=>c&&resolved(req,c,level));
  if(entries.some(e=>!e))return fail('Invalid or already known book spell');
- const added=entries as SpellEntry[];
+ const added=[...(entries as SpellEntry[]),...req.fixedGrants];
  const pool=req.bounded?settleBoundedPreparations(req.pool,projected,req.capacity):req.pool.curriculum?advanceReviewedCurriculum(req.pool,projected,level-1,level):settleFullListPreparedAdvance(req.pool,projected,level);
  if(!pool)return fail('Prepared book capacity could not be reconciled');
- return {ok:true as const,pool:{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),...req.pool.spells.filter(s=>s.rank>0),...added]},highlights:added.map(s=>'New known spell: '+s.name)};
+ return {ok:true as const,pool:{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),...req.pool.spells.filter(s=>s.rank>0),...added]},highlights:[...added.map(s=>'New known spell: '+s.name),...(req.pool.magusSlotModel==='impossible-magic'&&level===7?['Studious Spells: free Arcane Cascade permission not yet automated']:[])]};
 }
 
 /** A disappearing rank does not restore today's spent casts. Preserve all

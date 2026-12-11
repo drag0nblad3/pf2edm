@@ -22,6 +22,7 @@ import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
+import {gunslingerWay} from './gunslingerWays';
 
 /** Recommended oracle signature spells: the first known non-cantrip of each rank. */
 export function defaultOracleSignatures(spells:readonly SpellEntry[],level:number):Record<number,string>{
@@ -67,7 +68,8 @@ export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]
  }
  const order=druidOrder(cls.name,draft.subclassName);
  const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
- return [...cls.autoSkills,...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
+ const way=gunslingerWay(cls.name,draft.subclassName);
+ return [...cls.autoSkills,...(way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -78,7 +80,7 @@ export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):n
   const order=druidOrder(cls.name,draft.subclassName);
   const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
   const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
-  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(['Investigator','Gunslinger'].includes(cls.name)?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
  }
  const grants=builderLockedSkillGrants(draft);
  return Math.max(0,7+int+grants.length-new Set(grants).size);

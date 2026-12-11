@@ -59,6 +59,16 @@
             "Fireball",
             "spells:sxQZ6yqTn0czJxVd"
           ]
+        ],
+        "4": [
+          [
+            "Wall of Fire",
+            "spells:IarZrgCeaiUqOuRu"
+          ],
+          [
+            "Weapon Storm",
+            "spells:8M03UxGXjYyDFAoy"
+          ]
         ]
       }
     },
@@ -112,6 +122,16 @@
           [
             "Veil of Privacy",
             "spells:EoKBlgf6Smt8opaU"
+          ]
+        ],
+        "4": [
+          [
+            "Dispelling Globe",
+            "spells:JOdOpbPDl7nqvJUm"
+          ],
+          [
+            "Suggestion",
+            "spells:qwlh6aDgi86U3Q7H"
           ]
         ]
       }
@@ -168,6 +188,16 @@
             "Mind Reading",
             "spells:KHnhPHL4x1AQHfbC"
           ]
+        ],
+        "4": [
+          [
+            "Nightmare",
+            "spells:Uqj344bezBq3ESdq"
+          ],
+          [
+            "Vision of Death",
+            "spells:Jmxru8zMdYMRuO5n"
+          ]
         ]
       }
     },
@@ -217,6 +247,16 @@
           [
             "Safe Passage",
             "spells:IFuEzfmmWyNwVbhY"
+          ]
+        ],
+        "4": [
+          [
+            "Creation",
+            "spells:TUj8eugNqAvB1vVR"
+          ],
+          [
+            "Unfettered Movement",
+            "spells:aqRYNoSvxsVfqglH"
           ]
         ]
       }
@@ -268,6 +308,16 @@
             "Vampiric Feast",
             "spells:N1Z1oLPdBxaSgrEE"
           ]
+        ],
+        "4": [
+          [
+            "Mountain Resilience",
+            "spells:2BV2yYPfVJ5zirZt"
+          ],
+          [
+            "Vapor Form",
+            "spells:V8wXOsoejQhe6CyG"
+          ]
         ]
       }
     },
@@ -317,6 +367,16 @@
           [
             "Ghostly Weapon",
             "spells:AMEu5zzLN7uCX645"
+          ]
+        ],
+        "4": [
+          [
+            "Flicker",
+            "spells:zR67Rt3UMHKC5evy"
+          ],
+          [
+            "Translocate",
+            "spells:VlNcjmYyu95vOUe8"
           ]
         ]
       }
