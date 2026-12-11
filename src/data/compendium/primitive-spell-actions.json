@@ -40462,6 +40462,682 @@
       "manualFollowups": [
         "Dismiss the terrain early at the caster’s choice."
       ]
+    },
+    {
+      "sourceId": "spells:oCdcZ8EqoC1K0Drq",
+      "sourceFingerprint": "3c2ec2c6b1f217d9d7434b7e5357f7122fe4534ae077151939db27b9a7e9d3a8",
+      "name": "Missed Cue",
+      "publication": "Pathfinder #205: Singer, Stalker, Skinsaw Man",
+      "baseRank": 6,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "emotion",
+        "fear",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 3
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "12d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 1
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 3
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "14d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 1
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 3
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "16d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 1
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 3
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "18d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 1
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "will",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 3
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "result": "persistent-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "result": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 2
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "using": "condition-grant",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                      "name": "Slowed",
+                      "value": 1,
+                      "lifetimeBinding": {
+                        "kind": "effective-condition",
+                        "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                        "name": "Frightened"
+                      }
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "20d6",
+                          "type": "mental"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                      "name": "Frightened",
+                      "value": 1
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }

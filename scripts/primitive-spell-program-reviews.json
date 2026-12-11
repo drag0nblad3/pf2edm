@@ -1807,6 +1807,97 @@
         "initialDamage": true,
         "dismissible": true
       }
+    },
+    {
+      "sourceId": "spells:oCdcZ8EqoC1K0Drq",
+      "sourceFingerprint": "3c2ec2c6b1f217d9d7434b7e5357f7122fe4534ae077151939db27b9a7e9d3a8",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "7JuaSjPOenc3HtiT"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 3
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "using": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "effective-condition",
+                  "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                  "name": "Frightened"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "7JuaSjPOenc3HtiT"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "result": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            },
+            {
+              "primitive": "condition.apply",
+              "using": "condition-grant",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+                "name": "Slowed",
+                "value": 1,
+                "lifetimeBinding": {
+                  "kind": "effective-condition",
+                  "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                  "name": "Frightened"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "7JuaSjPOenc3HtiT"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
     }
   ]
 }

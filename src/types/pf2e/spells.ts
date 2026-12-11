@@ -18,6 +18,9 @@ export interface SpellSaveOutcomeCondition {
   dismissibleBy?: 'source';
   /** Display projection of a native-only exact prior persistent grant. */
   expiresWithPersistentType?:string;
+  /** Display-only metadata for native condition-dependent lifetime. */
+  expiresWhileCondition?:ConditionName;
+  expiresWithConditionName?:ConditionName;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
