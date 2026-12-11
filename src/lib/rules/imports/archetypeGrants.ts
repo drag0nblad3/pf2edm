@@ -8,6 +8,7 @@ import {isDniFeat} from '../../compendium/contentDni';
 type GrantOwner={side?:string;level?:number;feats?:readonly ImportedFeat[]};
 type Root={id:string;name:string;level:number};
 const grants={
+ scout:{feat:{id:'feats:qMa2fIP2nqrFzHrq',name:'Scout Dedication',level:2}},
  contortionist:{root:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2},feat:{id:'feats:JO3mcFvxjRp1V8XK',name:'Contortionist',level:4}},
  acrobat:{feat:{id:'feats:aFygWxgSv82WyCsl',name:'Acrobat Dedication',level:2}},
  doctorsVisitation:{root:{id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2},feat:{id:'feats:1fBHZpM3Z3MQtzvi',name:"Doctor's Visitation",level:4}},
@@ -43,4 +44,13 @@ export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
   if(!root||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
  }
  return {feat,sourceId:spec.feat.id,...('recharge' in spec?{recharge:spec.recharge}:{})};
+}
+
+/** Scout can combine its exploration activity with Avoid Notice. Existing
+ * Avoid Notice selection automatically exercises that optional benefit. */
+export function reviewedScoutDedication(feat:{n:string;sourceId?:string}){
+ return feat.n===grants.scout.feat.name&&feat.sourceId===grants.scout.feat.id&&!isDniFeat(feat.n,feat.sourceId);
+}
+export function ownsScoutDedication(owner:GrantOwner){
+ return !!ownedArchetypeGrant({...owner,side:owner.side??'pc'},'scout');
 }
