@@ -248,6 +248,8 @@ export interface DailyResources {
   innateUsed?: Record<string,number>;
   /** Medic Dedication: the once-per-day Battle Medicine immunity override is spent. */
   medicOverrideUsed?: boolean;
+  /** Absolute campaign seconds when master Medicine's override can be reused. */
+  medicOverrideReadyAtSeconds?:number;
   /** Archetype daily items (herbal items, poisons, temporary talismans, prepared snares). */
   archetypeItems?: ArchetypeDailyItem[];
   /** Herbalist: daily preparations were made in the wilderness (otherwise 2 fewer herbal items). */

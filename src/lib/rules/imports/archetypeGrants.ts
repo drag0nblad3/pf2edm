@@ -13,6 +13,7 @@ const grants={
  doubleSlice:{feat:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2}},
  quickDraw:{feat:{id:'feats:r72qcTupGzyRDiGe',name:'Duelist Dedication',level:2}},
  reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
+ vikingWeapons:{root:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2},feat:{id:'feats:j9Rp4fOZIxizyvYy',name:'Viking Weapon Familiarity',level:4}},
  sneakAttack:{root:{id:'feats:bCWieNDC1CD35tin',name:'Rogue Dedication',level:2},feat:{id:'feats:bCAvo59b5RyW12iI',name:'Sneak Attacker',level:4}},
 } as const;
 /** The complete acquisition effect of these reviewed roots is an existing

@@ -1,6 +1,6 @@
 import {findDedication} from '../data/archetypes/dedications';
 import {reviewedActionDedication} from './rules/imports/archetypeGrants';
-import {actionDedicationContext} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -198,7 +198,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(character.level,pick.slotIndex,slot),...(slot.kind==='free-archetype'?{isFreeArchetype:true}:{})};
     if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
     const acquiredCharacter={...character,feats:[...character.feats,record]};
-    const next=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
+    const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
+    const next=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};

@@ -170,9 +170,8 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
       else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
       else if(deg==='criticalFailure')heal=-rollFormula('1d8').total;
-      heal+=medicineHealingBonus(patient,deg);
-      // Medic Dedication adds healing by DC tier on a success.
-      if(deg==='success'||deg==='criticalSuccess')heal+=medicHealingBonus(practitioner,tier.dc);
+      // Resolve both circumstance bonuses together; Godless Healing is independent.
+      heal+=medicineHealingBonus(patient,deg,medicHealingBonus(practitioner,tier.dc));
       const snackBonus=hillockTreatWoundsBonus(patient,deg,snack);
       heal+=snackBonus;
       return {patient,heal,snackBonus};
