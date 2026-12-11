@@ -6,7 +6,7 @@ import {combatActionRestrictions} from '../integration/combatConditionProjection
 import {canPlaceFootprint,footprintStepFits,footprintWidth,occupiedSquareKeys,diagonalSteps,getTileElevationFt,tileKey} from './gridGeometry';
 import type {ReachableCell} from './reachability';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
-export type JumpMode='leap'|'quick_jump';
+export type JumpMode='leap'|'quick_jump'|'long_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
  return !!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
@@ -38,7 +38,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
   ['Prone','Flying','Blinded','Confused','Fleeing'].some(c=>actor.conditions.some(e=>e.name===c))||
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
- const fixed=assured&&mode==='quick_jump'?quickJumpAssurance(actor):undefined;
+ const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',15)):undefined;
  if(assured&&!fixed)return result;
  const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){

@@ -43,15 +43,23 @@ export function resolveEquipmentReference(id:unknown, labels:unknown[], type?:st
 /** Published tier variants may be exported with the tier as a prefix.
  * Explicit IDs remain authoritative; an alias is only a lookup spelling,
  * never a mechanical inference or a fallback for an invalid explicit ID. */
-export function resolveConsumableReference(id:unknown, label:string):EquipmentRecord|undefined{
- if(typeof id==='string'&&id.trim())return resolveEquipmentReference(id,[],'consumable');
- const direct=resolveEquipmentReference(undefined,[label],'consumable');
- if(direct)return direct;
- // Do not disambiguate an existing ambiguous direct name with an alias.
- if(all.some(e=>e.type==='consumable'&&normalize(e.n)===normalize(label)))return;
+/** Foundry represents disposable thrown bombs as weapons, not consumable documents. */
+export function isPublishedBomb(e:EquipmentRecord|undefined):e is EquipmentRecord & {type:'weapon';group:'bomb'}{
+ return !!e&&e.type==='weapon'&&e.group==='bomb'&&e.t.includes('bomb')&&e.t.includes('consumable');
+}
+export function resolveConsumableReference(id:unknown,label:string):EquipmentRecord|undefined{
+ const eligible=(e:EquipmentRecord)=>e.type==='consumable'||isPublishedBomb(e);
+ if(typeof id==='string'&&id.trim()){
+  const e=lookupEquipment(id);
+  return e&&eligible(e)?e:undefined;
+ }
+ const exact=(name:string)=>all.filter(e=>eligible(e)&&normalize(e.n)===normalize(name));
+ const choose=(matches:EquipmentRecord[])=>{const preferred=matches.filter(e=>e.rm),pool=preferred.length?preferred:matches;return pool.length===1?pool[0]:undefined;};
+ const direct=exact(label);
+ if(direct.length)return choose(direct);
  const tier=/^(Minor|Lesser|Moderate|Greater|Major|True) (.+)$/i.exec(label.trim());
  if(!tier)return;
- const source=resolveEquipmentReference(undefined,[tier[2]+' ('+tier[1]+')'],'consumable');
+ const source=choose(exact(tier[2]+' ('+tier[1]+')'));
  return source&&['ORC','OGL'].includes(source.license)?source:undefined;
 }
 export function equipmentUnitPrice(e:EquipmentRecord|undefined):number|undefined{
@@ -59,6 +67,7 @@ export function equipmentUnitPrice(e:EquipmentRecord|undefined):number|undefined
  return e.priceGp/e.pricePer;
 }
 export function equipmentMerchantType(e:EquipmentRecord):string{
+ if(isPublishedBomb(e))return 'bomb';
  if(e.type==='consumable')return e.t.includes('bomb')?'bomb':e.category||'other consumable';
  if(e.type==='equipment'){
   if(e.usage?.startsWith('etched-onto-')||e.t.includes('rune'))return 'rune';

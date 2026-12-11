@@ -4,6 +4,7 @@ import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatA
 import { planCriticalSpecialization } from '../src/lib/rules/integration/criticalSpecialization';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import type { Combatant } from '../src/types/pf2e';
 import { initialCombatantSnapshot, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
@@ -60,6 +61,16 @@ const declinedShield=resumeCombatAction(reactivePending.snapshot,combatPromptDec
 assert.ok(declinedShield.snapshot.state.find(c=>c.id==='hero')!.currentHp<100);
 assert.equal(declinedShield.snapshot.state.find(c=>c.id==='hero')?.reactionAvailable,true);
 assert.equal(declinedShield.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.natural,raised.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.natural);
+// Bastion's actual dedication grants Reactive Shield without an extra feat.
+const bastion={...reactiveHero,level:2,feats:[classifyImportedFeat('Bastion Dedication','Archetype',2)]};
+const bastionPending=dispatchCombatAction(initialCombatantSnapshot([lowAttack,bastion]),reactiveRequest,0,reactiveGeometry,new SeededRandom(42));
+assert.ok(bastionPending.snapshot.pending,JSON.stringify(bastionPending.route));
+const bastionPrompt=pendingCombatPrompt(bastionPending.snapshot)!;
+assert.equal(bastionPrompt.choices[0].actionId,'reaction:reactive-shield');
+const bastionRaised=resumeCombatAction(bastionPending.snapshot,combatPromptDecision(bastionPrompt,bastionPrompt.choices[0].id),bastionPending.snapshot.revision,reactiveGeometry,new SeededRandom(0));
+assert.ok(bastionRaised.route.route==='resolver'&&bastionRaised.route.result.status==='completed',JSON.stringify(bastionRaised.route));
+assert.equal(bastionRaised.snapshot.state.find(c=>c.id==='hero')?.reactionAvailable,false);
+assert.ok(bastionRaised.snapshot.state.find(c=>c.id==='hero')?.conditions.some(c=>c.name==='Shield Raised'));
 console.log('Hero Point and Reactive Shield outcome windows preserve dice, costs and scoped reactions.');
 
 
@@ -81,7 +92,6 @@ assert.equal(planCriticalSpecialization({...swordExpert,className:'Barbarian'},l
 const clubExpert={...swordExpert,weapons:[{...criticalSword,group:'club' as const}]};
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([clubExpert,largeEnemy]),request,0,geometry,new SeededRandom(42)).snapshot.revision,0);
 
-import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 export const grant=(name:string)=>name==='Double Slice'?classifyImportedFeat(name,'Class',1):({name}) as NonNullable<Combatant['feats']>[number];
 export const firstWeapon={...sword,group:'sword' as const,hands:1,traits:['agile'],damageBonus:10};
 export const secondWeapon={...firstWeapon,id:'other',name:'Other sword',traits:[]};
@@ -92,6 +102,18 @@ const double=dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),
 assert.ok(double.route.route==='resolver'&&double.route.result.status==='completed',JSON.stringify(double.route));
 assert.equal(double.snapshot.state[0].actionsRemaining,1);
 assert.equal(double.snapshot.state[0].attacksThisTurn,3);
+// A dedication alone grants the very same activity, without a synthetic
+// child feat on the saved sheet (e.g. after acquiring it during advancement).
+const dedicatedDual={...dual,level:2,feats:[classifyImportedFeat('Dual-Weapon Warrior Dedication','Archetype',2)]};
+const dedicatedDouble=dispatchCombatAction(initialCombatantSnapshot([dedicatedDual,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42));
+assert.ok(dedicatedDouble.route.route==='resolver'&&dedicatedDouble.route.result.status==='completed',JSON.stringify(dedicatedDouble.route));
+assert.equal(dedicatedDouble.snapshot.state[0].actionsRemaining,1);
+assert.equal(dedicatedDouble.snapshot.state[0].attacksThisTurn,3);
+const dedicationChecks=dedicatedDouble.snapshot.receipts[0].events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+assert.deepEqual(dedicationChecks.map(e=>e.data.map),[1,1]);
+assert.equal(dedicationChecks[1].data.bonus,Number(dedicationChecks[0].data.bonus)-3);
+const unlinkedDual={...dedicatedDual,feats:dedicatedDual.feats.map(f=>({...f,id:'unlinked',publishedFeatSourceId:undefined,sourceLink:undefined}))};
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([unlinkedDual,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
 export const doubleEvents=double.snapshot.receipts[0].events;
 const doubleChecks=doubleEvents.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
 assert.equal(doubleChecks.length,2);
@@ -115,6 +137,25 @@ export const flurry=dispatchCombatAction(initialCombatantSnapshot([monk,armoredE
 assert.ok(flurry.route.route==='resolver'&&flurry.route.result.status==='completed',JSON.stringify(flurry.route));
 assert.equal(flurry.snapshot.state[0].actionsRemaining,2);
 assert.equal(flurry.snapshot.state[0].attacksThisTurn,2);
+// Monk's Flurry grants the existing ordinary unarmed two-Strike activity.
+const multiclassMonk={...monk,className:'Wizard',level:10,feats:[classifyImportedFeat('Monk Dedication','Archetype',2),classifyImportedFeat("Monk's Flurry",'Archetype',10)]};
+const multiFlurryRequest=pairedActivityRequest('archetype-flurry','flurry-of-blows','hero','enemy',['fist','fist']);
+const flurryEncounter={...outcomeGeometry.encounter,id:'monk-recharge'};
+const multiGeometry={...outcomeGeometry,encounter:flurryEncounter,strike:{...outcomeGeometry.strike,encounter:flurryEncounter}};
+const multiFlurry=dispatchCombatAction(initialCombatantSnapshot([multiclassMonk,armoredEnemy]),multiFlurryRequest,0,multiGeometry,new SeededRandom(42));
+assert.ok(multiFlurry.route.route==='resolver'&&multiFlurry.route.result.status==='completed',JSON.stringify(multiFlurry.route));
+assert.equal(multiFlurry.snapshot.state[0].actionsRemaining,2);
+assert.equal(multiFlurry.snapshot.state[0].attacksThisTurn,2);
+assert.equal(flurry.snapshot.state[0].abilityResources,undefined);
+const recovering={...multiFlurry.snapshot.state[0],actionsRemaining:3,flourishUsed:false};
+const readyRound=recovering.abilityResources!.entries[0].readyRound!;
+assert.equal(readyRound,1+Math.floor(new SeededRandom(42).next()*4)+1);
+const recovery=initialCombatantSnapshot([recovering,armoredEnemy]);
+assert.equal(dispatchCombatAction(recovery,multiFlurryRequest,0,multiGeometry,new SeededRandom(42)).snapshot.revision,0);
+const readyGeometry={...multiGeometry,strike:{...multiGeometry.strike,round:readyRound}};
+assert.equal(dispatchCombatAction(recovery,multiFlurryRequest,0,readyGeometry,new SeededRandom(42)).snapshot.receipts[0]?.status,'completed');
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...multiclassMonk,feats:multiclassMonk.feats.slice(1)},armoredEnemy]),multiFlurryRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...multiclassMonk,level:9},armoredEnemy]),multiFlurryRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
 export const bow={...sword,id:'bow',group:'bow' as const,isRanged:true,rangeIncrementFt:60,reload:0,traits:[]};
 const ranger={...hero,weapons:[bow],feats:[grant('Hunted Shot')],huntedPreyId:'enemy'};
 const hunted=dispatchCombatAction(initialCombatantSnapshot([ranger,{...armoredEnemy,x:4}]),pairedActivityRequest('hunted','hunted-shot','hero','enemy',['bow','bow']),0,outcomeGeometry,new SeededRandom(42));

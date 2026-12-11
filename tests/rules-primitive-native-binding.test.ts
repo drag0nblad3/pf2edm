@@ -211,3 +211,4 @@ import './rules-primitive-predicate.cases';
 
 import './rules-primitive-listed-healing.cases';
 import './rules-authored-forced-movement.cases';
+import './rules-native-environmental-composition.cases';
