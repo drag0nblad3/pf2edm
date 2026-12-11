@@ -23,6 +23,19 @@ export function liveWeaponTraitProfile(actor:Combatant,weapon:WeaponAttack,targe
    baseDamageType:weapon.damageType,baseDie:weapon.damageDie,rangeIncrementFeet:weapon.rangeIncrementFt,reachFeet:weapon.reachFt},history);
 }
 
+/** Versatile: the attacker picks the damage type for each Strike (Player
+ * Core, weapon traits). The engine picks for them: avoid immunity, then the
+ * largest weakness minus resistance, preferring the base type on a tie. */
+export function strikeDamageType(actor:Combatant,weapon:WeaponAttack,target:Combatant,turnId?:string):string{
+ const types=liveWeaponTraitProfile(actor,weapon,target.id,turnId).damageTypes;
+ if(types.length<2)return weapon.damageType;
+ const norm=(x:string)=>x.trim().toLowerCase();
+ const physical=(t:string)=>['bludgeoning','piercing','slashing'].includes(t);
+ const matches=(entry:string,t:string)=>{const e=norm(entry);return e===t||e==='physical'&&physical(t)||e==='all-damage'||e==='all damage';};
+ const value=(list:readonly {type:string;value:number}[]|undefined,t:string)=>Math.max(0,...(list??[]).filter(x=>matches(x.type,t)).map(x=>x.value));
+ const score=(t:string)=>(target.immunities??[]).some(i=>matches(String(i),t))?-Infinity:value(target.weaknesses,t)-value(target.resistances,t);
+ return types.reduce((best,t)=>score(norm(t))>score(norm(best))?t:best,weapon.damageType);
+}
 export function weaponHistoryProfile(actor:Combatant,weapon:WeaponAttack,targetId:string,turnId?:string){
  return liveWeaponTraitProfile(actor,weapon,targetId,turnId).history;
 }
