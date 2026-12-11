@@ -181,8 +181,9 @@ export const nodes: Record<string, SessionNode> = {
             },
             {
               id: 'opt-s3-valsin-diplomacy',
-              label: 'Press Valsin for a Harbor Watch contingency warrant anyway (Diplomacy DC 18)',
+              label: 'Press Valsin for a Harbor Watch contingency warrant anyway',
               topicTag: 'Tactics',
+              checkAction: 'request',
               skill: 'diplomacy',
               dc: 18,
               stayOnTurn: true,
