@@ -15,7 +15,7 @@ import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceAction
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
-import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
+import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition } from './quickDraw';
@@ -222,3 +222,4 @@ registry.registerAction(fascinatingPerformanceDefinition);
 registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
+registry.registerAction(monsterScamperDefinition);

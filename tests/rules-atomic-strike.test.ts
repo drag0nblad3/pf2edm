@@ -72,3 +72,4 @@ import './rules-atomic-strike.low-rank-spell-conditions.cases';
 
 import './rules-atomic-strike.low-rank-area-spell-batch.cases';
 import './rules-atomic-strike.commoner-mob.cases';
+import './rules-atomic-strike.kobold-scamper.cases';
