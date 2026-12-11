@@ -1,3 +1,4 @@
+import {innovationConstructionIssue} from '../lib/rules/integration/inventorInnovation';
 import {validDirgeDraft} from '../lib/reducedPreparedCasting';
 import { startingGearFundingIssue } from '../lib/startingGearBudget';
 import { CharacterBuilderClassDefaults } from './CharacterBuilderClassDefaults';
@@ -366,6 +367,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}
     const identityIssue = validateBuilderIdentityAndBoosts(draft);
     if (identityIssue) { setFeatError(identityIssue.message); setStep(identityIssue.step); return; }
+    const innovationIssue=innovationConstructionIssue(livePreview);
+    if(innovationIssue){setFeatError(innovationIssue);setStep(5);return;}
     const versatile=resolveVersatileChoices(draft.heritageName,livePreview.feats,draft.versatileChoices);
     if(versatile.issues.length){setFeatError(versatile.issues.join(' '));setStep(3);return;}
     if(draft.className==='Barbarian'&&draft.selectedFeats.some(f=>canonicalFeatName(f)==='elemental evolution')&&!elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')){setFeatError('Select the additional damage type for Elemental Evolution.');setStep(3);return;}
