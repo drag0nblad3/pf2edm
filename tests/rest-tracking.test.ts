@@ -265,19 +265,8 @@ test('Natural Medicine substitutes trained Nature only for single-target Treat W
  assert.deepEqual(treatWoundsDegree('nature-assurance',99,15,undefined,fixed),{total:17,degree:'success'});
  assert.equal(treatWoundsDegree('nature',5,15,10).degree,'success');
 });
-import {medicHealingBonus} from '../src/lib/rules/integration/dedicationCombatEffects';
-test('Medic and Robust Health use the highest circumstance healing bonus, with Godless Healing independent',()=>{
- const practitioner={feats:[{name:'Medic Dedication'}]};
- const patient={level:8,feats:[{name:'Robust Health'},{name:'Godless Healing'}]};
- for(const [dc,expected] of [[15,13],[20,13],[30,15],[40,20]] as const){
-  const bonus=medicHealingBonus(practitioner,dc);
-  assert.equal(medicineHealingBonus(patient,'success',bonus),expected);
-  assert.equal(medicineHealingBonus(patient,'criticalSuccess',bonus),expected);
-  assert.equal(medicineHealingBonus(patient,'failure',bonus),0);
-  assert.equal(medicineHealingBonus(patient,'criticalFailure',bonus),0);
- }
- assert.equal(medicineHealingBonus({level:8,feats:[]},'success',medicHealingBonus(practitioner,20)),5);
-});
+import {runMedicRecoveryCases} from './medic-recovery.cases';
+runMedicRecoveryCases();
 test('Robust Health grants patient-level circumstance healing and shared one-hour immunity',()=>{
  const robust={id:'robust',level:3,feats:[{name:'Robust Health'}]};
  assert.equal(medicineHealingBonus(robust,'success'),3);
