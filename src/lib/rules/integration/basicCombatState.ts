@@ -81,7 +81,8 @@ const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAI
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
 export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  return { revision: 0, state:state.map(reconcileMutagenWeapons), receipts: [] };
+  const projected=state.map(reconcileMutagenWeapons);
+  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
 }
 
 /** All existing board combatant writes advance the same revision. Pending

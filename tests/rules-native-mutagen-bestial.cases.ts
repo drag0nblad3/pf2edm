@@ -6,7 +6,8 @@ import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeH
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {getEffectiveAttackBonus,resolveCombatSkillCheck,resolveEffectSave} from '../src/lib/rules/combat/statistics';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from '../src/lib/pf2eClassProgression';
-import {canApplyBestialMutagen,reconcileMutagenWeapons} from '../src/lib/rules/integration/mutagenWeapons';
+import {canApplyBestialMutagen,reconcileMutagenWeapons,verifiedMutagenWeapon} from '../src/lib/rules/integration/mutagenWeapons';
+import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {weaponReady} from '../src/lib/playerEquipmentRules';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -41,6 +42,14 @@ for(const [id,level,bonus,seconds,dice,clawDie,jawsDie] of [
  const strike=planStrikeDamage(after,enemy,jaws,[after,enemy],1,false,false,false,undefined,()=>1);
  assert.equal(strike.baseDmg,dice+jaws.damageBonus);
  assert.equal(reconcileMutagenWeapons(after),after);
+ assert.equal(verifiedMutagenWeapon(after,jaws),true);
+ assert.equal(verifiedMutagenWeapon(after,{...jaws,damageBonus:jaws.damageBonus+100}),false);
+ const foe:Combatant={...enemy,x:after.x+1,y:after.y,zFt:after.zFt,size:'Medium',currentHp:100,maxHp:100,ac:str+level+rank+Math.max(bonus,potency)+10,reactionAvailable:false,hasCritSpecialization:false};
+ const snapshot=initialCombatantSnapshot([after,foe]);
+ const hit=dispatchCombatAction(snapshot,strikeRequest('bestial-strike:'+id,after.id,foe.id,jaws.id),snapshot.revision,{...defensiveGeometry,strike:g},{next:()=>0.5});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ assert.equal(hit.snapshot.state.find(c=>c.id===after.id)?.actionsRemaining,1);
+ assert.ok(hit.snapshot.state.find(c=>c.id===foe.id)!.currentHp<100);
  const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:120+seconds});
  assert.deepEqual(expired.weapons,[fist]);
  assert.equal(weaponReady(expired,jaws),false);
