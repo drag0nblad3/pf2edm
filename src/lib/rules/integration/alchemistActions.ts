@@ -163,7 +163,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const roll: DieRoller = dieRollerFromRandom(random);
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
-  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true }).ac;
+  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId:item.equipmentSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
   const field = combatResearchField(a);
