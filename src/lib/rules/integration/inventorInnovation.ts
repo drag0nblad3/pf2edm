@@ -14,11 +14,11 @@ type Physical='bludgeoning'|'piercing'|'slashing';
 const physical=['bludgeoning','piercing','slashing'] as const;
 const short={bludgeoning:'B',piercing:'P',slashing:'S'} as const;
 type Modification=typeof ENTANGLING_FORM|typeof DYNAMIC_WEIGHTING|typeof COMPLEX_SIMPLICITY;
-export const weaponModificationChoices=[
+export const weaponModificationChoices:readonly {id:Modification;name:string;label:string;types:readonly Physical[]}[]=[
  {id:ENTANGLING_FORM,name:'Entangling Form',label:'Weapon Innovation — primary melee weapon (Entangling Form)',types:[]},
  ...physical.map(t=>({id:DYNAMIC_WEIGHTING,name:'Dynamic Weighting',label:'Weapon Innovation — eligible one-handed melee weapon (Dynamic Weighting, versatile '+short[t]+')',types:[t]})),
  ...physical.flatMap((a,i)=>physical.slice(i+1).map(b=>({id:COMPLEX_SIMPLICITY,name:'Complex Simplicity',label:'Weapon Innovation — simple weapon (Complex Simplicity, versatile '+short[a]+' and '+short[b]+')',types:[a,b]}))),
-] as const;
+];
 export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:Modification;versatile?:readonly Physical[]};
 type Owner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>;
 function selectedModification(pc:Owner){
@@ -82,6 +82,13 @@ export function innovationWeaponTraits(pc:CharacterSheet,w:WeaponAttack):WeaponA
  }
  const traits=[...w.traits];for(const trait of extra)if(!traits.some(t=>t.toLowerCase()===trait.toLowerCase()))traits.push(trait);
  return {...w,traits};
+}
+/** A persistent upgrade is a live base-dice contribution, not a second
+ * stored weapon die. The shared resolver deduplicates size-step changes. */
+export function innovationWeaponDieStep(a:Combatant,w:WeaponAttack){
+ const i=a.weaponInnovation;
+ return i?.modification===COMPLEX_SIMPLICITY&&wieldedInnovation(a)?.id===w.id&&i.documentId===w.equipmentSourceId?
+ [{id:COMPLEX_SIMPLICITY+'/weapon-die-step',priority:0,mode:'upgrade' as const}]:[];
 }
 export function isInnovationStartingGrant(pc:CharacterSheet,item:InventoryItemEntry){
  const i=projectWeaponInnovation(pc);
