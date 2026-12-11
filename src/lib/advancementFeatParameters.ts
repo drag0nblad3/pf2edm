@@ -1,10 +1,10 @@
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
-import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS} from './rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 
-type ParameterKind='assurance'|'additional-lore'|'skill-training'|'automatic-knowledge';
+type ParameterKind='assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -12,6 +12,7 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:BocFD2KV0qgUC76x':'additional-lore',
  'feats:P6icK2DbRoZ3H6kc':'skill-training',
  'feats:H3I2X0f7v4EzwxuN':'automatic-knowledge',
+ 'feats:QLeMH5mQgh28sa5o':'specialty-crafting',
 };
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
@@ -26,6 +27,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
    const chosen=automaticKnowledgeChoice(name,extra);
    return chosen?('skill' in chosen?'skill:'+chosen.skill:'lore:'+chosen.lore):undefined;
  }
+ if(kind==='specialty-crafting')return specialtyCraftingChoice(name,extra);
  if(kind==='skill-training')return skillTrainingChoice(name,extra);
  return additionalLoreChoice(name,extra);
 }
@@ -33,7 +35,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
  const used=new Set(pc.feats.map(f=>chosenIdentity(kind,f.name,f.extra)).filter(Boolean));
- const options=kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
+ const options=kind==='specialty-crafting'?(pc.skills.crafting?.profRank>=2?CRAFT_SPECIALTIES.filter(s=>!used.has(s)):[]):kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
   ...pc.lores.filter(l=>l.profRank>=2&&!used.has('lore:'+loreIdentity(l.name))&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1).map(l=>loreIdentity(l.name)+' Lore')]:
   kind==='automatic-knowledge'?[...RECALL_KNOWLEDGE_SKILLS.filter(skill=>pc.skills[skill]?.profRank>=4&&hasSkillAssurance(pc,skill)&&!used.has('skill:'+skill)),
    ...pc.lores.filter(l=>l.profRank>=4&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1&&pc.feats.some(f=>loreAssuranceChoice(f.name,f.extra)===loreIdentity(l.name))&&!used.has('lore:'+loreIdentity(l.name))).map(l=>loreIdentity(l.name)+' Lore')]:
@@ -59,7 +61,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
- if(kind==='assurance'||kind==='automatic-knowledge')return pc;
+ if(kind==='assurance'||kind==='automatic-knowledge'||kind==='specialty-crafting')return pc;
  if(kind==='additional-lore'){
    const lores=builderAdditionalLores([record],pc.lores,pc.level,pc.attributes.int);
    return lores.length===pc.lores.length+1?{...pc,lores}:undefined;
