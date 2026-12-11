@@ -38,7 +38,11 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
       damage.formula.replace(/\s/g,'')===item.healFormula.replace(/\s/g,'')&&source.system?.uses?.max===1;
     const bombExact=item.category==='bomb'&&source?.type==='weapon'&&source.system?.group==='bomb'&&arr(source.system?.traits?.value).includes('consumable')&&arr(source.system?.traits?.value).includes('bomb')&&(nameKey(source.name)===nameKey(item.name)||!!tier&&nameKey(source.name)===nameKey(tier[2]+' ('+tier[1]+')'));
     const consumableExact=!!item.equipmentSourceId&&(bombExact||source?.type==='consumable'&&(nameKey(source.name)===nameKey(item.name)||tierExact));
-    const consumableIssues=consumable?[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
+    // A consumable probe with no remaining issue executed the published
+    // activation end to end (the probe itself withholds that only when the
+    // native route is bound to the exact source), so it alone may be automated.
+    const consumableComplete=!!consumable&&consumableExact&&consumable.activationVerified===true&&!consumable.issues.length;
+    const consumableIssues=consumable?consumableComplete?[]:[...new Set([...consumable.issues,'bind:published-consumable-activation-not-fully-verified',...(!consumableExact?['bind:consumable-source-not-exact']:[])])]:!isWeapon&&consumableMatches.length>1?['bind:ambiguous-consumable-evidence']:undefined;
     const matching=arr(weaponProbes?.[pc.id]).filter(p=>p.weaponId===item.id&&p.sourceId===item.equipmentSourceId);
     const probe=isWeapon&&weaponProbes?matching.length===1?matching[0]:{issues:['bind:missing-or-ambiguous-weapon-probe']}:undefined;
     // A passing Strike alone cannot certify an unrelated or activated
@@ -51,7 +55,7 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     const strikeExact=!!item.equipmentSourceId&&source?.type==='weapon'&&nameKey(source.name)===nameKey(item.name);
     const blockers=probe?[...probe.issues,...sourceIssues]:consumableIssues??
       [item.equipmentSourceId?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'];
-    add(where,'item','structured:'+i,item.name,item.equipmentSourceId,probe&&!blockers.length?'automated':(strikeExact&&probe?.strikeVerified===true||consumableExact&&consumable?.activationVerified===true)?'partial':'manual',blockers,
+    add(where,'item','structured:'+i,item.name,item.equipmentSourceId,(probe||consumableComplete)&&!blockers.length?'automated':(strikeExact&&probe?.strikeVerified===true||consumableExact&&consumable?.activationVerified===true)?'partial':'manual',blockers,
       {...(item.equipmentSourceId?{}:{sourceReview:sourceReview('item',item,isWeapon?'weapon':item.quantity!==undefined?'consumable':undefined)}),...(probe?{equipmentRoute:'weapon-strike',equipmentProbe:probe.issues,strikeVerified:strikeExact&&probe.strikeVerified===true,verifiedModes:strikeExact?arr(probe.verifiedModes):[]}:consumable?{equipmentRoute:consumable.route,equipmentProbe:consumableIssues,activationVerified:consumableExact&&consumable.activationVerified===true}:{})});
     for (const [j,rune] of arr(item.propertyRunes).entries()) add(where,'item','rune:'+i+':'+j,rune.name,null,'manual',['rune-source-and-runtime-verification-required'],{sourceReview:sourceReview('item',rune)});
   }

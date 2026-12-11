@@ -12,7 +12,8 @@ import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot} from './
 import {routeNativeBomb} from './nativeBomb';
 import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
-import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable} from './nativeHealingConsumable';
+import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
+import {availableHands} from '../../playerEquipmentRules';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {timedConsumableGrant,healingDoseEffect,preventiveDoseEffect} from './timedConsumableEffects';
 import {combatConditionCandidates} from './combatConditionModifiers';
@@ -42,7 +43,9 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
   }
   if(drink){
    result.activationVerified=probeOwnedHealing(actor,item,g,issues);
-   issues.push(healing?'bind:published-consumable-activation-not-bound':'bind:published-timed-consumable-lifecycle-not-fully-verified');return result;
+   if(!healing)issues.push('bind:published-timed-consumable-lifecycle-not-fully-verified');
+   else if(!publishedHealingActivationBound(item))issues.push('bind:published-consumable-activation-not-bound');
+   return result;
   }
   if(!item.damageFormula){issues.push('bind:no-native-route:'+(item.healFormula?'consumable-healing':'consumable-effect'));return result;}
   if(item.quantity<=item.usedThisSession){issues.push('bind:consumable-stock-exhausted');return result;}
@@ -102,6 +105,15 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    if(recipient.id===damaged.id&&damaged.voidHealing&&!!item.healFormula)continue;
    let start=initialCombatantSnapshot(recipient.id===damaged.id?[damaged]:[damaged,ally]);
    const held=damaged.heldItemHands?.[link.id]===link.hands;
+   if(!held&&availableHands(damaged)<link.hands){
+    // A full-handed owner frees a hand the way a player would: Stow one
+    // held one-handed weapon (an Interact action) before drawing the dose.
+    const weaponId=Object.entries(damaged.heldWeaponHands??{}).find(([,hands])=>hands===link.hands)?.[0];
+    const stow=weaponId&&dispatchCombatAction(start,equipmentRequest('healing-probe:stow',damaged.id,'basic:stow',{kind:'weapon',weaponId}),start.revision,{encounter:g.encounter,tileMap:g.tileMap,strike:g},rng);
+    if(!stow||stow.route.route!=='resolver'||stow.route.result.status!=='completed'){issues.push('probe:healing-consumable-free-hand-unavailable');return false;}
+    if(stow.snapshot.state.find(c=>c.id===damaged.id)!.actionsRemaining!==damaged.actionsRemaining-1){issues.push('probe:healing-consumable-free-hand-debit');return false;}
+    start=stow.snapshot;
+   }
    if(!held){
     const draw=dispatchCombatAction(start,equipmentRequest('healing-probe:draw',damaged.id,'basic:draw',{kind:'item',itemId:link.id}),start.revision,{encounter:g.encounter,tileMap:g.tileMap,strike:g},rng);
     if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'){issues.push('probe:healing-consumable-draw-unavailable');return false;}

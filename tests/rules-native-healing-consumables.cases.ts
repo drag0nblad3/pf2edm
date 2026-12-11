@@ -120,11 +120,27 @@ import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumabl
 import {searchEquipment} from '../src/lib/equipmentCompendium';
 const published=searchEquipment({query:'Healing Potion',type:'consumable',maxLevel:1}).find(x=>/healing potion/i.test(x.n));
 assert.ok(published,'Pinned healing potion fixture missing');
-const owned={...actor,sourceCharacterId:'healing-probe',consumables:[{...item,category:'potion' as const,equipmentSourceId:published.id,name:published.n}]};
+const owned={...actor,sourceCharacterId:'healing-probe',consumables:[{...item,category:'potion' as const,equipmentSourceId:published.id,name:published.n,healFormula:'1d8'}]};
 const [proof]=probePartyConsumables(owned,geometry.encounter);
 assert.equal(proof.route,'native-healing-consumable');
 assert.equal(proof.activationVerified,true,JSON.stringify(proof));
-assert.ok(proof.issues.includes('bind:published-consumable-activation-not-bound'));
+// Same formula, category, one action and one use as the pinned source: bound.
+assert.deepEqual(proof.issues,[],JSON.stringify(proof));
+// An authored amount that contradicts the named source never heals natively.
+const [contradicted]=probePartyConsumables({...owned,consumables:[{...owned.consumables[0],healFormula:'1d6+2'}]},geometry.encounter);
+assert.equal(contradicted.activationVerified,false);
+assert.ok(contradicted.issues.includes('bind:published-consumable-activation-not-bound'));
+// Without a published source the native route still runs, but stays unbound.
+const [unsourced]=probePartyConsumables({...owned,consumables:[{...owned.consumables[0],equipmentSourceId:undefined}]},geometry.encounter);
+assert.ok(unsourced.issues.includes('bind:consumable-source-or-instance-unverified'));
+// A full-handed owner Stows a one-handed weapon before drawing the dose.
+const weaponId=owned.weapons[0]?.id;
+assert.ok(weaponId,'Stow fixture needs a held weapon');
+{
+ const fullHands={...owned,heldItemHands:{},heldWeaponHands:{[weaponId]:1,'other-held':1},weapons:[...owned.weapons,{...owned.weapons[0],id:'other-held'}]};
+ const [stowProof]=probePartyConsumables(fullHands as typeof owned,geometry.encounter);
+ assert.equal(stowProof.activationVerified,true,JSON.stringify(stowProof));
+}
 const [missingLink]=probePartyConsumables({...owned,carriedItems:[]},geometry.encounter);
 assert.equal(missingLink.activationVerified,false);
 const [drawProof]=probePartyConsumables({...owned,heldItemHands:{}},geometry.encounter);
