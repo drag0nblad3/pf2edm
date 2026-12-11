@@ -1,3 +1,4 @@
+import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import type {Combatant} from '../types/pf2e';
 import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
@@ -5,7 +6,7 @@ import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
 export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump' | 'sneak';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'swim' | 'crawl' | 'leap' | 'quick_jump' | 'sneak';
     label: string;
     shortDesc: string;
     rules: string;
@@ -50,6 +51,7 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
       mode:'leap',label:'Leap',shortDesc:activeCombatant?horizontalLeapDistance(activeCombatant)+' ft':'Horizontal',rules:'Jump horizontally in a straight line without an Athletics check. This board supports level-ground trajectories.'
     },
     {mode:'quick_jump',label:'Quick Jump',shortDesc:'Long Jump · 1 action',rules:'Long Jump without a running start. Athletics DC 15; distance depends on result. Critical failure lands Prone.'},
+    {mode:'swim',label:'Swim',shortDesc:activeCombatant&&reviewedSwimSpeed(activeCombatant)!==undefined?reviewedSwimSpeed(activeCombatant)+' ft · water':'Unavailable',rules:'Use your swim Speed to move through water without an Athletics check.'},
     {
       mode: 'fly',
       label: 'Fly',
