@@ -40,7 +40,8 @@ for(const school of source.schools){
  assert.ok(doc.system.traits.otherTags.includes('wizard-arcane-school'));
  if(school.curriculum===null){assert.match(doc.system.description.value,/No Curriculum/);continue;}
  const html=doc.system.description.value;
- const labels=['cantrips','1st','2nd','3rd'];
+ const labels=['cantrips','1st','2nd','3rd','4th'];
+ assert.equal(school.curriculum['4']?.length,2);
  for(const [rank,entries] of Object.entries(school.curriculum)){
   const block=html.match(new RegExp('<strong>'+labels[Number(rank)]+':</strong>([\\s\\S]*?)</li>'));
   assert.ok(block,school.name+' rank '+rank);

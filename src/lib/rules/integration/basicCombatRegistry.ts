@@ -1,5 +1,6 @@
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {radialFollowupDefinitions} from './radialStrikeFollowup';
+import {guardianTauntDefinition} from './guardianTaunt';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
@@ -73,6 +74,7 @@ registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
 for(const action of combatRepairDefinitions)registry.registerAction(action);
+registry.registerAction(guardianTauntDefinition);
 registry.registerAction(battleMedicineDefinition);
 registry.registerAction(doctorsVisitationDefinition);
 registry.registerAction(doctorsConditionVisitDefinition);

@@ -5,8 +5,8 @@ import {GRASPING_REACH_SOURCE,TITAN_SLINGER_SOURCE,collectWeaponAdjustmentRows,t
 import {ownsAncestryModeSource,graspingReachActive} from './ancestryEquipmentModes';
 
 export {TITAN_SLINGER_SOURCE} from './equipmentModeDefinitions';
-type Owner=Parameters<typeof ownsAncestryModeSource>[0];
-type Weapon=Partial<Pick<WeaponAttack,'group'|'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'>>;
+type Owner=Parameters<typeof ownsAncestryModeSource>[0]&Partial<Pick<Combatant,'className'>>;
+type Weapon=Partial<Pick<WeaponAttack,'group'|'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'|'weaponCategory'>>;
 function activeWeaponModeOptions(actor:Owner,weapon:Weapon):string[]{
  // The stored option alone is not evidence of active mode eligibility.
  // Delegate to the existing authoritative grip and selected-weapon reader.
@@ -20,8 +20,8 @@ export function collectOwnedWeaponAdjustments(actor:Owner,weapon:Weapon,target?:
  const options=activeWeaponModeOptions(actor,weapon);
  const context:RuleContext={actorId:actor.id,targetIds:[],actionId:'basic:strike',
   source:{id:'basic:strike',name:'Strike',kind:'basic'},traits:{},options,
-  facts:{'weapon.group':weapon.group??null,'target.size':target?.size??null}};
- return collectWeaponAdjustmentRows(context,(sourceId,authority)=>authority.kind==='ancestry'&&ownsAncestryModeSource(actor,authority.ancestry,sourceId));
+  facts:{'weapon.group':weapon.group??null,'target.size':target?.size??null,'weapon.category':weapon.weaponCategory??null,'weapon.held':!!weapon.id&&(actor.heldWeaponHands?.[weapon.id]??0)>0}};
+ return collectWeaponAdjustmentRows(context,(sourceId,authority)=>authority.kind==='ancestry'?ownsAncestryModeSource(actor,authority.ancestry,sourceId):authority.kind==='class'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.className===authority.className&&(actor.level??0)>=authority.level&&!!actor.feats?.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===sourceId&&f.level===authority.level&&(f.actions===undefined||f.actions==='passive')));
 }
 export function collectOwnedWeaponSteps(actor:Owner,target:Pick<Combatant,'size'>,weapon:Weapon):WeaponDiceOverride[]{
  return collectOwnedWeaponAdjustments(actor,weapon,target).flatMap(row=>row.dieStep?
