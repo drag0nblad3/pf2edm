@@ -312,7 +312,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind==='reposition' || kind === 'grapple' || kind === 'disarm';
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
     if(isAttackManeuver){
-      if(!athleticsTargetSizeAllowed(activeCombatant,target)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
+      if(!athleticsTargetSizeAllowed(activeCombatant,target,kind)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }
     const holdingTarget=ownGrip.length>0;
