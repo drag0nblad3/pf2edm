@@ -1,4 +1,6 @@
 import {findDedication} from '../data/archetypes/dedications';
+import {reviewedActionDedication} from './rules/imports/archetypeGrants';
+import {actionDedicationContext} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -14,9 +16,8 @@ export function advancementFeatSlots(className:string,level:number,freeArchetype
  const base=classAdvancementEntitlements(className,level)?.featSlots;
  return base&&freeArchetype&&level>=2&&level%2===0?[...base,{kind:'free-archetype'}]:base;
 }
-/** Only the existing source-bound fixed expert skill grant shapes are admitted
- * for new dedications in this slice. Other acquisition effects require their
- * own complete transaction; don't silently grant a name-only dedication. */
+/** Fixed expert skill grants and the separately reviewed pure action grants
+ * are admitted. Other acquisition effects still need their own transaction. */
 function fixedSkillDedication(feat:CompendiumFeat){
  const def=findDedication(feat.n);
  return def&&feat.sourceId==='feats:'+def.foundryId&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
@@ -55,9 +56,9 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
   const kind=featKind(feat);
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat));
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
@@ -91,7 +92,9 @@ export function advancementFeatCandidates(
     // The exact published Automatic Knowledge prerequisite is resolved by the
     // parameter options above (actual expert rank plus the same Assurance).
     const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill';
-    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,ctx,{slotLevel:pc.level});
+    const eligibilityContext=actionDedicationContext(pc,feat,ctx);
+    if(!eligibilityContext)return [];
+    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,eligibilityContext,{slotLevel:pc.level});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
