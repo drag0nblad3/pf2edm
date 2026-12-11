@@ -182,6 +182,7 @@ export interface Combatant {
   companionKind?: CompanionKind;
   constructPrototype?: ConstructPrototypeChoice;
   constructAdvanced?:boolean;
+  constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
   constructBreakage?: ConstructBreakage;
   masterCombatantId?: string;
   size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
