@@ -1,3 +1,5 @@
+import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroundSense';
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
@@ -79,6 +81,13 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {linkedCompanions.filter(comp=>comp.commandedThisTurn&&constructTremorsenseRange(comp,combatants)!==undefined).map(comp=>{
+                    const geometry=boardStrikeGeometry();
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,packSeekRequest('preview:construct-seek:'+comp.id,comp.id),geometry);
+                    return <button key={'seek-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(packSeekRequest('board:construct-seek:'+(++pilotSequence.current),comp.id),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Seek {comp.name.split(' ')[0]} (1◆)</button>;
+                  })}
                   {linkedCompanions.filter(comp=>comp.commandedThisTurn&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const request=geometry.strike&&explodeRequest('preview:construct-explode:'+comp.id,combatantSnapshot.state,comp,geometry.strike);
