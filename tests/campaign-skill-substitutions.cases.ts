@@ -80,10 +80,13 @@ assert.equal(resolveExplorationCheck(divine,[{...theorist,skills:{...theorist.sk
 import {resolveDialogueNarration,resolveExplorationAssurance} from '../src/lib/campaignExploration';
 import {nodes as lodgeNodes} from '../src/data/campaigns/starstone/sessionOneNodes02';
 import {nodes as teahouseNodes} from '../src/data/campaigns/starstone/sessionOneNodes03';
+import {nodes as openingNodes} from '../src/data/campaigns/starstone/sessionOneNodes01';
+import {nodes as secondNodes} from '../src/data/campaigns/starstone/sessionTwoNodes01';
+import {nodes as thirdNodes} from '../src/data/campaigns/starstone/sessionThreeNodes01';
 const observer={...base,perception:8,skills:{...base.skills,society:{modifier:25,profRank:2 as const},deception:{modifier:25,profRank:2 as const}},persistentConditions:[]};
 const other={...observer,id:'other',perception:10};
-const observations=Object.values({...lodgeNodes,...teahouseNodes}).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).filter(o=>o.checkAction==='sense-motive');
-assert.equal(observations.length,2);
+const observations=Object.values({...lodgeNodes,...teahouseNodes,...secondNodes}).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).filter(o=>o.checkAction==='sense-motive');
+assert.equal(observations.length,3);
 for(const option of observations){
  assert.equal(option.skill,undefined);assert.equal(option.isSecret,true);
  const chosen=resolveDialogueCheck(option,[observer,other],'auto')!;
@@ -96,3 +99,13 @@ for(const option of observations){
  assert.equal(resolveDialogueCheck({...option,skill:'deception'},[observer],'auto'),undefined);
  assert.equal(resolveExplorationAssurance({id:option.id,label:option.label,description:option.label,checkAction:'sense-motive',isSecret:true,dc:15,outcomes:option.outcomes},[observer],'auto'),undefined);
 }
+
+const requests=Object.values({...openingNodes,...secondNodes,...thirdNodes}).flatMap(n=>n.type==='exploration'?n.hotspots.filter(h=>h.checkAction==='request'):[]);
+for(const id of ['hs-faction-banners','hs-s2-bramble-pack']){
+ const supply=requests.find(h=>h.id===id)!;assert.ok(supply);
+ assert.equal(resolveExplorationCheck(supply,[speaker],'auto')?.actionSkill,'deception');
+ assert.equal(resolveExplorationCheck(supply,[{...speaker,feats:[]}],'auto')?.actionSkill,'diplomacy');
+}
+const warrant=Object.values(thirdNodes).flatMap(n=>n.type==='conversation'?Object.values(n.turns).flatMap(t=>t.options):[]).find(o=>o.id==='opt-s3-valsin-diplomacy')!;
+assert.equal(warrant.checkAction,'request');
+assert.equal(resolveDialogueCheck(warrant,[speaker],'auto')?.actionSkill,'deception');
