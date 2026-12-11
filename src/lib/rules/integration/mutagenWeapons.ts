@@ -17,6 +17,7 @@ function bestialEffect(conditions:readonly ConditionInstance[]){
  * unverified NPC attacks. Class progression supplies independent rank/spec. */
 function baseline(a:Combatant){
  if(a.side!=='pc'||a.masterCombatantId||!a.className||!a.playerAttributes||!Number.isSafeInteger(a.level)||a.level<1||a.level>20)return;
+ if(!Array.isArray(a.weapons))return;
  const all=a.weapons.filter(w=>!isGrant(w)&&unarmed(w));
  const ordinary=all.filter(w=>w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.damageType==='bludgeoning');
  if(!ordinary.length)return;
@@ -38,7 +39,8 @@ export function canApplyBestialMutagen(a:Combatant):boolean{return !!baseline(a)
  * not inventory items or independently persistent weapons. Fixed published
  * damage dice deliberately ignore handwrap striking runes. */
 export function reconcileMutagenWeapons(a:Combatant):Combatant{
- const effect=bestialEffect(a.conditions);
+ if(!Array.isArray(a.weapons))return a;
+ const effect=bestialEffect(a.conditions??[]);
  if(!effect&&!a.weapons.some(isGrant))return a;
  const ordinary=a.weapons.filter(w=>!isGrant(w));
  const d=reviewedMutagen(effect?.sourceId),b=effect?baseline(a):undefined,tier=d?tiers[d.value]:undefined;

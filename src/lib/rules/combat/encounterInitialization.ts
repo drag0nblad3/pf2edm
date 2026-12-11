@@ -112,7 +112,6 @@ export function initializeEncounterWithExploration(
     .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
-  // Track post-spawn exploration triggers.
   const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
 
@@ -141,7 +140,6 @@ export function initializeEncounterWithExploration(
     let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
-    // Stack initiative-only bonuses with final sheet skills.
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
@@ -495,7 +493,6 @@ export function initializeEncounterWithExploration(
     }
   });
 
-  // Apply party-wide exploration spell buffs.
   if (repeatSpellPartyBuffs.length > 0) {
     combatants = combatants.map((c) => {
       if (c.side !== 'pc') return c;
