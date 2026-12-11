@@ -24,7 +24,7 @@ const bindings=[
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
 type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;
-export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
+export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;grantedSourceId?:string;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
 const classTargets:Partial<Record<GrantedActionId,string>>={
  'activity:flurry-of-blows':'class-features:NLHHHiAcdnZ5ohc2',
  'reaction:shield-block':'feats:jM72TjJ965jocBV8',
@@ -65,7 +65,7 @@ export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
    const record=feat&&catalog.records.find(r=>scopedId?r.id===scopedId:canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
    const source:RuleSource=inherited?inherited.source:archetype?{id:archetype.sourceId,kind:'feat',name:archetype.feat.name,edition:'remaster'}:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
     {id:feat?.id??'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
-   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
+   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),...(!feat&&archetype&&scopedId?{grantedSourceId:scopedId}:{}),provenance:inherited?'class-progression':feat||archetype?'acquired-feat':'legacy-capability'});
  }
  return grants;
 }
