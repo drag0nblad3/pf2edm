@@ -1,7 +1,7 @@
 import {settleForcedTerrainContacts} from './forcedTerrainContacts';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import type {Combatant,SpellForcedMovement} from '../../../types/pf2e';
-import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
+import type {ActionDefinition,Json,RuleSource,RuleEvent} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
@@ -50,8 +50,8 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   begin(state,v,random){
    const dice:{sides:number;value:number}[]=[];
    const {instance,originId,targetId,result}=invocation(state,v,true,sides=>{const value=checkedDie(dieRollerFromRandom(random),sides);dice.push({sides,value});return value;});
-   const evidence=result.hits.length?{terrain:{path:json(result.path),dice:json(dice),hits:json(result.hits)}}:{};
-   const events=result.hits.flatMap((hit,i)=>{
+   const evidence:Record<string,Json>=result.hits.length?{terrain:{path:json(result.path),dice:json(dice),hits:json(result.hits)}}:{};
+   const events=result.hits.flatMap<RuleEvent>((hit,i)=>{
     const event={transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[targetId]};
     return [...(hit.check?[{...event,id:v.occurrenceId+':terrain-save:'+i,type:'check.degree' as const,data:{...hit.check,grantId:hit.grantId}}]:[]),{...event,id:v.occurrenceId+':terrain-damage:'+i,type:'damage.after' as const,data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}}];
    });
