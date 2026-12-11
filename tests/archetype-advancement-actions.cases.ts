@@ -1,3 +1,4 @@
+import {magicalScholasticsCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
@@ -95,6 +96,26 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.equal(selected.record.publishedFeatSourceId,'feats:qMa2fIP2nqrFzHrq');
  }
  assert.equal(advancementFeatCandidates({...skilled,skills:{...skilled.skills,survival:{...skilled.skills.survival,profRank:0 as const}}},freeIndex,[scout],true).length,0);
+ const scholastics=lookupCompendiumFeat('Magical Scholastics')!;
+ const archaeologyFour={...expert,level:4,spellcasters:[]};
+ const scholasticsIndex=advancementFeatSlots(archaeologyFour.className,4,true)!.findIndex(x=>x.kind==='free-archetype');
+ const learned=acquireAdvancementFeat(archaeologyFour,{slotIndex:scholasticsIndex,sourceId:scholastics.sourceId!},true);
+ assert.ok(learned.ok,JSON.stringify(learned));
+ const innate=learned.character.spellcasters[0];
+ assert.equal(innate.castingSource,'innate');
+ assert.equal(innate.castingType,'innate');
+ assert.equal(innate.tradition,'occult');
+ assert.equal(innate.ability,'cha');
+ assert.equal(innate.proficiencyRank,2);
+ assert.equal(innate.spellDC,16+archaeologyFour.attributes.cha);
+ assert.deepEqual(innate.slotsMax,{});
+ assert.deepEqual(innate.spells.map(x=>x.publishedSpellSourceId),['spells:gpzpAAAJ1Lza2JVl','spells:izcxFQFwf3woCnFs','spells:OhD2Z6rIGGD5ocZA']);
+ assert.ok(innate.spells.every(x=>x.isCantrip&&x.isInnate));
+ assert.equal(magicalScholasticsCaster(learned.character.feats,12,0,2)?.proficiencyRank,4);
+ assert.equal(magicalScholasticsCaster(learned.character.feats,12,0,6)?.proficiencyRank,6);
+ assert.equal(magicalScholasticsCaster([learned.record],4,0,2),undefined);
+ assert.equal(magicalScholasticsCaster([...learned.character.feats,learned.record],4,0,2),undefined);
+ assert.equal(advancementFeatCandidates({...archaeologyFour,feats:base.feats},scholasticsIndex,[scholastics],true).length,0);
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 }
