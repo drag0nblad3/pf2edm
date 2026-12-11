@@ -126,6 +126,7 @@ export function constructCheckpointIssue(party:readonly CharacterSheet[],actors:
   if(!constructVitalityValid({hp:actor.currentHp,destroyed:actor.defeated,breakage:actor.constructBreakage??{sparking:0,breakRounds:[]}},comp.maxHp))return 'Invalid construct lifecycle: '+comp.id;
   if(comp.constructDestroyed&&!actor.defeated)return 'Destroyed construct cannot recover during combat: '+comp.id;
   if(actor.currentHp===0&&actor.actionsRemaining!==0)return 'Broken construct cannot act: '+comp.id;
+  if(actor.matureFreeActionUsed&&(!actor.constructAdvanced||actor.commandedThisTurn||actor.actionsRemaining>1||actor.quickenedAction||actor.tandemBonusAction))return 'Invalid autonomous construct allowance: '+comp.id;
  }
  if(actors.some(a=>(a.constructPrototype!==undefined||a.constructBreakage!==undefined)&&!expected.some(({comp})=>a.id==='comb-comp-'+comp.id)))return 'Unbound construct lifecycle';
 }
