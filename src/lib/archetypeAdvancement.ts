@@ -37,6 +37,11 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'quickShot'))return;
  }
+ if(feat.sourceId==='feats:mwZzcwYVcTvxbXDl'||feat.sourceId==='feats:fngPLUD4Sltho2kn'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   const key=feat.sourceId==='feats:mwZzcwYVcTvxbXDl'?'fancyMoves':'staggeringFire';
+   if(key==='fancyMoves'&&(pc.skills.performance?.profRank??0)<4||candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},key))return;
+ }
  if(feat.sourceId==='feats:hENWnoZNljeJnZBR'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'elbowBreaker'))return;
@@ -79,6 +84,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
 function weaponDedicationGrant(feat:CompendiumFeat){
  if(isDniFeat(feat.n,feat.sourceId))return;
  if(feat.n==='Archer Dedication'&&feat.sourceId==='feats:4QFElZoWjg1X0vsg')return 'archerWeapons' as const;
+ if(feat.n==='Performative Weapons Training'&&feat.sourceId==='feats:SOG0yVNtiDsaNbIO')return 'performativeWeapons' as const;
  if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
 }
 export function reviewedWeaponDedication(feat:CompendiumFeat){
@@ -90,7 +96,7 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  const grant=weaponDedicationGrant(feat)??'vikingWeapons';
  if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
- return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&(grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'?false:true))&&!!ownedArchetypeGrant(preview,grant);
+ return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0')?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment

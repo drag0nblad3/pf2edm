@@ -17,6 +17,7 @@ import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillAc
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
+import {staggeringFireDefinition} from './staggeringFire';
 import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
@@ -199,6 +200,7 @@ registry.registerAction(suddenChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
 registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);
+registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);

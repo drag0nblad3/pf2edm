@@ -7,7 +7,7 @@ import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
 import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
-const supportedWeaponTraining=['viking','archerWeapons','maulerWeapons','martialArtist'] as const;
+const supportedWeaponTraining=['viking','gladiator','performativeWeapons','archerWeapons','maulerWeapons','martialArtist'] as const;
 const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
  const supported=new Set(supportedWeaponTraining.flatMap(key=>{
   const grant=ownedArchetypeGrant({...pc,side:'pc'},key);
