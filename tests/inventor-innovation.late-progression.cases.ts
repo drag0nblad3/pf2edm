@@ -5,7 +5,7 @@ import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatur
 import {taggedClassChoiceOptions,validTaggedConstructionChoices} from '../src/lib/taggedClassChoices';
 import {BREAKTHROUGH_INNOVATION,REVOLUTIONARY_INNOVATION,constructChoiceOptions,acquiredConstructRevolution,createPrototypeConstruct,constructCombatFacts,constructFlySpeed} from '../src/lib/rules/integration/constructCompanion';
 import {OFFENSIVE_BOOST,acquiredOffensiveBoost,offensiveBoostRider} from '../src/lib/rules/integration/inventorOffensiveBoost';
-import {innovationArmorResistances,innovationArmorModifiers} from '../src/lib/rules/integration/inventorArmorInnovation';
+import {innovationArmorResistances,innovationArmorModifiers,innovationArmorSpellDefense} from '../src/lib/rules/integration/inventorArmorInnovation';
 import {innovationWeaponTraits,innovationWeaponDieStep,innovationWeaponMaterialGrants,projectWeaponInnovation} from '../src/lib/rules/integration/inventorInnovation';
 import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
@@ -72,4 +72,44 @@ function initial(label:string){
  assert.deepEqual(innovationWeaponMaterialGrants({...a,heldWeaponHands:{}},upgraded),[]);
  const dieFeats=directClassFeatureRecords('Inventor',15,[...picks,breakPick('Manifold Alloy'),boost,revolutionPick('Enhanced Damage')]).records;
  assert.equal(innovationWeaponDieStep({...a,feats:dieFeats},upgraded)[0]?.mode,'upgrade');
+}
+
+/** Later slots may select unused initial or breakthrough modifications.
+ * Resistances retain their independent source identity and do not turn
+ * Enhanced Resistance into an unselected multi-resistance upgrade. */
+{
+ const choice=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options.find(o=>o.includes('Power Suit')&&o.includes('Harmonic Oscillator'))!;
+ const {picks,sheet}=initial(choice);
+ const at15=(b:string,r:string)=>[...picks,breakPick(b),boost,revolutionPick(r)];
+ const live=(b:string,r:string):Combatant=>({...actor,id:'comb-pc-'+sheet.id,level:15,feats:directClassFeatureRecords('Inventor',15,at15(b,r)).records,weaponInnovation:undefined,armorCheck:nativeArmorCheckProfile(sheet),conditions:[],currentHp:100,defeated:false});
+ assert.ok(validTaggedConstructionChoices('Inventor',15,at15('Enhanced Resistance','Metallic Reactance')));
+ const a=live('Enhanced Resistance','Metallic Reactance');
+ assert.deepEqual(innovationArmorResistances(a,true),[
+  {type:'force',value:20},{type:'sonic',value:20},{type:'acid',value:12},{type:'electricity',value:12}
+ ]);
+ assert.deepEqual(innovationArmorResistances({...a,armorCheck:undefined},true),[]);
+ assert.ok(validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Antimagic Plating')));
+ const armored=live('Metallic Reactance','Antimagic Plating');
+ assert.equal(innovationArmorSpellDefense(armored,true)[0]?.value,1);
+ assert.deepEqual(innovationArmorSpellDefense(armored,false),[]);
+ assert.ok(!validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Enhanced Resistance')));
+ assert.ok(!validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Metallic Reactance')));
+ assert.ok(!validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Subtle Dampeners')));
+ const fast=live('Speed Boosters','Hyper Boosters');
+ assert.equal(innovationArmorModifiers(fast,'land-speed',true)[0]?.value,20);
+ assert.equal(innovationArmorModifiers(fast,'land-speed',false)[0]?.value,10);
+}
+/** Rebuilding the same physical weapon must not repeatedly enlarge its
+ * deadly die or reach. */
+{
+ const choice=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options.find(o=>o.includes('Entangling Form'))!;
+ const {picks,sheet}=initial(choice),binding=projectWeaponInnovation(sheet)!;
+ const base=sheet.weapons.find(w=>w.id===binding.weaponId)!;
+ for(const label of ['Deadly Strike','Extensible Weapon']){
+  const owner={...sheet,level:15,feats:directClassFeatureRecords('Inventor',15,[...picks,breakPick('Manifold Alloy'),boost,revolutionPick(label)]).records};
+  const first=innovationWeaponTraits(owner,base),second=innovationWeaponTraits(owner,first);
+  assert.deepEqual(second,first);
+  if(label==='Deadly Strike')assert.ok(first.traits.includes('Deadly d8'));
+  else assert.equal(first.reachFt,10);
+ }
 }
