@@ -1,6 +1,7 @@
 import {commitComplexHazardAction,complexHazardChoices,type ComplexHazardAction} from '../lib/campaigns/complexHazardCampaign';
 import {commitFrozenAction,frozenChoices,type FrozenAction} from '../lib/campaigns/frozenCampaign';
 import {useRef,useState} from 'react';
+import {areaApproachChoices,commitAreaApproach,type AreaApproach} from '../lib/campaigns/publishedAreaCampaign';
 import {flushSync} from 'react-dom';
 import type {CharacterSheet,SessionModule,SessionNode} from '../types/pf2e';
 import {sideOfficeProjection,sideOfficeChoices,supportedSoloHazardScene,soloHazardPlacement,supplyTunnelSceneId,latchSceneId} from '../lib/campaigns/sideOfficeHazard';
@@ -23,6 +24,19 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   const frozenActions=currentNode?.type==='exploration'?frozenChoices(currentNode,autosavePayload,party):[];
   const complex=autosavePayload.complexHazardEncounter;
   const complexActions=currentNode?.type==='exploration'?complexHazardChoices(currentNode,autosavePayload,party):[];
+  const areaChoices=currentNode?.type==='exploration'?areaApproachChoices(currentNode,autosavePayload,party):[];
+  const handleAreaApproach=async(action:AreaApproach)=>{
+   if(hazardLock.current||pendingHazard||activePit||frozen||complex||!areaChoices.some(c=>JSON.stringify(c.action)===JSON.stringify(action)))return;
+   hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
+   try{
+    const progress=loadSessionProgress(campaignId,session);
+    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Area hazard checkpoint not current');
+    const result=await commitAreaApproach(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
+    adoptHazard(result.progress);
+    setHazardMessage('The hazard is spent. '+result.receipt.request.targetIds.length+' agent(s) were in the affected area.');
+   }catch(error){setHazardMessage(String(error));}
+   finally{hazardLock.current=false;setHazardBusy(false);}
+  };
   const handleComplex=async(action:ComplexHazardAction)=>{
    if(hazardLock.current||pendingHazard||activePit||frozen)return;
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
@@ -97,7 +111,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
   };
 
 
- return {hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,complex,complexActions,handleComplex,activeHazard:activePit||!!frozen||!!complex};
+ return {areaChoices,handleAreaApproach,hazardChoices,pendingHazard,hazardBusy,hazardMessage,handleSideOfficeHazard,pit,activePit,pitEntries,pitActions,pitTurnName,handlePit,frozen,frozenActions,handleFrozen,complex,complexActions,handleComplex,activeHazard:activePit||!!frozen||!!complex};
 }
 
 export function SessionHazardGate({context}:{context:ReturnType<typeof useSessionHazardInteraction>&{onRestoreRest:()=>void}}){
