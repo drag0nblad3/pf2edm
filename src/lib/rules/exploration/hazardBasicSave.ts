@@ -2,6 +2,7 @@ import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence} from './hazardChecks';
 import {isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
 import {resolveHazardSaveEffect} from './hazardSaveEffects';
+import {compilePublishedSimpleHazard} from '../integration/publishedSimpleHazardCompilation';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactions';
@@ -11,12 +12,12 @@ import {restoreSimpleHazardState} from './hazardState';
 type Evidence=NonNullable<ReturnType<typeof readHazardCheckEvidence>>;
 export interface BasicSaveHazardBinding{
  sourceId:string;triggerItemId:string;triggerDescription:string;disableClause:string;
- radiusFt:number;spellSourceId:string;traits:readonly string[];
+ radiusFt:number;spellSourceId?:string;traits:readonly string[];triggerKind?:'touch-latch';
 }
 export type BoundBasicSaveHazard={
  placementId:string;sourceId:string;triggerId:string;detection:NonNullable<Evidence['initialDetection']>;
  disable:Evidence['disable'][number];counteract:{rank:number;dc:number};
- radiusFt:number;spellSourceId:string;traits:readonly string[];
+ radiusFt:number;spellSourceId?:string;traits:readonly string[];triggerKind?:'touch-latch';
  save:'fortitude'|'reflex'|'will';dc:number;formula:string;damageType:string;
 };
 type Source={system?:{details?:{isComplex?:unknown;routine?:unknown;reset?:unknown}};items?:{id?:unknown;type?:unknown;system?:{description?:{value?:unknown};actionType?:{value?:unknown};rules?:unknown;traits?:{value?:unknown}}}[]};
@@ -24,7 +25,7 @@ const positive=(n:number)=>Number.isSafeInteger(n)&&n>0;
 /** One-shot magical hazard with an exact reviewed basic-save reaction. */
 export function bindBasicSaveHazard(placement:SceneHazardPlacement,record:unknown,binding:BasicSaveHazardBinding):BoundBasicSaveHazard|undefined{
  if(!record||typeof record!=='object'||placement.complex||placement.sourceId!==binding.sourceId||
-    !positive(binding.radiusFt)||!binding.spellSourceId.startsWith('spells:'))return;
+    (binding.triggerKind==='touch-latch'?binding.radiusFt!==0||binding.spellSourceId!==undefined:!positive(binding.radiusFt)||!binding.spellSourceId?.startsWith('spells:')))return;
  const source=record as Source,evidence=readHazardCheckEvidence(record,binding.sourceId);
  if(!evidence?.initialDetection||evidence.additionalDetection.length||evidence.disable.length!==1||
     evidence.rawDisable!==binding.disableClause||evidence.disable[0].statistic!=='thievery'||
@@ -33,6 +34,13 @@ export function bindBasicSaveHazard(placement:SceneHazardPlacement,record:unknow
  if(trigger.id!==binding.triggerItemId||trigger.type!=='action'||trigger.system?.actionType?.value!=='reaction'||
     trigger.system.description?.value!==binding.triggerDescription||!Array.isArray(trigger.system.rules)||trigger.system.rules.length||
     JSON.stringify(trigger.system.traits?.value)!==JSON.stringify(binding.traits))return;
+ if(binding.triggerKind==='touch-latch'){
+  const compiled=compilePublishedSimpleHazard(binding.sourceId,record);
+  const counteract=evidence.rawDisable.match(/\((\d+)(?:st|nd|rd|th) rank; counteract DC (\d+)\)/);
+  if(!compiled||compiled.trigger.kind!=='touch-latch'||compiled.triggerId!==binding.triggerItemId||!compiled.profile.magical||compiled.profile.spellSourceId||compiled.profile.extraPackets||!counteract||!positive(Number(counteract[1]))||!positive(Number(counteract[2])))return;
+  const {save,dc,formula,damageType,traits}=compiled.profile;
+  return {placementId:placement.id,sourceId:binding.sourceId,triggerId:binding.triggerItemId,detection:evidence.initialDetection,disable:evidence.disable[0],counteract:{rank:Number(counteract[1]),dc:Number(counteract[2])},radiusFt:0,triggerKind:'touch-latch',traits,save,dc,formula,damageType};
+ }
  const save=[...binding.triggerDescription.matchAll(/@Check\[(fortitude|reflex|will)\|dc:(\d+)\|basic\]/g)];
  const damage=[...binding.triggerDescription.matchAll(/@Damage\[(\d+d\d+(?:\+\d+)?)\[(acid|cold|electricity|fire|force|mental|poison|sonic|spirit|vitality|void|piercing|slashing|bludgeoning)\]\]/g)];
  const counteract=evidence.rawDisable.match(/\((\d+)(?:st|nd|rd|th) rank; counteract DC (\d+)\)/);
@@ -55,7 +63,7 @@ export function resolveBasicSaveHazard(hazard:BoundBasicSaveHazard,state:readonl
  if(authority.allRecipientsAndResponsesAuthorized!==true||!authority.recipients.length||
     new Set(authority.recipients.map(r=>r.actorId)).size!==authority.recipients.length||
     new Set(state.map(c=>c.id)).size!==state.length||!authority.recipients.some(r=>r.actorId===authority.triggeringActorId)||
-    !positive(hazard.dc)||!isReviewedAmountFormula(hazard.formula))return;
+    !positive(hazard.dc)||!isReviewedAmountFormula(hazard.formula)||hazard.triggerKind==='touch-latch'&&(authority.recipients.length!==1||authority.recipients[0].coverBonus!==0))return;
  if(authority.recipients.some(r=>{
   const actor=state.find(c=>c.id===r.actorId);
   return !actor||actor.defeated||actor.currentHp<=0||!!actor.regenerationState||!!actor.masterCombatantId||!!actor.companionKind||
@@ -78,7 +86,7 @@ export function settleReservedBasicSaveHazard(snapshot:RuleSnapshot<HazardSettle
  if(mapped.some(id=>!id)||new Set(mapped).size!==mapped.length||!mapped.includes(state.targetId))return;
  const targetIds=[state.targetId,...mapped.filter((id):id is string=>!!id&&id!==state.targetId)];
  const request:ActionRequest={id:state.transactionId,actorId:hazard.placementId,actionId:hazard.triggerId,targetIds,
-  choices:{sourceId:hazard.sourceId,spellSourceId:hazard.spellSourceId}};
+  choices:{sourceId:hazard.sourceId,...(hazard.spellSourceId?{spellSourceId:hazard.spellSourceId}:{})}};
  const prior=findReceipt(snapshot,request);
  if(prior)return state.phase==='spent'&&prior.status==='completed'?{snapshot,receipt:prior}:undefined;
  if(state.phase!=='trigger-pending'||snapshot.revision!==expectedRevision||snapshot.pending)return;

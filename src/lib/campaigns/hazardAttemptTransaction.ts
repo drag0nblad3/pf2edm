@@ -12,7 +12,7 @@ import {awardHazardResolutionXp,hazardPartyLevel} from './hazardRewards';
 import {resolveHazardCounteract} from './hazardCounteract';
 
 type DisableAuthority=Parameters<typeof attemptCampaignHazardDisable>[4];
-export type HazardAttemptRequest={kind:'counteract';actor:CharacterSheet;optionKey:string;rank:number;transactionId:string;lineOfEffectAndRangeReady:boolean;triggerSettlementReady:boolean}|{kind:'disable';actor:CharacterSheet;authority:DisableAuthority;transactionId:string}|{kind:'entry';actor:CharacterSheet;transactionId:string;/** Native movement owner confirmed pressure on this exact tile and a complete trigger response path. */pressureConfirmed:boolean;triggerSettlementReady:boolean};
+export type HazardAttemptRequest={kind:'counteract';actor:CharacterSheet;optionKey:string;rank:number;transactionId:string;lineOfEffectAndRangeReady:boolean;triggerSettlementReady:boolean}|{kind:'disable';actor:CharacterSheet;authority:DisableAuthority;transactionId:string}|{kind:'entry';actor:CharacterSheet;transactionId:string;/** Native movement owner confirmed pressure on this exact tile and a complete trigger response path. */pressureConfirmed:boolean;latchContactConfirmed?:boolean;triggerSettlementReady:boolean};
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 const attemptFlag=(id:string)=>'hazard-attempt:'+encodeURIComponent(id);
 /** Native owner must supply actual mechanism access, hand/tool readiness,
@@ -32,7 +32,8 @@ export function planHazardAttempt(session:SessionModule,progress:SavedSessionPro
  let next,check;
  let clock=progress.restClock,partyCasters=progress.partyCasters;
  if(request.kind==='entry'){
-  next=reserveSimpleHazardTrigger(area.hazard,state,id,tx,request.pressureConfirmed&&request.triggerSettlementReady);
+  const latch='triggerKind' in area.hazard&&area.hazard.triggerKind==='touch-latch';
+  next=reserveSimpleHazardTrigger(area.hazard,state,id,tx,(latch?request.latchContactConfirmed===true:request.pressureConfirmed)&&request.triggerSettlementReady);
  }else if(request.kind==='counteract'){
   if(!request.lineOfEffectAndRangeReady||!request.triggerSettlementReady||'strike' in area.hazard)return;
   const result=resolveHazardCounteract(scene,progress,actor,request.optionKey,request.rank,roll);
