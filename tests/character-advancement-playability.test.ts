@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import './character-advancement-necromancer.cases';
+import './character-advancement-commander-authority.cases';
 import {preparedBookRequirements} from '../src/lib/campaigns/preparedBookAdvancement';
 import {projectAnimistAttunement,preserveApparitionExpenditure,animistApparitionOptions} from '../src/lib/rules/spellcasting/animistAttunement';
 import {nativeLiteralClassGrants,acquiredClassFeatureEdges,passiveClassEdgeFeat} from '../src/lib/compendium/classFeatureIdentity';

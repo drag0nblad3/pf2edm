@@ -1,5 +1,5 @@
 import type {CharacterSheet,DailyResources,ImportedFeat,InventoryItemEntry,ProficiencyRank} from '../types/pf2e';
-import {classLevelFeatureRequirements} from './characterSourceFacts';
+import {classLevelFeatureRequirements,characterSourceRevision} from './characterSourceFacts';
 import {lookupTactic} from './pf2eRulesCompendium';
 
 /** Reviewed Battlecry! tactic action IDs and their pinned ChoiceSet tags.
@@ -49,17 +49,30 @@ export function selectedCommanderFolio(level:number,ids=defaultCommanderTacticId
 export function defaultCommanderFolio(level:number){return selectedCommanderFolio(level)??[];}
 /** Native folios are acquired action sources. The daily ledger contains
  * names for the existing UI, but a name alone cannot add a native tactic. */
-export function ownedCommanderTacticNames(pc:Pick<CharacterSheet,'source'|'className'|'level'|'feats'>):string[]{
- if(pc.source!=='builder'||pc.className!=='Commander'||!pc.feats.some(f=>f.publishedFeatSourceId===COMMANDER_TACTICS&&f.category==='Feature'))return [];
+type CommanderOwner=Pick<CharacterSheet,'source'|'className'|'level'|'feats'>;
+function ownsTacticParent(pc:CommanderOwner,id:string,level:number){
+ const edge=classLevelFeatureRequirements('Commander',level)?.find(g=>g.sourceId===id&&g.identityResolved);
+ const matches=pc.feats.filter(f=>f.publishedFeatSourceId===id);
+ const f=matches[0];
+ return !!edge&&matches.length===1&&pc.level>=level&&f.category==='Feature'&&f.level===level&&f.actions==='passive'&&
+  !f.isFreeArchetype&&!f.dailyChoice&&(!f.sourceLink||f.sourceLink.documentId===id&&f.sourceLink.revision===characterSourceRevision);
+}
+export function ownedCommanderTacticNames(pc:CommanderOwner):string[]{
+ if(pc.source!=='builder'||pc.className!=='Commander'||!ownsTacticParent(pc,COMMANDER_TACTICS,1))return [];
  return pc.feats.flatMap(f=>{
   const entry=all.find(e=>f.publishedFeatSourceId==='actions:'+e[1]&&f.name===e[0]&&f.id==='commander-tactic:'+e[1]);
-  return entry&&f.category==='Feature'&&f.level<=pc.level&&(f.level===7||f.level===1&&basic.some(e=>e[1]===entry[1]))&&tacticRecord(entry,f.level)?[entry[0]]:[];
- }).filter((n,i,a)=>a.indexOf(n)===i);
+  if(!entry||f.category!=='Feature'||f.level>pc.level||!(f.level===1&&basic.some(e=>e[1]===entry[1])||f.level===7&&ownsTacticParent(pc,EXPERT_TACTICIAN,7))||
+     f.isFreeArchetype||f.dailyChoice||f.sourceLink&&(f.sourceLink.documentId!==f.publishedFeatSourceId||f.sourceLink.revision!==characterSourceRevision)||
+     pc.feats.filter(x=>x.publishedFeatSourceId===f.publishedFeatSourceId).length!==1)return [];
+  const canonical=tacticRecord(entry,f.level);
+  return canonical&&canonical.actions===f.actions?[entry[0]]:[];
+ });
 }
 function pairs(pc:CharacterSheet){
- if(pc.source!=='builder'||pc.className!=='Commander'||pc.level!==6||!pc.feats.some(f=>f.publishedFeatSourceId===COMMANDER_TACTICS&&f.category==='Feature'))return [];
- const owned=new Set(pc.feats.map(f=>f.publishedFeatSourceId));
- if(basic.filter(e=>owned.has('actions:'+e[1])).length<5)return [];
+ if(pc.source!=='builder'||pc.className!=='Commander'||pc.level!==6)return [];
+ const names=new Set(ownedCommanderTacticNames(pc));
+ const owned=new Set(all.filter(e=>names.has(e[0])).map(e=>'actions:'+e[1]));
+ if(basic.filter(e=>owned.has('actions:'+e[1])).length!==5)return [];
  const available=[...expert,...basic].filter(e=>!owned.has('actions:'+e[1])&&tacticRecord(e,7));
  return available.flatMap((first,i)=>available.slice(i+1).map(second=>({value:first[0]+' + '+second[0],entries:[first,second]})));
 }
