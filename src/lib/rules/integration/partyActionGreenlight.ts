@@ -3,6 +3,8 @@ import {dispatchCombatAction,initialCombatantSnapshot,suddenChargeRequest,strike
 import {collectActionGrants} from '../imports/actionGrants';
 import {suddenChargeStrikeChoices,SUDDEN_CHARGE} from './suddenCharge';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
+import {probeDoubleSlice} from './partyPairedGreenlight';
+import {probeBattleMedicine} from './partyMedicineGreenlight';
 import {VICIOUS_SWING,INTIMIDATING_STRIKE} from './atomicStrike';
 import {lookupArchivedFeatMechanics} from '../../../data/compendium/feat-facts';
 import links from '../../../data/compendium/feats-source-links.json';
@@ -131,5 +133,5 @@ function probeStrikeActivity(actorIn:Combatant,encounter:CombatEncounterData,rou
  });
 }
 export function probePartyActions(actorIn:Combatant,encounter:CombatEncounterData):OwnedReactionProbe[]{
- return [...probeSuddenCharge(actorIn,encounter),...probeStrikeActivity(actorIn,encounter,VICIOUS_SWING),...probeStrikeActivity(actorIn,encounter,INTIMIDATING_STRIKE)];
+ return [...probeDoubleSlice(actorIn,encounter),...probeBattleMedicine(actorIn,encounter),...probeSuddenCharge(actorIn,encounter),...probeStrikeActivity(actorIn,encounter,VICIOUS_SWING),...probeStrikeActivity(actorIn,encounter,INTIMIDATING_STRIKE)];
 }

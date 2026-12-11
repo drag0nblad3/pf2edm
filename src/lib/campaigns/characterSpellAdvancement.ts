@@ -69,7 +69,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
     // imported aggregate pools and iconic plans retain their own progression.
     const ordinaryNativeWizard = pc.source === 'builder' && pc.className === 'Wizard' &&
       sc.name === 'Wizard (Arcane)' && sc.tradition === 'arcane' && sc.castingType === 'prepared' &&
-      !sc.curriculum && !iconicPlan;
+      !sc.curriculum;
     const extraSlots = ordinaryNativeWizard ? 0 : profile.extraSlotsPerRank;
     if(explicitFullList){
       const capacity=explicitCapacity??ordinaryFullListCapacity(toLevel);
@@ -150,6 +150,11 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
       const pool=rank===1?SPELL_POOL_BY_TRADITION.occult.rank1:SPELL_POOL_BY_TRADITION.occult.rank2;
       const target=(nextSlotsMax[rank]??0)+(grant?1:0);
       for(const name of pool){if(heightenedSpells.filter(s=>s.rank===rank&&!s.isCantrip).length>=target)break;if(!known(name)){heightenedSpells.push(resolveSpellEntry(name,rank,'occult',toLevel));highlights.push('Default repertoire choice: '+name);}}
+    } else if (!explicitFullList && ordinaryNativeWizard && toLevel<=3) {
+      const preferred=iconicPlan?iconicRankSpells(pc,sc.tradition,Math.ceil(toLevel/2),toLevel,2,heightenedSpells):[];
+      const fallback=recommendedWizardLevelSpells([...heightenedSpells,...preferred],toLevel).slice(0,2-preferred.length);
+      const added=[...preferred,...fallback];heightenedSpells.push(...added);
+      if(added.length)highlights.push('New spellbook spells: '+added.map(s=>s.name).join(', '));
     } else if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster)) {
       const rank = highestUnlockedRank;
       const normalSlots = nextSlotsMax[rank] ?? 0;

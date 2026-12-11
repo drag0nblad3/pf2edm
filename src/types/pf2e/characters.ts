@@ -374,6 +374,8 @@ export interface CharacterSheet {
   sheetDetails?: CharacterSheetDetails;
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
+  /** Presentation and recommended advancement preset, independent of mechanical origin. */
+  iconicPresetId?:string;
   pathbuilderId?: string;
   pathbuilderBlueprint?: PathbuilderBlueprint;
   /** Pending half-boosts from native advancement (legacy field name); no effect until paired. */
