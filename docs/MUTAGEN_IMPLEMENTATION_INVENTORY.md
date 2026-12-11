@@ -169,3 +169,7 @@ Do not bypass an unimplemented drawback, silently select a creation choice, or r
 ### Bendy-Arm pinned effect review
 
 At `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`, the linked effect uses `@weapon.system.damage.dice * -1` on `strike-damage`, not total rolled dice. Major item description and `reach.base` rule agree on +15 feet despite the effect's stale description. All four tiers now have provisional native admission. Spell damage is not affected by Bendy-Arm. Source-size limits remain unchanged; condition-only compatibility snapshots remain unchanged when no temporary weapon authority exists.
+
+### Serene staged mechanics (not counted)
+
+Four exact source tiers now have staged Will/mental degree, skills, Perception, attack and Strike modifiers, explicit offensive spell DC, and a validated damage-per-formula-die primitive. Native grouped, allocated and shared damage consumers apply damage-only reductions before degree scaling, retaining the original shared healing roll; persistent formula and Spellstrike consumers preserve dice provenance. Ordinary native activation remains unavailable until special legacy spell paths and the full campaign/transaction regression cohort are proven. Do not promote these four in census or treat the staged grant fixture as an admitted drink.
