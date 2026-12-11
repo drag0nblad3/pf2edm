@@ -1,5 +1,6 @@
 import type {CharacterSheet} from '../../../types/pf2e';
 import {buildCharacterSheetFromDraft,type CharacterBuilderDraft} from '../../pf2eBuilderData';
+import {buildCreationRecordFromDraft,buildInitialLevelHistoryFromDraft} from '../../characterBuildRecord';
 import {ensurePreparedSlots} from '../../spellcasting';
 import {buildReviewedGeneralCharacter} from './reviewedGeneralAcquisition';
 import type {ReviewedFeatSource} from './persistedFeatSources';
@@ -85,7 +86,8 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  if(!withDeity)return fail('invalid-cleric-deity-benefits');
  const completed=request.kind==='font'?bindNativeClericDomain(withDeity,request.deityId,draft.clericDomain):withDeity;
  if(!completed)return fail('invalid-cleric-domain-selection');
- return {ok:true as const,sheet:completed,approval:{...request}};
+ const recorded={...completed,creationRecord:buildCreationRecordFromDraft(draft,completed),levelHistory:buildInitialLevelHistoryFromDraft(draft,completed)};
+ return {ok:true as const,sheet:recorded,approval:{...request}};
 }
 /** Compose the two native creation adapters without materializing a second
  * character or accepting an externally supplied sheet. Both independent
