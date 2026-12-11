@@ -1,3 +1,4 @@
+import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
@@ -5,8 +6,17 @@ import {isSedacthyRoot} from '../integration/sedacthy';
  * roots (Monster Core, Speed 20 feet, swim 40 feet). No invented speed
  * for other creatures or for old saves without source authority. */
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
+ if(actor.side==='pc'&&isPrototypeConstruct(actor)&&actor.constructPrototype?.modification==='amphibious-construction')return 25;
  const r=actor.monsterSaveRoot;
  return actor.side==='enemy'&&r&&isSedacthyRoot(r.parentId)&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?40:undefined;
+}
+/** At action admission/resume the live owner must authorize the minion.
+ * Read-only reachability can use the projected source choice. */
+export function reviewedSwimTurn(state:readonly Combatant[],actor:Combatant,turnOwnerId:string|undefined){
+ if(reviewedSwimSpeed(actor)===undefined||!actsOnOwnerTurn(actor,turnOwnerId))return false;
+ if(actor.side==='enemy')return actor.id===turnOwnerId;
+ const owner=state.find(c=>c.id===turnOwnerId);
+ return !!owner&&!owner.defeated&&isOwnedConstructInnovation(state,owner,actor);
 }
 export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
  return occupiedSquareKeys(actor).every(k=>{const t=tiles.get(k);return t?.terrain==='water'&&(t.elevationFt??0)===(actor.zFt??0);})&&getTileElevationFt(actor.x,actor.y,tiles)===(actor.zFt??0);
