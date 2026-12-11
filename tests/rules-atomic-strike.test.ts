@@ -45,3 +45,4 @@ import './rules-compiled-penalty-recovery.cases';
 import './rules-atomic-strike.penalty-interact.cases';
 import './native-light-spell.cases';
 import './native-guidance-spell.cases';
+import './native-bless-board.cases';
