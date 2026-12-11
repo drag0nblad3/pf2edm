@@ -1,3 +1,4 @@
+import {stagedEquipmentModifiers} from '../integration/stagedEquipmentModifiers';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
@@ -147,7 +148,9 @@ export function initializeEncounterWithExploration(
       initiativeStatistic=statistic;
       const die=d20();
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
-      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      const dose=statistic==='perception'?stagedEquipmentModifiers(conditions,'perception'):[];
+      const included=dose.length?(wornSkillStates.get(pc.id)?.included.perception??0):0;
+      const result=resolveInitiativeModifier(pc,base-included,[...dose,...(included?[{source:'worn:perception',type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
