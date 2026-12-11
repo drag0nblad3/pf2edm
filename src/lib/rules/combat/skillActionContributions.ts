@@ -1,8 +1,9 @@
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
+import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import links from '../../../data/compendium/feats-source-links.json';
 
-type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>;
+type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>&Partial<Pick<Combatant,'id'|'sourceCharacterId'|'conditions'|'skills'>>;
 type SkillContext={action:'demoralize'|'coerce';skill:SkillKey;physicalMenace:boolean;targetLevel:number;degree?:DegreeOfSuccess};
 type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStrength?:number;actions:readonly SkillContext['action'][];
  physicalMenace?:true;circumstance?:number;increased?:{rank:number;strength:number;value:number};ignoreLanguagePenalty?:true;
@@ -21,7 +22,7 @@ function owns(owner:Owner,rule:Pick<ActionRule,'source'|'minimumLevel'>){
 /** Source identity and explicit action context produce ordinary modifier and
  * condition contributions; the consumer still owns checks and action costs. */
 export function skillActionContributions(actor:Owner,context:SkillContext){
- const rank=actor.skillRanks?.intimidation??0,strength=actor.playerAttributes?.str??0;
+ const rank=effectiveCombatSkillRank(actor,'intimidation')??0,strength=actor.playerAttributes?.str??0;
  const modifiers:NumericModifier[]=[],grants:ConditionInstance[]=[];
  let ignoreLanguagePenalty=false;
  for(const rule of rules){
@@ -46,7 +47,7 @@ const movementAllowanceRules:readonly MovementAllowanceRule[]=[
 ];
 export function skillMovementAllowance(actor:Owner,action:string,speed:number,ordinaryAllowance:number):number{
  return Math.max(ordinaryAllowance,...movementAllowanceRules.filter(r=>r.action===action&&
-  (actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r))
+  (effectiveCombatSkillRank(actor,r.skill)??0)>=r.minimumRank&&owns(actor,r))
   .map(r=>Math.min(speed,Math.floor(speed*r.speedFraction/5)*5)));
 }
 
@@ -58,10 +59,10 @@ const outcomeMovementRules:readonly OutcomeMovementRule[]=[
  {source:'feats:P04Hw8E6WAWARKHP',minimumLevel:7,skill:'athletics',minimumRank:6,action:'climb',extraFt:{success:5,criticalSuccess:10},fullSpeedRank:8},
 ];
 function activeOutcomeMovementRules(actor:Owner,action:string){
- return outcomeMovementRules.filter(r=>r.action===action&&(actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r));
+ return outcomeMovementRules.filter(r=>r.action===action&&(effectiveCombatSkillRank(actor,r.skill)??0)>=r.minimumRank&&owns(actor,r));
 }
 export function skillMovementHasFullSpeed(actor:Owner,action:string){
- return activeOutcomeMovementRules(actor,action).some(r=>r.fullSpeedRank!==undefined&&(actor.skillRanks?.[r.skill]??0)>=r.fullSpeedRank);
+ return activeOutcomeMovementRules(actor,action).some(r=>r.fullSpeedRank!==undefined&&(effectiveCombatSkillRank(actor,r.skill)??0)>=r.fullSpeedRank);
 }
 export function skillOutcomeMovementAllowance(actor:Owner,action:string,speed:number,ordinary:number,degree:DegreeOfSuccess):number{
  if(degree!=='success'&&degree!=='criticalSuccess')return 0;
@@ -105,5 +106,5 @@ const freeSkillActions:readonly {source:string;minimumLevel:number;skill:SkillKe
  {source:'feats:gBSPbQRXdagZTUwY',minimumLevel:7,skill:'acrobatics',minimumRank:6,action:'feat:kip-up'},
 ];
 export function skillFreeActionAvailable(actor:Owner,action:string):boolean{
- return freeSkillActions.some(r=>r.action===action&&(actor.skillRanks?.[r.skill]??0)>=r.minimumRank&&owns(actor,r));
+ return freeSkillActions.some(r=>r.action===action&&(effectiveCombatSkillRank(actor,r.skill)??0)>=r.minimumRank&&owns(actor,r));
 }
