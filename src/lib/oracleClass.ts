@@ -98,8 +98,14 @@ export function curseboundValue(c: Pick<Combatant, 'conditions'>): number {
 
 /** Whose curse applies: an oracle's mystery (or Oracle Dedication's, named in specials). */
 export function oracleCurseMystery(c: CurseHolder): OracleMysteryName | undefined {
-  const isOracle = norm(c.className) === 'oracle' || (c.feats ?? []).some(f => norm(f.name) === 'oracle dedication');
-  return isOracle ? oracleMysteryName(c.playerSubclass, ...(c.playerSpecials ?? []).map(s => s.replace(/^Mystery:\s*/i, ''))) : undefined;
+  if(norm(c.className)==='oracle')return oracleMysteryName(c.playerSubclass,...(c.playerSpecials??[]).map(s=>s.replace(/^Mystery:\s*/i,'')));
+  const rows=(c.feats??[]).filter(f=>f.publishedFeatSourceId==='feats:OUNj8nXTHwGcEdlh'&&f.name==='Oracle Dedication'&&f.category==='Archetype'&&f.slot&&f.level>=2&&f.level<=c.level);
+  if(rows.length===1){
+    const selected=/^Mystery: ([^·]+?)(?: ·|$)/.exec(rows[0].extra??'')?.[1]?.trim();
+    if(selected)return oracleMysteryName(selected);
+  }
+  // Legacy sheets can still carry the original explicit mystery special.
+  return (c.feats??[]).some(f=>norm(f.name)==='oracle dedication')?oracleMysteryName(...(c.playerSpecials??[]).filter(s=>/^Mystery:\s*/i.test(s)).map(s=>s.replace(/^Mystery:\s*/i,''))):undefined;
 }
 
 /** A cursebound ability can't be used at your maximum cursebound value. */
