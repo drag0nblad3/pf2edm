@@ -1,5 +1,6 @@
 import type {AttributeKey,CharacterSheet,Combatant,CompanionProfile,ProficiencyRank,SkillKey,WeaponAttack} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
+import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 
 export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
@@ -8,11 +9,11 @@ export const INCREDIBLE_CONSTRUCT_COMPANION='feats:58LYCoLrCzG2Ll8b';
 export const PARAGON_CONSTRUCT_COMPANION='feats:R5hdEbfKdIVAQs24';
 export type ConstructStage=0|1|2|3;
 export const BREAKTHROUGH_INNOVATION='class-features:78HIjRbGoONMpF31';
-export type ConstructBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction';
+export type ConstructBreakthrough='durable-construction'|'marvelous-gears'|'climbing-limbs'|'antimagic-construction'|'turret-configuration'|'advanced-weaponry-primary-entangling'|'advanced-weaponry-secondary-entangling';
 /** Embedded choices belong to the actual class feature, not invented item IDs. */
 export function constructBreakthroughOptions(choice:ConstructPrototypeChoice|undefined):{value:ConstructBreakthrough;label:string}[]{
  if(!choice)return [];
- return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[]),{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'}];
+ return [{value:'durable-construction',label:'Durable Construction'},...(choice.modification==='wonder-gears'?[{value:'marvelous-gears' as const,label:'Marvelous Gears'}]:[]),{value:'climbing-limbs',label:'Climbing Limbs'},{value:'antimagic-construction',label:'Antimagic Construction'},{value:'advanced-weaponry-primary-entangling',label:'Advanced Weaponry — primary attack (Entangling Form)'},{value:'advanced-weaponry-secondary-entangling',label:'Advanced Weaponry — secondary attack (Entangling Form)'},...(choice.modification.startsWith('projectile-launcher-')?[{value:'turret-configuration' as const,label:'Turret Configuration'}]:[])];
 }
 export function acquiredConstructBreakthrough(a:ConstructOwner):ConstructBreakthrough|undefined{
  const req=classLevelFeatureRequirements('Inventor',7)?.find(g=>g.sourceId===BREAKTHROUGH_INNOVATION);
@@ -104,6 +105,8 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
  if(ranks.intimidation!==undefined)Object.assign(skills,{intimidation:level+ranks.intimidation+attrs.cha,stealth:level+ranks.stealth!+attrs.dex,survival:level+ranks.survival!+attrs.wis});
  const weapons=[weapon('primary','Mechanical Slam',8,'bludgeoning',[]),weapon('secondary','Mechanical Blade',6,choice.secondary,['Agile','Finesse'])];
  if(choice.modification==='projectile-launcher-b'||choice.modification==='projectile-launcher-p')weapons.push(weapon('projectile','Projectile Launcher',4,choice.modification==='projectile-launcher-b'?'bludgeoning':'piercing',['Propulsive'],true));
+  const advancedWeapon=breakthrough==='advanced-weaponry-primary-entangling'?weapons[0]:breakthrough==='advanced-weaponry-secondary-entangling'?weapons[1]:undefined;
+ if(advancedWeapon)advancedWeapon.traits=[...advancedWeapon.traits,'Disarm','Grapple','Trip'];
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(breakthrough==='durable-construction'?1:0))*level;
  return {id,name:name.trim()||'Prototype',kind:'minion',subtype:['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage],constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructPrototype:{...choice},
   size:choice.modification==='increased-size'?'Large':choice.size,maxHp,ac:10+acProf+attrs.dex,
@@ -160,14 +163,31 @@ export function independentConstructDamageRecipient(state:readonly Combatant[],t
  }
  return children.length>0&&children.every(c=>c.side==='pc'&&!c.mountedOnId&&!c.mountedRiderId&&isOwnedConstructInnovation(state,target,c)&&!state.some(x=>x.masterCombatantId===c.id));
 }
+export const TURRET_ACTION='class:construct-turret';
+export const TURRET_OPTION='construct:mode:turret';
+type TurretActor=Partial<Pick<Combatant,'id'|'side'|'level'|'constructPrototype'|'constructBreakthrough'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceScopedEffects'>>;
+export function turretEligible(a:TurretActor){
+ return a.side==='pc'&&Number.isSafeInteger(a.level)&&a.level!>=7&&isPrototypeConstruct(a)&&a.constructBreakthrough==='turret-configuration'&&!!a.constructPrototype?.modification.startsWith('projectile-launcher-');
+}
+export function turretActive(a:TurretActor):boolean{
+ if(!turretEligible(a)||!a.id)return false;
+ try{const row=exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,BREAKTHROUGH_INNOVATION);
+ return !!row&&row.targetId===a.id&&row.option===TURRET_OPTION&&row.duration.kind==='until-removed';}catch{return false;}
+}
+export function projectTurretWeapons(a:Combatant):Combatant{
+ if(!turretEligible(a)||!a.id.startsWith('comb-comp-'))return a;
+ const id=a.id.slice('comb-comp-'.length)+':projectile',active=turretActive(a);
+ return {...a,weapons:a.weapons.map(w=>w.id===id?{...w,damageDie:active?6:4,rangeIncrementFt:active?60:30}:w)};
+}
 /** Exact native unarmed profile, including stage progression. No fabricated
  * runes, extra damage packets, or arbitrary propulsive weapon admission. */
-type ConstructWeaponOwner=Partial<Pick<Combatant,'id'|'name'|'level'|'side'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'companionKind'|'masterCombatantId'|'isSummoned'|'weapons'>>;
+type ConstructWeaponOwner=Partial<Pick<Combatant,'id'|'name'|'level'|'side'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceScopedEffects'|'weapons'>>;
 export function reviewedConstructWeapon(a:ConstructWeaponOwner,w:WeaponAttack):boolean{
  if(a.side!=='pc'||!isPrototypeConstruct(a)||!a.id?.startsWith('comb-comp-')||!validConstructChoice(a.constructPrototype)||!Number.isSafeInteger(a.level))return false;
  const stage=projectedConstructStage(a);
  if(![0,1,2,3].includes(stage)||a.level!<[1,4,8,14][stage]||a.level!>20||!!a.constructAdvanced!==(stage>=1))return false;
- const expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name??'Prototype',a.level!,a.constructPrototype,stage,a.constructBreakthrough,!!a.constructRevolutionary).weapons.find(x=>x.id===w.id);
+ let expected=createPrototypeConstruct(a.id.slice('comb-comp-'.length),a.name??'Prototype',a.level!,a.constructPrototype,stage,a.constructBreakthrough,!!a.constructRevolutionary).weapons.find(x=>x.id===w.id);
+ if(expected?.id.endsWith(':projectile')&&turretActive(a))expected={...expected,damageDie:6,rangeIncrementFt:60};
  if(!expected||a.weapons?.filter(x=>x.id===w.id).length!==1)return false;
  return w.isRanged===expected.isRanged&&w.reload===expected.reload&&w.rangeIncrementFt===expected.rangeIncrementFt&&w.reachFt===expected.reachFt&&w.weaponCategory==='unarmed'&&w.attackAttribute===expected.attackAttribute&&w.damageDice===expected.damageDice&&w.damageDie===expected.damageDie&&w.damageType===expected.damageType&&w.damageBonus===expected.damageBonus&&w.attackBonus===expected.attackBonus&&w.potency===0&&w.striking===0&&!w.propertyRunes.length&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.traits.length===expected.traits.length&&expected.traits.every(t=>w.traits.includes(t));
 }
