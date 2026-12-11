@@ -260,6 +260,33 @@ for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
  assert.equal(previewCompiledEffectSpell(invalid,request,spellGeometry).allowed,false);
 }
 
+
+ // Stop Heart: reviewed grouped damage and an intrinsic (not timed) condition.
+ for(const rank of [8,10]){
+  const spell=resolvePrimitiveSpell('Stop Heart',rank,'divine',2*rank-1);
+  const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+  const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+  assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+  assert.equal(option.spell.saveOutcomes?.success.conditions[0]?.value,1);
+  assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.value,2);
+  assert.equal(option.spell.saveOutcomes?.criticalSuccess.damageMultiplier,0);
+  const request=compiledEffectSpellRequest('native-stop-heart:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(result.snapshot.state[1].currentHp,100-2*(rank+2));
+  const sick=result.snapshot.state[1].conditions.find(c=>c.name==='Sickened');
+  assert.equal(sick?.value,3);assert.equal(sick?.spellDC,30);assert.equal(sick?.durationRounds,undefined);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+  const invalid=initialCombatantSnapshot([caster,{...target,traits:['undead'],voidHealing:true}]);
+  assert.equal(previewCompiledEffectSpell(invalid,request,spellGeometry).allowed,false);
+  const lethal=executeCompiledEffectSpell(initialCombatantSnapshot([caster,{...target,currentHp:1}]),request,0,spellGeometry,{next:()=>.01});
+  assert.equal(lethal.status,'completed',JSON.stringify(lethal));
+  assert.equal(lethal.snapshot.state[1].currentHp,0);
+  assert.equal(lethal.snapshot.state[1].conditions.some(c=>c.name==='Sickened'),false);
+ }
+
 import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
 
 import './rules-atomic-strike.primitive-spell-vitality.cases';

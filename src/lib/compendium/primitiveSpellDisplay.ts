@@ -138,8 +138,14 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
      if(d!==undefined||!isRecord(link)||link.kind!=='prior-persistent'||typeof link.damageType!=='string'||typeof leaf.result!=='string'||rider.using!==leaf.result||!table[degree].persistent?.some(p=>p.type===link.damageType))return spell;
      table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),expiresWithPersistentType:link.damageType});
     }else{
-     if(rider.using!==undefined||!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1)return spell;
-     table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),durationRounds:Number(d.value),expiresOn:'caster',expiresAt:'start'});
+     if(rider.using!==undefined)return spell;
+     if(d===undefined){
+      if(!['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed'].includes(c.name))return spell;
+      table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)})});
+     }else{
+      if(!isRecord(d)||d.unit!=='round'||typeof d.value!=='number'||!Number.isSafeInteger(d.value)||d.value<1)return spell;
+      table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),durationRounds:Number(d.value),expiresOn:'caster',expiresAt:'start'});
+     }
     }
    }
   }
