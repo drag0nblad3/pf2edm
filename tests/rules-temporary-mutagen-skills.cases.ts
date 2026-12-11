@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import type {Combatant,ConditionInstance,SkillKey} from '../src/types/pf2e';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
+import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
+import {timedConsumableSkillModifiers,timedConsumableWeaponAttackDrawbacks} from '../src/lib/rules/integration/timedConsumableEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 assert.equal(temporarySkillProficiency(10,0),0);
@@ -30,7 +34,18 @@ for(const [sourceId,rule] of Object.entries(temporaryMutagenSkillRules)){
  assert.equal(projectTemporarySkill([effect],{...basis,rank:8}),undefined);
  const actor:Combatant={...hero,sourceCharacterId:ownerId,level,conditions:[effect],feats:[],playerAttributes:{str:0,dex:0,con:0,int:attribute,wis:0,cha:attribute},skills:{[skill]:base},skillRanks:{[skill]:originalRank}};
  assert.equal(projectCombatTemporarySkill(actor,skill)?.base,expected);
- assert.equal(resolveCombatSkillCheck(actor,skill).total,expected);
+ assert.equal(resolveCombatSkillCheck(actor,skill).total,expected+stackModifiers(timedConsumableSkillModifiers(actor.conditions,skill)).total);
+ const mods=(s:string,a?:string)=>stackModifiers(timedConsumableSkillModifiers(actor.conditions,s,a)).total;
+ const degree=(s:string,a:string,d:'criticalFailure'|'failure')=>applyDegreeAdjustments(d,skillOutcomeContributions(actor,a,s,2).degreeAdjustments).degree;
+ if(rule.mode==='untrained'){
+  for(const s of ['deception','diplomacy','intimidation','performance']){assert.equal(mods(s),rule.value);assert.equal(degree(s,'rolled-skill','criticalFailure'),'failure');}
+  for(const s of ['arcana','crafting','lore','occultism','society'])assert.equal(mods(s),-2);
+  assert.equal(degree('lore','recall-knowledge','failure'),'criticalFailure');assert.equal(degree('lore','recall-knowledge','criticalFailure'),'criticalFailure');
+ }else{
+  assert.equal(mods('religion','recall-knowledge'),rule.value);assert.equal(mods('arcana'),rule.value);assert.equal(mods('acrobatics'),-2);
+  assert.equal(stackModifiers(timedConsumableWeaponAttackDrawbacks(actor.conditions)).total,-2);
+  assert.equal(degree('nature','recall-knowledge','criticalFailure'),'failure');
+ }
  assert.equal(actor.skillRanks?.[skill],originalRank);assert.equal(actor.skills[skill],base);
  const expired={...actor,conditions:advanceElapsedConditions(actor.conditions,120+rule.seconds)};
  assert.equal(projectCombatTemporarySkill(expired,skill),undefined);

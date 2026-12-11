@@ -1,3 +1,4 @@
+import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
 import {creatureDistanceFt} from './gridGeometry';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
@@ -154,7 +155,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
     const keen = keenRecollectionBonus(actor,sk);
-    const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,actor.skillRanks?.[sk],actor.skills[sk],actor.playerAttributes):0;
+    const temporary=projectCombatTemporarySkill(actor,sk);
+    const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,temporary?.rank??actor.skillRanks?.[sk],temporary?.base??actor.skills[sk],actor.playerAttributes):0;
     const mod = resolveCombatSkillCheck(actor,sk,[{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
     options.push({
       id: `skill:${sk}`,
@@ -199,7 +201,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // Fixed choices use the same applicable skill/Lore and DC adjustment, never
   // the rolled modifier. Keep normal choices first (no hidden DC-based default).
   const fixedOptions=options.flatMap(opt=>{
-    const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
+    const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,projectCombatTemporarySkill(actor,opt.id.slice(6) as SkillKey)?.rank??actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
       loreAssuranceResult(actor,opt.label);
     return fixedTotal===undefined?[]:[{...opt,id:'assurance:'+opt.id,label:opt.label+' · Assurance',modifier:0,fixedTotal,notes:undefined}];
   });
@@ -222,7 +224,7 @@ function ownsAutomaticKnowledge(actor:Combatant,choice:string,kind:'skill'|'lore
 export function automaticRecallOption(actor:Combatant,option:RecallSkillOption,clock:AbilityClock):boolean{
  if(actor.side!=='pc'||option.fixedTotal===undefined||roundUseIssue(actor,automaticKnowledgeKey,clock))return false;
  if(option.id.startsWith('assurance:skill:')){
-  const skill=option.id.slice('assurance:skill:'.length) as SkillKey,rank=actor.skillRanks?.[skill]??0;
+  const skill=option.id.slice('assurance:skill:'.length) as SkillKey,rank=projectCombatTemporarySkill(actor,skill)?.rank??actor.skillRanks?.[skill]??0;
   return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&assuranceResult(actor,skill,actor.level,rank)===option.fixedTotal;
  }
  if(option.id.startsWith('assurance:lore:')){

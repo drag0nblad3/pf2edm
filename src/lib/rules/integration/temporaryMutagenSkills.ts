@@ -1,4 +1,6 @@
 import type {CharacterSheet,Combatant,ConditionInstance,SkillKey} from '../../../types/pf2e';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {DegreeAdjustment} from '../resolution/checks';
 import {ALL_SKILLS} from '../../pf2eRules';
 
 type Rank=0|2|4|6|8;
@@ -61,4 +63,35 @@ export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'c
 export function projectExplorationTemporarySkill(actor:CharacterSheet,skill:SkillKey){
  const row=skillRow(skill),stat=actor.skills?.[skill];
  return row&&stat?projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes?.[row.ability]}):undefined;
+}
+
+/** Check-scope contributions for the same structurally verified staged grant.
+ * These are not item-admission authority; the native item owner must still
+ * prove the selected recipient and rank before publishing such a grant. */
+function stagedChoiceEffect(conditions:readonly ConditionInstance[]){
+ const candidates=conditions.filter(c=>c.temporaryMutagenSkill!==undefined);
+ if(candidates.length!==1)return;
+ const c=candidates[0],g=c.temporaryMutagenSkill!,rule=ruleFor(g.sourceId);
+ if(!rule||c.name!=='Consumable Effect'||c.sourceId!==g.sourceId||c.applicationId!=='activation:preventive-dose'||c.value!==rule.value||
+  !Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<0||c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined||
+  !bindTemporaryMutagenSkillChoice(g.sourceId,g.itemId,g,g.recipientId,g.originalRank))return;
+ return {g,rule};
+}
+const social=['deception','diplomacy','intimidation','performance'];
+const knowledge=['arcana','crafting','lore','occultism','society'];
+export function stagedChoiceSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
+ const a=stagedChoiceEffect(conditions);if(!a)return [];
+ const {g,rule}=a,source=g.sourceId;
+ if(rule.mode==='untrained')return social.includes(skill)?[{source,type:'item',value:rule.value}]:knowledge.includes(skill)?[{source,type:'item',value:-2}]:[];
+ return [...(knowledge.includes(skill)||action==='recall-knowledge'?[{source,type:'item' as const,value:rule.value}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source,type:'untyped' as const,value:-2}]:[])];
+}
+export function stagedChoiceSkillDegrees(conditions:readonly ConditionInstance[],skill:string,action:string):DegreeAdjustment[]{
+ const a=stagedChoiceEffect(conditions);if(!a)return [];
+ const {g,rule}=a,source=g.sourceId;
+ if(rule.mode==='untrained')return [...(social.includes(skill)?[{source,from:'criticalFailure' as const,to:'failure' as const}]:[]),...(action==='recall-knowledge'?[{source,from:'failure' as const,to:'criticalFailure' as const}]:[])];
+ return action==='recall-knowledge'?[{source,from:'criticalFailure',to:'failure'}]:[];
+}
+export function stagedChoiceWeaponAttackDrawbacks(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ const a=stagedChoiceEffect(conditions);
+ return a?.rule.mode==='at-least-trained'?[{source:a.g.sourceId,type:'untyped',value:-2}]:[];
 }
