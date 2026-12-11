@@ -1,7 +1,7 @@
 import {GATHER_TO_ME,GATHER_STRIDE,PINCER_STEP,DEFENSIVE_RETREAT,projectGatherStride,projectPincerStep,projectDefensiveRetreat} from './delegatedTacticMovement';
-import {PINCER_ATTACK,ownsCommanderTacticGrant,settlePincerAttack} from './commanderTacticAuthority';
+import {PINCER_ATTACK,ownsCommanderTacticGrant,settlePincerAttack,NAVAL_TRAINING,MOUNTAINEERING_TRAINING,trainingTactic,trainingTacticName,settleCommanderTraining} from './commanderTacticAuthority';
 export {GATHER_TO_ME,gatherStrideOptions,pincerStepOptions,DEFENSIVE_RETREAT,defensiveRetreatOptions} from './delegatedTacticMovement';
-export {PINCER_ATTACK} from './commanderTacticAuthority';
+export {PINCER_ATTACK,NAVAL_TRAINING,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {commanderBannerReady} from './commanderBanner';
 import {planEquipmentAction,applyEquipmentChange,manipulateThreats} from './equipmentActionPlan';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -33,6 +33,7 @@ const raise='basic:raise-shield';
 const tacticEffect='activity.delegated-tactic';
 const source=(id:string,name:string)=>({id,name,kind:'class' as const});
 const definitions=[
+ ...[NAVAL_TRAINING,MOUNTAINEERING_TRAINING].map(id=>({id,source:source(id,trainingTacticName(id)),automation:'automated' as const,traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:id+':cost',resource:'actions' as const,amount:1}],target:{min:1,max:20,kind:'creature' as const},effects:[{id:id+':grant',type:tacticEffect,data:{speed:20}}]})),
  {id:STRIKE_HARD,source:source(STRIKE_HARD,'Strike Hard!'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:STRIKE_HARD+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:STRIKE_HARD+':delegate',type:tacticEffect,data:{child:STRIKE}}]},
  {id:SHIELDS_UP,source:source(SHIELDS_UP,'Shields Up!'),automation:'automated',traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:SHIELDS_UP+':cost',resource:'actions',amount:1}],target:{min:1,max:20,kind:'creature'},effects:[{id:SHIELDS_UP+':delegate',type:tacticEffect,data:{child:raise}}]},
  {id:RELOAD_TACTIC,source:source(RELOAD_TACTIC,'Reload!'),automation:'automated',traits:{action:['commander','tactic'].map(id=>({id}))},costs:[{id:RELOAD_TACTIC+':cost',resource:'actions',amount:1}],target:{min:1,max:20,kind:'creature'},effects:[{id:RELOAD_TACTIC+':delegate',type:tacticEffect,data:{child:reload}}]},
@@ -41,7 +42,7 @@ const definitions=[
  {id:DEFENSIVE_RETREAT,source:source(DEFENSIVE_RETREAT,'Defensive Retreat'),automation:'automated',traits:{action:['brandish','commander','tactic'].map(id=>({id}))},costs:[{id:DEFENSIVE_RETREAT+':cost',resource:'actions',amount:2}],target:{min:1,max:20,kind:'creature'},effects:[{id:DEFENSIVE_RETREAT+':delegate',type:tacticEffect,data:{child:PINCER_STEP}}]},
 ] satisfies ActionDefinition[];
 export const commanderTacticDefinitions:readonly ActionDefinition[]=definitions;
-export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,PINCER_ATTACK,DEFENSIVE_RETREAT];
+export const commanderTacticIds=[STRIKE_HARD,SHIELDS_UP,RELOAD_TACTIC,GATHER_TO_ME,PINCER_ATTACK,DEFENSIVE_RETREAT,NAVAL_TRAINING,MOUNTAINEERING_TRAINING];
 const movementTactic=(id:string)=>id===GATHER_TO_ME||id===PINCER_ATTACK||id===DEFENSIVE_RETREAT;
 const movementChild=(id:string)=>id===GATHER_TO_ME?GATHER_STRIDE:PINCER_STEP;
 const childTraits=(id:string)=>id===STRIKE?['attack']:id===reload?['manipulate']:id===GATHER_STRIDE||id===PINCER_STEP?['move']:[];
@@ -79,6 +80,10 @@ export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:St
  if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||s.actionId===STRIKE_HARD&&s.recipients.length!==1||s.recipients.filter(p=>p.drilled).length>1)return 'Select eligible consenting squadmates';
  if(s.actionId===GATHER_TO_ME&&s.recipients.some((p,i)=>p.recipientId===a.id&&i!==s.recipients.length-1))return 'Resolve the Commander’s own movement last';
  const allowed=commanderSignalRecipients(state,a,g);
+ if(trainingTactic(s.actionId)){
+  if(!s.recipients.some(p=>p.recipientId===a.id)||s.recipients.some(p=>p.drilled||p.weaponId!==undefined||p.x!==undefined||p.y!==undefined||!allowed.some(b=>b.id===p.recipientId)))return 'Training requires the Commander and eligible consenting squadmates';
+  return;
+ }
  let projected=[...state];
  for(const p of s.recipients){
   const b=allowed.find(row=>row.id===p.recipientId),id=childId(s,p);
@@ -151,6 +156,7 @@ export function createCommanderTacticHandler(g:StrikeGeometry|undefined,lookup:L
    const result=windows.begin(working,i.action,{instance,targetId:s.targetId!,weaponId:p.weaponId!},random,p.drilled===true);
    return {...result,changes:[...debit,...(result.changes??[])]};
   }
+  if(trainingTactic(s.actionId))return {status:'continue',changes:[{id:parent.id+':training',type:'tactic.training',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>p.recipientId)}}],events:[],trace:[]};
   if(movementTactic(s.actionId)){
    for(const p of s.recipients)delegatedInstance(state,s,p,parent,lookup,g);
    return {status:'continue',changes:[{id:parent.id+':gather',type:'tactic.gather',entityId:s.commanderId,source:i.action.definition.source,data:{parentId:parent.id,recipients:s.recipients.map(p=>({recipientId:p.recipientId,x:p.x!,y:p.y!,...(p.drilled?{drilled:true}:{})}))}}],events:[],trace:[]};
@@ -204,4 +210,12 @@ export function applyGatherTactic(state:readonly Combatant[],change:StateChange,
   working=next;
  }
  return selection.actionId===PINCER_ATTACK?settlePincerAttack(working,selection.commanderId,selection.recipients.map(p=>p.recipientId)):working;
+}
+
+export function applyCommanderTraining(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined){
+ const d=change.data;
+ if(!g||change.type!=='tactic.training'||!trainingTactic(change.source.id)||typeof d.parentId!=='string'||change.id!==d.parentId+':training'||!Array.isArray(d.recipients)||d.recipients.some(id=>typeof id!=='string'))throw Error('Invalid training receipt');
+ const ids=d.recipients as string[];
+ if(commanderTacticIssue(state,{commanderId:change.entityId,actionId:change.source.id,bannerConfirmed:true,recipients:ids.map(recipientId=>({recipientId}))},g))throw Error('Training tactic unavailable');
+ return settleCommanderTraining(state,change.entityId,change.source.id,ids);
 }

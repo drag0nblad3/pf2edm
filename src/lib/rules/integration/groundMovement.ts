@@ -1,3 +1,4 @@
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from './commanderTacticAuthority';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
@@ -43,8 +44,10 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
   const jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
-  const nativeClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
-  if(nativeClimb&&(!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires a commanded construct; no Assurance check'};
+  const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
+  const trainingClimb=mode==='climb'&&commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)!==undefined;
+  const nativeClimb=constructClimb||trainingClimb;
+  if(nativeClimb&&(constructClimb&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires a commanded construct; no Assurance check'};
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
   if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
