@@ -1,10 +1,11 @@
+import {isPrototypeConstruct} from './constructCompanion';
 import {timedConsumableCheckModifiers} from './timedConsumableEffects';
 import {oracleCurseConditions} from '../../oracleClass';
 import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
 import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
 
-type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'>>;
+type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
 type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>;
 
@@ -38,6 +39,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
  * Conditions with an observer-specific scope must not become global. */
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
  if(actor.defeated)return [{condition:'defeated',reason:'Cannot act'}];
+ if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate'))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
