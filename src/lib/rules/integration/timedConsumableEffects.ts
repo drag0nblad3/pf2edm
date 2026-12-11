@@ -1,3 +1,4 @@
+import {stagedChoiceSkillModifiers,stagedChoiceWeaponAttackDrawbacks} from './temporaryMutagenSkills';
 import {sereneAttackModifiers,sereneSkillModifiers,sereneStrikeDamageModifiers} from './sereneMutagenRules';
 import type {ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
@@ -186,7 +187,7 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 }
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
- return [...sereneSkillModifiers(conditions,skill),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
+ return [...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
@@ -245,7 +246,7 @@ export function timedConsumableAllAroundVision(conditions:readonly ConditionInst
 }
 
 export function timedConsumableWeaponAttackDrawbacks(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>reviewedGrant(c)?.cognitive?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[]);
+ return [...stagedChoiceWeaponAttackDrawbacks(conditions),...conditions.flatMap(c=>reviewedGrant(c)?.cognitive?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
 }
 export function timedConsumableRecallDegreeAdjustments(conditions:readonly ConditionInstance[]):import('../resolution/checks').DegreeAdjustment[]{
  return conditions.flatMap(c=>reviewedGrant(c)?.cognitive?[{source:c.sourceId!,from:'criticalFailure' as const,to:'failure' as const}]:[]);
