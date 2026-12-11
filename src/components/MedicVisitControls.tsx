@@ -7,8 +7,8 @@ import {withinCreatureReach} from '../lib/rules/combat/gridGeometry';
 import {medicineChoices} from '../lib/playerRules';
 import {assuranceResult} from '../lib/rules/exploration/medicineFeats';
 import {firstAidChoices} from '../lib/rules/integration/nativeFirstAid';
-import {conditionTreatmentChoices} from '../lib/rules/integration/nativeConditionTreatment';
-import {doctorsVisitationRequest,doctorsConditionVisitRequest,doctorsFirstAidVisitRequest,treatConditionRequest,firstAidRequest,previewBasicAction} from '../lib/rules/integration/basicCombatActions';
+import {conditionTreatmentChoices,preventativeTreatmentChoices} from '../lib/rules/integration/nativeConditionTreatment';
+import {doctorsVisitationRequest,doctorsConditionVisitRequest,doctorsFirstAidVisitRequest,treatConditionRequest,firstAidRequest,preventativeTreatmentRequest,previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 
 export function MedicVisitControls({context}:{context:TacticalBoardViewContext}){
  const [dc,setDc]=useState(15),[assured,setAssured]=useState(false);
@@ -46,6 +46,10 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
     return preview.route==='resolver'&&preview.result.allowed?[{x,y,path:cell.path,cost:cell.cost}]:[];
   }).sort((a,b)=>a.cost-b.cost||a.y-b.y||a.x-b.x):[];
  const directRequest=(id:string)=>!target?undefined:firstAidMode&&aidSelected?firstAidRequest(id,actor.id,target.id,aidSelected.mode,useAssurance):conditionMode&&condition?treatConditionRequest(id,actor.id,target.id,condition.id):undefined;
+ const preventive=target?preventativeTreatmentChoices(actor,target).filter(name=>{
+  const preview=previewBasicAction(combatantSnapshot,preventativeTreatmentRequest('preview:preventative',actor.id,target.id,name),geometry);
+  return preview.route==='resolver'&&preview.result.allowed;
+ }):[];
  const directCandidate=directRequest('preview:direct-medicine');
  const direct=ready&&activeActionsRemaining>=cost&&directCandidate?previewBasicAction(combatantSnapshot,directCandidate,geometry):undefined;
  const directButton=direct?.route==='resolver'&&direct.result.allowed?<button type="button" className="rounded bg-[#D4A24C] text-[#11141B] px-2 py-2 font-semibold" onClick={()=>{const request=directRequest('board:direct-medicine:'+(++pilotSequence.current));if(request)dispatchBoardTransaction(request,boardStrikeGeometry());}}>Treat without moving (2◆)</button>:null;
@@ -69,6 +73,7 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
      <label className="text-[#B4BAC6]">Medicine DC <select aria-label="Visitation Medicine DC" className="bg-[#1A1F2B] text-white rounded p-1" value={selected} onChange={e=>setDc(Number(e.target.value))}>{tiers.map(t=><option key={t.dc} value={t.dc}>{t.dc}</option>)}</select></label>
      {canAssure&&<label className="text-white"><input type="checkbox" checked={useAssurance} onChange={e=>setAssured(e.target.checked)}/> Assurance</label>}
    </div>}
+   {!!preventive.length&&target&&<div className="space-y-1"><strong className="text-white">Preventative Treatment (2◆)</strong><p className="text-[#B4BAC6]">Prepare a secret check against the next matching condition within one minute.</p><div className="flex flex-wrap gap-1">{preventive.map(name=><button type="button" key={name} className="rounded bg-white/10 text-white p-2" onClick={()=>dispatchBoardTransaction(preventativeTreatmentRequest('board:preventative:'+(++pilotSequence.current),actor.id,target.id,name),boardStrikeGeometry())}>{name}</button>)}</div></div>}
    {visit&&(choices.length?<div className="flex flex-wrap gap-1">{choices.map(c=><button type="button" key={c.x+','+c.y} className="rounded bg-[#D4A24C] text-[#11141B] px-2 py-2 font-semibold" onClick={()=>dispatchBoardTransaction(requestFor('board:doctor-visit:'+(++pilotSequence.current),c.x,c.y,c.path),boardStrikeGeometry())}>({c.x+1}, {c.y+1}) · {c.cost} ft</button>)}</div>:
     <p className="text-[#B4BAC6]">{actor.flourishUsed?'Flourish already spent this turn.':!target?'Select a living party member.':'No legal native movement and treatment combination is available.'}</p>)}
  </section>;

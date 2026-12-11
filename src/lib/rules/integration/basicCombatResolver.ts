@@ -1,6 +1,6 @@
 import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
 import {FIRST_AID,nativeFirstAidEligible,createFirstAidHandler} from './nativeFirstAid';
-import {TREAT_CONDITION,nativeConditionTreatmentEligible,createConditionTreatmentHandler} from './nativeConditionTreatment';
+import {TREAT_CONDITION,PREPARE_CONDITION,nativeConditionTreatmentEligible,createConditionTreatmentHandler} from './nativeConditionTreatment';
 import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT,doctorsVisitIds} from './medicActions';
 import {createMoveThenActionHandler} from './moveThenAction';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -75,7 +75,7 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
  if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
- if(i.action.definition.id===TREAT_CONDITION)return nativeConditionTreatmentEligible(state,i,g);
+ if(i.action.definition.id===TREAT_CONDITION||i.action.definition.id===PREPARE_CONDITION)return nativeConditionTreatmentEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
  if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
@@ -191,7 +191,7 @@ const ports: ResolverPorts<Combatant[]> = {
     const facts:Record<string,import('../core/contracts').Json>={};
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
-    if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
+    if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
     if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&(r.choices?.mode==='stabilize'||r.choices?.mode==='stop-bleeding')&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
       facts['medicine.firstAidMode']=r.choices.mode;facts['medicine.assured']=r.choices.assured===true;
     }

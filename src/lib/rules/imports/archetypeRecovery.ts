@@ -24,3 +24,6 @@ const treatCondition:Spec={id:'feats:rfnEcjxIFqwlJwJT',name:'Treat Condition',le
 const holisticCare:Spec={id:'feats:1WfvvjjObPKeZyid',name:'Holistic Care',level:6,category:'Archetype',skillArchetype:true};
 export function ownsTreatCondition(owner:Owner){return ownsMedicDedication(owner)&&owns(owner,treatCondition);}
 export function ownsHolisticCare(owner:Owner){return ownsTreatCondition(owner)&&owns(owner,holisticCare);}
+
+const preventativeTreatment:Spec={id:'feats:MSqgBffcAXTg700A',name:'Preventative Treatment',level:8,category:'Archetype'};
+export function ownsPreventativeTreatment(owner:Owner){return ownsTreatCondition(owner)&&owns(owner,preventativeTreatment);}
