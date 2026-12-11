@@ -14,10 +14,11 @@ type Physical='bludgeoning'|'piercing'|'slashing';
 const physical=['bludgeoning','piercing','slashing'] as const;
 const short={bludgeoning:'B',piercing:'P',slashing:'S'} as const;
 type Modification=typeof ENTANGLING_FORM|typeof DYNAMIC_WEIGHTING|typeof COMPLEX_SIMPLICITY;
-export const weaponModificationChoices:readonly {id:Modification;name:string;label:string;types:readonly Physical[]}[]=[
+type WeaponModificationChoice={id:Modification;name:string;label:string;types:readonly Physical[]};
+export const weaponModificationChoices:readonly WeaponModificationChoice[]=[
  {id:ENTANGLING_FORM,name:'Entangling Form',label:'Weapon Innovation — primary melee weapon (Entangling Form)',types:[]},
- ...physical.map(t=>({id:DYNAMIC_WEIGHTING,name:'Dynamic Weighting',label:'Weapon Innovation — eligible one-handed melee weapon (Dynamic Weighting, versatile '+short[t]+')',types:[t]})),
- ...physical.flatMap((a,i)=>physical.slice(i+1).map(b=>({id:COMPLEX_SIMPLICITY,name:'Complex Simplicity',label:'Weapon Innovation — simple weapon (Complex Simplicity, versatile '+short[a]+' and '+short[b]+')',types:[a,b]}))),
+ ...physical.map<WeaponModificationChoice>(t=>({id:DYNAMIC_WEIGHTING,name:'Dynamic Weighting',label:'Weapon Innovation — eligible one-handed melee weapon (Dynamic Weighting, versatile '+short[t]+')',types:[t]})),
+ ...physical.flatMap((a,i)=>physical.slice(i+1).map<WeaponModificationChoice>(b=>({id:COMPLEX_SIMPLICITY,name:'Complex Simplicity',label:'Weapon Innovation — simple weapon (Complex Simplicity, versatile '+short[a]+' and '+short[b]+')',types:[a,b]}))),
 ];
 export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:Modification;versatile?:readonly Physical[]};
 type Owner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>;
@@ -38,7 +39,7 @@ function eligibleWeapon(w:WeaponAttack){
 }
 /** Validate against the unmodified source, not traits previously projected
  * onto this weapon. No implicit choice of a redundant alternate damage type. */
-function modificationEligible(w:WeaponAttack,m:NonNullable<ReturnType<typeof selectedModification>>){
+function modificationEligible(w:WeaponAttack,m:WeaponModificationChoice){
  if(!eligibleWeapon(w))return false;
  const item=lookupEquipment(w.equipmentSourceId!)!;
  const damage=item.stats.damage as {damageType?:string;die?:string}|undefined;
@@ -47,7 +48,7 @@ function modificationEligible(w:WeaponAttack,m:NonNullable<ReturnType<typeof sel
  const original=new Set([base,...types.active.flatMap(t=>t.id==='versatile'&&t.parameter?.kind==='damage-type'?[t.parameter.value]:[])]);
  if(m.id===ENTANGLING_FORM)return !w.isRanged;
  if(m.types.some(t=>original.has(t)))return false;
- if(m.id===COMPLEX_SIMPLICITY)return item.category==='simple'&&m.types.length===2&&!!damage?.die;
+ if(m.id===COMPLEX_SIMPLICITY)return item.category==='simple'&&m.types.length===2&&/^d(4|6|8|10|12)$/.test(damage?.die??'')&&!types.inputs.some(t=>['two-hand','thrown','fatal-aim','combination'].includes(t.id));
  // This initial slice excludes thrown weapons (tethered), existing two-hand
  // profiles and unsupported grip traits rather than overwrite them.
  return !w.isRanged&&item.usage==='held-in-one-hand'&&
