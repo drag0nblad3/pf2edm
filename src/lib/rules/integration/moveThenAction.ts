@@ -42,7 +42,7 @@ export function createMoveThenActionHandler(geometry:GroundGeometry|undefined,mu
  function preflight(state:readonly Combatant[],i:EffectInvocation){
    const actor=state.find(c=>c.id===i.action.context.actorId),d=child(i),s=selection(i);
    if(!actor||!d||!geometry?.strike||geometry.strike.turnOwnerId!==actor.id||!owns(actor,i.action.definition)||
-      i.action.definition.traits.action.some(t=>t.id==='flourish')&&actor.flourishUsed||
+      (i.action.definition.traits.action??[]).some(t=>t.id==='flourish')&&actor.flourishUsed||
       s.targetIds.length<d.target.min||s.targetIds.length>d.target.max)return;
    const move=planGroundMovement(state,actor.id,'stride',s.x,s.y,geometry,s.path);
    if(move.route!=='resolver'||move.path.length<2)return;
@@ -60,7 +60,7 @@ export function createMoveThenActionHandler(geometry:GroundGeometry|undefined,mu
    const effects=ports();
    return runSequentialActivity(state,saved,{
      mutate,
-     initialize(){return {changes:i.action.definition.traits.action.some(t=>t.id==='flourish')?
+     initialize(){return {changes:(i.action.definition.traits.action??[]).some(t=>t.id==='flourish')?
        [{id:parent.id+':flourish',entityId:parent.actorId,type:'strike.flourish',source:i.action.definition.source,data:{}}]:[]};},
      prepare(working,_saved,index){
        if(index===0){
