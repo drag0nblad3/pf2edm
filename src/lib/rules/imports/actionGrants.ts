@@ -47,6 +47,7 @@ const archetypeActions:Partial<Record<GrantedActionId,Parameters<typeof ownedArc
  'activity:double-slice':'doubleSlice',
  'activity:quick-draw':'quickDraw',
  'reaction:reactive-shield':'reactiveShield',
+ 'reaction:shield-block':'vikingWeapons',
  'activity:flurry-of-blows':'flurryOfBlows',
 };
 const canonical=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
