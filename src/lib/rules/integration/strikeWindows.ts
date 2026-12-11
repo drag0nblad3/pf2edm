@@ -1,4 +1,4 @@
-import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange} from './guardianIntercept';
+import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {defensiveCandidates,applyDefensiveReaction} from './strikeDefensiveReactions';
 import {STRIKE_SPLASH,applyStrikeSplashChange,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {AUTHORED_NPC_STOCK,applyAuthoredNpcStockChange} from './npcAttackStock';
@@ -60,8 +60,8 @@ function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:P
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
  const mitigated=resolveDamagePackets(defender,plan.packets,exploit,plan.damageSource);
  // Ordinary direct damage is redirected before the original target's IWR/hardness is spent.
- if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor){
-  const trigger=event(input,'damage.before',{window:'intercept',packets:json(mitigated.mitigatedPackets),amount:mitigated.total});
+ if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor&&!plan.affliction&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalInterceptPackets(plan.packets)){
+  const trigger=event(input,'damage.before',{window:'intercept',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'intercept',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);

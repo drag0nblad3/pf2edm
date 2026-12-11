@@ -14,12 +14,17 @@ const action={id:INTERCEPT_ATTACK,traits:[],reaction:true};
 const marker='Intercepting Attack' as const;
 type Placement={kind:'stay'}|{kind:'move';plan:Extract<GroundPlan,{route:'resolver'}>};
 
+/** Intercept is currently authorized for complete raw physical packet batches,
+ * never a mixed hit or damage already reduced by the original recipient. */
+export function rawPhysicalInterceptPackets(packets:readonly DamagePacket[]):boolean{
+ return Array.isArray(packets)&&packets.length>0&&packets.every(p=>!!p&&typeof p.type==='string'&&physicalDamage(p.type)&&Number.isSafeInteger(p.amount)&&p.amount>=0&&(p.precision===undefined||Number.isSafeInteger(p.precision)&&p.precision>=0&&p.precision<=p.amount))&&packets.some(p=>p.amount>0);
+}
 function ownsIntercept(actor:Combatant){
  return actor.side==='pc'&&actor.className==='Guardian'&&actor.level>=1&&actor.feats?.some(f=>f.category==='Feature'&&f.level===1&&f.publishedFeatSourceId==='class-features:uSRq2tneVCknhI0P')===true;
 }
 export function interceptPlacement(state:readonly Combatant[],reactor:Combatant,ally:Combatant,attacker:Combatant,g:StrikeGeometry):Placement|undefined{
  if(!ownsIntercept(reactor)||!combatReactionEligible(reactor,action)||reactor.conditions.some(c=>c.name==='Confused'||c.name==='Fleeing')||
- reactor.id===ally.id||ally.side==='enemy'||ally.defeated||attacker.side!=='enemy'||reactor.mountedOnId||reactor.mountedRiderId||reactor.companionKind)return;
+ reactor.id===ally.id||ally.side!==reactor.side||ally.defeated||attacker.side!=='enemy'||reactor.mountedOnId||reactor.mountedRiderId||reactor.companionKind||ally.companionKind||reactor.masterCombatantId||ally.masterCombatantId||state.some(c=>c.masterCombatantId===reactor.id||c.masterCombatantId===ally.id))return;
  const extended=attacker.conditions.some(c=>c.name==='Taunted'&&c.sourceId===reactor.id&&c.expiresOnId===reactor.id);
  const distance=creatureDistanceFt(reactor,ally);
  if(distance>(extended?15:10))return;
@@ -46,7 +51,7 @@ export function interceptRecipient(state:readonly Combatant[],allyId:string,even
 export function interceptCandidates(state:readonly Combatant[],event:RuleEvent,g:StrikeGeometry):ReactionChoice[]{
  const ally=state.find(c=>c.id===event.targetIds[0]),attacker=state.find(c=>c.id===event.actorId);
  if(event.data.window!=='intercept'||!ally||!attacker||event.targetIds.length!==1||interceptRecipient(state,ally.id,event.id)||
- !Array.isArray(event.data.packets)||!(event.data.packets as unknown as DamagePacket[]).some(p=>p.amount>0&&physicalDamage(p.type)))return [];
+ !Array.isArray(event.data.packets)||!rawPhysicalInterceptPackets(event.data.packets as unknown as DamagePacket[]))return [];
  return state.filter(c=>!!interceptPlacement(state,c,ally,attacker,g)).map(c=>({
   id:JSON.stringify([event.id,c.id,INTERCEPT_ATTACK]),eventId:event.id,reactorId:c.id,actionId:INTERCEPT_ATTACK}));
 }
