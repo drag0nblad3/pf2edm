@@ -4,6 +4,7 @@ import {findDedication} from '../../../data/archetypes/dedications';
 import {lookupCompendiumFeat,lookupCompendiumSpell,normalizeRulesName,type CompendiumFeat} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniCompendiumFeat,isDniCompendiumSpell} from '../../compendium/contentDni';
+import {reviewedCastingDedication} from './archetypeDedicationAcquisition';
 import {getArchetypeSlotsForRankAtLevel} from '../../pf2eClassProgression';
 
 type Skills=Partial<Record<SkillKey,number>>;
@@ -89,20 +90,30 @@ export function bindImportedArchetypePools(pools:readonly SpellcasterProfile[],f
  * exact-rank path; learned extras are never deleted. */
 export function archetypeSpellChoices(sc:SpellcasterProfile,feats:readonly ImportedFeat[],level:number,skills:Skills){
  const entitlement=reviewedArchetypeSlots(sc,feats,level,skills);
- if(!entitlement||entitlement.fullList)return [];
- return Object.entries(entitlement.slotsMax).flatMap(([key,slots])=>{
+ if(!entitlement)return [];
+ const root=feats.find(f=>f.publishedFeatSourceId===sc.archetypeDedicationSourceId);
+ const source=root&&lookupCompendiumFeat(root.name),def=root&&findDedication(root.name);
+ const knownCantrips=sc.spells.filter(s=>(s.rank===0||s.isCantrip)&&!s.isFocus&&!s.isInnate).length;
+ const limit=sc.archetypeCantripAcquisition&&source&&reviewedCastingDedication(source)?def?.spellcasting?.cantripsKnown??0:0;
+ const cantripChoices=limit>knownCantrips?[{rank:0,remaining:limit-knownCantrips}]:[];
+ if(entitlement.fullList)return cantripChoices;
+ return [...cantripChoices,...Object.entries(entitlement.slotsMax).flatMap(([key,slots])=>{
   const rank=Number(key);
   if((sc.slotsMax[rank]??0)!==slots)return [];
   const limit=sc.castingType==='spontaneous'?slots:['Wizard','Magus','Witch','Necromancer'].includes(entitlement.owner)?2:0;
   const known=sc.spells.filter(s=>s.rank===rank&&!s.isFocus&&!s.isCantrip&&!s.isInnate).length;
   return limit>known?[{rank,remaining:limit-known}]:[];
- });
+ })];
 }
 export function acquireArchetypeSpell(sc:SpellcasterProfile,feats:readonly ImportedFeat[],level:number,skills:Skills,rank:number,name:string):SpellcasterProfile{
  if(!archetypeSpellChoices(sc,feats,level,skills).some(c=>c.rank===rank))return sc;
  const spell=lookupCompendiumSpell(name);
  if(!spell?.sourceId||isDniCompendiumSpell(spell)||spell.r!==rank||spell.fo||!spell.tr.includes(sc.tradition)||spell.ra&&spell.ra!=='common'||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
- return {...sc,spells:[...sc.spells,resolveSpellEntry(spell.n,rank,sc.tradition,level)]};
+ const entry=resolveSpellEntry(spell.n,rank,sc.tradition,level);
+ if(entry.publishedSpellSourceId!==spell.sourceId||entry.ruleStatus==='custom'||rank===0&&!entry.isCantrip)return sc;
+ const prepared=sc.preparedCantrips??[];
+ const entitlement=reviewedArchetypeSlots(sc,feats,level,skills);
+ return {...sc,spells:[...sc.spells,entry],...(rank===0&&sc.castingType==='prepared'&&entitlement&&prepared.length<entitlement.cantripsPrepared?{preparedCantrips:[...prepared,entry.name]}:{})};
 }
 
 type CasterOwner=Pick<import('../../../types/pf2e').CharacterSheet,'feats'|'level'|'skills'>;
