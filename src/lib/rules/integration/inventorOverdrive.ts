@@ -1,6 +1,5 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
-import {characterSourceRevision} from '../../characterSourceFacts';
-import {exclusiveScopedEffect,replaceExclusiveScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {actionDisruption} from '../effects/conditionChecks';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -12,23 +11,9 @@ import {checkCreatureLine} from '../combat/visibility';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {applyCombatDamage} from './combatDamage';
 
-const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-export const OVERDRIVE='actions:3D9kGfwg4LUZBR9A';
-const effect='feat-effects:1XlJ9xLzL19GHoOL';
-const cooldown=OVERDRIVE+':cooldown';
-const options=['failure','success','critical-success'] as const;
-type Mode=typeof options[number];
-const owned=(a:Combatant)=>characterSourceRevision===revision&&a.className==='Inventor'&&a.side==='pc'&&a.level>=1&&!!a.feats?.some(f=>f.publishedFeatSourceId===OVERDRIVE&&f.actions===1&&f.level===1&&(!f.sourceLink||f.sourceLink.documentId===OVERDRIVE&&f.sourceLink.revision===revision));
-function read(a:Combatant,sourceId:string):SourceScopedEffect|undefined{
- const value=exclusiveScopedEffect(a.sourceScopedEffects??[],a.id,sourceId);
- if(!value||value.targetId!==a.id||value.duration.kind!=='turns'||value.duration.actorId!==a.id||value.duration.boundary!=='start')return;
- return value;
-}
-export function activeOverdrive(a:Combatant){
- if(!owned(a))return;
- const value=read(a,effect);
- return value&&options.includes(value.option as Mode)?value:undefined;
-}
+import {OVERDRIVE,activeOverdrive,owned,read,effect,cooldown,options,type Mode} from './inventorOverdriveState';
+export {OVERDRIVE,activeOverdrive} from './inventorOverdriveState';
+
 export function overdriveStrikeDamage(a:Combatant){
  const active=activeOverdrive(a);
  const int=a.playerAttributes?.int;
