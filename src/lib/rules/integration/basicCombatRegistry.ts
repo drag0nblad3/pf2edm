@@ -22,7 +22,7 @@ import { wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
 import {combatRepairDefinitions} from './combatRepair';
 import {treatConditionDefinition} from './nativeConditionTreatment';
-import {doctorsVisitationDefinition} from './medicActions';
+import {doctorsVisitationDefinition,doctorsConditionVisitDefinition} from './medicActions';
 import {battleMedicineDefinition} from './nativeBattleMedicine';
 import {cleanPenaltyDefinition} from './compiledPenaltyInteract';
 import {ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
@@ -74,6 +74,7 @@ registry.registerAction(cleanPenaltyDefinition);
 for(const action of combatRepairDefinitions)registry.registerAction(action);
 registry.registerAction(battleMedicineDefinition);
 registry.registerAction(doctorsVisitationDefinition);
+registry.registerAction(doctorsConditionVisitDefinition);
 registry.registerAction(treatConditionDefinition);
 registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},
  costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(DEVOTED_GUARDIAN+':ward',{operation:'grant-target',name:'Devoted Guardian',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:'held-shield-protection'})]});
