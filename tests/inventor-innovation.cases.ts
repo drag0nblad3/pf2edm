@@ -216,3 +216,28 @@ import {repairConstructVitality,rebuildConstruct} from '../src/lib/campaigns/con
  assert.deepEqual(agedConstructVitality(stable,660).breakage.breakRounds,[]);
  assert.deepEqual(companionVitality([owner])[owner.id][proto.id],{hp:proto.maxHp,destroyed:false,breakage:{sparking:0,breakRounds:[]}});
 }
+
+import {constructChoiceOptions,ownedPrototype,selectedConstructChoice} from '../src/lib/rules/integration/constructCompanion';
+import {planConstructEmergencyRound} from '../src/lib/campaigns/constructEmergencyRecovery';
+import {constructCheckpointIssue} from '../src/lib/campaigns/companionVitality';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const value=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!.label;
+ const owner=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value}:c)});
+ const construct=owner.companions?.find(c=>c.constructPrototype);assert.ok(construct);
+ assert.equal(innovationConstructionIssue(owner),undefined);
+ assert.ok(ownedPrototype(owner,construct));assert.equal(selectedConstructChoice(owner)?.modification,'accelerated-mobility');
+ assert.equal(construct.speedFt,40);assert.equal(construct.maxHp,18);assert.equal(owner.weaponInnovation,undefined);
+ assert.ok(innovationConstructionIssue({...owner,companions:[]}));
+ const badChoice={...construct,constructPrototype:{...construct.constructPrototype!,modification:'wonder-gears' as const}};
+ assert.equal(ownedPrototype({...owner,companions:[badChoice]},badChoice),false);
+ const ledger={[owner.id]:{[construct.id]:{hp:0,destroyed:false,breakage:{sparking:1,breakRounds:[100]},atSeconds:0}}};
+ const stabilized=planConstructEmergencyRound([owner],ledger,[],()=>20,0);assert.ok(stabilized);
+ assert.deepEqual(stabilized.entries[owner.id][construct.id],{hp:0,destroyed:false,breakage:{sparking:0,breakRounds:[99]},atSeconds:6});
+ const destroyed=planConstructEmergencyRound([owner],{[owner.id]:{[construct.id]:{...ledger[owner.id][construct.id],breakage:{sparking:3,breakRounds:[100]}}}},[],()=>1,0);
+ assert.deepEqual(destroyed?.entries[owner.id][construct.id],{hp:0,destroyed:true,breakage:{sparking:0,breakRounds:[99]},atSeconds:6});
+ const unit={...actor,id:'comb-comp-'+construct.id,masterCombatantId:'comb-pc-'+owner.id,companionKind:'minion',constructPrototype:construct.constructPrototype,constructBreakage:{sparking:1,breakRounds:[100]},maxHp:construct.maxHp,currentHp:0,defeated:false,actionsRemaining:0} as Combatant;
+ assert.equal(constructCheckpointIssue([owner],[unit]),undefined);
+ assert.ok(constructCheckpointIssue([owner],[{...unit,actionsRemaining:1}]));
+ assert.ok(constructCheckpointIssue([owner],[]));
+}
