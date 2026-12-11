@@ -122,7 +122,12 @@ export function constructDebitAllowed(state:readonly Combatant[],a:Combatant,cos
  if(!isPrototypeConstruct(a))return true;
  const owner=state.find(c=>c.id===a.masterCombatantId);
  if(!owner||!isOwnedConstructInnovation(state,owner,a)||a.defeated||a.currentHp<=0)return false;
- return a.commandedThisTurn===true||autonomousConstructAction(a)&&cost===1&&['basic:stride','stride','basic:strike','strike'].includes(kind)&&a.actionsRemaining===1;
+ if(a.commandedThisTurn===true)return true;
+ if(!autonomousConstructAction(a)||a.quickenedAction||a.tandemBonusAction)return false;
+ // Native Strike rechecks geometry after payment with a zero-cost validation.
+ // A new action still needs the one-action pool; no zero-cost grant is created.
+ return cost===1&&['basic:stride','stride','basic:strike','strike'].includes(kind)&&a.actionsRemaining===1||
+  cost===0&&kind==='strike'&&a.actionsRemaining===0;
 }
 /** A commanded minion acts during its owner's turn but spends its own pool. */
 export function actsOnOwnerTurn(a:Combatant,turnOwnerId:string|undefined){
