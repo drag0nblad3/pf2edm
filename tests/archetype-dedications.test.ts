@@ -17,6 +17,7 @@ import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 import {sneakAttackProfile} from '../src/lib/rules/integration/sneakAttack';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {ownedMaximumHpBonus,ownedMaximumHpDelta} from '../src/lib/rules/imports/ownedVitalityRuntime';
 
 // ---------------------------------------------------------------- Data vs the Foundry archive
 const archive = new Map<string, any>();
@@ -357,6 +358,31 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(damage(true).precisionDmg,4);
   assert.equal(damage(false).precisionDmg,0);
   assert.equal(damage(true,true).precisionDmg,8);
+}
+
+// Every published Resiliency domain counts its own source increments only.
+{
+  const sheet=build('Wizard',4,{});
+  const row=(name:string,level:number):ImportedFeat=>{
+    const source=lookupCompendiumFeat(name)!;
+    return {...sheet.feats[0],name,id:'hp-'+name,category:'Archetype',level,actions:'passive',sourceBook:source.src,publishedFeatSourceId:source.sourceId,sourceLink:undefined,slot:'Free Archetype '+level};
+  };
+  for(const name of ['Barbarian','Champion','Exemplar','Fighter','Guardian','Monk','Ranger']){
+    const root=row(name+' Dedication',2),res=row(name+' Resiliency',4);
+    const owner={id:'hp',className:'Wizard',level:4,feats:[root,res]};
+    assert.equal(ownedMaximumHpBonus(owner),6,name);
+    assert.equal(ownedMaximumHpBonus({...owner,feats:[res]}),0);
+    assert.equal(ownedMaximumHpBonus({...owner,className:'Barbarian'}),0);
+  }
+  const f=[row('Fighter Dedication',2),row('Fighter Resiliency',4)];
+  const before={id:'hp',className:'Wizard',level:4,feats:f};
+  const after={...before,level:6,feats:[...f,row('Reactive Striker',6),row('Rogue Dedication',2)]};
+  assert.equal(ownedMaximumHpDelta(before,after),3);
+  assert.equal(ownedMaximumHpBonus({...after,feats:[...after.feats,after.feats[2]]}),9);
+  assert.equal(ownedMaximumHpBonus({...before,className:'Fighter'}),0);
+  const baseline=build('Wizard',4,{freeArchetypeFeats:['Fighter Dedication']});
+  const resilient=build('Wizard',4,{freeArchetypeFeats:['Fighter Dedication','Fighter Resiliency']});
+  assert.equal(resilient.maxHp-baseline.maxHp,6);
 }
 
 console.log(`Archetype dedication regressions passed (${DEDICATIONS.length} dedications).`);
