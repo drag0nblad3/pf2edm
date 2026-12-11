@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {EXPLODE,wieldedInnovation} from './inventorInnovation';
+import {EXPLODE,activeInnovationItemId} from './inventorInnovation';
 import {UNSTABLE_EFFECT,unstableReady} from './inventorUnstable';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -28,14 +28,14 @@ export function explodeTargets(state:readonly Combatant[],a:Combatant,g:StrikeGe
  return state.filter(c=>c.id!==a.id&&!c.defeated&&creatureDistanceFt(a,c)<=5&&!checkCreatureLine(a,c,g.tileMap,5).blocked);
 }
 export function explodeRecipient(state:readonly Combatant[],a:Combatant,target:Combatant,g:StrikeGeometry|undefined){
- return !!g&&g.turnOwnerId===a.id&&!!wieldedInnovation(a)&&explodeTargets(state,a,g).some(c=>c.id===target.id);
+ return !!g&&g.turnOwnerId===a.id&&!!activeInnovationItemId(a)&&explodeTargets(state,a,g).some(c=>c.id===target.id);
 }
 export function explodeCover(a:Combatant,target:Combatant,g:StrikeGeometry){
  return [{source:'area:cover',type:'circumstance' as const,value:getAreaCoverBonus(target,a.x,a.y,g.tileMap)}];
 }
 export function explodeIssue(state:readonly Combatant[],actorId:string,targetIds:readonly string[],g:StrikeGeometry|undefined):string|undefined{
  const a=state.find(c=>c.id===actorId);
- if(!g||!a||g.turnOwnerId!==a.id||!unstableReady(a)||!Number.isSafeInteger(a.classDC)||!a.feats?.some(f=>f.publishedFeatSourceId===EXPLODE&&f.actions===2&&f.level===1))return 'Requires owned Explode and a functioning wielded innovation';
+ if(!g||!a||g.turnOwnerId!==a.id||!unstableReady(a)||!Number.isSafeInteger(a.classDC)||!a.feats?.some(f=>f.publishedFeatSourceId===EXPLODE&&f.actions===2&&f.level===1))return 'Requires owned Explode and a functioning equipped innovation';
  if(combatActionRestrictions(a,{id:EXPLODE,traits}).length||actionDisruption(projectCombatConditions(a),{id:EXPLODE,traits})||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Explode manipulation is restricted';
  if(g.legacyDynamicStrike||g.reviewedAuras||g.regeneration?.grants.length||state.some(c=>c.regenerationState||c.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
  if(reactiveStrikeCandidates(a,a,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked).length)return 'Explode needs a manipulation reaction window';
