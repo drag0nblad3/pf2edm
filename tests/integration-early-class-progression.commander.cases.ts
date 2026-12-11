@@ -86,3 +86,31 @@ import {hero,enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoi
  assert.equal(commanderTrainingSpeed(end(afterEnd),MOUNTAINEERING_TRAINING),undefined);
  assert.ok(commanderTrainingCheckpointIssue([ {...snapshot.state[0],feats:[]},...snapshot.state.slice(1)],snapshot.state[1]));
 }
+
+
+import {COORDINATING_MANEUVERS} from '../src/lib/rules/integration/commanderTactics';
+import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+
+{
+ const draft=createRecommendedDraft('Commander',1);
+ const names=['Coordinating Maneuvers','Gather to Me!','Shields Up!','Strike Hard!','Reload!'];
+ draft.taggedClassChoices=defaultTaggedClassChoices('Commander',1).map((c,i)=>({...c,value:names[i]}));
+ const pc=buildCharacterSheetFromDraft(draft);
+ const held={...pc,inventory:pc.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};
+ const commander:Combatant={...hero,className:'Commander',feats:pc.feats,commanderBanner:projectCommanderBanner(held),carriedItems:ordinaryCombatItems(held),heldItemHands:{[COMMANDER_BANNER_ITEM]:1},daily:{...pc.daily,preparedTactics:names.slice(0,3),commanderSquadmateIds:['ally']}};
+ const ally:Combatant={...hero,id:'ally',sourceCharacterId:'ally',x:0,y:1,actionsRemaining:0,reactionAvailable:false};
+ const encounter={...geometry.encounter,id:'coordinating-maneuvers'};
+ const g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ const state=[commander,ally,{...enemy,x:7,y:7}];
+ const selection={commanderId:commander.id,actionId:COORDINATING_MANEUVERS,bannerConfirmed:true,recipients:[{recipientId:ally.id,x:1,y:1}]};
+ assert.equal(commanderTacticIssue(state,selection,g.strike),undefined);
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('coordinating-step',selection),0,g,{next:()=>0.5}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[1].x,1);
+ assert.equal(result.state[1].actionsRemaining,0);
+ assert.equal(result.state[1].reactionAvailable,false);
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[{...selection.recipients[0],drilled:true}]},g.strike));
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,x:1,y:0}]},g.strike));
+}
