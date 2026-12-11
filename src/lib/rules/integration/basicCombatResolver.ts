@@ -20,7 +20,7 @@ import {TAUNT} from './guardianActions';
 import {createTauntHandler,applyTauntChange,TAUNT_EFFECT} from './guardianTauntAction';
 import {createOverdriveHandler} from './inventorOverdriveAction';
 import {CIRCLE_OF_SPIRITS,createCircleHandler} from './animistCircle';
-import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction,applyGatherTactic,applyCommanderTraining} from './commanderTactics';
+import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCommanderTacticHandler,applyDelegatedTacticDefense,applyDrilledReaction,applyGatherTactic,applyCommanderTraining,applyPassageOfLines} from './commanderTactics';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
@@ -89,7 +89,7 @@ import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as 
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike):c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createConstructFirstAidHandler(geometry?.strike));

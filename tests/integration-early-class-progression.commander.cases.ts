@@ -114,3 +114,28 @@ import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
  assert.ok(commanderTacticIssue(state,{...selection,recipients:[{...selection.recipients[0],drilled:true}]},g.strike));
  assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,x:1,y:0}]},g.strike));
 }
+
+
+import {PASSAGE_OF_LINES,projectAdjacentSwap} from '../src/lib/rules/integration/commanderTactics';
+{
+ const draft=createRecommendedDraft('Commander',1),names=['Passage of Lines','Gather to Me!','Shields Up!','Strike Hard!','Reload!'];
+ draft.taggedClassChoices=defaultTaggedClassChoices('Commander',1).map((c,i)=>({...c,value:names[i]}));
+ const pc=buildCharacterSheetFromDraft(draft);
+ const commander:Combatant={...hero,className:'Commander',feats:pc.feats,commanderBanner:projectCommanderBanner(pc),daily:{...pc.daily,preparedTactics:names.slice(0,3),commanderSquadmateIds:['first']}};
+ const first:Combatant={...hero,id:'first',sourceCharacterId:'first',x:0,y:1,conditions:[{name:'Prone'},{name:'Taking Cover'}]};
+ const second:Combatant={...hero,id:'second',sourceCharacterId:'second',x:1,y:1};
+ const encounter={...geometry.encounter,id:'passage-of-lines'},g={...geometry,encounter,strike:{...geometry.strike,encounter}};
+ const state=[commander,first,second,{...enemy,x:7,y:7}];
+ const selection={commanderId:commander.id,actionId:PASSAGE_OF_LINES,bannerConfirmed:true,recipients:[{recipientId:first.id,swapWithId:second.id}]};
+ assert.equal(commanderTacticIssue(state,selection,g.strike),undefined);
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),commanderTacticRequest('swap-allies',selection),0,g,{next:()=>0.5}).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[1].x,1);assert.equal(result.state[2].x,0);
+ assert.equal(result.state[1].actionsRemaining,3);assert.equal(result.state[2].reactionAvailable,true);
+ assert.ok(result.state[1].conditions.some(c=>c.name==='Prone'));
+ assert.ok(!result.state[1].conditions.some(c=>c.name==='Taking Cover'));
+ assert.equal(projectAdjacentSwap([commander,{...first,conditions:[{name:'Immobilized'}]},second],first.id,second.id,g.strike),undefined);
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[{recipientId:second.id,swapWithId:first.id}]},g.strike));
+ assert.ok(commanderTacticIssue(state,{...selection,recipients:[...selection.recipients,{recipientId:commander.id,swapWithId:first.id}]},g.strike));
+}
