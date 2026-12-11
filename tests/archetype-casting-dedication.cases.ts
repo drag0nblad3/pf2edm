@@ -63,6 +63,20 @@ export function runCastingDedicationCases(base:CharacterSheet){
    const prepared=name==='Witch'?1:2;
    if(sc.castingType==='prepared')assert.equal(filled.preparedCantrips?.length,prepared);
    assert.equal(buildCastOptions({...pc,spellcasters:[filled]}).filter(o=>o.kind==='cantrip').length,prepared);
+   const followUps:Record<string,string>={Wizard:'Arcane School Spell',Druid:'Order Spell',Oracle:'First Revelation',Sorcerer:'Basic Bloodline Spell'};
+   const follow=followUps[name]&&lookupCompendiumFeat(followUps[name]);
+   if(follow){
+    const advanced={...pc,level:4,focusPointsMax:0,focusPointsCurrent:0,focusSpells:[],
+     spellcasters:[{...filled,attackBonus:filled.attackBonus+2,spellDC:filled.spellDC+2}]};
+    const nextIndex=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+    const next=acquireAdvancementFeat(advanced,{slotIndex:nextIndex,sourceId:follow.sourceId!},true);
+    assert.ok(next.ok,JSON.stringify(next));
+    assert.equal(next.character.focusPointsMax,1);
+    assert.equal(next.character.focusSpells.length,1);
+    assert.equal(next.character.spellcasters[0],advanced.spellcasters[0]);
+    const cast=buildCastOptions(next.character).find(o=>o.kind==='focus');
+    assert.equal(cast?.casterIndex,0);
+   }
   }
  }
 }
