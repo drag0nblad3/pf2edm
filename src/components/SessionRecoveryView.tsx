@@ -191,7 +191,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && quickCrafter && quickCrafter.id!==bestCrafter?.id && (
                     <button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleRepairShield(quickCrafter,pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium disabled:opacity-45">
-                      Quick Repair ({quickCrafter.name}, 1 min)
+                      Quick Repair ({quickCrafter.name}, {repairMinutes(quickCrafter)} min)
                     </button>
                   )}
                   {pc.shield && shieldHp>0 && shieldHp<pc.shield.maxHp && assuranceCrafter && (

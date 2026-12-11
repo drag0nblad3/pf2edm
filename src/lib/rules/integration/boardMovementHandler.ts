@@ -8,7 +8,8 @@ import {actorFor,mutate} from './basicCombatState';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
-import {reviewedFlySpeed,reviewedSwimSpeed,movementAllowanceFt} from '../combat/reachability';
+import {canUseSwim} from '../combat/waterMovement';
+import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -41,7 +42,7 @@ return createMovementWindowHandler<Combatant[]>({
       const [x,y]=key.split(',').map(Number);
       points.push({x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)});
     }
-    const mode=movementMode(invocation.action.definition.id),jumping=mode==='leap'||mode==='quick_jump';
+    const mode=movementMode(invocation.action.definition.id),jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
     return {points:jumping?[points[0],points[points.length-1]]:points,cost,suppressReactions:f['movement.suppressReactions']===true,...(jumping?{kind:'jump' as const}:{})};
   },
   position:(state,id)=>actorFor(state,id),
@@ -51,9 +52,9 @@ return createMovementWindowHandler<Combatant[]>({
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
       actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(reviewedSwimSpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!canUseSwim(actor)||(actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:geometry.strike?.turnOwnerId)!==actor.id||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
-    if(mode==='leap'||mode==='quick_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
+    if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
     const projected={...actor,...next};
     if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
     const raw=invocation.action.context.facts['movement.path'];
@@ -70,7 +71,7 @@ return createMovementWindowHandler<Combatant[]>({
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry)return null;
     const mode=movementMode(invocation.action.definition.id);
-    if(mode==='leap'||mode==='quick_jump'){
+    if(mode==='leap'||mode==='quick_jump'||mode==='long_jump'){
       const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).get(tileKey(to.x,to.y));
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }

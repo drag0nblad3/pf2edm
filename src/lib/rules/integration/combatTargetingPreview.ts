@@ -6,13 +6,14 @@ import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '
 import { getBurstCells } from '../combat/areaGeometry';
 import { computeReachableCells, reviewedHorizontalFlightCells, type ReachableCell } from '../combat/reachability';
 import {jumpCells} from '../combat/jumping';
+import {runUpJumpCells} from './runUpJump';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
 import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
 type Point = { x: number; y: number };
-export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step' | 'leap' | 'quick_jump' | 'sneak';
+export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step' | 'leap' | 'quick_jump' | 'long_jump' | 'swim' | 'sneak';
 export interface ChargePreviewDraft { actorId: string; first?: Point; second?: Point }
 
 interface MapContext {
@@ -118,6 +119,7 @@ export function buildReachableMovementPreview({ activeCombatant, moveMode, encou
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string,ReachableCell>();
     }
+    if(moveMode==='long_jump')return runUpJumpCells(activeCombatant,encounter,tileMap,combatants);
     if(moveMode==='leap'||moveMode==='quick_jump'){
       if(moveMode==='quick_jump'&&quickJumpAssuranceActorId&&quickJumpAssuranceActorId!==activeCombatant.id)return new Map<string,ReachableCell>();
       return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants,moveMode==='quick_jump'&&!!quickJumpAssuranceActorId);

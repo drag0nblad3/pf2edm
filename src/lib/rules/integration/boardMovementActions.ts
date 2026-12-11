@@ -6,6 +6,7 @@ import type { ActionRequest } from '../core/contracts';
 import { allowsLegacyGroundMovement, planGroundMovement, type GroundGeometry, type BoardMoveMode as ResolverMoveMode } from './groundMovement';
 import { planSuddenCharge } from './suddenCharge';
 import { planRunningReload } from './runningReload';
+import {longJumpRequest} from './runUpJump';
 import { runningReloadRequest } from './basicCombatActions';
 import { movementSuppressesReactions, type LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
@@ -48,7 +49,7 @@ interface BoardMovementContext {
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
 export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, triggerUnitSlide, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
-    if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode))return;
+    if(!canPay(activeCombatant,moveMode==='sudden_charge'||moveMode==='long_jump'?2:1,moveMode))return;
     if (activeCombatant.mountedOnId) {
       pushLog({
         actorName: activeCombatant.name,
@@ -69,6 +70,10 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       if(moveMode==='tumble'&&!combatants.some(c=>c.id===passedEnemyId&&!c.defeated))return;
     }
 
+    if(moveMode==='long_jump'){
+      if(dispatchBoardTransaction(longJumpRequest('board:long-jump:'+(++pilotSequence.current),activeCombatant.id,x,y),boardStrikeGeometry()))setMoveMode('none');
+      return;
+    }
     if(moveMode==='sudden_charge'){
       if(!chargeDraft||chargeDraft.actorId!==activeCombatant.id||chargeDraft.second){return;}
       const geometry=boardStrikeGeometry();
@@ -92,7 +97,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoic
       if(dispatchBoardTransaction(runningReloadRequest('board:running-reload:'+(++pilotSequence.current),activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
       return;
     }
-    if(moveMode==='step'||moveMode==='stride'||moveMode==='crawl'||moveMode==='tumble'||moveMode==='climb'||moveMode==='sneak'||moveMode==='leap'||moveMode==='quick_jump'||moveMode==='fly'){
+    if(moveMode==='step'||moveMode==='stride'||moveMode==='crawl'||moveMode==='tumble'||moveMode==='climb'||moveMode==='sneak'||moveMode==='leap'||moveMode==='quick_jump'||moveMode==='fly'||moveMode==='swim'){
       if(dispatchGroundMove(activeCombatant,moveMode,x,y,cellInfo.path,!!assuranceChoice)){
         setMoveMode('none');return;
       }

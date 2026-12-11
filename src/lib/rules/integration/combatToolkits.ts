@@ -32,6 +32,14 @@ export function battleMedicineToolkit(actor:Combatant):CombatToolkitFacts|undefi
   (i.toolkit.worn?availableHands(actor)>0:actor.heldItemHands?.[i.id]===i.hands&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
   .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)[0];
 }
+/** Repair needs both hands, including any hand already holding the kit. */
+export function combatRepairToolkit(actor:Combatant):CombatToolkitFacts|undefined{
+ if(actor.side!=='pc'||!actor.heldWeaponHands)return;
+ const free=availableHands(actor);
+ return actor.carriedItems?.filter(i=>i.toolkit?.kind==='repair'&&
+ (i.toolkit.worn?free===2:actor.heldItemHands?.[i.id]===i.hands&&free+i.hands===2&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
+ .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)[0];
+}
 export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatToolkitFacts,extra:readonly NumericModifier[]=[]):number{
  if(skills[kit.kind]!==skill||!kit.bonus)return resolveCombatSkillCheck(actor,skill,extra).total;
  const modifier:NumericModifier={source:kit.sourceId,type:'item',value:kit.bonus};

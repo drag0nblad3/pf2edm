@@ -1,3 +1,4 @@
+import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {radialFollowupDefinitions} from './radialStrikeFollowup';
 import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
@@ -19,6 +20,7 @@ import {enemyRetchDefinition} from './enemyRetch';
 import { morayJawsDefinition } from './morayJaws';
 import { wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict';
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
+import {combatRepairDefinitions} from './combatRepair';
 import {cleanPenaltyDefinition} from './compiledPenaltyInteract';
 import {ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import { wolfKnockdownDefinition } from './packAnimals';
@@ -50,7 +52,7 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
 export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', SWIM='basic:swim', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
-export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':'stride';
+export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride';
 export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP] as readonly string[];
 export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
@@ -64,6 +66,7 @@ registry.registerAction(definition);
 registry.registerAction(weaponParryDefinition);
 for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
+for(const action of combatRepairDefinitions)registry.registerAction(action);
 registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},
  costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(DEVOTED_GUARDIAN+':ward',{operation:'grant-target',name:'Devoted Guardian',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:'held-shield-protection'})]});
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
@@ -144,6 +147,7 @@ registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
 registry.registerAction(dockhandSwigDefinition);

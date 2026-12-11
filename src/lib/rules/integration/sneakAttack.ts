@@ -1,4 +1,12 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+
+/** The class and archetype grant one shared precision damage profile, never
+ * two stacked copies. Imported class/monster dice retain their old authority. */
+export function sneakAttackProfile(actor:Pick<Combatant,'side'|'className'|'level'|'feats'|'sneakAttackDice'|'sneakAttackDie'>){
+ if(actor.className?.trim().toLowerCase()!=='rogue'&&ownedArchetypeGrant(actor,'sneakAttack'))return {count:1,sides:actor.level>=6?6:4};
+ return {count:actor.sneakAttackDice,sides:actor.sneakAttackDie??6};
+}
 
 /** Shared weapon predicate for Sneak Attack, Sly Striker, and Devise a
  * Stratagem. The pinned equipment archive distinguishes a ranged weapon
