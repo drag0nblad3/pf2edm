@@ -51,6 +51,8 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
 }
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
+export const KIP_UP = 'feat:kip-up';
+export const kipUpSource={id:'feats:gBSPbQRXdagZTUwY',kind:'feat',name:'Kip Up'} as const;
 export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', SWIM='basic:swim', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
 export const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride';
 export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP] as readonly string[];
@@ -100,6 +102,8 @@ registry.registerAction({
   target: {min:0,max:0,kind:'self'},
   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']})],
 });
+registry.registerAction({id:KIP_UP,source:kipUpSource,automation:'automated',traits:{action:[{id:'move'}]},
+ costs:[],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(KIP_UP+':benefit',{operation:'remove',names:['Prone','Taking Cover']})]});
 for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[SWIM,'Swim'],[CRAWL,'Crawl'],[TUMBLE,'Tumble Through'],[CLIMB,'Climb'],[SNEAK,'Sneak'],[LEAP,'Leap'],[QUICK_JUMP,'Quick Jump']] as const){
   registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
     costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},

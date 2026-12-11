@@ -228,6 +228,12 @@ export function projectReimportWornArmor(previous:CharacterSheet,next:CharacterS
  const inventory=ensureCharacterInventory(previous);
  const before=worn(inventory),planned=worn(ensureCharacterInventory(next));
  if(before.length>1||planned.length>1)return;
+ // A downsliced blueprint lists no physical armor (restoreImportedArmorInventory
+ // only restores at the source level), but its AC already uses the blueprint's
+ // worn armor. When that is the armor the campaign still wears, nothing changed.
+ const blueprintWorn=importedArmorRunes(next.pathbuilderBlueprint?.rawBuild?.armor).worn;
+ if(!planned.length&&before.length===1&&typeof blueprintWorn?.name==='string'&&
+    normItemName(stripItemRunes(blueprintWorn.name))===normItemName(stripItemRunes(before[0].name)))return;
  const priorArmor=catalogArmor(before[0]),plannedArmor=catalogArmor(planned[0]);
  if(!priorArmor||!plannedArmor||priorArmor.id===plannedArmor.id)return;
  const oldBase=knownArmorAC(previous,before[0]),retainedBase=knownArmorAC(next,before[0]);

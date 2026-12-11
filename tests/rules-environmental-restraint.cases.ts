@@ -19,3 +19,18 @@ const escaped=settleEscapeConditions(held[0],choices[0].condition,'success');
 assert.equal(planEnvironmentalRestraintDamage(escaped,()=>{throw Error('Escaped hold rolled');}).length,0);
 assert.equal(actor.conditions.length,0);
 console.log('Source-owned environmental hold: native Grabbed and Escape, recurring damage while held, no persistent recovery check.');
+
+import {suspendEnvironmentalHold} from '../src/lib/rules/integration/environmentalSuspension';
+import type {GridTile} from '../src/types/pf2e';
+const onGround={...actor,x:1,y:1,zFt:0,size:'Medium' as const,actionsRemaining:3,attacksThisTurn:1};
+const board={encounter:{gridWidth:4,gridHeight:4},tiles:new Map<string,GridTile>(),heldZFt:2.5,releaseAuthorized:true as const};
+const suspended=suspendEnvironmentalHold([onGround],auth,board)!;
+assert.ok(suspended);assert.equal(suspended[0].zFt,2.5);
+assert.equal(suspended[0].actionsRemaining,3);assert.equal(suspended[0].attacksThisTurn,1);
+const suspendedChoice=escapeChoices(suspended[0],suspended,()=>{throw Error('Expected fixed DC');})[0];
+assert.equal(settleEscapeConditions(suspended[0],suspendedChoice.condition,'failure').zFt,2.5);
+const landed=settleEscapeConditions(suspended[0],suspendedChoice.condition,'success');
+assert.equal(landed.zFt,0);assert.equal(planEnvironmentalRestraintDamage(landed,()=>{throw Error('Released hold rolled');}).length,0);
+assert.equal(suspendEnvironmentalHold([onGround],auth,{...board,heldZFt:10}),undefined);
+assert.equal(suspendEnvironmentalHold([onGround],auth,{...board,tiles:new Map([['1,1',{x:1,y:1,terrain:'hazard' as const}]])}),undefined);
+console.log('Short source-owned suspension uses native placement; successful Escape releases to reviewed ground without inventing a fall.');

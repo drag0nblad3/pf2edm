@@ -265,3 +265,5 @@ import './campaign-census-execution.cases.mjs';
 import './campaign-census-party.cases.mjs';
 
 import './campaign-census-healing-alias.cases.mjs';
+
+import './campaign-census-no-mechanics.cases.mjs';

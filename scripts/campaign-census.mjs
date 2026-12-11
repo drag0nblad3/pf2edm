@@ -65,6 +65,11 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     seen.add(id);
     entries.push({id,...where,kind,occurrence,name,sourceId:sourceId??null,status,blockers:unique(blockers),...details});
   };
+  const noMechanicsEntries=[];
+  const noMechanics=(where,kind,occurrence,name,sourceId)=>{
+    if(dniById.has(sourceId))return add(where,kind,occurrence,name,sourceId,'manual',['integrability:DNI']);
+    noMechanicsEntries.push({id:key(where.session,where.nodeId??null,where.ownerId??null,where.level??null,kind,occurrence),...where,kind,occurrence,name,sourceId});
+  };
   // Spell greenlight results are per character and campaign level; undefined
   // when probes were not supplied (older inputs keep evidence-only status).
   const spellProbe=(probes,pcId,entry,casterIndex)=>{
@@ -171,7 +176,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         }
         for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{spellTradition:'focus'},spellProbe(spellProbes,pc.id,s,-1));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
-        addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add});
+        addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics});
       }
     }
     for (const [nodeId,node] of Object.entries(session.nodes)) {
@@ -283,6 +288,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
   return {schemaVersion:1,revision,registryAdmission,implicitClassFeatures,integrabilityCounts,dniOccurrences,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
     scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    noCombatMechanics:{total:noMechanicsEntries.length,entries:noMechanicsEntries},
     counts:counts(entries),byKind,bySession,priorities,findings:enemyAudit.findings,entries};
 }

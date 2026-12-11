@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "a2df7b089ff6031a394ccbeb3cb16d312e650411",
+  "sourceCommit": "0495c45159cf0cac3d2918b0efbbd103ae09595b",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
     "activeRuleCount": 10274,
     "ignoredRuleCount": 0,
     "byStatus": {
-      "admissible": 62,
-      "blocked": 4589
+      "admissible": 63,
+      "blocked": 4588
     },
     "byHandler": [
       {
@@ -36,18 +36,18 @@
         "registered": true,
         "occurrences": 1342,
         "roots": 782,
-        "admissibleOccurrences": 6,
-        "admissibleRoots": 6,
+        "admissibleOccurrences": 7,
+        "admissibleRoots": 7,
         "lowLevelRoots": 545,
-        "soleBlockingRoots": 211
+        "soleBlockingRoots": 210
       },
       {
         "key": "FlatModifier",
         "registered": true,
         "occurrences": 1812,
         "roots": 1580,
-        "admissibleOccurrences": 34,
-        "admissibleRoots": 34,
+        "admissibleOccurrences": 35,
+        "admissibleRoots": 35,
         "lowLevelRoots": 653,
         "soleBlockingRoots": 185
       },
@@ -66,8 +66,8 @@
         "registered": true,
         "occurrences": 223,
         "roots": 200,
-        "admissibleOccurrences": 12,
-        "admissibleRoots": 12,
+        "admissibleOccurrences": 13,
+        "admissibleRoots": 13,
         "lowLevelRoots": 92,
         "soleBlockingRoots": 76
       },
@@ -380,9 +380,9 @@
       {
         "key": "ActiveEffectLike",
         "code": "unbound-actor-value",
-        "rootCount": 702,
-        "soleRootCount": 211,
-        "lowLevelRootCount": 530
+        "rootCount": 701,
+        "soleRootCount": 210,
+        "lowLevelRootCount": 529
       },
       {
         "key": "GrantItem",
@@ -41213,11 +41213,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "a916218fc4e15148d06f72101333b34f3436361d67204906e6d6175807ca43dc",
-        "direct": "a0335526336fd66d0099da81ad776b78a07787db890a267c4e7007dbc278bf98",
-        "shared": "8c7970aaf03a2802d135789e6c1830c93d26c20b9bb727d2028241a3df80d9b1",
+        "direct": "abfdf8579de5f338860e10d7a87f01f9de93833a2f0bea5169b6f41aa36072c6",
+        "shared": "fe9c2def100186977f952ddf8ed412c7c217e9cd3a5ced0185451a26c2d31126",
         "day": "2026-12-11",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -47571,11 +47571,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "e6017322f7cae030d83d491c9acd446d70fac56d8e8868bf225913bd8b8bb473",
-        "direct": "92ee1bed7a48c49a6554075ee13ade1bcdb43876bff58305d5f6472a6d859209",
-        "shared": "8c7970aaf03a2802d135789e6c1830c93d26c20b9bb727d2028241a3df80d9b1",
+        "direct": "aaab7f09364c9a5f368a88e30a19847512053902cefad95660fdb3b175dff76a",
+        "shared": "fe9c2def100186977f952ddf8ed412c7c217e9cd3a5ced0185451a26c2d31126",
         "day": "2026-12-11",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -51336,11 +51336,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "dc7dac0e118d4f8ac190d57f54c73024d1754b3c2065a6d1583e6d29699db041",
-        "direct": "8f93d1bb872f1d6343dcea56bb51e79652e221a64c23c94f5a44734fb5c838c9",
-        "shared": "8c7970aaf03a2802d135789e6c1830c93d26c20b9bb727d2028241a3df80d9b1",
+        "direct": "4f88f6f32a1ae19a54cc2aeb518a80e1884bdc25eab8c8978dc4065495b244e4",
+        "shared": "fe9c2def100186977f952ddf8ed412c7c217e9cd3a5ced0185451a26c2d31126",
         "day": "2026-12-11",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -51642,11 +51642,11 @@
         }
       },
       "verification": "unverified",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "2864bf877c335f6169a1755b8affa8bce6f61e5f51aeafda0dbd33d31534ca5e",
-        "direct": "eb6d311b71818e4531c28e3bf82eefc6934022365468e2798e36c09a84d0bbcf",
-        "shared": "8c7970aaf03a2802d135789e6c1830c93d26c20b9bb727d2028241a3df80d9b1",
+        "direct": "e98037faa484e0daf6ec79da6855c63d96f0737f7ef2b318042f6629004d7a21",
+        "shared": "fe9c2def100186977f952ddf8ed412c7c217e9cd3a5ced0185451a26c2d31126",
         "day": "2026-12-11",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -82387,11 +82387,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "56d5d6edd7696048607402239890c0857bfe5a2ab76283760d4870b91c827d76",
-        "direct": "85e538becb741e5ec14bc00f3dc54c4b6e63be8238f170ed1c00aecb0785daff",
-        "shared": "8c7970aaf03a2802d135789e6c1830c93d26c20b9bb727d2028241a3df80d9b1",
+        "direct": "d2fb1d14f79d397a7b109019b42f7fcbeb934bef3b45d5480f938985994f08b9",
+        "shared": "fe9c2def100186977f952ddf8ed412c7c217e9cd3a5ced0185451a26c2d31126",
         "day": "2026-12-11",
         "outcome": "failed",
         "checks": [
@@ -164128,14 +164128,18 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "60a18ec60b9c997b9ef643687c625e143ee1b62b7e99bb104b34dda3896f2556",
+    "sharedFingerprint": "fe9c2def100186977f952ddf8ed412c7c217e9cd3a5ced0185451a26c2d31126",
     "counts": {
       "never": 872,
-      "stale": 3674
+      "stale": 3669,
+      "fresh": 5
     },
     "outcomes": {
       "never": 872,
-      "stale": 3674
+      "stale": 3669,
+      "baseline-pass-needs-case": 3,
+      "scoped-pass-needs-case": 1,
+      "failed": 1
     },
     "byScope": {
       "archive": {
@@ -164144,11 +164148,16 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3464
+        "stale": 3459,
+        "baseline-pass-needs-case": 3,
+        "scoped-pass-needs-case": 1,
+        "failed": 1
       }
     },
-    "selected": 0,
-    "suites": [],
+    "selected": 5,
+    "suites": [
+      "tests/level4-class-feats.test.ts"
+    ],
     "pendingDirect": 0
   }
 }
