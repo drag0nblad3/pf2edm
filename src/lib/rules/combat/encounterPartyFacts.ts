@@ -50,7 +50,8 @@ import {commanderSquadmates,hasWornCommanderBanner,WORN_BANNER_OPTION} from '../
 export function encounterPartyDailyResources(pc:CharacterSheet,party:readonly CharacterSheet[]):CharacterSheet{
  if(pc.className==='Commander'){
   const d=ensureDailyResources(pc);
-  return {...pc,daily:{...d,squadmateIds:commanderSquadmates(pc,party,d)}};
+  const ids=commanderSquadmates(pc,party,d);
+  return {...pc,daily:{...d,squadmateIds:ids,commanderSquadmateIds:ids}};
  }
  return initializeDailyAlchemy(pc);
 }
