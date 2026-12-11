@@ -22,6 +22,7 @@ import { morayJawsDefinition } from './morayJaws';
 import { wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict';
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
 import {combatRepairDefinitions} from './combatRepair';
+import {resuscitateDefinition} from './nativeResuscitate';
 import {treatPoisonDefinition} from './nativePoisonTreatment';
 import {firstAidDefinition} from './nativeFirstAid';
 import {treatConditionDefinition,preventativeTreatmentDefinition} from './nativeConditionTreatment';
@@ -83,6 +84,7 @@ registry.registerAction(treatConditionDefinition);
 registry.registerAction(preventativeTreatmentDefinition);
 registry.registerAction(firstAidDefinition);
 registry.registerAction(treatPoisonDefinition);
+registry.registerAction(resuscitateDefinition);
 registry.registerAction(doctorsPoisonVisitDefinition);
 registry.registerAction(doctorsFirstAidVisitDefinition);
 registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},

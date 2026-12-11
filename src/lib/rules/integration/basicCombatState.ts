@@ -42,6 +42,7 @@ import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
 import {applyStrikeFollowup} from './strikeFollowup';
 import {REPAIR_ITEM,applyCombatRepairChange} from './combatRepair';
 import {recordOrdinaryCombatDeaths} from './dyingState';
+import {REVIVAL_TREATMENT,applyResuscitateChange} from './nativeResuscitate';
 import {POISON_TREATMENT,applyPoisonTreatmentChange} from './nativePoisonTreatment';
 import {FIRST_AID_TREATMENT,applyFirstAidChange} from './nativeFirstAid';
 import {CONDITION_TREATMENT,applyConditionTreatmentChange} from './nativeConditionTreatment';
@@ -195,6 +196,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===REVIVAL_TREATMENT)return applyResuscitateChange(state,change,geometry);
   if(change.type===POISON_TREATMENT)return applyPoisonTreatmentChange(state,change,geometry);
   if(change.type===FIRST_AID_TREATMENT)return applyFirstAidChange(state,change,geometry);
   if(change.type===CONDITION_TREATMENT)return applyConditionTreatmentChange(state,change,geometry);

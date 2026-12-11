@@ -1,3 +1,4 @@
+import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {reviewedRecoveryLock,isReviewedQuicksilverGrant} from './reviewedMutagenLifecycle';
 import {reviewedTimedDoseExpiresWithin} from './timedConsumableEffects';
 import {illuminationGrant} from './illumination';
@@ -10,7 +11,7 @@ import {resolveCheck,type DieRoller} from '../resolution/checks';
 import {persistentElapsedCondition} from './elapsedConditions';
 import {applyRageFatigue} from '../../playerRules';
 import type {ConditionInstance,CharacterSheet,Combatant} from '../../../types/pf2e';
-import {effectiveMaxHp,finishRest,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
+import {effectiveMaxHp,finishRest,setDrained,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
 
 type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
 export function sessionVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[]):Vitality{
@@ -28,10 +29,12 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  if(before.dead||before.dying>0)return {hp:before.hp,maxHp:before.maxHp,conditions:[...conditions]};
  // An uninterrupted night exceeds every reviewed Quicksilver duration.
  // The same elapsed interval also expires other validated short-duration doses.
- const rested=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction);
+ const floor=Math.max(0,...conditions.filter(c=>c.name==='Drained'&&isElapsedRecoveryLocked(c)).map(c=>c.value??0));
+ const restedBase=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction);
+ const rested=floor>restedBase.drained?setDrained(restedBase,floor,pc.level):restedBase;
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
-  if(persistentAfflictionCondition(c))return [c];
+  if(persistentAfflictionCondition(c)||isElapsedRecoveryLocked(c))return [c];
   if(reviewedTimedDoseExpiresWithin(c,480*60)||illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
