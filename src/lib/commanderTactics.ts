@@ -27,7 +27,8 @@ export function expertTacticEdge(g:Requirement){
 }
 function tacticRecord(entry:readonly [string,string],level:number):ImportedFeat|undefined{
  const [name,id]=entry,t=lookupTactic(name);
- if(!t||t.n!==name||t.src!=='Pathfinder Battlecry!'||!t.rm||!['1','2','3'].includes(t.a))return;
+ const book=['5stdIykWux9WHqce','h3NqgU6MEEF7mgzH'].includes(id)?"Pathfinder #223: Hell's Destiny":'Pathfinder Battlecry!';
+ if(!t||t.n!==name||t.src!==book||!t.rm||!['1','2','3'].includes(t.a))return;
  return {id:'commander-tactic:'+id,name,category:'Feature',level,actions:Number(t.a) as 1|2|3,
   publishedFeatSourceId:'actions:'+id,sourceBook:t.src,traits:t.t,rulesText:t.d,
   summary:'Folio tactic acquired; squad drill and execution require manual adjudication.',ruleStatus:'resolved'};
