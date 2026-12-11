@@ -1,3 +1,4 @@
+import {RESUSCITATE} from '../lib/rules/integration/nativeResuscitate';
 import {TREAT_POISON} from '../lib/rules/integration/nativePoisonTreatment';
 import {FIRST_AID} from '../lib/rules/integration/nativeFirstAid';
 import {TREAT_CONDITION,PREPARE_CONDITION} from '../lib/rules/integration/nativeConditionTreatment';
@@ -147,6 +148,11 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       if(presentSpellReceipt(receipt,actor,combatantSnapshot.state,{pushLog,spawnFloat,spawnVfx,spawnSaveOverlay,spawnDefenseOverlay,spawnImmunityOverlay,focusActionAndReturn,showResultBanner}))continue;
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId===RESUSCITATE){
+        const check=receipt.events.find(e=>e.type==='check.degree'&&e.data.kind==='resuscitate');
+        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        pushLog({actorName:actor.name,side:actor.side,action:'Resuscitate (3◆)',detail:check&&target?target.name+' · Medicine '+String(check.data.total)+' vs DC 40 · '+degreeLabel(check.data.degree as DegreeOfSuccess)+(check.data.revived?' · revived at 1 HP; one week of debilitation':' · revival failed; immune for one day'):'Revival interrupted.',...(check?{degree:check.data.degree as DegreeOfSuccess}:{})});
+      }
       else if(receipt.request.actionId===TREAT_POISON||receipt.request.actionId===DOCTORS_POISON_VISIT){
         const check=receipt.events.find(e=>e.type==='check.degree'&&e.data.kind==='poison-treatment');
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
