@@ -1,3 +1,4 @@
+import {applyBasicLevelFourSpellcasting,isBasicLevelFourSpellcasting} from './rules/spellcasting/archetypeSlots';
 import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
@@ -111,6 +112,11 @@ export function advancementFeatCandidates(
     // The exact published Automatic Knowledge prerequisite is resolved by the
     // parameter options above (actual expert rank plus the same Assurance).
     const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill';
+    if(isBasicLevelFourSpellcasting(feat)){
+      const record=classifyImportedFeat(feat.n,'Archetype',pc.level);
+      const preview={...record,slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyBasicLevelFourSpellcasting(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
     const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,eligibilityContext,{slotLevel:pc.level});
@@ -226,7 +232,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
-    const next=loreProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(loreProjected):loreProjected);
+    const castingProjected=loreProjected&&applyBasicLevelFourSpellcasting(character,loreProjected,feat);
+    const next=castingProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(castingProjected):castingProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
