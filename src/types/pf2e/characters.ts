@@ -488,6 +488,8 @@ export interface CharacterSheet {
   explorationActivity: ExplorationActivity;
   portraitColor: string;
   portraitUrl?: string;
+  /** Selected built-in ancestry/fighting-style/skin-tone sprite configuration. */
+  pcSprite?: import('../../lib/pcSpriteMatcher').PcSpriteSelection;
   /** Durable external art request; cleared by a manual replacement or cancellation. */
   tokenArtRequest?: TokenArtRequest;
   externalRuleRequests?: ExternalRuleRequest[];

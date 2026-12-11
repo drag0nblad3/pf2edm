@@ -5,7 +5,13 @@ import {initializeCampaignStorage} from './lib/campaigns/indexedSaveStorage';
 import {DmModeProvider} from './lib/dmMode';
 import './index.css';
 
-registerSW({immediate: true});
+if (import.meta.env.PROD) {
+  registerSW({immediate: true});
+} else if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistrations().then((regs) => {
+    for (const reg of regs) void reg.unregister();
+  });
+}
 
 const root=createRoot(document.getElementById('root')!);
 root.render(<p role="status">Opening campaign saves…</p>);

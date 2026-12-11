@@ -4,6 +4,7 @@ import sheetTerrainPatches from '../assets/images/sprite_terrain_patches_1796815
 import sheetBarriersProps from '../assets/images/sprite_barriers_props_1796815775225.jpg';
 import sheetObjectivesLoot from '../assets/images/sprite_objectives_loot_1796815777594.jpg';
 import sheetMagicVfx from '../assets/images/sprite_magic_vfx_1796815779059.jpg';
+import sheetClassTacticalEntities from '../assets/images/sprite_class_tactical_entities_1796999269505.jpg';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 
 import { BATTLE_MAP_SHEET_METADATA, BATTLE_MAP_SPRITES, getSpriteBlendMode, getSpriteLayer, isBattleMapSpriteId, type BattleMapSheetId, type BattleMapSpriteId, type BattleMapSpriteRef, type SpriteBlendMode, type SpriteLayer, type BattleMapSheetDef as SheetMetadata } from './battleMapSpriteMetadata';
@@ -16,6 +17,7 @@ export const BATTLE_MAP_SPRITE_SHEETS: Record<BattleMapSheetId, BattleMapSheetDe
   barriers_props: {...BATTLE_MAP_SHEET_METADATA.barriers_props,src:sheetBarriersProps},
   objectives_loot: {...BATTLE_MAP_SHEET_METADATA.objectives_loot,src:sheetObjectivesLoot},
   magic_vfx_emissive: {...BATTLE_MAP_SHEET_METADATA.magic_vfx_emissive,src:sheetMagicVfx},
+  class_tactical_entities: {...BATTLE_MAP_SHEET_METADATA.class_tactical_entities,src:sheetClassTacticalEntities},
 };
 
 const sheetImageCache = new Map<BattleMapSheetId, Promise<HTMLImageElement | null>>();
@@ -65,7 +67,18 @@ export async function resolveBattleMapSpriteUrl(
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
-    ctx.drawImage(img, ref.col * cellW, ref.row * cellH, cellW, cellH, 0, 0, cellOutputPx, cellOutputPx);
+    const inset = sheet.sliceInsetPx ?? 0;
+    ctx.drawImage(
+      img,
+      ref.col * cellW + inset,
+      ref.row * cellH + inset,
+      Math.max(1, cellW - inset * 2),
+      Math.max(1, cellH - inset * 2),
+      0,
+      0,
+      cellOutputPx,
+      cellOutputPx
+    );
     const rawDataUrl = canvas.toDataURL('image/png');
     const mode = getSpriteBlendMode(spriteId);
     const finalUrl =

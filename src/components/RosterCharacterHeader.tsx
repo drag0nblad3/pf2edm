@@ -7,6 +7,7 @@ import { sliceCharacterFromBlueprint } from '../lib/pathbuilderParser';
 import { previewIconicLevelPlan } from '../lib/campaignEngine';
 import { getIconicPlan, ICONIC_LEVEL_CAP } from '../lib/iconicLevelPlans';
 import type { useRosterPathbuilder } from './useRosterPathbuilder';
+import { PcSpriteStudioPicker } from './PcSpriteStudioPicker';
 
 const FullBodyStandeePreview: React.FC<{ src?: string; name: string; color: string }> = ({
   src,
@@ -41,6 +42,7 @@ export function useRosterPortraitStudio(selected: CharacterSheet | undefined, on
   // Portrait Studio State (Offline Token Request + Local Upload + Direct URL Import)
   const [portraitNote, setPortraitNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [showPortraitUrlBox, setShowPortraitUrlBox] = useState(false);
+  const [showSpriteStudio, setShowSpriteStudio] = useState(false);
   const [portraitUrlDraft, setPortraitUrlDraft] = useState('');
 
   const [showPortraitStudio, setShowPortraitStudio] = useState(true);
@@ -92,6 +94,7 @@ export function useRosterPortraitStudio(selected: CharacterSheet | undefined, on
 
   return {
     portraitNote, setPortraitNote, showPortraitUrlBox, setShowPortraitUrlBox,
+    showSpriteStudio, setShowSpriteStudio,
     portraitUrlDraft, setPortraitUrlDraft, showPortraitStudio, setShowPortraitStudio,
     handleRequestTokenArt, handleUploadPortraitFile, handleApplyPortraitUrl,
   };
@@ -114,7 +117,7 @@ export function RosterCharacterHeader({
   pathbuilder, portrait, showIconicPlanFor, setShowIconicPlanFor,
 }: RosterCharacterHeaderProps) {
   const { setUpdateFighterGroup, setShowUpdateMerge, setUpdatePbId, setUpdateDoctrine, setPendingMerge, setUpdateError } = pathbuilder;
-  const { portraitNote, showPortraitUrlBox, setShowPortraitUrlBox, portraitUrlDraft, setPortraitUrlDraft,
+  const { portraitNote, setPortraitNote, showPortraitUrlBox, setShowPortraitUrlBox, showSpriteStudio, setShowSpriteStudio, portraitUrlDraft, setPortraitUrlDraft,
     showPortraitStudio, setShowPortraitStudio, handleRequestTokenArt, handleUploadPortraitFile, handleApplyPortraitUrl } = portrait;
   return (
     <div className="flex flex-col gap-2.5 pb-3 border-b border-white/10">
@@ -259,8 +262,16 @@ export function RosterCharacterHeader({
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
+                onClick={() => setShowSpriteStudio((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{showSpriteStudio ? 'Hide Sprite Studio' : 'Ancestry Sprite Studio'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleRequestTokenArt}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-xs font-medium text-[#E5B85C] disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
               >
                 <Wand2 className="w-3.5 h-3.5 shrink-0" />
                 <span>{selected.tokenArtRequest && !resolveRequestedTokenAsset(selected.tokenArtRequest.id) ? 'Cancel Pending Token Request' : 'Request New Token Art'}</span>
@@ -284,6 +295,17 @@ export function RosterCharacterHeader({
                 <span>Paste Image URL</span>
               </button>
             </div>
+
+            {showSpriteStudio && (
+              <PcSpriteStudioPicker
+                character={selected}
+                onApply={(portraitUrl, pcSprite) => {
+                  onUpdateCharacter({ ...selected, portraitUrl, pcSprite, tokenArtRequest: undefined });
+                  setPortraitNote({ tone: 'ok', text: `Applied ${pcSprite.ancestry} ${pcSprite.gender} sprite token for ${selected.name}.` });
+                }}
+                onClose={() => setShowSpriteStudio(false)}
+              />
+            )}
 
             {showPortraitUrlBox && (
               <div className="flex flex-col sm:flex-row gap-2">

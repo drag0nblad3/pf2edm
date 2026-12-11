@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "status": "authored-draft-not-live",
+  "campaignId": "fightin-round-the-world",
+  "notes": "10 between-stop Golarion travel/paddock interludes, 12 format-specific announcer broadcast scripts, and 12 Hall-of-Fame career accolades. Pure flavor, scouting hooks, crowd hype, and career records — zero invented PF2e combat modifiers.",
+  "travelInterludes": [
+    {
+      "id": "interlude-alkenstar-smokeside",
+      "regionId": "rust-belt-rumble",
+      "title": "Smokeside Weigh-In & Black-Powder Toast",
+      "setting": "Alkenstar Gunworks Tavern Row",
+      "summary": "Before the opening gong of the Rust Belt Rumble, rookies share bench space with Ironmark runesmiths and Scrapyard Saints tinkers over soot-warmed spiced cider.",
+      "choices": [
+        { "id": "buy-round-for-pit-crews", "label": "Buy a round of ginger beer for the pit-sweepers and listen for rookie chatter", "crowdHypeDelta": 1, "scoutRivalId": "scrapyard-saints", "sponsorGoodwillId": "peoples-champion-fund" },
+        { "id": "inspect-ironmark-stalls", "label": "Inspect stamped Highhelm bucklers and discuss field maintenance with Ironmark smiths", "crowdHypeDelta": 0, "scoutRivalId": "iron-wall", "sponsorGoodwillId": "ironmark-armories" },
+        { "id": "chalk-practice-footwork", "label": "Run a quiet public footwork clinic for Smokeside kids outside the practice pit", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "peoples-champion-fund" }
+      ]
+    },
+    {
+      "id": "interlude-shackles-packet",
+      "regionId": "free-captains-cup",
+      "title": "Sea-Spray Packet Crossing to Port Peril",
+      "setting": "Wayfarers' Guild Brigantine off the Eye of Abendego",
+      "summary": "Salty squalls rock the decks as rival rosters trade tall tales in the galley and Gilded Corsairs riggers race up the ratlines for sport.",
+      "choices": [
+        { "id": "watch-corsair-rigging", "label": "Study Ren Tide's deck-footwork and hand signals during a friendly mast-climb", "crowdHypeDelta": 0, "scoutRivalId": "gilded-corsairs", "sponsorGoodwillId": "wayfarers-guild" },
+        { "id": "sing-shanty-duet", "label": "Trade verses with Fenn Gold's concertina in the packed Port Peril dockside taproom", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "peoples-champion-fund" },
+        { "id": "spar-belkzen-deck", "label": "Accept a friendly grappling warm-up on wet planks with Red Tide's Doran Ash", "crowdHypeDelta": 1, "scoutRivalId": "red-tide", "sponsorGoodwillId": "ironmark-armories" }
+      ]
+    },
+    {
+      "id": "interlude-katapesh-bazaar",
+      "regionId": "golden-gauntlet",
+      "title": "Grand Bazaar Saffron Tea & Wager Boards",
+      "setting": "Katapesh Twilight Pavilion",
+      "summary": "Pactmaster heralds chalk fresh odds on slate boards while Golden Chalice apothecaries demonstrate referee-sealed tonics beneath lantern canopies.",
+      "choices": [
+        { "id": "audit-chalice-vials", "label": "Attend Golden Chalice's public seal-verification showcase for cheering crowds", "crowdHypeDelta": 1, "scoutRivalId": null, "sponsorGoodwillId": "golden-chalice-alchemicals" },
+        { "id": "question-wind-archers", "label": "Chat over mint tea with off-duty range wardens about Long Hunt's wind calls", "crowdHypeDelta": 0, "scoutRivalId": "long-hunt", "sponsorGoodwillId": "wayfarers-guild" },
+        { "id": "answer-paddock-press", "label": "Hold a bold press conference promising an upset for the Katapeshi stands", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "gilded-exchange" }
+      ]
+    },
+    {
+      "id": "interlude-oppara-gala",
+      "regionId": "crowns-challenge",
+      "title": "Opparan Marble Colonnade Banquet",
+      "setting": "Taldan Heralds' Courtyard",
+      "summary": "Gilded invitations summon all qualified rosters to a formal evening of harp music, discreet Lion Blade observation, and sharp rival banter.",
+      "choices": [
+        { "id": "trade-notes-with-scholars", "label": "Debate arena geometry calmly with Arcane Assembly fellows over chilled wine", "crowdHypeDelta": 0, "scoutRivalId": "arcane-assembly", "sponsorGoodwillId": "grand-arcane-consortium" },
+        { "id": "honor-kurgess-toast", "label": "Join Dawn Company in a genuine toast to fair competition and clean bouts", "crowdHypeDelta": 2, "scoutRivalId": "dawn-company", "sponsorGoodwillId": "peoples-champion-fund" },
+        { "id": "court-abadaran-patrons", "label": "Walk the sponsor gallery reviewing contract ledgers with Gilded Exchange brokers", "crowdHypeDelta": 1, "scoutRivalId": null, "sponsorGoodwillId": "gilded-exchange" }
+      ]
+    },
+    {
+      "id": "interlude-highhelm-forge",
+      "regionId": "trial-of-ancestors",
+      "title": "Echoes of the Five Kings Drill Halls",
+      "setting": "Tolal & Highhelm Border Terraces",
+      "summary": "Dwarven war-drums echo off granite terraces as stone-masons inspect arena pillars and veterans share tales of ancient Sky Citadel tourneys.",
+      "choices": [
+        { "id": "observe-shield-drills", "label": "Watch Iron Wall's dawn shield-lock rehearsal from the open visitor gallery", "crowdHypeDelta": 0, "scoutRivalId": "iron-wall", "sponsorGoodwillId": "ironmark-armories" },
+        { "id": "test-clockwork-targets", "label": "Compare repair notes with Clockwork Collective's Otto Rivet at the brass benches", "crowdHypeDelta": 1, "scoutRivalId": "clockwork-collective", "sponsorGoodwillId": "ironmark-armories" },
+        { "id": "join-torchlight-parade", "label": "March in the miners' torchlight procession honoring visiting teams", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "peoples-champion-fund" }
+      ]
+    },
+    {
+      "id": "interlude-jalmeray-monastery",
+      "regionId": "five-winds",
+      "title": "Cliffside Monsoon Tea & Elemental Sparring",
+      "setting": "Jalmeray Houses of Perfection Outer Courtyard",
+      "summary": "Warm sea-mist rolls across five painted stone rings as elementalists warm up with spinning flame-ribbons and serene Iroran breath-forms.",
+      "choices": [
+        { "id": "watch-elemental-warmups", "label": "Time Cataclysm's wind-and-ember spacing drills from the tea terrace", "crowdHypeDelta": 0, "scoutRivalId": "cataclysm", "sponsorGoodwillId": "grand-arcane-consortium" },
+        { "id": "meditate-with-referees", "label": "Join Masters of Irori for dawn nonlethal-ring etiquette demonstrations", "crowdHypeDelta": 2, "scoutRivalId": "dawn-company", "sponsorGoodwillId": "wayfarers-guild" },
+        { "id": "spot-shadow-watchers", "label": "Notice Unseen Hand's Ira Clue sketching footwork and trade polite mind-games", "crowdHypeDelta": 1, "scoutRivalId": "unseen-hand", "sponsorGoodwillId": "gilded-exchange" }
+      ]
+    },
+    {
+      "id": "interlude-nantambu-canals",
+      "regionId": "emerald-crucible",
+      "title": "Magaambyan Lantern-Boat Symposium",
+      "setting": "Nantambu Canopy Canals",
+      "summary": "Sun-mirrors bathe blooming canal barges in amber light while Magaambyan alumni invite circuit teams to discuss ethical magic and living arenas.",
+      "choices": [
+        { "id": "attend-arcane-lecture", "label": "Join Grand Arcane Consortium analysts reviewing high-tier tactical replays", "crowdHypeDelta": 1, "scoutRivalId": "arcane-assembly", "sponsorGoodwillId": "grand-arcane-consortium" },
+        { "id": "sample-mwangi-tonics", "label": "Tour botanical canal gardens with Golden Chalice alchemists", "crowdHypeDelta": 1, "scoutRivalId": null, "sponsorGoodwillId": "golden-chalice-alchemicals" },
+        { "id": "host-canal-exhibition", "label": "Put on an acrobatic baton-relay along the floating walkways for Nantambu youths", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "wayfarers-guild" }
+      ]
+    },
+    {
+      "id": "interlude-quantium-spire",
+      "regionId": "celestial-masters",
+      "title": "Obsidian Sky-Bridge Press Briefing",
+      "setting": "Quantium Archmage Promenade",
+      "summary": "Floating crystal projectors replay dramatic highlights from earlier circuit stops as Nexian spectators debate which roster can break the top four.",
+      "choices": [
+        { "id": "study-construct-telemetry", "label": "Review public projection reels of Clockwork Collective's synchronized reloads", "crowdHypeDelta": 0, "scoutRivalId": "clockwork-collective", "sponsorGoodwillId": "grand-arcane-consortium" },
+        { "id": "trace-shadow-replays", "label": "Analyze slowed crystal projections of Unseen Hand's decoy openings", "crowdHypeDelta": 0, "scoutRivalId": "unseen-hand", "sponsorGoodwillId": "gilded-exchange" },
+        { "id": "headline-crystal-broadcast", "label": "Step into the projection halo to fire up Inner Sea fans before brackets lock", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "gilded-exchange" }
+      ]
+    },
+    {
+      "id": "interlude-goka-pavilion",
+      "regionId": "dragons-crown",
+      "title": "Goka Waterfall Tea-House & Relay Draw",
+      "setting": "Goka Ruby-Lantern District",
+      "summary": "Paper lanterns drift over misty bridges on the eve of the Dragon's Crown, where Tian Xia's sharpest martial artists draw relay-duel pairings.",
+      "choices": [
+        { "id": "share-tea-with-fourfold", "label": "Accept Mei Lin's courteous invitation to silent tea and subtle stance study", "crowdHypeDelta": 1, "scoutRivalId": "fourfold-path", "sponsorGoodwillId": "wayfarers-guild" },
+        { "id": "spar-elemental-courtyard", "label": "Observe Cataclysm's high-tier terrain drills in the rain-washed stone ring", "crowdHypeDelta": 0, "scoutRivalId": "cataclysm", "sponsorGoodwillId": "golden-chalice-alchemicals" },
+        { "id": "sign-lantern-banners", "label": "Sign hundreds of red paper banners for traveling Goka fan clubs", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "peoples-champion-fund" }
+      ]
+    },
+    {
+      "id": "interlude-absalom-irorium-eve",
+      "regionId": "world-grand-championship",
+      "title": "Eve of the Golden Laurel at Absalom's Irorium",
+      "setting": "Absalom — Grand Tunnel & Champion's Wall",
+      "summary": "Forty thousand spectators camp outside the Irorium gates while past Golden Laurel winners carve fresh chalk lines onto the championship sand.",
+      "choices": [
+        { "id": "study-sovereigns-reels", "label": "Review every archived Irorium final to decode The Sovereigns' late-round pivots", "crowdHypeDelta": 0, "scoutRivalId": "sovereigns", "sponsorGoodwillId": "grand-arcane-consortium" },
+        { "id": "walk-puddles-fan-march", "label": "Walk down to the Puddles tavern leagues to thank the fans who backed you from Alkenstar", "crowdHypeDelta": 2, "scoutRivalId": null, "sponsorGoodwillId": "peoples-champion-fund" },
+        { "id": "salute-champion-wall", "label": "Touch the carved Golden Laurel frieze beside Valerius the Unbroken in quiet mutual respect", "crowdHypeDelta": 1, "scoutRivalId": "sovereigns", "sponsorGoodwillId": "gilded-exchange" }
+      ]
+    }
+  ],
+  "formatAnnouncerScripts": [
+    {
+      "formatId": "elimination",
+      "openingBell": "Four enter on each side, zero gimmicks—pure Pathfinder steel, spellcraft, and grit until the last banner stands!",
+      "tieBreaker": "Both crews still swinging at the twelfth bell—hold your breath as the Abadaran referees check the bracket tie-card!",
+      "closingSignOff": "Clean steel and raised hands! Give both rosters an Inner Sea roar!"
+    },
+    {
+      "formatId": "capture-flag",
+      "openingBell": "Eyes on the standards! Grab the rival colors with a free hand and sprint home before their flankers cut your lane!",
+      "tieBreaker": "Eight rounds gone and neither banner crossed the chalk—this chess match ends on razor-thin positioning!",
+      "closingSignOff": "Flag planted in the home socket—what a heist for the highlight crystals!"
+    },
+    {
+      "formatId": "territory",
+      "openingBell": "Hold the marked rings uncontested when the gong strikes—first team to seven points takes the floor!",
+      "tieBreaker": "Deadlocked at the eighth gong—the referees raise two overtime lanterns for sudden-death zone control!",
+      "closingSignOff": "Total floor mastery—they owned the geometry from opening whistle to final chime!"
+    },
+    {
+      "formatId": "relic-scramble",
+      "openingBell": "Five brass-bound circuit relics lie loose across the sand—haul three home to lock the purse!",
+      "tieBreaker": "Final bell rings over scattered relics—arbiters count secured deposits at each home chest!",
+      "closingSignOff": "Three locked in the vault! Fast hands and sharper screening carry the day!"
+    },
+    {
+      "formatId": "escort",
+      "openingBell": "Protect your Guild Envoy all the way to the far gate—keep them standing, clear the choke points, and watch the flanks!",
+      "tieBreaker": "Ten rounds elapsed—referees measure every cleared route checkpoint down to the flagstone!",
+      "closingSignOff": "Envoy safely through the far arch! Textbook protection worthy of Lastwall!"
+    },
+    {
+      "formatId": "siege",
+      "openingBell": "Guard your fortified standard while hammering theirs to splinters—hardness and smart angles decide this clash!",
+      "tieBreaker": "Both standards still standing at round ten—Abadaran masons weigh exact structural integrity remaining!",
+      "closingSignOff": "Timber and brass shattered cleanly—what a demolition display!"
+    },
+    {
+      "formatId": "monster-hunt",
+      "openingBell": "Iron portcullis rising! Keep your wits sharp—the circuit's licensed beast-masters have cleared the floor!",
+      "tieBreaker": "Check the hourglass! Every round shaved off the hunt separates contenders from legends!",
+      "closingSignOff": "Quarry subdued cleanly under Kurgess's eye—stand back for the beast-handlers!"
+    },
+    {
+      "formatId": "survival",
+      "openingBell": "Three roaring waves, zero free breathers—pace your focus, trust your healers, and weather the storm!",
+      "tieBreaker": "Final horn echoes across the sand—only rosters still standing earn the endurance purse!",
+      "closingSignOff": "Unbroken through the final wave! That is true Grand Circuit stamina!"
+    },
+    {
+      "formatId": "gauntlet",
+      "openingBell": "Back-to-back heats with a strict ten-minute Treat Wounds whistle between rounds—show us your depth!",
+      "tieBreaker": "Both teams cleared the heats—timekeepers compare total rounds elapsed across every stage!",
+      "closingSignOff": "Two stages conquered with poise—every potion and refocus minute counted!"
+    },
+    {
+      "formatId": "relay-duels",
+      "openingBell": "Two crisp 2-on-2 pairings set the stage before all four surge onto the sand for the double-point finale!",
+      "tieBreaker": "Series points deadlocked after the team clash—Iroran judges consult the official bracket ledger!",
+      "closingSignOff": "Paired brilliance into full-team synergy—Goka's crowds are on their feet!"
+    },
+    {
+      "formatId": "three-way",
+      "openingBell": "Three banners, one arena, zero permanent alliances—claim uncontested ground while your rivals tangle!",
+      "tieBreaker": "Overtime lanterns lit for a three-cornered thriller—one smart Stride flips the whole table!",
+      "closingSignOff": "Out-positioned two rival teams at once—pure tactical theater!"
+    },
+    {
+      "formatId": "hazard-course",
+      "openingBell": "Mind the marked triggers, watch the moving lanes, and beat both the arena and your opponent to the finish!",
+      "tieBreaker": "Whistle blows across the obstacle lane—referees tally final markers and clean clearances!",
+      "closingSignOff": "Not a wasted stride across the traps—grace under fire!"
+    }
+  ],
+  "hallOfFameAccolades": [
+    { "id": "accolade-smokeside-darlings", "title": "Smokeside Crowd Darlings", "criteria": { "minCrowdHype": 3 }, "description": "Won the loud backing of Inner Sea tavern leagues and cheap-seat fans across the circuit." },
+    { "id": "accolade-iron-breaker", "title": "Breaker of the Iron Wall", "criteria": { "beatRivalId": "iron-wall" }, "description": "Cracked Borin Ironmantle's famed dwarven shield formation in sanctioned competition." },
+    { "id": "accolade-saints-outfoxed", "title": "Outfoxed the Scrapyard Saints", "criteria": { "beatRivalId": "scrapyard-saints" }, "description": "Out-maneuvered Alkenstar's scrappiest gadgeteers and flankers on live sand." },
+    { "id": "accolade-tide-stopper", "title": "Breaker of the Red Tide", "criteria": { "beatRivalId": "red-tide" }, "description": "Weathered Rakka Redhand's thunderous opening charge and turned the bout." },
+    { "id": "accolade-corsair-foil", "title": "Scourge of the Gilded Corsairs", "criteria": { "beatRivalId": "gilded-corsairs" }, "description": "Shut down Maris Voss's flamboyant banner-heist playbook under roaring Shackles crowds." },
+    { "id": "accolade-kurgess-laurel", "title": "Kurgess's Clean-Ring Laurel", "criteria": { "minCleanBouts": 3 }, "description": "Completed three or more sanctioned bouts with exemplary sportsmanship and crowd style." },
+    { "id": "accolade-master-scout", "title": "Venture-Captain's Dossier Master", "criteria": { "minCounterplaysUnlocked": 4 }, "description": "Unlocked verified tactical counterplays against at least four recurring rival rosters." },
+    { "id": "accolade-legendary-rivalry", "title": "Headline Main-Eventers", "criteria": { "requireLegendaryRivalry": true }, "description": "Forged a Legendary rivalry that sells out amphitheaters from Alkenstar to Absalom." },
+    { "id": "accolade-all-formats-veteran", "title": "Master of Five Formats", "criteria": { "minDistinctFormatsWon": 5 }, "description": "Recorded sanctioned victories across at least five distinct Grand Circuit competition formats." },
+    { "id": "accolade-sponsor-trusted", "title": "Abadaran Gold-Seal Partner", "criteria": { "minSettledSponsorClauses": 3 }, "description": "Fulfilled three or more bounded sponsor contract clauses without a single audit infraction." },
+    { "id": "accolade-world-traveler", "title": "Inner Sea World-Tourer", "criteria": { "minInterludesCompleted": 5 }, "description": "Made your mark in paddock stories across at least five distinct Golarion tour stops." },
+    { "id": "accolade-sovereign-slayer", "title": "Challenger of the Golden Laurel", "criteria": { "beatRivalId": "sovereigns" }, "description": "Defeated Valerius the Unbroken and The Sovereigns beneath the Irorium's sunlit dome." }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "status": "campaign-only lore and epilogue draft",
+  "campaignId": "the-world-beneath",
+  "notes": "12 Darklands Echo-Relics spanning Nar-Voth, Sekamina, and Orv plus faction-responsive epilogue chronicles for all 4 endings. Pure narrative/clue keys and puzzle aids — zero invented combat stats.",
+  "echoRelics": [
+    {
+      "id": "relic-lockkeepers-gauge",
+      "name": "Lockkeeper's Brass Cistern Gauge",
+      "stratum": "Nar-Voth",
+      "regionId": "waterways",
+      "secretId": "ninth-station",
+      "lore": "A salt-pitted dwarven sounding-rod stamped with nine station notches—one more than any map kept at Gateworks Camp.",
+      "utilityNote": "Corroborates the Three Cisterns lockkeeper marks and points directly toward the sealed Ninth Station spur."
+    },
+    {
+      "id": "relic-silent-clapper-shard",
+      "name": "Pharasmin Bronze Clapper-Shard",
+      "stratum": "Nar-Voth",
+      "regionId": "gateworks",
+      "secretId": "silent-bells",
+      "lore": "Cast from bell-metal tuned to pre-Sundering funeral chants; hums faintly when held near ancient Ossuary lintels.",
+      "utilityNote": "Pairs with copied Ossuary liturgy to verify the Silent Bells chime order without requiring a specific living NPC."
+    },
+    {
+      "id": "relic-first-wayfinder",
+      "name": "Tarnished Wayfinder of the First Expedition",
+      "stratum": "Nar-Voth",
+      "regionId": "waterways",
+      "secretId": "first-expedition",
+      "lore": "Its cracked lid still shelters a waterproof wax-paper route sketch tucked behind the compass needle.",
+      "utilityNote": "Authenticates the missing Pathfinder-chartered survey team's descent path for Mara Flint and Sella Marr."
+    },
+    {
+      "id": "relic-regents-wax-seal",
+      "name": "Damaged Royal Wax Matrix of Veyr",
+      "stratum": "Nar-Voth",
+      "regionId": "ossuary",
+      "secretId": "missing-king",
+      "lore": "Half a bronze royal signet bearing the Founder's anvil and the Regent's twin scales—split cleanly along an old chisel line.",
+      "utilityNote": "Serves as portable physical proof during Sepulchral Court negotiations and Procession of Kings authentication."
+    },
+    {
+      "id": "relic-star-iron-diadem-splinter",
+      "name": "Star-Iron Crown Splinter",
+      "stratum": "Nar-Voth",
+      "regionId": "drowned-halls",
+      "secretId": "broken-crown",
+      "lore": "A cold, matte band of meteoric iron recovered from the flooded customs vault, etched with Orvian solar geometry.",
+      "utilityNote": "Distinguishes authentic royal Veyran artifacts from modern Free Houses forgeries."
+    },
+    {
+      "id": "relic-compact-master-pin",
+      "name": "Iron Compact Freight Master-Pin",
+      "stratum": "Sekamina",
+      "regionId": "iron-roads",
+      "secretId": "ninth-station",
+      "lore": "An oiled steel switch-pin stamped with Highhelm safety tolerances and the forgotten Ninth Station rail code.",
+      "utilityNote": "Confirms that the Iron Roads signal box once routed directly into the deep Engineworks switchyard."
+    },
+    {
+      "id": "relic-spore-amber-lens",
+      "name": "Svirfneblin Spore-Amber Lens",
+      "stratum": "Sekamina",
+      "regionId": "sporewild",
+      "secretId": "original-seal",
+      "lore": "Grown around an ancient fungal filament that still remembers the first tremors when the Vault Sun's containment cracked.",
+      "utilityNote": "Translates living Sporewild root-records into readable containment timelines for Custodian Serat."
+    },
+    {
+      "id": "relic-glass-star-plate",
+      "name": "Fused Obsidian Star-Plate",
+      "stratum": "Sekamina",
+      "regionId": "glass-wastes",
+      "secretId": "false-constellation",
+      "lore": "A heat-vitrified basalt disc inlaid with silver dots mirroring Golarion's pre-Earthfall southern sky.",
+      "utilityNote": "Aligns directly with Inverted Keep observatory notches to expose the hidden stellar chamber."
+    },
+    {
+      "id": "relic-caligni-tide-lantern",
+      "name": "Blackwater Caligni Tide-Lantern",
+      "stratum": "Orv",
+      "regionId": "blackwater",
+      "secretId": "broken-crown",
+      "lore": "A shuttered dark-glass beacon used by Sightless Sea pilots to read submerged masonry markers without blinding darkvision.",
+      "utilityNote": "Corroborates Blackwater safe-channel marker records between Lantern Isle and the Narrows."
+    },
+    {
+      "id": "relic-keeper-tuning-fork",
+      "name": "Vault Keeper Harmonic Tuning Fork",
+      "stratum": "Orv",
+      "regionId": "engineworks",
+      "secretId": "sundering-conspiracy",
+      "lore": "Strikes a pure crystalline note that only resonates against un-tampered original containment rings.",
+      "utilityNote": "Exposes deliberate Droskari-era sabotage scars inside the Engineworks maintenance vaults."
+    },
+    {
+      "id": "relic-memory-wax-cylinder",
+      "name": "Unaltered Memory Vault Wax Cylinder",
+      "stratum": "Orv",
+      "regionId": "memory-vault",
+      "secretId": "sundering-conspiracy",
+      "lore": "Preserves the verbatim testimony of Veyr's last chief engineer warning that draining the Vault Sun for industry would crack the cage.",
+      "utilityNote": "Unlocks full Sundering Conspiracy revelation across Free Houses, Sepulchral Court, and Keepers."
+    },
+    {
+      "id": "relic-hollow-sun-prism",
+      "name": "Hollow Sun Calibration Prism",
+      "stratum": "Orv",
+      "regionId": "hollow-sun",
+      "secretId": "original-seal",
+      "lore": "Splits the Orvian Vault Sun's pale glare into seven bands, revealing the dark ring of Dark Tapestry seepage caged at its core.",
+      "utilityNote": "Provides undeniable proof of the Original Seal's true purpose before the final Heart alignment choice."
+    }
+  ],
+  "endingEpilogues": [
+    {
+      "endingId": "restoration",
+      "headline": "The Vault Rings Hold Once More",
+      "summary": "The Hollow Sun settles from frantic flicker to a steady amber hum as the restored Vault Keeper rings lock shut around the Dark Tapestry seepage.",
+      "factionAftermaths": {
+        "keepers": "Custodian Serat opens the Engineworks archives to trusted surface and Sekamina apprentices, ending centuries of lonely vigil.",
+        "lantern-company": "Mara Flint establishes permanent lit waystations from Gateworks down to Under-Veyr, bringing the First Expedition's charts home.",
+        "mycelial-concord": "With clean containment and stabilized aquifers, the Sporewild blooms along safe mapped corridors.",
+        "iron-compact": "Jorek Slate's rail crews restore measured, filtered freight runs under shared safety charters."
+      }
+    },
+    {
+      "endingId": "severance",
+      "headline": "The Silent Cage Sleeps Alone",
+      "summary": "Veyr's hungry ley-conduits decouple with a deep chime; the Hollow Sun dims to an isolated prison while every faction learns to thrive without siphoning its core.",
+      "factionAftermaths": {
+        "keepers": "Freed from endless overload emergencies, the Keepers seal the lower Heart chambers behind redundant passive wards.",
+        "free-houses": "Councilor Damas Venn pivots Under-Veyr from ley-powered luxury to resilient trade along the Iron Roads and Blackwater ferries.",
+        "mycelial-concord": "The Speaker of Threads celebrates the quietest, cleanest water tables Sekamina has known since before the Sundering.",
+        "blackwater-league": "Harbor-Master Tel Anris's oar-and-sail ferry network becomes Orv's indispensable lifeline."
+      }
+    },
+    {
+      "endingId": "new-dominion",
+      "headline": "A New Charter Beneath the Surface",
+      "summary": "Power stays lit under the banner of the party's chosen Darklands coalition—forging a bold subterranean polity whose future rests on the treaties sealed along the way.",
+      "factionAftermaths": {
+        "free-houses": "Under-Veyr grows into a bustling subterranean free city welcoming surface diplomats and Darklands caravans alike.",
+        "sepulchral-court": "Regent Istrava's legal claims are formally inscribed into the new charter, turning ancient tombs into respected sovereign wards.",
+        "iron-compact": "Restored Ninth Station rails move dwarven steel and Sekamina minerals across three strata on published schedules.",
+        "lantern-company": "Gateworks transforms from a frontier camp into the sunlit embassy gate between Golarion's surface and the World Beneath."
+      }
+    },
+    {
+      "endingId": "descent",
+      "headline": "Into the Roots of Night",
+      "summary": "Shattering the Vault Seal exposes the qlippoth-haunted abyss directly—forcing a desperate frontier stand where surviving allies rally behind every safe refuge the party built.",
+      "factionAftermaths": {
+        "unbound": "Even The Aperture's surviving acolytes recoil at the true Void revealed, splintering between zealots and chastened defectors.",
+        "keepers": "Custodian Serat's surviving engineers erect emergency bulkhead shields along the Blackwater approaches.",
+        "lantern-company": "Every rescued scout and fortified camp becomes a vital evacuation corridor saving hundreds from the deep breach.",
+        "blackwater-league": "Sightless Sea captains run daring dark-lantern rescue ferries through churning subterranean storms."
+      }
+    }
+  ]
+}

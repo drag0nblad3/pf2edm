@@ -45,8 +45,6 @@ import {tauntOffGuard} from './guardianTaunt';
 
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry));
-export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
- const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration));
  assertRegenerationMutation(state,next,change,regeneration);
  return next;
 }

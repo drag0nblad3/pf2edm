@@ -3,9 +3,10 @@ import {
 } from 'lucide-react';
 import { formatMod } from '../lib/pf2eRules';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
+import { PcSpriteBuilderCard } from './PcSpriteStudioPicker';
 
 export function CharacterBuilderPreview({context}: {context:CharacterBuilderViewContext}) {
-  const { ATTRS, draft, liveMods, livePreview, handleClassChange } = context;
+  const { ATTRS, draft, liveMods, livePreview, handleClassChange, pcSpriteState } = context;
   return (<>
         {/* Live Character Sheet Preview Rail */}
         <aside className="lg:col-span-4 rounded-xl bg-[#11141B] border border-white/10 p-4 space-y-3">
@@ -28,6 +29,13 @@ export function CharacterBuilderPreview({context}: {context:CharacterBuilderView
               <span>Recommended</span>
             </button>
           </div>
+
+          <PcSpriteBuilderCard
+            livePreview={livePreview}
+            selection={pcSpriteState.selection}
+            onChange={pcSpriteState.updateSelection}
+            onAutoReset={pcSpriteState.resetAuto}
+          />
 
           {/* Live Core Vitals */}
           <div className="grid grid-cols-3 gap-1.5 text-center">

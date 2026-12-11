@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unregistered",
+  "campaignId": "beyond-the-frontier",
+  "notes": "Siege readiness briefings for all 7 defenses.json sieges, field-craft notes for all 17 dungeons.json delves, and 3-path finale epilogue + 6-faction legacy chronicles matching regional-systems.json endingPolicy. All advantages are strictly logistical, informational, or terrain/evacuation geometry — zero invented PF2e combat modifiers.",
+  "siegeBriefings": [
+    {
+      "defenseId": "raid-on-wayfarer",
+      "opportunityId": "first-winter",
+      "level": 3,
+      "threatId": "black-briar-raiders",
+      "commandBrief": "Winter fog settles over the timber stockade; Black Briar scouts probe the west gate while torch-runners circle toward the granary.",
+      "readinessChecks": [
+        {
+          "id": "watch-patrol-warning",
+          "requirement": { "buildingFamily": "military", "minTier": 1 },
+          "benefit": "Early horn signal reveals the west-gate feint one turn before raiders reach the stockade line."
+        },
+        {
+          "id": "palisade-cover-lines",
+          "requirement": { "buildingFamily": "defenses", "minTier": 1 },
+          "benefit": "Reinforced palisade firing steps provide ordinary standard cover along the west approach."
+        },
+        {
+          "id": "storehouse-evacuation-ward",
+          "requirement": { "buildingFamily": "housing", "minTier": 1 },
+          "benefit": "Marked cellar refuges clear non-combatants off the lane before the torch-runners breach."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 2,
+          "resourceDelta": { "timber": 0, "provisions": 0 },
+          "chronicle": "Wayfarer held the granary without losing a single soul; winter lanterns stayed lit through the snow."
+        },
+        "partial": {
+          "moraleDelta": 0,
+          "resourceDelta": { "timber": -2, "provisions": -2 },
+          "chronicle": "Civilians reached the cellar safe, though scorched timber along the west gate demands winter patching."
+        },
+        "failure": {
+          "moraleDelta": -2,
+          "resourceDelta": { "timber": -3, "provisions": -4 },
+          "chronicle": "Raiders slipped into the mist with winter grain and captives; tracking their ridge camp becomes urgent."
+        }
+      }
+    },
+    {
+      "defenseId": "night-of-ash",
+      "opportunityId": "the-merchant-road",
+      "level": 5,
+      "threatId": "black-briar-raiders",
+      "commandBrief": "Wind-driven cinders roll down from the dry ridge while saboteurs target the lumber yard and wainwright lane.",
+      "readinessChecks": [
+        {
+          "id": "cistern-bucket-chain",
+          "requirement": { "buildingFamily": "agriculture", "minTier": 2 },
+          "benefit": "Stocked water troughs let civilian bucket crews contain secondary fires automatically."
+        },
+        {
+          "id": "trained-wright-crews",
+          "requirement": { "buildingFamily": "construction", "minTier": 2 },
+          "benefit": "Firebreak teams clear a safe south exit lane for stranded merchant wagons."
+        },
+        {
+          "id": "infirmary-triage",
+          "requirement": { "buildingFamily": "medicine", "minTier": 1 },
+          "benefit": "Smoke-inhalation triage keeps evacuating townsfolk steady without pulling PCs off the perimeter."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 2,
+          "resourceDelta": { "timber": 0, "treasury": 1 },
+          "chronicle": "Firebreaks held and grateful merchants pledged timber and silver to rebuild the north road."
+        },
+        "partial": {
+          "moraleDelta": 0,
+          "resourceDelta": { "timber": -3, "treasury": -1 },
+          "chronicle": "The outer shed burned to embers, but the core yards and caravan drivers survived intact."
+        },
+        "failure": {
+          "moraleDelta": -2,
+          "resourceDelta": { "timber": -5, "treasury": -3 },
+          "chronicle": "Ash blanketed Wayfarer's workshops; emergency repairs stall caravan traffic until timber resumes."
+        }
+      }
+    },
+    {
+      "defenseId": "broken-gate",
+      "opportunityId": "red-banner-truce",
+      "level": 7,
+      "threatId": "black-briar-raiders",
+      "commandBrief": "Battering rams advance through the sunken cart-road while sappers probe the culvert beneath the main gate.",
+      "readinessChecks": [
+        {
+          "id": "dressed-stone-curtain",
+          "requirement": { "buildingFamily": "defenses", "minTier": 2 },
+          "benefit": "Dressed stone ramparts replace timber palisades, denying fire breaches on the outer wall."
+        },
+        {
+          "id": "engineering-brace-crew",
+          "requirement": { "buildingFamily": "smithing", "minTier": 2 },
+          "benefit": "Iron-shod culvert grates block the sapper crawlway and reveal their lanterns from above."
+        },
+        {
+          "id": "sally-postern-route",
+          "requirement": { "buildingFamily": "logistics", "minTier": 2 },
+          "benefit": "An alternate east postern lets defenders flank the ram crew without abandoning the inner courtyard."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 2,
+          "resourceDelta": { "stone": 0, "iron": 1 },
+          "chronicle": "The ram shattered against Wayfarer's stone curtain; captured siege iron replenished the town smithy."
+        },
+        "partial": {
+          "moraleDelta": 0,
+          "resourceDelta": { "stone": -3, "timber": -2 },
+          "chronicle": "The outer gate splintered before defenders closed the inner portcullis and drove the stormers back."
+        },
+        "failure": {
+          "moraleDelta": -2,
+          "resourceDelta": { "stone": -4, "treasury": -4 },
+          "chronicle": "Attackers broke through the courtyard long enough to sack the tollhouse before withdrawing."
+        }
+      }
+    },
+    {
+      "defenseId": "assault-from-below",
+      "opportunityId": "ironroot-compact",
+      "level": 9,
+      "threatId": "ironridge-below",
+      "commandBrief": "Tremors crack the quarry floor as deep-delving raiders erupt from old exploratory shafts inside the outer ring.",
+      "readinessChecks": [
+        {
+          "id": "subsurface-survey-maps",
+          "requirement": { "buildingFamily": "intelligence", "minTier": 2 },
+          "benefit": "Mapped exploratory shafts mark exact emergence mouths before the first breaching charge fires."
+        },
+        {
+          "id": "pit-prop-reinforcements",
+          "requirement": { "buildingFamily": "construction", "minTier": 3 },
+          "benefit": "Shored cellar arches prevent secondary sinkholes along the evacuee lane."
+        },
+        {
+          "id": "ironhold-mine-liaison",
+          "requirement": { "factionTreaty": "ironhold-consortium" },
+          "benefit": "Ironhold blast-wardens seal one outer vent before combat begins, narrowing the perimeter."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 2,
+          "resourceDelta": { "stone": 2, "iron": 2 },
+          "chronicle": "Every breach shaft was capped in order, securing safe survey access into the Ironroot veins."
+        },
+        "partial": {
+          "moraleDelta": 0,
+          "resourceDelta": { "stone": -2, "timber": -3 },
+          "chronicle": "The inner district held, though collapsed quarry steps take a week of shoring to reopen."
+        },
+        "failure": {
+          "moraleDelta": -2,
+          "resourceDelta": { "stone": -4, "iron": -3 },
+          "chronicle": "Subterranean raiders dragged ore carts down the fissure, forcing a guarded cordon around the pit."
+        }
+      }
+    },
+    {
+      "defenseId": "siege-of-three-roads",
+      "opportunityId": "the-red-banner-siege",
+      "level": 10,
+      "threatId": "frostspine-warbands",
+      "commandBrief": "Three converging columns pin the valley causeways at dawn, testing whether Wayfarer stands as a frontier capital or a fragile camp.",
+      "readinessChecks": [
+        {
+          "id": "frontier-scout-screen",
+          "requirement": { "buildingFamily": "intelligence", "minTier": 3 },
+          "benefit": "Signal kites identify which road carries the real siege train versus the flanking feint."
+        },
+        {
+          "id": "crosswater-river-barges",
+          "requirement": { "factionTreaty": "crosswater-free-company" },
+          "benefit": "Crosswater barges hold the ford flank, keeping the south supply pier open throughout the siege."
+        },
+        {
+          "id": "red-banner-parley-channel",
+          "requirement": { "factionTreaty": "red-banner-company" },
+          "benefit": "Mercenary outriders peel off wavering auxiliaries, reducing pressure on the eastern barricade."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 3,
+          "resourceDelta": { "treasury": 3, "provisions": 2 },
+          "chronicle": "Wayfarer broke the three-road encirclement and stood recognized as the true anchor of the northern valleys."
+        },
+        "partial": {
+          "moraleDelta": 1,
+          "resourceDelta": { "provisions": -3, "timber": -2 },
+          "chronicle": "The central bastions held until the siege columns fractured, leaving outlying granaries battered."
+        },
+        "failure": {
+          "moraleDelta": -3,
+          "resourceDelta": { "provisions": -5, "treasury": -5 },
+          "chronicle": "The outer suburbs fell briefly to the besiegers before a desperate counterpush reopened the south gate."
+        }
+      }
+    },
+    {
+      "defenseId": "regents-march",
+      "opportunityId": "the-regents-march",
+      "level": 16,
+      "threatId": "brass-regent",
+      "commandBrief": "Brass-plated imperial cohorts advance in geometric ranks behind mobile relay pylons, turning the valley floor into a clockwork killbox.",
+      "readinessChecks": [
+        {
+          "id": "decoded-relay-ciphers",
+          "requirement": { "buildingFamily": "research", "minTier": 3 },
+          "benefit": "Decoded Regent command signals pinpoint which mobile pylon coordinates the vanguard."
+        },
+        {
+          "id": "bastion-line-geometry",
+          "requirement": { "buildingFamily": "defenses", "minTier": 3 },
+          "benefit": "Angled outer bastions break straight-line clockwork volleys and open sheltered counter-lanes."
+        },
+        {
+          "id": "arcane-grounding-wards",
+          "requirement": { "buildingFamily": "arcane", "minTier": 3 },
+          "benefit": "Copper grounding staves localize relay surges to marked perimeter squares."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 3,
+          "resourceDelta": { "iron": 4, "arcane": 3 },
+          "chronicle": "The Brass Regent's vanguard stalled before Wayfarer's bastions; salvaged relay cores illuminated the path to the Citadel."
+        },
+        "partial": {
+          "moraleDelta": 0,
+          "resourceDelta": { "stone": -4, "arcane": -2 },
+          "chronicle": "Wayfarer turned back the march at heavy masonry cost, carving a narrow breach window toward the Citadel."
+        },
+        "failure": {
+          "moraleDelta": -3,
+          "resourceDelta": { "stone": -6, "treasury": -6 },
+          "chronicle": "Imperial cohorts planted a forward relay outside the walls; defenders must raid it before marching north."
+        }
+      }
+    },
+    {
+      "defenseId": "last-rift",
+      "opportunityId": "the-last-siege",
+      "level": 20,
+      "threatId": "hollow-star",
+      "commandBrief": "The sky fractures above the frontier as Hollow Star tears open simultaneously across three valley ridges while evacuees race for shelter.",
+      "readinessChecks": [
+        {
+          "id": "worldwatch-breach-forecast",
+          "requirement": { "legendaryProject": "worldwatch-observatory" },
+          "benefit": "Observatory astrolabes predict exact tear coordinates, letting defenders stage evacuations ahead of the rift wave."
+        },
+        {
+          "id": "six-banners-relief-ring",
+          "requirement": { "legendaryProject": "accord-of-six-banners" },
+          "benefit": "Allied regional banners escort outlying homesteads cleanly behind the inner ward ring."
+        },
+        {
+          "id": "adamantine-shelter-vaults",
+          "requirement": { "legendaryProject": "adamantine-bastion" },
+          "benefit": "Deep reinforced vaults keep every civilian ward intact while the heroes strike into the Hollow Star."
+        }
+      ],
+      "outcomes": {
+        "success": {
+          "moraleDelta": 4,
+          "resourceDelta": { "arcane": 4 },
+          "chronicle": "Not a single frontier banner broke beneath the torn sky; Wayfarer held the line for the final ascent."
+        },
+        "partial": {
+          "moraleDelta": 1,
+          "resourceDelta": { "stone": -4, "provisions": -4 },
+          "chronicle": "Outer terraces cracked under planar fallout, yet every shelter held long enough to launch the final strike."
+        },
+        "failure": {
+          "moraleDelta": -3,
+          "resourceDelta": { "stone": -6, "provisions": -6 },
+          "chronicle": "Wayfarer survived only in its deepest cellars; rebuilding the valley will depend on how the Hollow Star ends."
+        }
+      }
+    }
+  ],
+  "dungeonFieldNotes": [
+    {
+      "dungeonId": "dungeon-broken-pick-mine",
+      "opportunityId": "broken-pick-claims",
+      "shortcutSkillHint": "Crafting or Engineering Lore",
+      "nonCombatResolution": "Parley with the kobold tunnel-wardens over shared ventilation shafts instead of clearing the commons."
+    },
+    {
+      "dungeonId": "dungeon-crownroot-sanctuary",
+      "opportunityId": "crown-of-roots",
+      "shortcutSkillHint": "Nature",
+      "nonCombatResolution": "Follow living root veins cleanly without severing healthy boughs to reach the blighted heart peacefully."
+    },
+    {
+      "dungeonId": "dungeon-drowned-chapel",
+      "opportunityId": "drowned-bells",
+      "shortcutSkillHint": "Religion or Society",
+      "nonCombatResolution": "Open the side sluice and recite the drowned parish rolls to quiet the chapel's restless wardens."
+    },
+    {
+      "dungeonId": "dungeon-sluice-vault",
+      "opportunityId": "archive-of-water",
+      "shortcutSkillHint": "Crafting and Society",
+      "nonCombatResolution": "Trace the engraved flood-maps to bypass the burst pressure junction and extract the water charters dry."
+    },
+    {
+      "dungeonId": "dungeon-ironroot-deep",
+      "opportunityId": "ironroot-compact",
+      "shortcutSkillHint": "Mining Lore or Crafting",
+      "nonCombatResolution": "Rescue the stranded lift operator first so crews can lower the main cage safely past the unstable drift."
+    },
+    {
+      "dungeonId": "dungeon-reedcourt-palace",
+      "opportunityId": "court-of-reeds",
+      "shortcutSkillHint": "Society and Diplomacy",
+      "nonCombatResolution": "Authenticate the servants' corridor ledgers to present lawful testimony before the Reed Court."
+    },
+    {
+      "dungeonId": "dungeon-imperial-smeltery",
+      "opportunityId": "the-ancient-foundry",
+      "shortcutSkillHint": "Crafting or Engineering Lore",
+      "nonCombatResolution": "Vent the cooling tunnel pressure in sequence to reach the master crucible without triggering the furnace gallery."
+    },
+    {
+      "dungeonId": "dungeon-imperial-aqueduct",
+      "opportunityId": "imperial-aqueduct",
+      "shortcutSkillHint": "Crafting or Nature",
+      "nonCombatResolution": "Shut the upper service sluice to walk the dry crown-walk directly to the fractured keystone."
+    },
+    {
+      "dungeonId": "dungeon-regent-relay",
+      "opportunityId": "the-brass-message",
+      "shortcutSkillHint": "Arcana and Society",
+      "nonCombatResolution": "Read the civic maintenance register to slip past the live antenna chamber and capture the cipher drums."
+    },
+    {
+      "dungeonId": "dungeon-buried-bastion",
+      "opportunityId": "the-buried-bastion",
+      "shortcutSkillHint": "Warfare Lore and Society",
+      "nonCombatResolution": "Unbar the inner sally port and present the command decommissioning seal to stand down the garrison."
+    },
+    {
+      "dungeonId": "dungeon-deep-fault",
+      "opportunityId": "ironroot-descent",
+      "shortcutSkillHint": "Mining Lore and Athletics",
+      "nonCombatResolution": "Scout via the narrow airway fissure to anchor the deep lift cables before descending."
+    },
+    {
+      "dungeonId": "dungeon-forge-heart",
+      "opportunityId": "grand-forge-heart",
+      "shortcutSkillHint": "Crafting and Arcana",
+      "nonCombatResolution": "Route through the coolant bypass to reach the emergency dampeners without crossing the live ladle track."
+    },
+    {
+      "dungeonId": "dungeon-lost-observatory",
+      "opportunityId": "the-lost-observatory",
+      "shortcutSkillHint": "Arcana or Astronomy Lore",
+      "nonCombatResolution": "Secure the inner gantry anchors to bypass the sheer frost-cliff and align the fractured lens."
+    },
+    {
+      "dungeonId": "dungeon-regent-citadel",
+      "opportunityId": "the-regents-citadel",
+      "shortcutSkillHint": "Society or Legal Lore",
+      "nonCombatResolution": "Authenticate the imperial charter ledger to unlock the command archive without shattering the outer gate wards."
+    },
+    {
+      "dungeonId": "dungeon-aetherwell",
+      "opportunityId": "the-aetherwell",
+      "shortcutSkillHint": "Arcana or Occultism",
+      "nonCombatResolution": "Follow the copper grounding path to isolate each conduit platform one by one."
+    },
+    {
+      "dungeonId": "dungeon-hollow-star-rim",
+      "opportunityId": "the-final-rift",
+      "shortcutSkillHint": "Arcana or Occultism",
+      "nonCombatResolution": "Keep the evacuation tunnel clear while repairing the fractured rim bridge for a two-pronged approach."
+    },
+    {
+      "dungeonId": "dungeon-hollow-star-core",
+      "opportunityId": "the-hollow-star",
+      "shortcutSkillHint": "Arcana, Occultism, or Crafting",
+      "nonCombatResolution": "Stabilize either the north or south anchor from the safe pocket before committing to the final core resolution."
+    }
+  ],
+  "finaleEpilogues": [
+    {
+      "id": "seal-fracture",
+      "policyLabel": "Seal fracture",
+      "title": "The Quiet Horizon",
+      "headline": "The Hollow Star closes behind iron and oath, leaving the northern valleys silent beneath ordinary stars.",
+      "body": "When the last anchor locked shut, the bruised violet light drained from the Frostspine peaks. Wayfarer's bells rang past dawn—not in triumph over a conquered realm, but in relief that tomorrow's snow would be merely snow.",
+      "longTermLegacy": "The sealed caldera becomes a protected frontier landmark; Wayfarer thrives as an independent trade hub free of planar fallout."
+    },
+    {
+      "id": "contain-regional-wards",
+      "policyLabel": "Contain via negotiated regional wards",
+      "title": "The Ring of Six Lanterns",
+      "headline": "Six frontier charters bind the fracture inside a shared ward-ring tended by rotating watchkeepers.",
+      "body": "No single banner held the strength to cage the Hollow Star alone. By weaving the regional charters, aqueduct leylines, and observatory beacons into a shared lattice, the valley's rivals became permanent co-stewards of its peace.",
+      "longTermLegacy": "A permanent Frontier Concord convenes in Wayfarer every equinox, turning yesterday's border disputes into shared stewardship."
+    },
+    {
+      "id": "redirect-safe-plane",
+      "policyLabel": "Redirect to safe plane",
+      "title": "The Open Starway",
+      "headline": "The runaway tear is bent into a clean, regulated planar current draining harmlessly into an uninhabited expanse.",
+      "body": "Rather than crushing the pressure underfoot, the heroes re-engineered the Hollow Star's anchors to vent safely beyond Golarion's sky. Scholars from across the Inner Sea soon journey north to study the stabilized beacon.",
+      "longTermLegacy": "Wayfarer rises as a renowned frontier academy and crossroads of planar craft, anchored by disciplined safety charters."
+    }
+  ],
+  "factionLegacies": [
+    {
+      "factionId": "ironhold-consortium",
+      "treatyLegacy": "Ironhold smelters standardized fair vein-sharing contracts with Wayfarer's smiths, financing paved mountain roads.",
+      "neutralLegacy": "Ironhold kept wary trade ledgers with the valley, buying surplus ore while guarding its own deep charters."
+    },
+    {
+      "factionId": "crosswater-free-company",
+      "treatyLegacy": "Crosswater keelboats turned Wayfarer's river pier into an all-season port connecting the frontier to southern markets.",
+      "neutralLegacy": "Crosswater captains still moor at high water, charging brisk tolls whenever the ice clears."
+    },
+    {
+      "factionId": "rootwatch-circle",
+      "treatyLegacy": "Rootwatch wardens wove living shelterbelts around frontier farms, ensuring timber harvests renew faster than they fall.",
+      "neutralLegacy": "Rootwatch druids hold the Greenveil boundary quietly, honoring clear trail markers and warning off reckless cutters."
+    },
+    {
+      "factionId": "southgate-authority",
+      "treatyLegacy": "Southgate recognized Wayfarer's home-rule charter in exchange for steady road patrols and mutual customs seals.",
+      "neutralLegacy": "Southgate magistrates debate northern autonomy every winter while relying on Wayfarer's rangers to keep passes passable."
+    },
+    {
+      "factionId": "red-banner-company",
+      "treatyLegacy": "Former Red Banner veterans retired their siege contracts to train Wayfarer's valley militia and escort winter mail.",
+      "neutralLegacy": "The Red Banner shifted its camp across the ridge, remembering well which gates could not be bought or broken."
+    },
+    {
+      "factionId": "frostspine-clans",
+      "treatyLegacy": "Frostspine high-pass guides opened summer wool fairs and shared ancestral ridge markers with Wayfarer's caravans.",
+      "neutralLegacy": "The clans keep their high cairns sovereign, trading furs at the snowline with respect for the valley's wardens."
+    }
+  ]
+}

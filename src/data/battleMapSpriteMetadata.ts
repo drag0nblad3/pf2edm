@@ -3,7 +3,8 @@ export type BattleMapSheetId =
   | 'terrain_patches'
   | 'barriers_props'
   | 'objectives_loot'
-  | 'magic_vfx_emissive';
+  | 'magic_vfx_emissive'
+  | 'class_tactical_entities';
 
 export type SpriteBlendMode = 'cutout' | 'screen' | 'multiply';
 export type SpriteLayer = 'ground' | 'object' | 'emissive';
@@ -14,6 +15,7 @@ export interface BattleMapSheetDef {
   rows: 4;
   blendMode: SpriteBlendMode;
   defaultLayer: SpriteLayer;
+  sliceInsetPx?: number;
 }
 
 export interface BattleMapSpriteRef {
@@ -32,6 +34,7 @@ export const BATTLE_MAP_SHEET_METADATA: Record<BattleMapSheetId, BattleMapSheetD
   barriers_props: {id:'barriers_props',cols:4,rows:4,blendMode:'cutout',defaultLayer:'object'},
   objectives_loot: {id:'objectives_loot',cols:4,rows:4,blendMode:'cutout',defaultLayer:'object'},
   magic_vfx_emissive: {id:'magic_vfx_emissive',cols:4,rows:4,blendMode:'screen',defaultLayer:'emissive'},
+  class_tactical_entities: {id:'class_tactical_entities',cols:4,rows:4,blendMode:'cutout',defaultLayer:'object',sliceInsetPx:2},
 };
 
 export const BATTLE_MAP_SPRITES = {
@@ -124,6 +127,24 @@ export const BATTLE_MAP_SPRITES = {
   aura_bane_sigil: { sheetId: 'magic_vfx_emissive', col: 1, row: 3 },
   aura_ward_sigil: { sheetId: 'magic_vfx_emissive', col: 2, row: 3 },
   aura_summon_circle: { sheetId: 'magic_vfx_emissive', col: 3, row: 3 },
+
+  // Sheet 6: Commander's Banners & Class Battlefield Entities
+  cmd_banner_gold_crimson: { sheetId: 'class_tactical_entities', col: 0, row: 0 },
+  cmd_banner_blue_compass: { sheetId: 'class_tactical_entities', col: 1, row: 0 },
+  cmd_banner_emerald_siege: { sheetId: 'class_tactical_entities', col: 2, row: 0 },
+  cmd_banner_tattered: { sheetId: 'class_tactical_entities', col: 3, row: 0 },
+  necro_bone_thrall: { sheetId: 'class_tactical_entities', col: 0, row: 1 },
+  necro_corpse_thrall: { sheetId: 'class_tactical_entities', col: 1, row: 1 },
+  undead_skeletal_mount: { sheetId: 'class_tactical_entities', col: 2, row: 1 },
+  undead_ghost_hound: { sheetId: 'class_tactical_entities', col: 3, row: 1 },
+  kin_protector_tree: { sheetId: 'class_tactical_entities', col: 0, row: 2 },
+  thaum_mirror_reflection: { sheetId: 'class_tactical_entities', col: 1, row: 2 },
+  animist_vessel_apparition: { sheetId: 'class_tactical_entities', col: 2, row: 2 },
+  psychic_mind_echo: { sheetId: 'class_tactical_entities', col: 3, row: 2 },
+  ranger_bear_trap_snare: { sheetId: 'class_tactical_entities', col: 0, row: 3 },
+  alchemist_chemical_keg: { sheetId: 'class_tactical_entities', col: 1, row: 3 },
+  summon_lantern_archon: { sheetId: 'class_tactical_entities', col: 2, row: 3 },
+  summon_fire_mephit: { sheetId: 'class_tactical_entities', col: 3, row: 3 },
 } as const satisfies Record<string, BattleMapSpriteRef>;
 
 export type BattleMapSpriteId = keyof typeof BATTLE_MAP_SPRITES;

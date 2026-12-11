@@ -3,6 +3,7 @@ import {characterSourceRevision,classLevelFeatureRequirements} from '../../chara
 import {exclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {hasModification,constructProjectileType,constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
+import {resolveCompanionSpriteUri} from '../../../data/companionSpriteMetadata';
 export {constructBreakthroughOptions,constructRevolutionOptions,type ConstructBreakthrough,type ConstructRevolution} from './constructModificationChoices';
 
 export const CONSTRUCT_INNOVATION='class-features:o70O2FysDd7BS9e0';
@@ -116,11 +117,12 @@ export function createPrototypeConstruct(id:string,name:string,level:number,choi
   const advancedWeapon=hasModification(mods,'advanced-weaponry-primary-entangling')?weapons[0]:hasModification(mods,'advanced-weaponry-secondary-entangling')?weapons[1]:undefined;
  if(advancedWeapon)advancedWeapon.traits=[...advancedWeapon.traits,'Disarm','Grapple','Trip'];
  const maxHp=rules.hpBase+(rules.hpPerLevel+attrs.con+(hasModification(mods,'durable-construction')?1:0))*level;
- return {id,name:name.trim()||'Prototype',kind:'minion',subtype:['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage],constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...choice},
-  size:hasModification(mods,'increased-size')?'Large':choice.size,maxHp,ac:10+acProf+attrs.dex,
+ const size=hasModification(mods,'increased-size')?'Large':choice.size,displayName=name.trim()||'Prototype',subtype=['Prototype Construct','Advanced Construct','Incredible Construct','Paragon Construct'][stage];
+ return {id,name:displayName,kind:'minion',subtype,constructAdvanced:stage>=1||undefined,constructStage:stage>=2?stage:undefined,constructBreakthrough:breakthrough,constructRevolutionary:revolutionary||undefined,constructRevolution:revolution,constructPrototype:{...choice},
+  size,maxHp,ac:10+acProf+attrs.dex,
   speedFt:hasModification(mods,'accelerated-mobility')?40:rules.speed,perception:saveProf+attrs.wis,vision:hasModification(mods,'sensory-array')?'darkvision':'normal',
   saves:{fortitude:saveProf+attrs.con,reflex:saveProf+attrs.dex,will:saveProf+attrs.wis},skills,weapons,
-  portraitColor:'#7D8796'};
+  portraitColor:'#7D8796',portraitUrl:resolveCompanionSpriteUri({kind:'minion',subtype,name:displayName,size,constructPrototype:choice,constructBreakthrough:breakthrough,constructRevolution:revolution})};
 }
 /** Bind exact independent companion identity and the acquired feature. The
  * profile may exist in fixtures before player-facing acquisition is enabled. */

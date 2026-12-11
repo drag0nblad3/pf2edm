@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unregistered",
+  "campaignId": "the-world-beneath",
+  "notes": "All 21 named Darklands NPC favor arcs across Nar-Voth, Sekamina, and Orv; 10 topology shortcut unlock bindings; 5 surface access bindings; and 4 deep Sekamina/Orv waystation rumor boards. Strictly exploration, clue synthesis, and logistics — zero invented PF2e combat modifiers.",
+  "shortcutTriggers": [
+    {
+      "shortcutId": "freight-lift",
+      "requiredEventIds": ["iron-roads.puzzle.freight-exchange"],
+      "passageNote": "Restored counterweighted freight cage drops straight from the Gateworks hoist yard into Iron Roads."
+    },
+    {
+      "shortcutId": "drainage-tunnel",
+      "requiredEventIds": ["runoff-current-state"],
+      "passageNote": "Diverted runoff clears the limestone maintenance gallery linking Waterways directly to Sporewild."
+    },
+    {
+      "shortcutId": "ancestral-passage",
+      "requiredEventIds": ["ossuary.puzzle.procession"],
+      "passageNote": "Authenticated Ossuary charters unseal the silent bone-vault stair descending to the Memory Vault."
+    },
+    {
+      "shortcutId": "smugglers-road",
+      "requiredEventIds": ["smuggler-shortcut"],
+      "passageNote": "Stamped contraband maps reveal dry root-cellars bypassing customs straight from Rootworks to Under-Veyr."
+    },
+    {
+      "shortcutId": "blackwater-ferry",
+      "requiredEventIds": ["blackwater-charter"],
+      "passageNote": "Chartered lantern-barges run reliable crossings from Under-Veyr's lower quay into the Blackwater vaults."
+    },
+    {
+      "shortcutId": "gravity-shaft",
+      "requiredEventIds": ["gravity-stabilized"],
+      "passageNote": "Stabilized plumb-rings turn the Inverted Keep drop-well into a safe controlled lift into Engineworks."
+    },
+    {
+      "shortcutId": "transit-network",
+      "requiredEventIds": ["transit-current-state"],
+      "passageNote": "Powered rail bogies rattle across Iron Roads directly into Engineworks' central switching yard."
+    },
+    {
+      "shortcutId": "pilgrims-stair",
+      "requiredEventIds": ["pilgrim-stair"],
+      "passageNote": "Quiet devotional niches mark the spiral descent from the Ossuary cloister into the Inverted Keep."
+    },
+    {
+      "shortcutId": "spore-deep-bypass",
+      "requiredEventIds": ["colony-bridge"],
+      "passageNote": "Luminous fungal bridges guide respectful travelers from Sporewild safely into the Memory Vault edge."
+    },
+    {
+      "shortcutId": "custodian-passage",
+      "requiredEventIds": ["custodian-authorization"],
+      "passageNote": "Custodian Serat's copper seal opens the insulated service tramway from Engineworks to the Hollow Sun."
+    }
+  ],
+  "surfaceAccessTriggers": [
+    {
+      "accessId": "expedition-gate",
+      "openAtStart": true,
+      "requiredEventIds": [],
+      "exitNote": "Main Expedition Gate watchpost linking the Gateworks hoist to the sunlit valley above."
+    },
+    {
+      "accessId": "root-shaft",
+      "requiredEventIds": ["shaft-open"],
+      "exitNote": "Stabilized timber-and-vine windlass rising from Rootworks to an overgrown canyon rim."
+    },
+    {
+      "accessId": "mine-adit",
+      "requiredEventIds": ["freight-blockade"],
+      "exitNote": "Cleared ore adit letting Iron Roads supply carts reach a sheltered hillside trail."
+    },
+    {
+      "accessId": "emergency-ascent",
+      "requiredEventIds": ["glass-ascent"],
+      "exitNote": "Ventilation chimney unbarred from below in the Glass Wastes, emerging near basalt vents."
+    },
+    {
+      "accessId": "sinkhole-port",
+      "requiredEventIds": ["sinkhole-exit"],
+      "exitNote": "Charted subterranean river mouth allowing Blackwater skiffs to surface at a hidden coastal cove."
+    }
+  ],
+  "npcFavors": [
+    {
+      "npcId": "sella-marr",
+      "regionId": "gateworks",
+      "factionId": "neutral",
+      "requiredEventId": "refuge-access",
+      "minStanding": 0,
+      "favorTitle": "Refuge Manifest Ledger",
+      "request": "Verify the missing survey tallies from the upper Gateworks hoist.",
+      "payoff": "Sella shares Wayfinder shelter caches and marks safe resting alcoves across Nar-Voth."
+    },
+    {
+      "npcId": "mara-flint",
+      "regionId": "gateworks",
+      "factionId": "lantern-company",
+      "requiredEventId": "joint-survey",
+      "minStanding": 1,
+      "favorTitle": "Lantern Signal Codebook",
+      "request": "Deliver sealed survey bearings from the Waterways lock-chambers.",
+      "payoff": "Mara grants Lantern Company shutter-codes that identify scout beacons in advance."
+    },
+    {
+      "npcId": "oren-bale",
+      "regionId": "waterways",
+      "factionId": "lantern-company",
+      "requiredEventId": "spring-secured",
+      "minStanding": 0,
+      "favorTitle": "Clean Water Flasks",
+      "request": "Confirm the upper cistern spillways run clear of silt.",
+      "payoff": "Oren keeps expedition canteens and oil flasks topped off without surcharge at Gateworks."
+    },
+    {
+      "npcId": "jorek-slate",
+      "regionId": "iron-roads",
+      "factionId": "iron-compact",
+      "requiredEventId": "industrial-dispute",
+      "minStanding": 1,
+      "favorTitle": "Iron Compact Rail Pass",
+      "request": "Mediate the ore-weighing tally dispute without halting the hoists.",
+      "payoff": "Jorek stamps a brass pass granting free handcar staging across Iron Roads spurs."
+    },
+    {
+      "npcId": "moss-on-stone",
+      "regionId": "rootworks",
+      "factionId": "independent",
+      "requiredEventId": "grove-passage",
+      "minStanding": 0,
+      "favorTitle": "Root-Sign Markings",
+      "request": "Clear iron spikes driven into the living grove threshold.",
+      "payoff": "Moss-on-Stone teaches chalkless root-marks that reveal fresh water seeps in Sekamina."
+    },
+    {
+      "npcId": "veyla-rusk",
+      "regionId": "drowned-halls",
+      "factionId": "independent",
+      "requiredEventId": "scout-rescue",
+      "minStanding": 0,
+      "favorTitle": "Salvager's Flood Chart",
+      "request": "Pull Veyla's stranded apprentice clear of the lower sump surge.",
+      "payoff": "Veyla sketches the dry-ledge timetable for Drowned Halls and notes pressure-lock tells."
+    },
+    {
+      "npcId": "speaker-of-threads",
+      "regionId": "sporewild",
+      "factionId": "mycelial-concord",
+      "requiredEventId": "runoff-current-state",
+      "minStanding": 1,
+      "favorTitle": "Spore-Breath Accord",
+      "request": "Isolate or cleanse industrial runoff entering the colony perimeter.",
+      "payoff": "The Speaker opens luminous trail-markers leading safely toward the Memory Vault edge."
+    },
+    {
+      "npcId": "luma-cap",
+      "regionId": "sporewild",
+      "factionId": "independent",
+      "requiredEventId": "colony-bridge",
+      "minStanding": 0,
+      "favorTitle": "Lantern-Cap Cuttings",
+      "request": "Escort Luma's spore baskets across the newly braided living bridge.",
+      "payoff": "Luma gifts bioluminescent travel-caps that dim smoothly near light-sensitive ambushers."
+    },
+    {
+      "npcId": "damas-venn",
+      "regionId": "under-veyr",
+      "factionId": "free-houses",
+      "requiredEventId": "veyr-charter",
+      "minStanding": 1,
+      "favorTitle": "Under-Veyr Guild Seal",
+      "request": "Witness the Free Houses' dock tariff audit before the Watch intervenes.",
+      "payoff": "Damas opens private market storage and introduces reliable Blackwater ferry brokers."
+    },
+    {
+      "npcId": "irena-sable",
+      "regionId": "ossuary",
+      "factionId": "sepulchral-court",
+      "requiredEventId": "toll-truce",
+      "minStanding": 1,
+      "favorTitle": "Court Signet Wax",
+      "request": "Return misplaced funerary rubbings from the outer vaults respectfully.",
+      "payoff": "Irena certifies lawful passage through Sepulchral checkpoints without toll delays."
+    },
+    {
+      "npcId": "tovan-reed",
+      "regionId": "under-veyr",
+      "factionId": "independent",
+      "requiredEventId": "smuggler-shortcut",
+      "minStanding": 0,
+      "favorTitle": "Dry-Cellar Keys",
+      "request": "Recover Tovan's waterproof route log from the seized customs barge.",
+      "payoff": "Tovan hands over brass cellar keys unlocking the Rootworks-to-Under-Veyr bypass."
+    },
+    {
+      "npcId": "keeper-ash",
+      "regionId": "glass-wastes",
+      "factionId": "keepers",
+      "requiredEventId": "prism-latched",
+      "minStanding": 1,
+      "favorTitle": "Lens Calibration Notes",
+      "request": "Latch the Prism Foundry without shattering the ancient cooling mirrors.",
+      "payoff": "Keeper Ash shares old schematic annotations clarifying Engineworks and Hollow Sun seals."
+    },
+    {
+      "npcId": "saren-glass",
+      "regionId": "glass-wastes",
+      "factionId": "independent",
+      "requiredEventId": "glass-ascent",
+      "minStanding": 0,
+      "favorTitle": "Vitrified Ridge Rope-Way",
+      "request": "Secure pitons along the upper heat chimney.",
+      "payoff": "Saren maintains the emergency ascent line so expeditions can evacuate from Sekamina safely."
+    },
+    {
+      "npcId": "warden-orr",
+      "regionId": "inverted-keep",
+      "factionId": "independent",
+      "requiredEventId": "bridge-anchor",
+      "minStanding": 0,
+      "favorTitle": "Counterweight Rigging Log",
+      "request": "Anchor the lower span before the hanging courtyard shifts again.",
+      "payoff": "Warden Orr shares a safe-camp loft inside the Inverted Keep where compasses stay true."
+    },
+    {
+      "npcId": "archivist-mir",
+      "regionId": "memory-vault",
+      "factionId": "sepulchral-court",
+      "requiredEventId": "pilgrim-stair",
+      "minStanding": 1,
+      "favorTitle": "Cross-Indexed Chronology",
+      "request": "Bring intact pilgrim-stair rubbings to corroborate the contested archive shelves.",
+      "payoff": "Archivist Mir narrows down contradictions in the Contradictory Archive and Heart myths."
+    },
+    {
+      "npcId": "tel-anris",
+      "regionId": "blackwater",
+      "factionId": "blackwater-league",
+      "requiredEventId": "blackwater-charter",
+      "minStanding": 1,
+      "favorTitle": "Harbor-Master's Berth",
+      "request": "Clear the quarantine backlog without burning League cargo manifests.",
+      "payoff": "Tel Anris guarantees protected drydocking and priority dispatch across Blackwater channels."
+    },
+    {
+      "npcId": "ferry-captain-nera",
+      "regionId": "blackwater",
+      "factionId": "independent",
+      "requiredEventId": "safe-channel",
+      "minStanding": 0,
+      "favorTitle": "Nera's Tide Almanac",
+      "request": "Verify the far buoy lantern markers along the Blackwater Tide Station.",
+      "payoff": "Captain Nera ferries the party silently past toll skiffs on zero-wake tides."
+    },
+    {
+      "npcId": "lantern-keeper-ves",
+      "regionId": "blackwater",
+      "factionId": "independent",
+      "requiredEventId": "sinkhole-exit",
+      "minStanding": 0,
+      "favorTitle": "Signal Beacon Mirror",
+      "request": "Deliver fresh whale-oil lenses to the outer sinkhole lighthouse.",
+      "payoff": "Keeper Ves signals safe surface weather before any coastal extraction from Blackwater."
+    },
+    {
+      "npcId": "privateer-lyss",
+      "regionId": "blackwater",
+      "factionId": "independent",
+      "requiredEventId": "keeper-charter",
+      "minStanding": 0,
+      "favorTitle": "Contraband Sounding Lead",
+      "request": "Share unredacted Keeper shipping coordinates without betraying Lyss's cove.",
+      "payoff": "Privateer Lyss marks submerged wreckage caches and warns of Blackwater League sweeps."
+    },
+    {
+      "npcId": "custodian-serat",
+      "regionId": "engineworks",
+      "factionId": "keepers",
+      "requiredEventId": "seal-diagnostics",
+      "minStanding": 1,
+      "favorTitle": "Custodian Transit Token",
+      "request": "Log clean containment seal readings inside the Broken Engine hall.",
+      "payoff": "Custodian Serat authorizes the direct Custodian Passage tram into the Hollow Sun."
+    },
+    {
+      "npcId": "mechanic-daro",
+      "regionId": "engineworks",
+      "factionId": "independent",
+      "requiredEventId": "transit-current-state",
+      "minStanding": 0,
+      "favorTitle": "Switching-Yard Master Wrench",
+      "request": "Balance the Engineworks boiler valves so the Iron Roads transit bogies roll again.",
+      "payoff": "Mechanic Daro keeps gear repaired at cost and diagrams the Heart's outer valve chambers."
+    }
+  ],
+  "deepWaystationBoards": [
+    {
+      "regionId": "sporewild",
+      "waystationName": "The Luminous Cap Terrace",
+      "layer": "Sekamina",
+      "rumors": [
+        {
+          "id": "rumor-sporewild-runoff",
+          "lead": "Singing filaments go dull whenever Iron Compact washers flush unregulated brine down the old sluice.",
+          "linkedRegionId": "waterways",
+          "linkedEventId": "runoff-current-state"
+        },
+        {
+          "id": "rumor-sporewild-bypass",
+          "lead": "The oldest fungal arches bend quietly toward carved stone shelves older than any surface kingdom.",
+          "linkedRegionId": "memory-vault",
+          "linkedEventId": "colony-bridge"
+        }
+      ]
+    },
+    {
+      "regionId": "under-veyr",
+      "waystationName": "Quay of Brass Scales",
+      "layer": "Sekamina",
+      "rumors": [
+        {
+          "id": "rumor-veyr-smugglers",
+          "lead": "Dockhands whisper that Tovan Reed's cellar map cuts two days off the climb back to Rootworks.",
+          "linkedRegionId": "rootworks",
+          "linkedEventId": "smuggler-shortcut"
+        },
+        {
+          "id": "rumor-veyr-blackwater",
+          "lead": "Captain Nera won't cast off for Blackwater until someone confirms the outer channel lamps are steady.",
+          "linkedRegionId": "blackwater",
+          "linkedEventId": "blackwater-charter"
+        }
+      ]
+    },
+    {
+      "regionId": "inverted-keep",
+      "waystationName": "Warden Orr's Plumb-Loft",
+      "layer": "Orv",
+      "rumors": [
+        {
+          "id": "rumor-keep-gravity",
+          "lead": "When both counterweights latch cleanly, the bottomless well stops howling and lowers carts straight to Engineworks.",
+          "linkedRegionId": "engineworks",
+          "linkedEventId": "gravity-stabilized"
+        },
+        {
+          "id": "rumor-keep-pilgrims",
+          "lead": "Silent mourners once descended straight from the Ossuary without ever touching Under-Veyr's tolls.",
+          "linkedRegionId": "ossuary",
+          "linkedEventId": "pilgrim-stair"
+        }
+      ]
+    },
+    {
+      "regionId": "blackwater",
+      "waystationName": "Harbor-Master's Lantern Pier",
+      "layer": "Orv",
+      "rumors": [
+        {
+          "id": "rumor-blackwater-sinkhole",
+          "lead": "Salt wind tastes faintly of surface spray beyond the western tide buoy whenever the moon pulls high.",
+          "linkedRegionId": "blackwater",
+          "linkedEventId": "sinkhole-exit"
+        },
+        {
+          "id": "rumor-blackwater-custodian",
+          "lead": "Keeper barges haul sealed copper cylinders through Engineworks toward a buried artificial star.",
+          "linkedRegionId": "hollow-sun",
+          "linkedEventId": "custodian-authorization"
+        }
+      ]
+    }
+  ]
+}

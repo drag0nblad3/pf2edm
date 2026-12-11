@@ -49,7 +49,11 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,gif,svg,woff,woff2,webmanifest}'],
+          // Precache only the app shell and PWA icons; game art (battlemaps, tokens,
+          // sprite sheets) is cached strictly on-demand via runtimeCaching to avoid
+          // silently downloading hundreds of MB over cellular connections.
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2,webmanifest}', 'pwa-*.png', 'apple-touch-icon.png'],
+          cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallbackDenylist: [/\/api\//, /\/creature-browser(?:\/|$)/],
           runtimeCaching: [
@@ -82,7 +86,7 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/src\/assets\/images\/.*\.(?:png|jpg|jpeg|webp)$/i,
+              urlPattern: /(?:\/assets\/|\/src\/assets\/images\/|\/sprites\/).*\.(?:png|jpg|jpeg|webp|gif)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'wayfinder-art-cache',
@@ -98,7 +102,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),
@@ -119,6 +123,7 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      reportCompressedSize: false,
       rolldownOptions: {
         output: {
           // Keep the generated PF2e rules compendium (feats/spells JSON) in its own

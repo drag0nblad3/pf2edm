@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ImagePlus, Trash2, Wand2 } from 'lucide-react';
-import type { CharacterSheet, CompanionKind } from '../types/pf2e';
+import { Grid2x2, ImagePlus, Trash2, Wand2 } from 'lucide-react';
+import type { CharacterSheet, CompanionKind, CompanionProfile } from '../types/pf2e';
 import { resolveRequestedTokenAsset } from '../data/tokenAssets';
-import { compressUploadedPortraitFile, getCharacterInitials } from '../lib/portraitRenderer';
+import { resolveCompanionSpriteUri } from '../data/companionSpriteMetadata';
+import { compressUploadedPortraitFile, getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
 import { formatMod } from '../lib/pf2eRules';
 import { CompanionSheetFields } from './RosterCharacterFacts';
+import { CompanionSpritePicker } from './CompanionSpritePicker';
 import {
   ANIMAL_COMPANION_PRESETS,
   EIDOLON_PRESETS,
@@ -83,6 +85,16 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
     });
   };
 
+  const handleSelectCompanionSprite = (compId: string, portraitUrl: string) => {
+    if (!selected) return;
+    onUpdateCharacter({
+      ...selected,
+      companions: (selected.companions ?? []).map((c) =>
+        c.id === compId ? { ...c, portraitUrl, tokenArtRequest: undefined } : c
+      ),
+    });
+  };
+
   return {
     compKind,
     setCompKind,
@@ -96,16 +108,43 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
     setCompMount,
     handleRequestCompanionArt,
     handleUploadCompanionPortrait,
+    handleSelectCompanionSprite,
     handleAddCompanion,
     handleRemoveCompanion,
   };
 }
 
+const CompanionAvatarBadge: React.FC<{ comp: CompanionProfile }> = ({ comp }) => {
+  const effectiveSrc = comp.portraitUrl ?? resolveCompanionSpriteUri(comp);
+  const resolvedSrc = useTransparentTokenSrc(effectiveSrc);
+  if (resolvedSrc) {
+    return (
+      <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-[#62C38E]/50 shrink-0 bg-[#1A1F2B] flex items-center justify-center p-0.5">
+        <img
+          src={resolvedSrc}
+          alt={comp.name}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain"
+        />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-xs text-[#F3F4F6] ring-2 ring-[#62C38E]/50 shrink-0"
+      style={{ backgroundColor: comp.portraitColor || '#264438' }}
+    >
+      {getCharacterInitials(comp.name)}
+    </div>
+  );
+};
+
 export function RosterCompanionsPanel({ selected, workflow }: {
   selected: CharacterSheet;
   workflow: ReturnType<typeof useRosterCompanions>;
 }) {
-  const { compKind, setCompKind, compSubtype, setCompSubtype, compName, setCompName, compMature, setCompMature, compMount, setCompMount, handleRequestCompanionArt, handleUploadCompanionPortrait, handleAddCompanion, handleRemoveCompanion } = workflow;
+  const { compKind, setCompKind, compSubtype, setCompSubtype, compName, setCompName, compMount, setCompMount, handleRequestCompanionArt, handleUploadCompanionPortrait, handleSelectCompanionSprite, handleAddCompanion, handleRemoveCompanion } = workflow;
+  const [openSpritePickerId, setOpenSpritePickerId] = useState<string | null>(null);
   return (
     <div className="space-y-4">
       {(selected.companions ?? []).length === 0 ? (
@@ -121,28 +160,12 @@ export function RosterCompanionsPanel({ selected, workflow }: {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
-                  {comp.portraitUrl ? (
-                    <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-[#62C38E]/50 shrink-0 bg-[#1A1F2B]">
-                      <img
-                        src={comp.portraitUrl}
-                        alt={comp.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-top"
-                      />
-                    </div>
-                  ) : (
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-xs text-[#F3F4F6] ring-2 ring-[#62C38E]/50 shrink-0"
-                      style={{ backgroundColor: comp.portraitColor || '#264438' }}
-                    >
-                      {getCharacterInitials(comp.name)}
-                    </div>
-                  )}
+                  <CompanionAvatarBadge comp={comp} />
                   <div className="min-w-0">
                     <div className="font-display text-sm font-bold text-[#F3F4F6]">
                       {comp.name}{' '}
                       <span className="font-sans text-xs font-normal text-[#E5B85C]">
-                        · {comp.subtype} ({comp.kind === 'eidolon' ? 'Eidolon · Shared HP' : comp.kind === 'familiar' ? 'Familiar Minion' : 'Animal Companion'})
+                        · {comp.subtype} ({comp.kind === 'eidolon' ? 'Eidolon · Shared HP' : comp.kind === 'familiar' ? 'Familiar Minion' : comp.constructPrototype ? 'Construct Companion' : 'Animal Companion'})
                       </span>
                     </div>
                     <div className="text-[#9CA3AF] tabular-nums mt-0.5">
@@ -153,6 +176,19 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setOpenSpritePickerId((prev) => (prev === comp.id ? null : comp.id))}
+                    className={`inline-flex items-center gap-1 px-2 py-1.5 rounded text-[11px] cursor-pointer whitespace-nowrap ${
+                      openSpritePickerId === comp.id
+                        ? 'bg-[#D4A24C] text-[#11141B] font-semibold'
+                        : 'bg-white/5 hover:bg-white/10 text-[#E5B85C]'
+                    }`}
+                    title="Choose from 96 companion, construct, eidolon, familiar & class sprites"
+                  >
+                    <Grid2x2 className="w-3.5 h-3.5" />
+                    <span>Sprites</span>
+                  </button>
                   <label
                     className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#E5B85C] cursor-pointer whitespace-nowrap"
                     title="Import companion art token"
@@ -182,6 +218,14 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                   </button>
                 </div>
               </div>
+
+              {openSpritePickerId === comp.id && (
+                <CompanionSpritePicker
+                  companion={comp}
+                  onSelect={(url) => handleSelectCompanionSprite(comp.id, url)}
+                  onClose={() => setOpenSpritePickerId(null)}
+                />
+              )}
 
               <CompanionSheetFields companion={comp} owner={selected}/>
               {comp.weapons.length > 0 && (
