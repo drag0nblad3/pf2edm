@@ -2,6 +2,7 @@ import {settleConditionRecurringHealing} from './conditionRecurringHealing';
 import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './combatTemporaryHp';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
+import {isFlankedBy} from '../combat/defensiveGeometry';
 import {effectiveRageVision} from '../../playerRules';
 import {getEffectiveAC,resolveEffectSave,applySaveFeatures,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -170,6 +171,13 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const active={...baseline,conditions:[expected]};
      const check=(context:Parameters<typeof resolveCombatPerceptionCheck>[1])=>resolveCombatPerceptionCheck(active,context).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
      if(check({})!==def.bonus||check({initiative:true})!==def.bonus||check({findingTrap:true})!==def.discoveryBonus||check({findingSecretDoor:true})!==def.discoveryBonus||resolveCombatPerceptionDC(active).total!==resolveCombatPerceptionDC(baseline).total)issues.push('probe:timed-dose-perception-context');
+    }
+    if(def.ommatophoric){
+     const clear:Combatant={...t,x:2,y:2,size:'Medium',vision:'normal',conditions:[],compiledEffects:undefined};
+     const active={...clear,conditions:[expected]};
+     const left:Combatant={...clear,id:'vision-probe-left',side:'enemy',x:1,weapons:actor.weapons};
+     const right={...left,id:'vision-probe-right',x:3};
+     if(effectiveRageVision(active)!=='low-light'||resolveCombatPerceptionCheck(active,{requiresVision:true}).total!==resolveCombatPerceptionCheck(clear,{requiresVision:true}).total+def.bonus||resolveEffectSave(active,'will',['visual']).total!==resolveEffectSave(clear,'will',['visual']).total-2||isFlankedBy(active,left,[active,left,right]))issues.push('probe:mutagen-visual');
     }
     if(def.bombCoverReduction){
      const a={...t,x:0,y:0,conditions:[expected],compiledEffects:undefined};
