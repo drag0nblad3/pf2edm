@@ -1,3 +1,4 @@
+import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -39,9 +40,12 @@ export function ordinaryAthleticsRequest(id:string,actorId:string,targetId:strin
 }
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
- if(!g||g.legacyDynamicStrike||g.regeneration?.grants.length||!actor||!target||actor.side!=='pc'||target.side!=='enemy'||actor.id!==g.turnOwnerId||
+ const construct=!!actor&&isPrototypeConstruct(actor);
+ const owner=construct&&state.find(c=>c.id===actor!.masterCombatantId&&!c.defeated);
+ if(construct&&(!owner||!actor!.commandedThisTurn||!isOwnedConstructInnovation(state,owner,actor!)))return;
+ if(!g||g.legacyDynamicStrike||g.regeneration?.grants.length||!actor||!target||actor.side!=='pc'||target.side!=='enemy'||!actsOnOwnerTurn(actor,g.turnOwnerId)||
  actor.defeated||target.defeated||actor.currentHp<=0||target.currentHp<=0||cannotAct(actor)||actor.finisherUsed||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
- actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.zFt!==target.zFt||actor.companionKind||target.companionKind||
+ actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.zFt!==target.zFt||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length||!athleticsTargetSizeAllowed(actor,target))return;
  // Preserve the existing interactive reroll, Aid and damage-reaction routes
@@ -51,8 +55,9 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(kind==='trip'&&((canOfferReaction(target)&&(hasActionGrant(target,'reaction:shield-block')||hasCondition(target,'Magic Shield')))||
  state.some(c=>c.hasChampionsReaction&&canOfferReaction(c))))return;
  const renewing=kind==='grapple'&&heldByGrappler(target,actor.id).some(c=>c.combatGrabHold);
- const weapon=renewing?undefined:actor.weapons.find(w=>!w.isRanged&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ const weapon=renewing?undefined:actor.weapons.find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  const reach=meleeReachFt(actor,weapon);
+ if(construct&&!weapon&&!renewing)return;
  if(!weapon&&!renewing&&availableHands(actor)<1||!withinCreatureReach(actor,target,reach)||checkCreatureLine(actor,target,g.tileMap,reach,true).blocked)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):resolveAthleticsDefenseDC(target,'fortitude');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
