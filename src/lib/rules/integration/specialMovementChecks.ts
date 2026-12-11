@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
@@ -68,7 +69,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
- return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:resolved;
+ return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */
