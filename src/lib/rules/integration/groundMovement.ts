@@ -1,3 +1,4 @@
+import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
 import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
@@ -26,12 +27,14 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
 /** Classify before dispatch; supported ground consequences share the movement transaction. */
 export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
  const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured);
+ if(plan.route==='legacy'&&state.some(c=>c.id===actorId&&isPrototypeConstruct(c)))return {route:'rejected',reason:'Construct movement requires native settlement'};
  if(plan.route==='legacy'&&geometry.strike?.regeneration?.grants.length)return {route:'rejected',reason:'Regeneration encounter cannot fall back to legacy movement: '+plan.reason};
  return plan;
 }
 function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
+  if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,1,mode)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
