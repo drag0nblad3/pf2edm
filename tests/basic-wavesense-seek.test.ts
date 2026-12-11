@@ -106,3 +106,32 @@ for(const [root,range] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',30],['pat
  assert.equal(groundSenseReaches(owner,prey,tiles,range),false);
 }
 console.log('Three published campaign tremorsense roots share native imprecise Seek.');
+
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {constructChoiceOptions,constructCombatFacts} from '../src/lib/rules/integration/constructCompanion';
+import {constructTremorsenseRange} from '../src/lib/rules/integration/impreciseGroundSense';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const choice=constructChoiceOptions.find(c=>c.extra==='Medium:slashing:sensory-array')!;
+ assert.ok(choice);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c)});
+ const prototype=sheet.companions?.find(c=>c.constructPrototype);assert.ok(prototype);
+ assert.equal(prototype.vision,'darkvision');
+ const owner:Combatant={...a,id:'comb-pc-'+sheet.id,side:'pc',className:'Inventor',level:1,feats:sheet.feats,monsterSaveRoot:undefined,sourceEnemyId:undefined,abilities:[],conditions:[],x:0,y:1};
+ const comp:Combatant={...a,...constructCombatFacts(sheet,prototype),id:'comb-comp-'+prototype.id,side:'pc',masterCombatantId:owner.id,companionKind:'minion',level:1,commandedThisTurn:true,actionsRemaining:2,monsterSaveRoot:undefined,sourceEnemyId:undefined,abilities:[],perception:prototype.perception,currentHp:prototype.maxHp,maxHp:prototype.maxHp};
+ const target:Combatant={...t,side:'enemy',conditions:[{name:'Undetected',vsId:comp.id}]};
+ const geometry={...sightGeometry,strike:{...sightGeometry.strike,turnOwnerId:owner.id}};
+ assert.equal(constructTremorsenseRange(comp,[owner,comp]),30);
+ assert.equal(constructTremorsenseRange(comp,[comp]),undefined);
+ const state=[owner,comp,target];
+ assert.equal(packSeekCandidates(comp,state,geometry.strike)[0]?.precise,false);
+ const request=packSeekRequest('construct-seek',comp.id);
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),request,0,geometry,{next:()=>0.999999});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,3);
+ assert.equal(result.snapshot.state[1].actionsRemaining,1);
+ assert.equal(unseenStateFor(result.snapshot.state[2],comp),'hidden');
+ assert.equal(unseenStateFor(result.snapshot.state[2],owner),null);
+ const uncommanded=initialCombatantSnapshot([owner,{...comp,commandedThisTurn:false},target]);
+ assert.equal(dispatchCombatAction(uncommanded,request,0,geometry,{next:()=>0.999999}).snapshot.revision,0);
+}
