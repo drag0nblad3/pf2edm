@@ -21,7 +21,16 @@ import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
-import {hazardSearchChoices,attemptHazardSearch,prepareHazardDisable,attemptCampaignHazardDisable} from '../src/lib/campaigns/hazardSearch';
+import {hazardSearchChoices,attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
+import {sideOfficeChoices,ordinarySideOfficeProjection} from '../src/lib/campaigns/sideOfficeHazard';
+import {planHazardAttempt} from '../src/lib/campaigns/hazardAttemptTransaction';
+import {pendingHazardStrike} from '../src/lib/campaigns/hazardInteraction';
+import {settleReservedHazardStrike} from '../src/lib/rules/exploration/hazardSettlement';
+import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
+import {nooseChoices,planNooseAction,nooseCheckpointIssue} from '../src/lib/campaigns/nooseCampaign';
+import {explorationCheckpointIssue} from '../src/lib/campaigns/explorationAttempts';
+import {newRestClock} from '../src/lib/restTracking';
+import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
 
 // One ordinary route through Sessions 0–2 with the actual default roster.
 // Combat and social challenge receipts are fixtures, NOT resolver evidence.
@@ -98,14 +107,62 @@ import {hazardSearchChoices,attemptHazardSearch,prepareHazardDisable,attemptCamp
     assert.ok(found?.discovered,sceneId+' discovery failed');
     const state={states:{[found.placementId]:found.state},flags:[found.flag]};
     assert.equal(attemptHazardSearch(scene,state,searchParty,{},scout.id,()=>{throw Error('Repeated discovery consumed a die');}),undefined);
+    const progress:SavedSessionProgress={
+     currentNodeId:sceneId,visitedNodes:[sceneId],visitedLeadIds:[],timeSegmentsUsed:0,sessionFlags:[found.flag],noticedSeeds:[],adjudicationNotes:[],
+     partyIds:party.map(pc=>pc.id),partyHp:Object.fromEntries(party.map(pc=>[pc.id,pc.currentHp])),
+     partyConditions:Object.fromEntries(party.map(pc=>[pc.id,pc.persistentConditions??[]])),
+     partyCasters:Object.fromEntries(party.map(pc=>[pc.id,pc.spellcasters])),
+     partyFocus:Object.fromEntries(party.map(pc=>[pc.id,pc.focusPointsCurrent??0])),
+     partyHeroPoints:Object.fromEntries(party.map(pc=>[pc.id,1])),
+     lootFound:[],consumablesUsedByPc:{},restClock:newRestClock(),xpLedger:[],hotspotResults:{},squeezeProgress:{},
+     simpleHazardStates:{[found.placementId]:found.state},simpleHazardReceipts:{},
+     convTurnId:null,convTranscript:[],convCompleted:false,askedOptionIds:[],
+    };
     if(sceneId==='node-s2-townhouse-entry'){
-     // Trusted access/trigger authority supplied by this boundary fixture.
-     const authority={accessAndToolkitReady:true,triggerSettlementReady:true};
-     const disabler=party.find(pc=>prepareHazardDisable(scene,state,pc,{},authority));
-     assert.ok(disabler,'Default party lacks legal spear disable with toolkit');
-     const disabled=attemptCampaignHazardDisable(scene,state,disabler,{},authority,'early-spear-disable',()=>20);
-     assert.equal(disabled?.state.phase,'disabled');
-     assert.equal(attemptCampaignHazardDisable(scene,{...state,states:{[found.placementId]:disabled!.state}},disabler,{},authority,'early-spear-repeat',()=>{throw Error('Disabled hazard rolled again');}),undefined);
+     // Production side-office availability checks actual accessible toolkit,
+     // free hands and defensive projection before offering Disable.
+     const disabler=party.find(pc=>sideOfficeChoices(scene,progress,party).some(choice=>choice.id===pc.id&&choice.disable));
+     assert.ok(disabler,'Default party lacks legal spear disable with toolkit and free hand');
+     const request={kind:'disable' as const,actor:disabler,authority:{accessAndToolkitReady:true,triggerSettlementReady:true},transactionId:'early-spear-disable'};
+     const disabled=planHazardAttempt(session,progress,request,()=>20);
+     assert.equal(disabled?.progress.simpleHazardStates?.[found.placementId].phase,'disabled');
+     assert.equal(disabled?.progress.restClock?.totalMinutes,.1);
+     assert.equal(planHazardAttempt(session,disabled!.progress,request,()=>{throw Error('Disabled hazard rolled again');}),undefined);
+     // A separate branch triggers the same authored spear against a real
+     // scout. Reproject the saved reservation rather than inventing AC/HP.
+     const entrant=party.find(pc=>sideOfficeChoices(scene,progress,party).some(choice=>choice.id===pc.id));
+     assert.ok(entrant,'No legal side-office scout');
+     const entry=planHazardAttempt(session,progress,{kind:'entry',actor:entrant,transactionId:'early-spear-entry',pressureConfirmed:true,triggerSettlementReady:true},()=>{throw Error('Pressure entry rolled before reservation');});
+     assert.ok(entry);
+     const reserved=JSON.parse(JSON.stringify(entry.progress)) as SavedSessionProgress;
+     const ready=pendingHazardStrike(session,reserved,party,ordinarySideOfficeProjection);
+     assert.ok(ready&&'strike' in ready.native.area.hazard);
+     const resolved=settleReservedHazardStrike(ready.snapshot,ready.native.area.hazard,0,()=>ready.native.authority,{next:()=>.5});
+     assert.ok(resolved);
+     const projected=projectHazardCheckpoint(reserved,ready.native.area.hazard,ready.snapshot,resolved);
+     assert.ok(projected,'Spear strike could not project to actual party save');
+     assert.equal(projected.progress.simpleHazardStates?.[found.placementId].phase,'spent');
+     assert.ok(projected.progress.partyHp[entrant.id]<=reserved.partyHp[entrant.id]);
+     assert.equal(pendingHazardStrike(session,projected.progress,party,ordinarySideOfficeProjection),undefined);
+    }else{
+     // The existing noose unit fixture uses inflated HP; this probe uses the
+     // actual level-two party, including the scout's real Escape modifier.
+     const scout=party.find(pc=>pc.id==='iconic-valeros')!;
+     const action={kind:'enter' as const,actorId:scout.id};
+     assert.ok(nooseChoices(scene,progress,party).some(c=>c.action.kind==='enter'&&c.action.actorId===scout.id));
+     const caught=planNooseAction(session,progress,party,action,'early-noose-enter',{next:()=>.35});
+     assert.ok(caught?.nooseEncounter,'Real scout should be caught by ordinary hit');
+     assert.ok(caught.partyHp[scout.id]<progress.partyHp[scout.id]);
+     assert.ok(caught.partyHp[scout.id]>0,'Scout must survive this ordinary hit');
+     const restored=JSON.parse(JSON.stringify(caught)) as SavedSessionProgress;
+     assert.equal(nooseCheckpointIssue(session,restored,party.map(pc=>pc.id)),undefined);
+     assert.equal(explorationCheckpointIssue(session,restored,party.map(pc=>pc.id)),undefined);
+     const escaped=planNooseAction(session,restored,party,{kind:'escape'},'early-noose-escape',{next:()=>.99});
+     assert.ok(escaped);
+     assert.equal(escaped.nooseEncounter,undefined);
+     assert.ok(!escaped.partyConditions?.[scout.id]?.some(c=>c.name==='Grabbed'));
+     assert.equal(escaped.xpLedger?.filter(e=>e.id==='xp-hazard-'+found.placementId).length,1);
+     assert.equal(nooseChoices(scene,escaped,party).length,0);
     }
    }
   }
