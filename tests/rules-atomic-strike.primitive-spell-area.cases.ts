@@ -27,7 +27,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  if(name==='Vomit Swarm'){
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
-  for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
+  for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);assert.deepEqual(sick?.counteractTarget,{kind:'spell',rank,dc:30});}
  }
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
 }
