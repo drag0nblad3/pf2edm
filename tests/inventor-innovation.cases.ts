@@ -32,6 +32,7 @@ assert.equal(classCriticalEligibility({...expertActor,weaponInnovation:undefined
 assert.equal(classCriticalEligibility({...expertActor,feats:[]},expertWeapon),false);
 assert.equal(classCriticalEligibility(expertActor,{...expertWeapon,id:'other-copy'}),false);
 
+import {replaceExclusiveScopedEffect} from '../src/lib/rules/effects/sourceScopedEffects';
 import {nativeArmorCheckProfile} from '../src/lib/armorCheckRules';
 import {auditStartingGear} from '../src/lib/startingGearBudget';
 import {ownedArmorInnovation,innovationArmorResistances} from '../src/lib/rules/integration/inventorArmorInnovation';
@@ -55,7 +56,7 @@ for(const suit of ['Power Suit','Subterfuge Suit']){
  assert.equal(activeInnovationItemId(a),item.id);
  assert.deepEqual(innovationArmorResistances(a),[{type:'force',value:3},{type:'sonic',value:3}]);
  assert.deepEqual(innovationArmorResistances(a,true),[{type:'force',value:5},{type:'sonic',value:5}]);
- const overdriven:Combatant={...a,sourceScopedEffects:[{ownerId:a.id,targetId:a.id,sourceId:'feat-effects:1XlJ9xLzL19GHoOL',option:'success',duration:{kind:'turns',actorId:a.id,boundary:'start',remaining:10}}]};
+ const overdriven:Combatant={...a,sourceScopedEffects:replaceExclusiveScopedEffect([],a.id,'feat-effects:1XlJ9xLzL19GHoOL',{targetId:a.id,option:'success',duration:{kind:'turns',actorId:a.id,boundary:'start',remaining:10}})};
  assert.equal(resolveCombatDamageMitigation([overdriven],overdriven,{targetId:a.id,rawDamage:9,damageType:'force'}).total,4);
  assert.equal(resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:9,damageType:'sonic'}).total,6);
  assert.equal(resolveCombatDamageMitigation([a],{...a,resistances:[{type:'sonic',value:5}]},{targetId:a.id,rawDamage:9,damageType:'sonic'}).total,4);
