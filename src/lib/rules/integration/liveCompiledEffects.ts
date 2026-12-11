@@ -1,3 +1,4 @@
+import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {reconcileCombatTemporaryHp,advanceFullHealthTemporaryHp} from './combatTemporaryHp';
 import {availableHands} from '../../playerEquipmentRules';
@@ -93,7 +94,7 @@ export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):C
  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
  let timed=event.kind==='time'?advanceFullHealthTemporaryHp(reconcileCombatTemporaryHp({...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}),event.nowSeconds):actor;
  if(timed!==actor&&actor.heldWeaponHands&&lightHandCount(actor.conditions)!==lightHandCount(timed.conditions))timed={...timed,freeHands:availableHands(timed)};
- const compiled=reconcileCombatInventoryBulk(advanceLiveCompiledEvent(timed,event));
+ const compiled=reconcileMutagenWeapons(reconcileCombatInventoryBulk(advanceLiveCompiledEvent(timed,event)));
  if(!compiled.sourceScopedEffects?.length)return compiled;
  const next=advanceScopedEffects(compiled.sourceScopedEffects,event);
  return {...compiled,sourceScopedEffects:next.active};
