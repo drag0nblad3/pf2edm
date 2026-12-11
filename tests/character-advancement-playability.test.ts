@@ -330,7 +330,8 @@ console.log(JSON.stringify({kind:'iconic-elective-readiness',targetLevel:TARGET_
   assert.equal(initial.pool.castingType,'spontaneous');
   assert.equal(initial.pool.slotsMax[1],1);
   assert.equal(initial.vessel.publishedSpellSourceId,'spells:X4On99Nti8gjWywG');
-  assert.ok(initial.pool.spells.some(s=>s.name==='Sure Strike'));
+  assert.ok(initial.pool.spells.some(s=>s.name==='Sure Strike'&&s.tradition==='divine'&&s.publishedSpellSourceId==='spells:Gb7SeieEvd0pL2Eh'));
+  assert.ok(initial.pool.spells.some(s=>s.name==='Ignition'&&s.tradition==='divine'&&s.publishedSpellSourceId==='spells:6DfLZBl8wKIV03Iq'));
   assert.ok(initial.loreNames.includes('Battlegrounds Lore'));
   const spent={...initial.pool,slotsUsed:{1:1}};
   const next=projectAnimistAttunement({...owner,level:7},{attunedIds:[witness,steward,custodian],primaryId:steward});
