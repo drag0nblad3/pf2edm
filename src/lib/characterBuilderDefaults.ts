@@ -150,6 +150,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     selectedRank2Spells: witchBook?.selectedRank2Spells??(spellPool && level >= 3 ? mystery ? oracleDefaults(2,spellPool.rank2) : bloodline ? sorcererFreeChoices(bloodline, 2, level, spellPool.rank2) : spellPool.rank2.filter(n => !mind?.ranked.some(p => p === n)).slice(0, (mind||isSummoner) && level === 3 ? 1 : 2) : []),
     ...(cls.name === 'Wizard' && level<=3 ? recommendedWizardBook(level,cls.subclasses[0]) : {}),
     ...(cls.name==='Magus'&&level===1?recommendedMagusInitialBook():{}),
+    ...(cls.name==='Necromancer'?recommendedNecromancerDirge():{}),
     selectedRank3Spells: spellPool && level >= 5 ? mystery ? oracleDefaults(3,spellPool.rank3) : bloodline ? sorcererFreeChoices(bloodline,3,level,spellPool.rank3) : spellPool.rank3.slice(0, 2) : [],
     ...(cls.name==='Necromancer'?recommendedDirge(level):cls.name==='Animist'?recommendedAnimist(level):{}),
     attachCompanion: isSummoner || isWitch || cls.subclasses[0].includes('Animal Order'),

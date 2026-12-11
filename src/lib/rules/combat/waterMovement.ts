@@ -9,7 +9,9 @@ import {isSedacthyRoot} from '../integration/sedacthy';
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  if(actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction'))return 25;
  const r=actor.monsterSaveRoot;
- return actor.side==='enemy'&&r&&isSedacthyRoot(r.parentId)&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?40:undefined;
+ const native=actor.side==='enemy'&&r&&isSedacthyRoot(r.parentId)&&r.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&r.actorId===actor.id&&r.placementId===actor.sourceEnemyId&&!!r.placementId?40:undefined;
+ const granted=timedConsumableSwimSpeed(actor.conditions);
+ return native===undefined?granted:Math.max(native,granted??0);
 }
 /** At action admission/resume the live owner must authorize the minion.
  * Read-only reachability can use the projected source choice. */

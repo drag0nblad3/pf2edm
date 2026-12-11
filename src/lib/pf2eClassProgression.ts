@@ -470,6 +470,15 @@ export function getClassWeaponRank(
   const name = className.trim().toLowerCase();
   const source=classSourceFacts(name);
   const startingRank=clampProfRank(2*(source?.attacks[category]??0));
+  // Pinned Gunslinger class MartialProficiency rules, Weapon Mastery
+  // (9nRT8aq05Fy2D3i3), Gunslinging Legend (ULOAZWZEokbJC6Rq).
+  if (name === 'gunslinger' && source) {
+    const mastery = source.grants.some(g => g.acquisition?.sourceId === 'class-features:9nRT8aq05Fy2D3i3' && g.level <= level);
+    const legend = source.grants.some(g => g.acquisition?.sourceId === 'class-features:ULOAZWZEokbJC6Rq' && g.level <= level);
+    const specialized = ['firearm','crossbow'].includes(group) && category !== 'unarmed';
+    if (specialized) return clampProfRank((category === 'advanced' ? 2 : 4) + (legend ? 4 : mastery ? 2 : 0));
+    return startingRank === 0 ? 0 : clampProfRank(startingRank + (legend ? 4 : mastery ? 2 : 0));
+  }
   if (name === 'fighter' && source) {
     const selected = isFighterWeaponGroup(selectedGroup) && selectedGroup === group;
     // Weapon Mastery (5), Weapon Legend (13), Versatile Legend (19).

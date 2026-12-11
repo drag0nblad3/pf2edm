@@ -165,6 +165,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
+   if(attacker&&target)next=next.map(c=>c.id===attacker.id?tauntOffGuard(c,[target]):c);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
    if(target?.side==='enemy'){
      const incoming=deduceBaseTargetFromRoll(Number(d.nat),Number(d.total),d.degree as Parameters<typeof deduceBaseTargetFromRoll>[2],Number(d.ac)-target.ac);

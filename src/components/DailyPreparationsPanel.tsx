@@ -67,7 +67,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           spellcasters: pc.spellcasters.map(ensurePreparedSlots),
           feats: pc.feats,
           companions: pc.companions,
-          daily: ensureDailyResources(pc),
+          daily: (()=>{const d=ensureDailyResources(pc);return isCommander(pc)?{...d,squadmateIds:commanderSquadmates(pc,characters,d)}:d;})(),
           animistPrimaryId: pc.animistApparitions?.[0],
         },
       ])
@@ -167,6 +167,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const togglePrepared = (name: string, max: number) =>
     updateDaily((d) => {
+      if(!(d.folio??[]).includes(name))return d;
       const list = d.preparedTactics ?? [];
       if (!(d.folio ?? []).includes(name)) return d;
       if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };

@@ -31,6 +31,7 @@ const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):Ru
  ...(input.parentEventId?{parentEventId:input.parentEventId}:{}),data,
 });
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
+ if(c.type===INTERCEPT_CHANGE||c.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(s,c,geometry);}
  if(c.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(s,c,geometry);}
  if(c.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(s,c,geometry);}
  return applyStrikeChange(s,c,geometry?.regeneration,geometry?.encounter.id);
@@ -49,6 +50,11 @@ function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:P
  }
  const defender=target(state,plan.targetId)!;
  const mitigated=resolveCombatDamageMitigation(state,defender,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
+ // Ordinary direct damage is redirected before the original target's IWR/hardness is spent.
+ if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor){
+  const trigger=event(input,'damage.before',{window:'intercept',packets:json(mitigated.mitigatedPackets),amount:mitigated.total});
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'intercept',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
  const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);
  if(fam&&plan.packets.some(p=>p.amount>0)){
   const e=event(input,'damage.before',{window:'phase-familiar',amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
@@ -164,6 +170,12 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const nextPlan=penalty>0?{...phase.plan,packets:applyCringePenalty(phase.plan.packets,penalty)}:phase.plan;
    if(phase.input.activity?.collectDamage)return {status:'finished',changes:clear,events:[],trace:[],collected:nextPlan};
    return settleDamageWindows(working,phase.input,nextPlan,geometry,random,clear,[]);
+ }
+ if(phase.kind==='intercept'&&trigger.data.window==='intercept'){
+  const recipient=interceptRecipient(state,t.id,trigger.id);
+  if(!recipient)return settleDamageWindows(state,phase.input,phase.plan,geometry,random,[],[],false,true);
+  const clear=interceptClearChange(recipient,t.id,trigger.id),working=apply(state,[clear],geometry);
+  return finishDamageAndSplash(working,phase.input,{...phase.plan,targetId:recipient,criticalAttack:false},geometry,random,[clear]);
  }
  if(phase.kind==='phase-familiar'&&trigger.data.window==='phase-familiar'){
   const paid=reactionChanges.find(c=>c.type==='strike.phase-familiar'&&c.entityId===phase.reactorId&&c.data.targetId===t.id);

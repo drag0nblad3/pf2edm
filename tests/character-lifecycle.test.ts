@@ -1,4 +1,5 @@
 import './character-campaign-advancement.cases';
+import './character-saved-plan-advancement.cases';
 import './character-lifecycle-advancement.cases';
 import {reviewedArchetypeSlots,advanceArchetypeSlotCapacity,bindImportedArchetypePools,archetypeSpellChoices,acquireArchetypeSpell,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {bindEncounterConsumableUses,consumableWasUsed,consumableUseLabel,exactConsumableUse,projectSessionConsumables,remainingSessionConsumables,sessionLootConsumables} from '../src/lib/campaigns/sessionConsumables';

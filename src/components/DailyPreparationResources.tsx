@@ -248,6 +248,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
         const prepared = daily.preparedTactics ?? [];
         const nativeFolio = pc.source === 'builder';
         const maxFolio = folioSize(pc.level);
+        const squad=commanderSquadmates(pc,characters,daily),squadLimit=commanderSquadLimit(pc);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
         const addable = ALL_TACTICS.filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
@@ -258,7 +259,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
-              tactics show on the commander’s Feats tab in combat.
+              tactics are selected from the acquired folio. The commander also counts as a squadmate. Native tactic execution is not yet complete.
             </p>
             {nativeFolio&&mode==='daily'&&commanderDrillAvailable(pc)&&<div className="space-y-1">
               <p className="text-[11px] text-[#B4BAC6]">Drilled squadmates ({commanderSquadmates(pc,characters,daily).length}/{commanderSquadmateLimit(pc)}; you count automatically)</p>

@@ -1,3 +1,5 @@
+import {reviewedRecoveryLock,isReviewedQuicksilverGrant} from './reviewedMutagenLifecycle';
+import {reviewedTimedDoseExpiresWithin} from './timedConsumableEffects';
 import {illuminationGrant} from './illumination';
 import {settleSheetDailyDying} from './dailyOwnedResources';
 import {persistentAfflictionCondition} from './afflictionConditions';
@@ -15,7 +17,7 @@ type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
 export function sessionVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[]):Vitality{
  const value=(name:ConditionInstance['name'])=>Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
  const drained=value('Drained'),maxHp=effectiveMaxHp(pc.maxHp,drained,pc.level);
- return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:conditions.some(c=>c.name==='Dead')};
+ return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,unrecoverableHp:reviewedRecoveryLock(conditions)||undefined,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:conditions.some(c=>c.name==='Dead')};
 }
 export function restClearsWounded(pc:Patient,hp:number,conditions:readonly ConditionInstance[],minutes:number):boolean{
  const before=sessionVitality(pc,hp,conditions);
@@ -25,11 +27,13 @@ export function restClearsWounded(pc:Patient,hp:number,conditions:readonly Condi
 export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[],healing:number,reduction=1){
  const before=sessionVitality(pc,hp,conditions);
  if(before.dead||before.dying>0)return {hp:before.hp,maxHp:before.maxHp,conditions:[...conditions]};
- const rested=finishRest(before,pc.level,4,reduction);
+ // An uninterrupted night exceeds every reviewed Quicksilver duration.
+ // The same elapsed interval also expires other validated short-duration doses.
+ const rested=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
   if(persistentAfflictionCondition(c))return [c];
-  if(illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
+  if(reviewedTimedDoseExpiresWithin(c,480*60)||illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
@@ -58,7 +62,7 @@ export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly
 export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
  const hp=actor.defeated?0:Math.max(0,actor.currentHp);
  const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
- const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentAfflictionCondition(c)||(persistentElapsedCondition(c)||c.persistsAcrossEncounters===true)&&(!illuminationGrant(c)?.heldHands||hp>0)).map(c=>persistentAfflictionCondition(c)?structuredClone(c):illuminationGrant(c)||c.persistsAcrossEncounters===true?{...c}:{name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})});
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentAfflictionCondition(c)||(persistentElapsedCondition(c)||c.persistsAcrossEncounters===true)&&(!illuminationGrant(c)?.heldHands||hp>0)).map(c=>persistentAfflictionCondition(c)?structuredClone(c):illuminationGrant(c)||c.persistsAcrossEncounters===true||isReviewedQuicksilverGrant(c)?{...c}:{name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})});
  if(actor.defeated)conditions.push({name:'Dead'});
  else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
  return {hp,conditions};

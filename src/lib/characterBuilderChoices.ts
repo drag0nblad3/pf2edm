@@ -24,6 +24,7 @@ import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
+import {gunslingerWay} from './gunslingerWays';
 
 /** Recommended oracle signature spells: the first known non-cantrip of each rank. */
 export function defaultOracleSignatures(spells:readonly SpellEntry[],level:number):Record<number,string>{

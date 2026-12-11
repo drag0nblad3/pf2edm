@@ -10,10 +10,23 @@ import { ownedMaximumHpDelta } from '../rules/imports/ownedVitalityRuntime';
 import { advancementLanguageOptions } from '../ancestryFeatSlots';
 import { skillIncreaseChoiceSlots } from '../skillAdvancement';
 import { mandatoryClassChoiceOptions, resolveClassAdvancementChoices, type ClassAdvancementChoice } from './classAdvancementChoices';
+import {literalClassSkillGrant,literalClassActionChildren} from '../compendium/classLiteralGrants';
+import {exemplarEpithetEdge,settleExemplarEpithet} from './exemplarEpithetAdvancement';
+import {blessingChoiceEdge,settleChampionBlessing} from './championBlessingAdvancement';
+import {kineticistThresholdEdge,settleKineticistFork} from './kineticistThresholdAdvancement';
+import {secondImplementEdge,settleSecondImplement} from './secondImplementAdvancement';
 
 import type {OracleAccessChoice} from './oracleDivineAccess';
 import type {PreparedBookChoices} from './preparedBookAdvancement';
 import type {RepertoireAdvanceChoices} from './repertoireAdvancement';
+
+import {classSaveChoiceEdge,settleClassSaveChoice} from '../classSaveChoices';
+
+import {ensureDailyResources} from '../dailyResources';
+import {expertTacticEdge,settleExpertTactics} from '../commanderTactics';
+import {implementAdeptEdge,settleImplementAdept} from './implementAdeptAdvancement';
+
+import {TOUGH_TO_KILL,stageGuardianDiehard} from '../rules/integration/guardianVitality';
 
 const attributes:readonly AttributeKey[]=['str','dex','con','int','wis','cha'];
 
@@ -130,7 +143,7 @@ function addMandatoryFeatures(pc:CharacterSheet,records:readonly ImportedFeat[])
  const batchIds=new Set(records.map(r=>r.publishedFeatSourceId));
  for(const record of records){
   const owned=pc.feats.filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===record.publishedFeatSourceId);
-  if(owned.length===1&&owned[0].category==='Feature'&&owned[0].level===record.level&&
+  if(owned.length===1&&owned[0].category===record.category&&owned[0].level===record.level&&
     (!record.extra||owned[0].extra===record.extra)&&
     (!owned[0].sourceLink||owned[0].sourceLink.revision===characterSourceRevision))continue;
   if(owned.length||[...pc.feats,...additions].some(f=>f.id===record.id||
@@ -187,8 +200,8 @@ export function stageDirectClassFeatures(pc:CharacterSheet,staged:CharacterSheet
     children.push(...(featTargets??[]),...(taggedTargets??[]).filter(t=>t.id!==parentId));
     const updated=addMandatoryFeatures(character,[record,...children]);
     if(!updated){unresolved.push(grant);continue;}
-    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(children.length?' — '+children.map(c=>c.name).join(', '):''));
-    character=updated;
+    if(updated!==character)highlights.push('Class feature: '+edge.sourceName+(saveChoice?' — '+extra+' mastery':children.length?' — '+children.map(c=>c.name).join(', '):'')+(adept&&adept.child.summary.includes('manually')?' (manual benefit)':''));
+    character=commander?{...updated,daily:ensureDailyResources(updated)}:updated;
   }
   return {ok:true as const,character,highlights,unresolved};
 }

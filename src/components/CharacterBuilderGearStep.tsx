@@ -9,7 +9,7 @@ import { cantripExpansionBonus } from '../lib/spellcasting';
 import { WIZARD_INITIAL_CANTRIPS, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
 import { formatMod } from '../lib/pf2eRules';
-import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
+import { getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
   ARMOR_CATALOG,
   SHIELD_CATALOG,
@@ -27,6 +27,7 @@ import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { SpellBrowser } from './RulesBrowser';
 import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
+import {FighterWeaponMasteryField} from './FighterWeaponMasteryField';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
@@ -199,6 +200,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                       </label>}
                     </div>}
                   </div>}
+                  {selectedClass.name==='Necromancer'&&<p className="text-[11px] text-[#9CA3AF]">Choose eight occult cantrips and four rank-one spells for your dirge. Harm is granted separately. Grave spells require the unfinished thrall mechanics.</p>}
                   {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
@@ -219,6 +221,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     const lowWizard = wizard&&draft.level<=3;
                     const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
                     const pickMax = draft.className==='Animist'?(row.rank===0?2:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):draft.className==='Necromancer'?dirgePresetChoiceCount(draft.level,row.rank):mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                      selectedClass.name==='Necromancer'&&row.rank===0?8:selectedClass.name==='Necromancer'&&row.rank===1?4:
                       wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
                       lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):

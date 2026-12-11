@@ -10,7 +10,7 @@ import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit'
 import {settlePersistentRecovery} from './persistentDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
-import {settleCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {settleCombatTemporaryHp,reconcileCombatTemporaryHp,reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
 import {isMassiveDamage} from '../effects/vitality';
 import {resolveConfusionRecovery} from '../effects/conditionChecks';
 import {projectCombatConditions} from './combatConditionProjection';
@@ -185,6 +185,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
+    let dyingDaily:Combatant['daily'];
 
     // Damage can snap a creature out of confusion (DC 11 flat check).
     if (dmg > 0 && c.id === targetId && newHp > 0) {
@@ -337,5 +338,5 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
  if(extra?.persistentRecovery?.length){
    updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
  }
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcilePsychicUnconscious(c)))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }

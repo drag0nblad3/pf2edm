@@ -31,6 +31,8 @@ import { MORAY_PHARYNGEAL_JAWS } from './morayJaws';
 import { WOLF_WORRY, MIST_CONSTRICT } from './monsterConstrict';
 import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
 import {combatRepairIds} from './combatRepair';
+import {BATTLE_MEDICINE} from './nativeBattleMedicine';
+export {battleMedicineRequest} from './nativeBattleMedicine';
 import {CLEAN_PENALTY} from './compiledPenaltyInteract';
 import {ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import { MONSTER_GRAB } from './monsterGrab';

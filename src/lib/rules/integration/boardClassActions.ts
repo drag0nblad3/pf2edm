@@ -1,6 +1,6 @@
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
-import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
+import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from './battleMedicinePlan';
 import {createBoardBlast} from './boardElementalBlast';
 import {grantCombatTemporaryHp,expireCombatTemporaryHp} from './combatTemporaryHp';
 import { exploitRequest } from './thaumaturgeActions';
@@ -13,16 +13,16 @@ import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry'
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import { devisedForStrike, forensicMedicine, forensicMedicineHealing, knownKineticElements, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
+import { devisedForStrike, forensicMedicine, knownKineticElements, consumeGuidance, weaponReady, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
 import { cannotAct, hasCondition, checkLineAndCover, addOrUpdateCondition, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
 import { rollD20, rollFormula, degreeLabel } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
-import { assuranceResult, medicineHealingBonus, treatWoundsDegree, battleMedicineImmune, recordBattleMedicineImmunity, shortBattleMedicineImmunity } from '../exploration/medicineFeats';
+import { shortBattleMedicineImmunity } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { recordedDragonRageType, hasMomentOfClarity, canQuickTemper, elementalRageChoices, hasBarbarianFeat, canSecondWind, applyRageFatigue, shakeItOffReduction, lowerFrightened, superstitionRageHealing } from '../../playerRules';
-import { medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects';
+import { rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
@@ -343,53 +343,20 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
       if(!ally||ally.defeated||ally.side!=='pc'||!canPay(activeCombatant,1))return;
-      const kit=battleMedicineToolkit(activeCombatant);
-      if(!kit||combatActionRestrictions(activeCombatant,{id:'battle-medicine',traits:['manipulate','healing']}).length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires a held healer’s toolkit, or a worn toolkit and a free hand.'});return;}
-      const rank=activeCombatant.skillRanks?.medicine??0;
-      const tiers=medicineChoices(rank);
-      if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
-      if (ally.id !== activeCombatant.id && (!withinCreatureReach(activeCombatant,ally,5)||checkCreatureLine(activeCombatant,ally,tileMap,5,true).blocked)) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
-        return;
-      }
-      const medicOverride = battleMedicineImmune(activeCombatant,ally.id,round) && medicImmunityOverrideAvailable(activeCombatant,nowSeconds);
-      if (battleMedicineImmune(activeCombatant,ally.id,round) && !medicOverride) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
-        return;
-      }
+      const preview=previewBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds);
+      if(!preview.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:preview.reason});return;}
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
       if(medicineChoice?.actorId!==activeCombatant.id||medicineChoice.targetId!==ally.id||!activeCombatant.feats?.some(f=>f.id===feat.id&&f.combatActionKey==='battle_medicine'))return;
-      const tier=tiers.find(t=>t.dc===chosenMedicineDC);if(!tier)return;
-      const fixed=useMedicineAssurance?assuranceResult(activeCombatant,'medicine',activeCombatant.level,rank):undefined;
-      if(useMedicineAssurance&&fixed===undefined)return;
-      setMedicineChoice(null);
-      spendActions(activeCombatant.id, 1);
-      // Assurance ignores all ability, item, status and circumstance modifiers.
-      // It does not consume Guidance because its bonus is not used.
-      const med = useMedicineAssurance?0:combatToolkitCheck(activeCombatant,'medicine',kit,[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]);
-      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
+      const plan=planBattleMedicine(activeCombatant,ally,tileMap,round,nowSeconds,chosenMedicineDC,useMedicineAssurance,sides=>sides===20?rollD20():rollFormula('1d'+sides).total);
+      if(!plan.ok)return;
+      const {check,tier,heal,hurt,medicIncrease,medicOverride}=plan;
       const deg=check.degree;
-      const medicBonus = medicHealingBonus(activeCombatant, tier.dc);
-      const healingBonus=medicineHealingBonus(ally,deg,medicBonus);
-      const medicIncrease=healingBonus-medicineHealingBonus(ally,deg);
-      const heal = forensicMedicineHealing(activeCombatant,
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+healingBonus;
-      if (heal > 0) healCombatant(ally.id, heal);
-      let hurt = 0;
-      if (deg === 'criticalFailure') {
-        hurt = rollFormula('1d8').total;
-        applyDamageToCombatant(ally.id, hurt, 'untyped', false, 'Battle Medicine');
-      }
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? medicOverride
-              ? spendMedicImmunityOverride(c,nowSeconds)
-              : { ...c, ...recordBattleMedicineImmunity(c,ally,round) }
-            : c
-        )
-      );
+      setMedicineChoice(null);
+      spendActions(activeCombatant.id,1);
+      if(!useMedicineAssurance)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      if(heal>0)healCombatant(ally.id,heal);
+      if(hurt>0)applyDamageToCombatant(ally.id,hurt,'untyped',false,'Battle Medicine');
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleBattleMedicineUse(c,ally,plan,round,nowSeconds):c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',

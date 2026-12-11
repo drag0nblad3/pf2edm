@@ -37,6 +37,7 @@ export function nativeDiehardAcquisition(sheet:CharacterSheet):DiehardAcquisitio
  const matches=sheet.feats.filter(f=>f.name.trim().toLowerCase()==='diehard');
  if(matches.length!==1)return;
  const feat=matches[0];
+ if(guardianDiehardGrant(sheet)===feat)return {characterId:sheet.id,featId:feat.id,slotLabel:TOUGH_TO_KILL};
  const slot=generalFeatSlots({level:sheet.level,ancestryName:sheet.ancestry,heritageName:sheet.heritage??'',selectedFeats:[]}).find(s=>s.label===feat.slot);
  if(!slot||feat.level!==slot.level||feat.category!=='General'||feat.sourceBook!==source.src||feat.actions!=='passive'||!feat.id||feat.isFreeArchetype||feat.dailyChoice||
     sheet.feats.filter(f=>f.slot===slot.label).length!==1)return;
@@ -128,7 +129,7 @@ export function settleHeroicRecovery(actor:Combatant):Combatant|null{
 /** Live combat stores base max HP; the universal vitality record uses effective max HP. */
 export function combatVitality(actor:Combatant):Vitality{
  const drained=getConditionValue(actor,'Drained');
- return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
+ return {hp:actor.currentHp,maxHp:effectiveMaxHp(actor.maxHp,drained,actor.level??1),unrecoverableHp:reviewedRecoveryLock(actor.conditions)||undefined,temporaryHp:actor.tempHp,temporarySource:actor.temporaryHpSource,dying:getConditionValue(actor,'Dying'),wounded:getConditionValue(actor,'Wounded'),doomed:getConditionValue(actor,'Doomed'),drained,dead:actor.defeated};
 }
 
 /** Resolve the unique encounter-local linked HP partner. Defeated/unmanifested

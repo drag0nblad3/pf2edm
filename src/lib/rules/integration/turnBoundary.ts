@@ -2,7 +2,7 @@ import {advanceConstructBreakage} from './constructVitality';
 import {grantGuardianTurnReaction} from './guardianReactionTime';
 import {advanceCombatOwnedEffects} from './liveCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
-import {grantCombatTemporaryHp} from './combatTemporaryHp';
+import {grantCombatTemporaryHp,grantRecurringConsumableTemporaryHp} from './combatTemporaryHp';
 import {recoverLiveActorTurn,recoverLiveReaction,reduceLiveCondition} from '../combat/conditionState';
 import {heldImplementBonus} from './thaumaturge';
 import {creatureDistanceFt} from '../combat/gridGeometry';

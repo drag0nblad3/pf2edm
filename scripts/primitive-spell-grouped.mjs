@@ -64,3 +64,32 @@ export function stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,
  for(let rank=baseRank;rank<=10;rank++){const steps=[{primitive:'vitality.stabilize',input:{recipient:'recipient'}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
+/** A reviewed attached light emitter: fixed radii by rank from the published
+ * heightened entry, lifetime and per-caster cap from the source text. */
+export function illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const base=/sheds bright light in a (\d+)-foot radius \(and dim light for the next \1 feet\)/.exec(text),high=/Heightened \((\d+)(?:st|nd|rd|th)\) The orb sheds light in a (\d+)-foot radius \(and dim light for the next \2 feet\)/.exec(text),cap=/already have (four|\d+) light spells active/i.exec(text);
+ requireThat(review.target==='ally'&&cantrip&&!focus&&sys.target.value===''&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===2&&
+  sys.duration?.value==='until your next daily preparations'&&!sys.duration.sustained&&/attach the light to the creature/.test(text)&&base&&high&&cap&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported illumination source');
+ const max=cap[1]==='four'?4:Number(cap[1]),from=Number(high[1]),profiles={};
+ for(let rank=1;rank<=10;rank++){
+  const r=Number(rank>=from?high[2]:base[1]);
+  const steps=[{primitive:'effect.illumination',input:{recipient:'recipient',brightRadiusFt:r,dimRadiusFt:2*r,magical:true,lifetime:'until-daily-preparations',maxActivePerOrigin:max}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}
+/** A one-use armed check bonus with temporary immunity, from the published
+ * text: bonus value and type, the until-your-next-turn lifetime, immunity hours. */
+export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const bonus=/granting the target a \+(\d+) (status) bonus to one attack roll, Perception check, saving throw, or skill check the target attempts before the duration ends/.exec(text),immune=/temporarily immune for (\d+) hours?/.exec(text);
+ requireThat(review.target==='ally'&&review.armedBonus===s.name&&cantrip&&!focus&&sys.target.value==='1 creature'&&rangeFt>0&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&cost===1&&
+  sys.duration?.value==='until the start of your next turn'&&!sys.duration.sustained&&/If the target uses the bonus, the spell ends/.test(text)&&bonus&&immune&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported armed bonus source');
+ const profiles={};
+ for(let rank=1;rank<=10;rank++){
+  const steps=[{primitive:'effect.armed-check-bonus',input:{recipient:'recipient',grant:review.armedBonus,value:Number(bonus[1]),bonusType:bonus[2],expires:'origin-next-turn-start',immunityRounds:Number(immune[1])*600}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}

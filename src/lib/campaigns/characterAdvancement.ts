@@ -138,7 +138,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const classChoice=draft?resolveClassAdvancementChoices(pc,toLevel,draft.classChoices):undefined;
   if(classChoice&&!classChoice.ok)return blocked(classChoice.reason);
   const selectedGroup=classChoice?.ok?classChoice.fighterGroup:pc.fighterWeaponGroup;
-  const hasFighterChoice=!!classChoice?.ok&&classChoice.resolved.size>0;
+  const hasFighterChoice=pc.className==='Fighter'&&!!classChoice?.ok&&classChoice.resolved.size>0;
   const fighterRankTransition=!!draft&&pc.className.trim().toLowerCase()==='fighter'&&[5,13,19].includes(toLevel);
   if(fighterRankTransition&&pc.weapons.some(w=>!fighterWeaponChoiceDelta(pc,w,toLevel,selectedGroup)))
     return blocked('Resolve weapon source identities before settling the selected weapon group');

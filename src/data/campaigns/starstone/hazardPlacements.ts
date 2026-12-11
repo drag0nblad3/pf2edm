@@ -84,7 +84,35 @@ export const STARSTONE_LATER_HAZARD_BINDINGS:Readonly<Record<string,PublishedHaz
  * No fake success flags, saving throws or damage settlement: the GM handles
  * the full published encounter until the shared hazard runtime is available.
  */
+/** Authored optional flat chambers. Source compiler still controls all effect
+ * parameters; these bindings only own location and source occurrence. */
+export interface StarstoneAreaHazardBinding {
+ sceneId:string;placementId:string;sourceId:string;triggerId:string;boardId:string;triggerCell:string;effectCell:string;
+}
+export const STARSTONE_AREA_HAZARD_BINDINGS:Readonly<Record<string,StarstoneAreaHazardBinding>>={
+ 'hazard-s4-hollow-deadfall':{
+  sceneId:'node-s4-stake-study',placementId:'hazard-s4-hollow-deadfall',sourceId:'hazards:0dg9YrjsDi6Ap3jF',
+  triggerId:'hazards:0dg9YrjsDi6Ap3jF/item:j3QvHDCU1gvOInG4',boardId:'hollow-side-chamber',triggerCell:'3,3',effectCell:'3,3',
+ },
+ 'hazard-s5-customs-steam':{
+  sceneId:'node-s5-customs-walkin',placementId:'hazard-s5-customs-steam',sourceId:'hazards:OSPYSuckHhHl4Cr9',
+  triggerId:'hazards:OSPYSuckHhHl4Cr9/item:SvqJNCRH2eI1jZk1',boardId:'customs-pipe-chamber',triggerCell:'3,3',effectCell:'3,3',
+ },
+};
 const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
+ 'node-s4-stake-study':[{
+  id:'hazard-s4-hollow-deadfall',sourceId:'hazards:0dg9YrjsDi6Ap3jF',name:'Web Lurker Deadfall',level:3,complex:false,resolution:'manual',
+  searchArea:{sceneId:'node-s4-stake-study',label:'Search the side hollow passage'},
+  location:'An abandoned side passage, apart from the survey shard. A scout can approach alone while the others wait on the outer ledge, or the party can follow closely.',
+  gmGuidance:'An old web tripwire releases boulders over a 10-foot square. Use the published detection and native square-entry effect. The survey shard and required route remain accessible without crossing the optional passage. Disable and unusual reactions are manual until their source-bound access is integrated.',
+ }],
+ 'node-s5-customs-walkin':[{
+  id:'hazard-s5-customs-steam',sourceId:'hazards:OSPYSuckHhHl4Cr9',name:'Steam Vents',level:4,complex:false,resolution:'manual',
+  searchArea:{sceneId:'node-s5-customs-walkin',label:'Search the disused customs pipe chamber'},
+  location:'An optional pipe chamber off the customs lockup. A single scout can approach its tripwire while the others wait outside the 15-foot blast, or the party can follow closely.',
+  gmGuidance:'The live approach handles native footprint entry and all creatures in the published steam radius, including both damage types and Prone on critical failure. Direct severing, disable access and unsupported defensive responses remain manual. The writ and normal customs route are unaffected.',
+ }],
+
   'node-s3-heist-staging': [{
     searchArea:{sceneId:'node-s3-heist-staging',label:'Search the disused wharf lockup latch'},
     id:'hazard-s3-wharf-latch',sourceId:'hazards:491qhVbjsHnOuMZW',name:'Electric Latch Rune',level:3,complex:false,resolution:'manual',

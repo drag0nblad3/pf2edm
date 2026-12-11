@@ -1,3 +1,4 @@
+import {additionalClassOptions} from './additionalClassOptions';
 import {WITCH_PATRON_OPTIONS} from '../../lib/rules/integration/witchPatrons';
 import type { ClassOption } from './types';
 import { ADDITIONAL_CLASS_OPTIONS } from './additionalClasses';
