@@ -45,14 +45,17 @@ function projectedUpgradeTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
  if(upgrade===ATTACK_REFINER){add('Backswing');add('Forceful');}
  if(upgrade===MOMENTUM_ENHANCER&&!w.isRanged&&w.reload===0)add('Agile');
  if(upgrade===DEADLY_STRIKE){
-  const existing=normalizeTraits(traits,'weapon').active.find(t=>t.id==='deadly')?.parameter;
+  const original=lookupEquipment(w.equipmentSourceId??'');
+  const existing=normalizeTraits(original?.t??traits,'weapon').active.find(t=>t.id==='deadly')?.parameter;
   const die=existing?.kind==='dice'?Math.min(12,existing.sides+4):8;
   traits=traits.filter(t=>!/^deadly(?:\s|-)/i.test(t));
-  traits.push('Deadly d'+die);
+  traits.push('Deadly '+(existing?.kind==='dice'&&existing.count>1?existing.count:'')+'d'+die);
  }
  if(upgrade===EXTENSIBLE_WEAPON&&!w.isRanged){
-  const had=normalizeTraits(traits,'weapon').active.some(t=>t.id==='reach');
-  reachFt=had?reachFt+10:Math.max(reachFt,10);
+  const original=lookupEquipment(w.equipmentSourceId??'');
+  const nativeReach=normalizeTraits(original?.t??[],'weapon').active.find(t=>t.id==='reach');
+  const baseReach=nativeReach?.parameter?.kind==='feet'?nativeReach.parameter.value:nativeReach?10:5;
+  reachFt=Math.max(reachFt,baseReach+(nativeReach?10:5));
   traits=traits.filter(t=>!/^reach(?:\s|-|$)/i.test(t));traits.push('Reach');
  }
  return {...w,traits,reachFt};
