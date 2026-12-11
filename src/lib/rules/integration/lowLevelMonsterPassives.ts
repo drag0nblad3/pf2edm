@@ -1,3 +1,5 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,MapLightSource} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-creature-action-rules.json';
 
@@ -33,4 +35,24 @@ export function reviewedFlashBeetleGlow(a:Combatant):boolean{
 }
 export function flashBeetleLights(state:readonly Combatant[]):MapLightSource[]{
  return state.filter(reviewedFlashBeetleGlow).map(a=>({id:'reviewed-flash-beetle:'+a.id,label:'Luminescent Aura',x:a.x,y:a.y,brightRadiusFt:10,dimRadiusFt:10,attachedToCombatantId:a.id}));
+}
+
+const commonerRoot='pathfinder-npc-core:APn9B54hhRtr0oCQ';
+const mobId=commonerRoot+'/item:T3ZpHsIT64RGyhT0';
+export function isCommonerMobRoot(id:string){return id===commonerRoot;}
+const mobRows=catalog.records.filter(r=>r.id===mobId&&r.parentId===commonerRoot&&r.name==='Power of the Mob'&&r.actionType==='passive');
+const mobRules=[{key:'RollOption',option:'power-of-the-mob',toggleable:true},{key:'FlatModifier',predicate:['action:shove','power-of-the-mob'],selector:'athletics',type:'circumstance',value:1},{key:'FlatModifier',predicate:['power-of-the-mob'],selector:['attack','damage'],type:'circumstance',value:1}];
+function ownsMob(a:Combatant){
+ if(!owns(a,commonerRoot)||a.defeated||a.currentHp<=0||mobRows.length!==1||JSON.stringify(mobRows[0].rules)!==JSON.stringify(mobRules))return false;
+ const rows=a.abilities?.filter(v=>v.name==='Power of the Mob'||v.ruleSlug==='power-of-the-mob')??[];
+ return rows.length===1&&rows[0].name==='Power of the Mob'&&rows[0].actions==='free'&&rows[0].type==='passive'&&rows[0].traits?.length===0&&rows[0].description===prefix+'When three or more commoners are adjacent to each other, each commoner gets a +1 circumstance bonus to Athletics checks to [[/act shove]], attack rolls, and damage rolls.';
+}
+/** Ordinary adjacent cohort: each participant belongs to a mutually
+ * adjacent triangle of distinct, living, source-owned allied commoners.
+ * Do not count a distant connected chain or a generic creature name. */
+export function commonerMobModifiers(actor:Combatant,state:readonly Combatant[],selector:'attack'|'damage'|'athletics',action?:string):NumericModifier[]{
+ if(!ownsMob(actor)||selector==='athletics'&&action!=='shove'||state.filter(a=>a.id===actor.id).length!==1)return [];
+ const adjacent=state.filter(a=>a.id!==actor.id&&a.side===actor.side&&ownsMob(a)&&state.filter(b=>b.id===a.id).length===1&&creatureDistanceFt(actor,a)<=5);
+ if(!adjacent.some((a,i)=>adjacent.slice(i+1).some(b=>creatureDistanceFt(a,b)<=5)))return [];
+ return [{source:mobId+(selector==='athletics'?'/rule:1':'/rule:2'),type:'circumstance',value:1}];
 }

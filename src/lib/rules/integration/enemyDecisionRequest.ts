@@ -1,3 +1,4 @@
+import {monsterScamperRequest} from './ancestryActions';
 import {publishedStrikeSeriesRequest} from './publishedStrikeSeries';
 import {radialFollowupRequest} from './radialStrikeFollowup';
 import {weaponParryRequest} from './weaponParryAction';
@@ -34,6 +35,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
  switch(d.type){
   case 'strike':{if(!t||!d.weapon)return;const request=strikeRequest(id,actor.id,t,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
   case 'parry':return d.weapon&&wieldedParryWeapon(actor,d.weapon.id)?weaponParryRequest(id,actor.id,d.weapon.id):undefined;
+  case 'scamper':return d.destX!==undefined&&d.destY!==undefined?monsterScamperRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id,d.escapeStride===true);
   case 'retch':return enemyRetchRequest(id,actor.id);

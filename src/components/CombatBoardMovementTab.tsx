@@ -1,3 +1,5 @@
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../lib/rules/integration/commanderTacticAuthority';
+import {GunslingerOpeningMovement} from './GunslingerOpeningMovement';
 import {waterFootprint} from '../lib/rules/combat/waterMovement';
 import {constructClimbSpeed} from '../lib/rules/integration/constructCompanion';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
@@ -19,6 +21,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
+                            <GunslingerOpeningMovement context={context}/>
                             {movementActions.filter(m=>!autonomousConstructAction(activeCombatant)||m.mode==='stride').filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap)&&(!isPrototypeConstruct(activeCombatant)||reviewedSwimSpeed(activeCombatant)!==undefined))&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined||isPrototypeConstruct(activeCombatant))).map((m) => (
                               <button
                                 key={m.mode}
@@ -44,7 +47,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                             ))}
                             {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble','quick_jump','sneak'] as const).map(mode=>{
                               const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';
-                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant)||mode==='climb'&&constructClimbSpeed(activeCombatant)!==undefined)return null;
+                              if(mode==='quick_jump'&&!quickJumpAvailable(activeCombatant)||mode==='climb'&&(constructClimbSpeed(activeCombatant)!==undefined||commanderTrainingSpeed(activeCombatant,MOUNTAINEERING_TRAINING)!==undefined))return null;
                               const fixed=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
                               if(fixed===undefined)return null;
                               const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;

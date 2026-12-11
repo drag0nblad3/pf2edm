@@ -195,6 +195,13 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   for (const fs of classFocusSpells) {
     focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
   }
+  if(cls.name==='Monk'&&draft.monkQiSpell&&['Qi Rush','Inner Upheaval'].includes(draft.monkQiSpell)&&feats.some(f=>canonicalFeatName(f.name)==='qi spells'&&!!f.slot&&f.level<=lvl)){
+    const spell=resolveSpellEntry(draft.monkQiSpell,1,'divine',lvl,true);
+    if(spell.isFocus&&spell.ruleStatus!=='custom'){
+      focusSpells.push(spell);
+      spellcasters.push({castingSource:'focus',name:'Qi Spells (Divine)',tradition:'divine',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+    }
+  }
   // Boost Eidolon is a link cantrip: a focus spell that costs no Focus Points.
   if (cls.name === 'Summoner') focusSpells.push(resolveSpellEntry(SUMMONER_LINK_CANTRIP, 0, tradition ?? 'focus', lvl, true));
 
