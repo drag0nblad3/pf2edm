@@ -165,10 +165,17 @@ const batchLot=batchDone.vaultItems![0];
 assert.equal(batchLot.quantity,4);
 assert.equal(batchLot.gpValue,life.priceGp!*4);
 assert.equal(batchDone.treasuryGp,1000-life.priceGp!*4);
-assert.equal(getDowntimeBudget(batchDone,doseCrafter).remaining,10);
+assert.equal(getDowntimeBudget(batchDone,batchDone.roster[0]).remaining,10);
 const batchClaim=claimCampaignVaultItem(batchDone,batchLot.id,doseCrafter.id);
 assert.ok(batchClaim.ok);
 if(batchClaim.ok)assert.equal(batchClaim.campaign.roster[0].consumables[0].quantity,4);
 for(const quantity of [0,5,1.5,NaN])assert.equal(prepareCraftingProject(batchCampaign,doseCrafter.id,life.id,2,()=>{throw Error('invalid quantity rolled');},'2026-12-11',quantity),undefined);
 assert.equal(prepareCraftingProject(batchCampaign,doseCrafter.id,rope.id,2,()=>20,'2026-12-11',2),undefined);
 assert.equal(prepareCraftingProject({...batchCampaign,treasuryGp:life.priceGp!},doseCrafter.id,life.id,2,()=>{throw Error('unfunded batch rolled');},'2026-12-11',4),undefined);
+
+// Specialty Crafting (alchemy) now covers admitted alchemical projects and stacks normally with Seasoned.
+const alchemySpecialist={...doseCrafter,feats:[alchemical,magical,classifyImportedFeat('Specialty Crafting (Alchemy)','Skill',1)]};
+assert.equal(craftProjectModifier(alchemySpecialist,life),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},life)+1);
+assert.equal(craftProjectModifier(alchemySpecialist,potion),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},potion));
+assert.equal(craftProjectModifier({...alchemySpecialist,feats:[...alchemySpecialist.feats,seasoned]},life),craftProjectModifier(alchemySpecialist,life));
+assert.equal(craftProjectModifier(alchemySpecialist,bomb),craftProjectModifier({...alchemySpecialist,feats:[alchemical,magical]},bomb)+1);

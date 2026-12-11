@@ -22,6 +22,7 @@ export const nodes: Record<string, SessionNode> = {
           label: 'Read the Bootprints & Wagon Ruts',
           description: 'Assess how many intruders went down into Tower Seven’s cellar.',
           skill: 'survival',
+          terrain: 'plains',
           dc: 14,
           isSecret: true,
           setFlagOnSuccess: 'cairn_tracks_read',

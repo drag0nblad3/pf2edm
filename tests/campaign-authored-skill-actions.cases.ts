@@ -203,3 +203,23 @@ const sealed={...glimpsed,checkAction:'decipher-writing-sealed' as const};
 assert.ok(resolveExplorationCheck(sealed,[glanceReader],'auto'));
 assert.equal(resolveExplorationCheck(sealed,[{...glanceReader,feats:[]}],'auto'),undefined);
 assert.equal(resolveExplorationCheck(sealed,[glanceReader],'auto')?.modifier,resolveExplorationCheck(glimpsed,[glanceReader],'auto')!.modifier-1);
+
+// Terrain expertise is an acquired specific choice, never a global bonus.
+import {terrainExpertiseChoice} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {advancementParameterOptions,validateAdvancementParameter} from '../src/lib/advancementFeatParameters';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const terrainFeat=lookupCompendiumFeat('Terrain Expertise')!;
+const plainsScout={...scout,feats:[classifyImportedFeat('Terrain Expertise (Plains)','Skill',1)]};
+assert.equal(terrainExpertiseChoice(plainsScout.feats[0].name,plainsScout.feats[0].extra),'plains');
+assert.ok(advancementParameterOptions(plainsScout,terrainFeat)?.options.includes('swamp'));
+assert.equal(advancementParameterOptions(plainsScout,terrainFeat)?.options.includes('plains'),false);
+assert.equal(validateAdvancementParameter(plainsScout,terrainFeat,'plains').ok,false);
+assert.equal(validateAdvancementParameter(plainsScout,terrainFeat,'swamp').ok,true);
+const plainsTrail={...trail,checkAction:'track' as const,terrain:'plains' as const};
+assert.equal(resolveExplorationCheck(plainsTrail,[plainsScout],'auto')?.modifier,resolveExplorationCheck(plainsTrail,[{...plainsScout,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveExplorationCheck({...plainsTrail,terrain:'swamp'},[plainsScout],'auto')?.modifier,resolveExplorationCheck({...plainsTrail,terrain:'swamp'},[{...plainsScout,feats:[]}],'auto')!.modifier);
+const wildlife={...plainsTrail,checkAction:'survey-wildlife' as const,timeMinutes:undefined,isSecret:true};
+const naturalist={...plainsScout,feats:[...plainsScout.feats,classifyImportedFeat('Survey Wildlife','Skill',1)]};
+assert.ok(resolveExplorationCheck(wildlife,[naturalist],'auto'));
+assert.equal(resolveExplorationCheck(wildlife,[plainsScout],'auto'),undefined);
+assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
