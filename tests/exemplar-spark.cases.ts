@@ -183,3 +183,46 @@ import {settleInitiativeDeed,oneShotDice,ONE_SHOT,livingFortificationAC,LIVING_F
 }
 
 import {settleClassInitiative} from '../src/lib/rules/combat/encounterPartyFacts';
+
+
+import {exemplarEpithetTargets,exemplarSparkRequest} from '../src/lib/rules/integration/exemplarSpark';
+import {ownedTranscendenceEpithet,RADIANT,MOURNFUL} from '../src/lib/rules/imports/exemplarEpithet';
+import {temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
+import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const encounter={id:'root-epithet',gridWidth:8,gridHeight:8,ambientLight:'bright'} as import('../src/types/pf2e').CombatEncounterData;
+ const tileMap=new Map();
+ const strike={encounter,tileMap,lightSources:[],darknessZones:[],round:2,turnOwnerId:actor.id,nowSeconds:100};
+ const geometry={encounter,tileMap,strike};
+ const fixture:Combatant={...actor,name:'Exemplar',x:0,y:0,zFt:0,vision:'normal',weapons:[weapon],attacksThisTurn:0,heroPoints:0,speedFt:25,reactionAvailable:true,initiative:20,ac:18,saves:{fortitude:8,reflex:6,will:6},skills:{},traits:[],immunities:[]} as Combatant;
+ const ally:Combatant={...fixture,id:'ally',name:'Ally',className:'Fighter',feats:[],x:1,currentHp:8,maxHp:25};
+ const witness:Combatant={...ally,id:'witness',name:'Witness',side:'enemy',x:2};
+ for(const [label,source,target] of [['The Radiant',RADIANT,ally],['The Mournful',MOURNFUL,witness]] as const){
+  const draft=createRecommendedDraft('Exemplar',3);
+  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='rootEpithet'?{...c,value:label}:c)});
+  const owner={...fixture,feats:sheet.feats};
+  assert.equal(ownedTranscendenceEpithet(owner),source);
+  const active=settleInitiativeSpark(owner,encounter.id,scar)!;
+  assert.ok(active);
+  const state=[active,ally,witness];
+  assert.deepEqual(exemplarEpithetTargets(state,active,strike).map(t=>t.id),[target.id]);
+  const snapshot=initialCombatantSnapshot(state);
+  const request=exemplarSparkRequest('root:'+source,active.id,NO_SCAR,gaze,undefined,target.id);
+  const result=dispatchCombatAction(snapshot,request,0,geometry,new SeededRandom(42));
+  assert.equal(result.snapshot.receipts[0]?.status,'completed',JSON.stringify(result.route));
+  const next=result.snapshot.state,recipient=next.find(c=>c.id===target.id)!;
+  assert.equal(next[0].actionsRemaining,2);
+  assert.equal(empoweredBodyIkon(next[0]),gaze);
+  if(source===RADIANT)assert.equal(recipient.currentHp,16);
+  else assert.ok(recipient.conditions.some(c=>c.name==='Dazzled'&&c.expiresOnId===active.id&&c.expiresAt==='start'&&c.durationRounds===1));
+  const binding={sourceId:source,scope:'same-caster' as const};
+  assert.equal(temporaryImmunityActivity(recipient.sourceScopedEffects??[],binding,recipient.id,active.id,{nowSeconds:699}),true);
+  assert.equal(temporaryImmunityActivity(recipient.sourceScopedEffects??[],binding,recipient.id,active.id,{nowSeconds:source===RADIANT?700:706}),false);
+  assert.deepEqual(exemplarEpithetTargets(next,next[0],strike),[]);
+  const wrong=source===RADIANT?witness:ally;
+  assert.equal(dispatchCombatAction(snapshot,exemplarSparkRequest('bad-epithet:'+source,active.id,NO_SCAR,gaze,undefined,wrong.id),0,geometry,new SeededRandom(42)).snapshot.revision,0);
+  assert.deepEqual(exemplarEpithetTargets([active,{...target,immunities:['mental']}],active,strike),[]);
+  assert.deepEqual(exemplarEpithetTargets([active,{...target,x:7}],active,strike),[]);
+ }
+}
