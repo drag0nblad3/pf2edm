@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number;temporaryHp?:true;fastHealing?:true;perceptionBonus?:true;discoveryBonus?:number};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -56,6 +56,10 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:RM7WoJYfd2edlNZ8':{bonus:3,seconds:60,traits:[],fastHealing:true},
  'equipment:HIPkTfJLlLu4bWE3':{bonus:5,seconds:60,traits:[],fastHealing:true},
  'equipment:UeUPNFw600HEdDgF':{bonus:10,seconds:60,traits:[],fastHealing:true},
+ // Major additionally triggers proximity-based secret checks; not admitted.
+ 'equipment:7Y2yOr4ltpP2tyuL':{bonus:1,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:2},
+ 'equipment:lPcnDlBGz5QwCMYw':{bonus:2,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:3},
+ 'equipment:xWCdsGSwLLTeX6tQ':{bonus:3,seconds:3600,traits:[],perceptionBonus:true,discoveryBonus:4},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -70,7 +74,7 @@ export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
  // do not silently consume them or execute only their bonus.
- return !!id&&(id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH','equipment:2hc1EEcb3pfr7Hac','equipment:i4D4B7tpYv9vMvQY'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
+ return !!id&&(id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH','equipment:2hc1EEcb3pfr7Hac','equipment:i4D4B7tpYv9vMvQY'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
 }
 export function hasReviewedHealingDoseEffectSource(item:ConsumableItem){
  return !!item.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId);
@@ -132,4 +136,9 @@ export function timedConsumableSwimSpeed(conditions:readonly ConditionInstance[]
  * other drink effects. The turn owner, not this catalog, supplies the boundary. */
 export function timedConsumableRecurringGrants(conditions:readonly ConditionInstance[],kind:'temporaryHp'|'fastHealing'){
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.[kind]?[{condition:c,amount:d.bonus}]:[];});
+}
+
+/** Typed Perception check contributions; no passive DC change or detection grant. */
+export function timedConsumablePerceptionModifiers(conditions:readonly ConditionInstance[],discovery:boolean):NumericModifier[]{
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.perceptionBonus?[{source:c.sourceId!,type:'item' as const,value:discovery?(d.discoveryBonus??d.bonus):d.bonus}]:[];});
 }
