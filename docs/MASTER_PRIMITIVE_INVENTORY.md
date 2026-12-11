@@ -8,10 +8,10 @@ The sections overlap and must not be summed. A registration or implementation is
 
 | Evidence | Count |
 | --- | ---: |
-| Canonical mechanical concepts | 214 |
+| Canonical mechanical concepts | 215 |
 | defined | 67 |
 | implemented | 80 |
-| integrated | 67 |
+| integrated | 68 |
 | exclusive | 0 |
 | verified | 0 |
 | Native spell operation IDs | 17 |
@@ -20,7 +20,7 @@ The sections overlap and must not be summed. A registration or implementation is
 | RuleRegistry constructor registrations | 9 |
 | Recipient effect registrations | 2 |
 | Basic combat factory registration names | 49 |
-| Rules modules indexed for reuse review | 701 |
+| Rules modules indexed for reuse review | 702 |
 
 ## Native spell operation bindings
 
@@ -67,6 +67,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `effect.remove-owning` | No literal match at this site |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
+| `movement.completion-reaction` | integrated | [src/lib/rules/integration/movementWindows.ts](../src/lib/rules/integration/movementWindows.ts) · `createMovementWindowHandler` | [tests/rules-movement-windows.test.ts](../tests/rules-movement-windows.test.ts) |
 | `movement.forced` | Registered |
 | `restriction.apply` | No literal match at this site |
 | `roll.shared-amount` | Registered |
@@ -918,6 +919,7 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/integration/publishedReloadStock.ts](../src/lib/rules/integration/publishedReloadStock.ts)
 - [src/lib/rules/integration/publishedRestraintObject.ts](../src/lib/rules/integration/publishedRestraintObject.ts)
 - [src/lib/rules/integration/publishedScamper.ts](../src/lib/rules/integration/publishedScamper.ts)
+- [src/lib/rules/integration/publishedScuttle.ts](../src/lib/rules/integration/publishedScuttle.ts)
 - [src/lib/rules/integration/publishedSenseSource.ts](../src/lib/rules/integration/publishedSenseSource.ts)
 - [src/lib/rules/integration/publishedSimpleHazardCompilation.ts](../src/lib/rules/integration/publishedSimpleHazardCompilation.ts)
 - [src/lib/rules/integration/publishedSlopeHazardComposition.ts](../src/lib/rules/integration/publishedSlopeHazardComposition.ts)

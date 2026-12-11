@@ -24,6 +24,8 @@ export interface MovementWindowPorts<S>{
   beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[];budgetFt?:number;tumbleTerrainWaived?:boolean};
   finish?(state:Readonly<S>,invocation:EffectInvocation,path:MovementPath,status:'continue'|'disrupted',random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
+  /** Optional arrival window, after a completed voluntary move, independent of departure suppression. */
+  completionWindow?:boolean;
   candidates(state:Readonly<S>,action:PreparedAction,event:RuleEvent):readonly ReactionChoice[];
   beginReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource):ReactionResult;
   resumeReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,continuation:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource):ReactionResult;
@@ -34,10 +36,10 @@ const validPoint=(p:MovementPoint)=>Number.isSafeInteger(p.x)&&Number.isSafeInte
 function validPath(path:MovementPath|null):path is MovementPath{
  return !!path&&Array.isArray(path.points)&&path.points.length>=2&&path.points.length<=1024&&Number.isFinite(path.cost)&&path.cost>0&&typeof path.suppressReactions==='boolean'&&path.points.every(validPoint)&&(path.kind==='jump'?path.points.length===2&&Math.max(Math.abs(path.points[1].x-path.points[0].x),Math.abs(path.points[1].y-path.points[0].y))>0:path.kind===undefined&&path.points.slice(1).every((p,i)=>Math.max(Math.abs(p.x-path.points[i].x),Math.abs(p.y-path.points[i].y))===1));
 }
-type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress;authorityKey?:string};
+type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress;authorityKey?:string;phase?:'completion'};
 function readSaved(value:Json,invocation:EffectInvocation):Saved{
  const c=value as unknown as Saved;
- if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean'||c.progress.tumbleTerrainWaived!==undefined&&typeof c.progress.tumbleTerrainWaived!=='boolean'||c.progress.budgetFt!==undefined&&(!Number.isFinite(c.progress.budgetFt)||c.progress.budgetFt<0||c.progress.spentFt>c.progress.budgetFt))))throw Error('Invalid movement continuation');
+ if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||c.phase!==undefined&&c.phase!=='completion'||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean'||c.progress.tumbleTerrainWaived!==undefined&&typeof c.progress.tumbleTerrainWaived!=='boolean'||c.progress.budgetFt!==undefined&&(!Number.isFinite(c.progress.budgetFt)||c.progress.budgetFt<0||c.progress.spentFt>c.progress.budgetFt))))throw Error('Invalid movement continuation');
  return c;
 }
 /** Phase runner: one departure window, then one square mutation and enter
@@ -48,7 +50,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    candidates:(state:S,action:PreparedAction,event:RuleEvent)=>[...ports.candidates(state,action,event)],
    beginReaction:ports.beginReaction,resumeReaction:ports.resumeReaction,mutate:ports.mutate,
  });
- function run(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource,path:MovementPath,start:number,response?:{reaction:Json;decision:ReactionDecision;progress?:MovementProgress}):EventResolution{
+ function run(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource,path:MovementPath,start:number,response?:{reaction:Json;decision:ReactionDecision;progress?:MovementProgress;phase?:'completion'}):EventResolution{
    let working=structuredClone(state) as S;
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
@@ -61,8 +63,26 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      working=applyChanges(working,r.changes??[],ports.mutate,seen);
      changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);
    };
+   const pendingCompletion=(resolution:Extract<EventResolution,{status:'pending'}>,index:number):EventResolution=>({...resolution,changes,events,trace,continuation:{kind:'movement-windows-v1',occurrenceId,index,path,reaction:resolution.continuation,phase:'completion',...(progress?{progress}:{}),...(ports.authorityKey?{authorityKey:ports.authorityKey}:{})} as unknown as Json});
+   if(response?.phase==='completion'){
+     if(!ports.completionWindow)throw Error('Movement completion authority unavailable');
+     const resolution=driver.resume(working,action,response.reaction,response.decision,random).resolution as EventResolution;
+     append(resolution);
+     return resolution.status==='pending'?pendingCompletion(resolution,start):{status:resolution.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+   }
    const finish=(status:'continue'|'disrupted'):EventResolution=>{
      const r=ports.finish?.(working,invocation,path,status,random);if(r){append(r);if(r.status==='disrupted')status='disrupted';}
+     const position=ports.position(working,instance.actorId);
+     if(status==='continue'&&ports.completionWindow&&position&&!same(position,path.points[0])){
+       const complete:RuleEvent={id:occurrenceId+':move-completion',type:'action.completed',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[],instance,data:{movementCompleted:true,...position}};
+       if(ports.candidates(working,action,complete).length){
+        events.push(complete);
+        const resolution=driver.open(working,action,complete,random,schedule).resolution as EventResolution;
+        append(resolution);
+        if(resolution.status==='pending')return pendingCompletion(resolution,path.points.length-1);
+        if(resolution.status==='disrupted')status='disrupted';
+       }
+     }
      return {status,changes,events,trace};
    };
    if(!response&&start===1){const r=ports.start?.(working,invocation,random);if(r){append(r);if(r.status==='disrupted')return finish('disrupted');}}
@@ -137,7 +157,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      const saved=readSaved(continuation,invocation);
      if(saved.authorityKey!==ports.authorityKey)throw Error('Movement continuation authority changed');
      ports.validateResume?.(state);
-     return run(state,invocation,random,saved.path,saved.index,{reaction:saved.reaction,decision,progress:saved.progress});
+     return run(state,invocation,random,saved.path,saved.index,{reaction:saved.reaction,decision,progress:saved.progress,phase:saved.phase});
    },
  };
 }
