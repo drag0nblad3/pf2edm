@@ -1,3 +1,4 @@
+import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
@@ -13,7 +14,7 @@ import {createEquipmentModeHandler} from './equipmentModeEffects';
 import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, createChaliceHandler } from './thaumaturgeActions';
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
-import {CREATE_DIVERSION} from './createDiversion';
+import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
@@ -67,10 +68,12 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
+ if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
  if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
  return i.action.definition.id===DOCKHAND_SWIG&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry);
 }));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
+localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
@@ -176,6 +179,7 @@ const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
@@ -207,7 +211,8 @@ const ports: ResolverPorts<Combatant[]> = {
         facts['trait.raging']=hasCondition(speaker,'Raging');
       }
     }
-    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION){
+    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE){
+      if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);
       if(singer){
         facts['trait.canProduceRequiredSound']=!cannotAct(singer)&&(singer.languages===undefined||singer.languages.length>0);

@@ -4,7 +4,9 @@ import type {SqueezeProgress} from '../rules/exploration/squeeze';
 import {commitHotspotResult} from '../campaignExploration';
 import type {SavedSessionProgress} from './sessionProgress';
 import {restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
-import {STARSTONE_BASIC_SAVE_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
+import {validRearmCooldown} from '../rules/effects/rearmLifecycle';
+import {echoResetSeconds} from '../rules/exploration/echoHazard';
+import {STARSTONE_LATER_HAZARD_BINDINGS,STARSTONE_BASIC_SAVE_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 /** Reserve the actual result synchronously before granting loot, spending a
@@ -52,6 +54,7 @@ export function explorationCheckpointIssue(session:SessionModule,saved:Pick<Save
   if(!matches.length||new Set(matches.map(row=>row.h.sourceId)).size!==1)return 'Unknown or ambiguous hazard placement';
   const {h}=matches[0],state=restoreSimpleHazardState({placementId:id,sourceId:h.sourceId},value);
   if(!state)return 'Invalid hazard state';
+  if(state.phase==='cooldown'&&(id!=='hazard-s22-memorial-symphony'||STARSTONE_LATER_HAZARD_BINDINGS[id]?.sourceId!==h.sourceId||!validRearmCooldown(state,echoResetSeconds)))return 'Invalid hazard reset checkpoint';
   if(state.phase==='trigger-pending'||state.phase==='spent'){
    if(!partyIds.includes(state.targetId))return 'Invalid hazard target';
    if(state.phase==='trigger-pending'&&(!matches.some(row=>row.scene.id===saved.currentNodeId)||Object.hasOwn(receipts,id)))return 'Invalid pending hazard';

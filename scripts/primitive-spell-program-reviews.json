@@ -1430,6 +1430,12 @@
           "fingerprint": "260b82c03eef9d0544ee02bb8f3bdda0645e2841be8357958c5dc090c0ca447c"
         }
       ]
+    },
+    {
+      "sourceId": "spells:SnjhtQYexDtNDdEg",
+      "sourceFingerprint": "c393ff6011383bf1a5a829ba29658114842d04b61016cfe772d5534e255b230c",
+      "target": "ally",
+      "stabilize": true
     }
   ]
 }
