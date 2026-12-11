@@ -36,6 +36,7 @@ import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, cr
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
+import {MONSTER_SCAMPER} from './publishedScamper';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
@@ -225,6 +226,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
 localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
@@ -305,7 +307,7 @@ const ports: ResolverPorts<Combatant[]> = {
       }
     }
     if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
-    if(d.id===SCAMPER){
+    if(d.id===SCAMPER||d.id===MONSTER_SCAMPER){
       if(typeof r.choices?.x==='number')facts['scamper.x']=r.choices.x;
       if(typeof r.choices?.y==='number')facts['scamper.y']=r.choices.y;
     }
