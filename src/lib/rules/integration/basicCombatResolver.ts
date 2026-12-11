@@ -70,6 +70,7 @@ import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, snaggingStrikeAvailable, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikePilotIssues } from './atomicStrike';
+import {openingMoveProfile,openingMoveDestination} from './gunslingerOpeningMove';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
 import {physicalLandingChoiceIssue} from './physicalGroundInventory';
 import type { Combatant } from '../../../types/pf2e';
@@ -380,10 +381,13 @@ const ports: ResolverPorts<Combatant[]> = {
       if(geometry&&typeof x==='number'&&typeof y==='number'){
         const route=r.choices?.path;
         const path=Array.isArray(route)&&route.every(k=>typeof k==='string')?route as string[]:undefined;
-        const plan=route!==undefined&&!path?{route:'rejected' as const,reason:'Invalid selected route'}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path,r.choices?.assured===true,phase==='resolution');
+        const plan=route!==undefined&&!path?{route:'rejected' as const,reason:'Invalid selected route'}:planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry,path,r.choices?.assured===true,phase==='resolution',openingMoveProfile(d.id)?.stepDistance);
+        const opener=openingMoveProfile(d.id),mover=actorFor(state,r.actorId);
+        if(opener&&(!mover||!geometry.strike||plan.route!=='resolver'||!openingMoveDestination(state,mover,d.id,geometry.strike,x,y,plan.zFt))){facts['movement.route']='rejected';}else {
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions,...(plan.passedEnemyId?{'movement.passedEnemyId':plan.passedEnemyId}:{}),...(plan.assured?{'movement.assured':true}:{})});
+        }
       }
     }
     const readState=geometry?.strike?.legacyDynamicStrike&&d.id===STRIKE?projectCombatReadState(state,geometry.strike.tileMap):state;
@@ -399,7 +403,8 @@ const ports: ResolverPorts<Combatant[]> = {
   ...(riderOwner?{settleLifecycle:riderOwner.settle}:{}),
   finalize:(initial,state,request,action)=>[
     ...planMidTurnStunSettlement(initial,state,geometry?.strike?.turnOwnerId,request,action.definition.source),
-    ...planFirstActionExpiry(initial,state,request,action.definition.source,action.costs.filter(c=>c.resource==='actions').reduce((n,c)=>n+c.amount,0))
+    ...planFirstActionExpiry(initial,state,request,action.definition.source,action.costs.filter(c=>c.resource==='actions').reduce((n,c)=>n+c.amount,0)),
+    ...(openingMoveProfile(request.actionId)?[{id:request.id+':opening-spent',type:'action.spent',entityId:request.actorId,source:action.definition.source,data:{}}]:[])
   ],
   effectSupport:effectPorts.effectSupport,
   effectOutcomeSupport:effectPorts.effectOutcomeSupport,
