@@ -18,8 +18,9 @@ function sourceFor(a:Combatant,w:WeaponAttack){
  const b=publishedAffliction(root.parentId);
  if(!b||!('strikeId' in b.source)||b.source.strikeId!==w.id||w.isRanged||
   a.weapons.filter(v=>v.id===w.id).length!==1)return;
- const expected='attackEffects' in b.source?b.source.attackEffects??[b.source.slug]:[b.source.slug];
- if(JSON.stringify(w.attackEffects)!==JSON.stringify(expected)||expected.some(effect=>effect!==b.source.slug&&(effect!=='grab'||!publishedManeuverWeapon(a,w,'grab'))))return;
+ const slug=b.source.slug;
+ const expected='attackEffects' in b.source?b.source.attackEffects??[slug]:[slug];
+ if(JSON.stringify(w.attackEffects)!==JSON.stringify(expected)||expected.some(effect=>effect!==slug&&(effect!=='grab'||!publishedManeuverWeapon(a,w,'grab'))))return;
  return {...b,sourceItemId:b.source.rootId+'/item:'+b.source.itemId};
 }
 export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:StrikeGeometry,mode:string,actionId:string):StrikeAfflictionPlan|undefined{
