@@ -18,7 +18,7 @@ export function hasPrimitiveTemporaryHp(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='vitality.temporary-hp'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTemporaryHp(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTemporaryHp))));
 }
 export function hasPrimitiveTimedDefense(steps:unknown):boolean{
- return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&s.primitive==='effect.damage-defense');
+ return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.damage-defense'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveTimedDefense(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveTimedDefense))));
 }
 export function hasPrimitiveRecurringHealing(steps:unknown):boolean{
  return Array.isArray(steps)&&steps.some(s=>isRecord(s)&&(s.primitive==='effect.recurring-healing'||s.primitive==='composition.branch'&&isRecord(s.input)&&(hasPrimitiveRecurringHealing(s.input.then)||isRecord(s.input.branches)&&Object.values(s.input.branches).some(hasPrimitiveRecurringHealing))));
@@ -140,9 +140,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
-  return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.areaTerrain&&row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+  return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
- if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly)return spell;
+ if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
  }
@@ -175,5 +175,5 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    outcome.conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing,...dependency});
   }
  }
- return {...spell,manualOnly:false,saveOutcomes:table,...(row.areaConditionOnly&&area?{rangeFt:row.rangeFt,areaRadiusFt:area.value}:{})};
+ return {...spell,manualOnly:false,saveOutcomes:table,...(row.areaConditionOnly&&area?{rangeFt:row.rangeFt,areaRadiusFt:area.value}:{}),...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }
