@@ -1,3 +1,4 @@
+import {applyFixedArchetypeFocusGrant,isFixedArchetypeFocusGrant,reviewedFocusDedication} from './rules/spellcasting/archetypeFocusGrants';
 import {applyBasicLevelFourSpellcasting,isBasicLevelFourSpellcasting} from './rules/spellcasting/archetypeSlots';
 import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
@@ -76,9 +77,9 @@ function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:Compend
     const elements=Object.keys(blastElements).filter(e=>feat.t.includes(e));
     if(!owned.length||elements.some(e=>!owned.includes(e as typeof owned[number])))return false;
   }
-  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat));
+  if(slot.kind==='free-archetype')return kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat));
   if(slot.kind==='class')return kind==='class'&&feat.t.includes(pc.className.trim().toLowerCase())||
-    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat));
+    kind==='archetype'&&!feat.t.includes('skill')&&feat.c!=='skill'&&(!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat));
   if(slot.kind==='general')return kind==='general'||kind==='skill'&&feat.t.includes('general');
   if(slot.kind==='ancestry')return kind==='ancestry'&&!feat.t.includes('lineage')&&
     !/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
@@ -116,6 +117,10 @@ export function advancementFeatCandidates(
       const record=classifyImportedFeat(feat.n,'Archetype',pc.level);
       const preview={...record,slot:advancementSlotLabel(pc.level,slotIndex,slot)};
       if(!applyBasicLevelFourSpellcasting(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
+    if(isFixedArchetypeFocusGrant(feat)){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyFixedArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
@@ -233,7 +238,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const armorProjected=fistProjected&&applySentinelAcquisition(character,fistProjected,feat);
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
     const castingProjected=loreProjected&&applyBasicLevelFourSpellcasting(character,loreProjected,feat);
-    const next=castingProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(castingProjected):castingProjected);
+    const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
+    const next=focusProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(focusProjected):focusProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
