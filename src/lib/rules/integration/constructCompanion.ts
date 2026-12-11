@@ -63,7 +63,7 @@ export function constructCombatFacts(owner:CharacterSheet,comp:CompanionProfile)
  if(comp.constructPrototype?.modification==='wonder-gears')Object.assign(skillRanks,{intimidation:2,stealth:2,survival:2});
  return {constructPrototype:{...comp.constructPrototype!},traits:['construct','minion'],immunities:[...constructPrototypeRules.immunities],playerAttributes:{...constructPrototypeRules.attributes} as Record<AttributeKey,number>,skillRanks};
 }
-export function isPrototypeConstruct(a:Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>){
+export function isPrototypeConstruct(a:Partial<Pick<Combatant,'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>){
  return a.companionKind==='minion'&&!!a.masterCombatantId&&!a.isSummoned&&validConstructChoice(a.constructPrototype);
 }
 export function isOwnedConstructInnovation(state:readonly Combatant[],owner:Combatant,target:Combatant){
