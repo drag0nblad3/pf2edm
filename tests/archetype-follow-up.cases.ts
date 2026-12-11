@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {runArchetypeFocusGrantCases} from './archetype-focus-grants.cases';
 import {runBasicCastingAcquisitionCases} from './archetype-basic-casting.cases';
 import {runArchetypeAdvancementActions} from './archetype-advancement-actions.cases';
 import {runArchetypeWeaponLoreCases} from './archetype-weapon-lore.cases';
@@ -20,6 +21,7 @@ type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsF
 export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unknown>){
  runArchetypeAdvancementActions(build('Fighter',2,{}),build('Wizard',2,{}));
  runBasicCastingAcquisitionCases(build('Fighter',4,{}));
+ runArchetypeFocusGrantCases(build('Fighter',2,{}),build('Fighter',4,{}));
  runArchetypeWeaponLoreCases(build);
 // Source-owned follow-up slot grants: two more archetypes use the same
 // progression, acquisition choices, and cast resource transaction.
