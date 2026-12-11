@@ -4,7 +4,7 @@ import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {bindPublishedMonsterSave,choosePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
-import {abilityResourceIssue,spendAbilityResource,resetCoolingAbilityResource} from '../src/lib/rules/integration/abilityResources';
+import {abilityResourceIssue,spendAbilityResource,resetCoolingAbilityResource,validateAbilityResourceState,abilityResourceCheckpointIssue} from '../src/lib/rules/integration/abilityResources';
 import {planPublishedCriticalRecharge,applyPublishedCriticalRecharge,STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
@@ -70,5 +70,48 @@ for(const [root,key,item] of [
  const miss=dispatchCombatAction(snapshot,strikeRequest('miss-tail',actor.id,t.id,tail.id),snapshot.revision,ground,{next:()=>0});
  assert.ok(miss.route.route==='resolver'&&miss.route.result.status==='completed');
  assert.equal(abilityResourceIssue(miss.snapshot.state[0].abilityResources,actor.id,id,def.frequency,clock),'Ability is recharging');
+}
+// Reset keeps the original debit and its authoritative clock even when it
+// is the only entry. Test both native recharge clock kinds independently.
+{
+ const owner='ledger-owner',key='breath',encounterId='ledger-encounter';
+ const roundPolicy={kind:'recharge',clock:'round',delay:{kind:'fixed',rounds:4}} as const;
+ const start=spendAbilityResource(undefined,owner,key,roundPolicy,{encounterId,round:2},4)!;
+ const reset=resetCoolingAbilityResource(start,owner,key,roundPolicy,{encounterId,round:3})!;
+ assert.equal(reset.entries[0].lastRound,2);
+ assert.equal(reset.entries[0].readyRound,6);
+ assert.deepEqual(reset.entries[0].reset,{round:3});
+ assert.equal(validateAbilityResourceState(JSON.parse(JSON.stringify(reset)),owner),undefined);
+ assert.equal(abilityResourceCheckpointIssue(reset,owner,2,encounterId),'Ability resource debit is after the checkpoint round');
+ assert.equal(abilityResourceIssue(reset,owner,key,roundPolicy,{encounterId,round:2}),'Reversed encounter resource clock');
+ const other={kind:'scope',scope:'encounter',limit:1} as const;
+ assert.throws(()=>spendAbilityResource(reset,owner,'other',other,{encounterId,round:2}));
+ assert.equal(abilityResourceIssue(reset,owner,key,roundPolicy,{encounterId,round:3}),undefined);
+ assert.equal(resetCoolingAbilityResource(reset,owner,key,roundPolicy,{encounterId,round:3}),undefined);
+ assert.equal(validateAbilityResourceState({...reset,entries:[{...reset.entries[0],reset:{round:6}}]},owner),'Invalid round recharge reset');
+ const next=spendAbilityResource(reset,owner,key,roundPolicy,{encounterId,round:3},4)!;
+ assert.equal(next.entries[0].reset,undefined);
+ assert.equal(next.entries[0].readyRound,7);
+ assert.equal(abilityResourceIssue(next,owner,key,roundPolicy,{encounterId,round:3}),'Ability is recharging');
+ // Same-round early recharge is legal and does not grant an additional action.
+ const same=resetCoolingAbilityResource(start,owner,key,roundPolicy,{encounterId,round:2})!;
+ assert.equal(abilityResourceIssue(same,owner,key,roundPolicy,{encounterId,round:2}),undefined);
+ assert.equal(validateAbilityResourceState(same,owner),undefined);
+
+ const actorPolicy={kind:'recharge',delay:{kind:'die',sides:6}} as const;
+ const clock={encounterId,round:2,actorTurnIndex:5};
+ const initial=spendAbilityResource(undefined,owner,key,actorPolicy,clock,4)!;
+ const later={encounterId,round:3,actorTurnIndex:6};
+ const early=resetCoolingAbilityResource(initial,owner,key,actorPolicy,later)!;
+ assert.deepEqual(early.entries[0].reset,{round:3,actorTurnIndex:6});
+ assert.equal(early.entries[0].timers[0].readyTurn,9);
+ assert.equal(validateAbilityResourceState(early,owner),undefined);
+ assert.equal(abilityResourceIssue(early,owner,key,actorPolicy,{...later,actorTurnIndex:5}),'Reversed encounter resource clock');
+ assert.equal(abilityResourceIssue(early,owner,key,actorPolicy,later),undefined);
+ assert.equal(validateAbilityResourceState({...early,entries:[{...early.entries[0],reset:{round:3,actorTurnIndex:9}}]},owner),'Invalid actor-turn recharge reset');
+ const again=spendAbilityResource(early,owner,key,actorPolicy,later,2)!;
+ assert.equal(again.entries[0].reset,undefined);
+ assert.equal(again.entries[0].timers[0].readyTurn,8);
+ assert.equal(abilityResourceIssue(again,owner,key,actorPolicy,later),'Ability is recharging');
 }
 console.log('Published critical Strike recharge uses the native breath resource ledger.');
