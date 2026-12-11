@@ -1,8 +1,8 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {EXPLODE,activeInnovationItemId} from './inventorInnovation';
-import {UNSTABLE_EFFECT,unstableReady} from './inventorUnstable';
+import {EXPLODE,activeInnovationItemId,activeConstructInnovation} from './inventorInnovation';
+import {UNSTABLE_EFFECT,unstableBinding} from './inventorUnstable';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {getAreaCoverBonus} from '../../combatEngine';
@@ -24,18 +24,25 @@ export const explodeDefinition:ActionDefinition={id:EXPLODE,source,automation:'a
  ...([['criticalFailure',2],['failure',1],['success',.5]] as const).map(([degree,multiplier])=>({id:EXPLODE+':damage:'+degree,type:'primitive.native-damage',scope:'target' as const,when:{effectId:saveId,outcomes:[degree]},read:{effectId:rollId,output:'rolled-amount'},data:{recipient:'recipient',damageType:'fire',magical:false,multiplier,shared:true}})),
  {id:EXPLODE+':unstable',type:UNSTABLE_EFFECT,data:{}}
 ]};
+/** Actor geometry is separate from the source-owner's class DC and level. */
+export function explodeOwner(state:readonly Combatant[],a:Combatant,g:StrikeGeometry|undefined){
+ const owner=g&&state.find(c=>c.id===g.turnOwnerId);
+ if(!owner||!owner.feats?.some(f=>f.publishedFeatSourceId===EXPLODE&&f.actions===2&&f.level===1)||!Number.isSafeInteger(owner.classDC))return;
+ if(a.id===owner.id)return activeInnovationItemId(a)?owner:undefined;
+ return activeConstructInnovation(state,owner)?.construct.id===a.id&&a.commandedThisTurn===true?owner:undefined;
+}
 export function explodeTargets(state:readonly Combatant[],a:Combatant,g:StrikeGeometry){
  return state.filter(c=>c.id!==a.id&&!c.defeated&&creatureDistanceFt(a,c)<=5&&!checkCreatureLine(a,c,g.tileMap,5).blocked);
 }
 export function explodeRecipient(state:readonly Combatant[],a:Combatant,target:Combatant,g:StrikeGeometry|undefined){
- return !!g&&g.turnOwnerId===a.id&&!!activeInnovationItemId(a)&&explodeTargets(state,a,g).some(c=>c.id===target.id);
+ return !!g&&!!explodeOwner(state,a,g)&&explodeTargets(state,a,g).some(c=>c.id===target.id);
 }
 export function explodeCover(a:Combatant,target:Combatant,g:StrikeGeometry){
  return [{source:'area:cover',type:'circumstance' as const,value:getAreaCoverBonus(target,a.x,a.y,g.tileMap)}];
 }
 export function explodeIssue(state:readonly Combatant[],actorId:string,targetIds:readonly string[],g:StrikeGeometry|undefined):string|undefined{
  const a=state.find(c=>c.id===actorId);
- if(!g||!a||g.turnOwnerId!==a.id||!unstableReady(a)||!Number.isSafeInteger(a.classDC)||!a.feats?.some(f=>f.publishedFeatSourceId===EXPLODE&&f.actions===2&&f.level===1))return 'Requires owned Explode and a functioning equipped innovation';
+ if(!g||!a||!explodeOwner(state,a,g)||!unstableBinding(state,a,g.turnOwnerId))return 'Requires owned Explode and a functioning equipped or commanded innovation';
  if(combatActionRestrictions(a,{id:EXPLODE,traits}).length||actionDisruption(projectCombatConditions(a),{id:EXPLODE,traits})||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Explode manipulation is restricted';
  if(g.legacyDynamicStrike||g.reviewedAuras||g.regeneration?.grants.length||state.some(c=>c.regenerationState||c.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
  if(reactiveStrikeCandidates(a,a,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked).length)return 'Explode needs a manipulation reaction window';
