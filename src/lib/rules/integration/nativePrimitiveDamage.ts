@@ -1,3 +1,4 @@
+import {independentConstructDamageRecipient} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess,PersistentDamageComponent,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,StateChange} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -35,6 +36,8 @@ export interface NativeDamageAuthority {
  readonly spellDamageBonus?:{amount:number;rank:number};
  /** A paid, already-rolled simultaneous area action finishes even if its origin is defeated by its own effect. */
  readonly finishSharedArea?:true;
+ /** Explicitly reviewed independent construct/owner vitality settlement. */
+ readonly independentConstructLinks?:true;
  readonly allocatedCount?:number;
  readonly formulaOverride?:{from:string;to:string};
 }
@@ -63,10 +66,12 @@ function policy(v:unknown){
 export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,shared=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
-  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||recipient.defeated||
-   recipient.masterCombatantId||recipient.companionKind||recipient.regenerationState||state.some(a=>a.masterCombatantId===recipientId))
+  if(new Set(state.map(a=>a.id)).size!==state.length||!origin||!recipient||recipient.defeated||recipient.regenerationState)
    throw Error('Unbound or unsupported native damage recipient');
   const a=authorize(state,origin,recipient,source);
+  const linked=recipient.masterCombatantId||recipient.companionKind||state.some(x=>x.masterCombatantId===recipientId);
+  if(linked&&!(a?.independentConstructLinks===true&&independentConstructDamageRecipient(state,recipient)))
+   throw Error('Unbound or unsupported native damage recipient');
   if(!a||a.ordinarySettlementAuthorized!==true||origin.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId))throw Error('Missing native damage authority');
   return a;
  }
