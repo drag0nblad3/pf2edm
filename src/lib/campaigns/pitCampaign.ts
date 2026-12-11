@@ -7,6 +7,7 @@ import {defaultAncestrySize} from '../rules/combat/gridGeometry';
 import {advanceInitiativeCursor,orderInitiativeSlots,validInitiativeCursor} from '../rules/combat/initiativeOrder';
 import {validComponentRoutine} from '../rules/exploration/componentHazardRoutine';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,type BreathState,type BreathEffect} from '../rules/effects/breath';
+import {ownedBreathCapacity} from '../rules/imports/ownedVitalityRuntime';
 import {applyCombatDamage} from '../rules/integration/combatDamage';
 import {sessionVitality,projectSessionVitality,sessionDeathMaximum,sessionRecoveryDc,settledEncounterVitality} from '../rules/integration/sessionVitality';
 import {loseHp,resolveRecovery} from '../rules/effects/vitality';
@@ -110,7 +111,8 @@ function applyBreathEffects(p:SavedSessionProgress,pc:CharacterSheet,effects:rea
 function syncAir(p:SavedSessionProgress,e:PitEncounter,pc:CharacterSheet){
  const must=e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
  if(must&&!e.breath){
-  const start=startHoldingBreath(pc.id,pitId+':breath',pc.attributes.con,0,true)!;
+  const capacity=ownedBreathCapacity(pc,Math.max(0,5+pc.attributes.con));
+  const start=startHoldingBreath(pc.id,pitId+':breath',pc.attributes.con,0,true,capacity)!;
   e.breath=start.state;applyBreathEffects(p,pc,start.effects);
  }else if(!must&&e.breath){
   const restored=restoreBreathing(e.breath,pc.id,true);
