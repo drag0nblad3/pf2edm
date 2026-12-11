@@ -244,3 +244,24 @@ assert.equal(criticalDispel.progress.simpleHazardStates?.[rune.placementId].phas
 assert.equal(criticalDispel.progress.partyCasters?.[actor.id][0].preparedSlots?.[2][0].expended,true);
 assert.equal(planHazardAttempt(runeSession,dispelProgress,{...dispelRequest,lineOfEffectAndRangeReady:false},never),undefined);
 console.log('Hazard Dispel Magic: paid prepared cast, counteract rank rules, failed cast debit and critical-failure reservation.');
+
+const latchSession=campaign.sessions.find(s=>s.nodes['node-s3-heist-staging'])!;
+const latchScene=latchSession.nodes['node-s3-heist-staging'] as ExplorationScene;
+const latch=campaignHazardArea(latchScene)!.hazard;
+assert.ok(!('strike' in latch));
+assert.equal(latch.triggerKind,'touch-latch');
+assert.equal(latch.spellSourceId,undefined);
+assert.equal(latch.formula,'3d12');
+assert.equal(latch.dc,22);
+assert.deepEqual(latch.counteract,{rank:2,dc:18});
+const latchScout={...runeScout,level:3};
+const latchProgress={...runeScoutProgress,currentNodeId:latchScene.id,simpleHazardStates:{}};
+assert.ok(sideOfficeChoices(latchScene,latchProgress,[latchScout]).length);
+const latchRequest={kind:'entry' as const,actor:latchScout,transactionId:'latch-contact',pressureConfirmed:true,triggerSettlementReady:true};
+assert.equal(planHazardAttempt(latchSession,latchProgress,latchRequest,never),undefined);
+const contact=planHazardAttempt(latchSession,latchProgress,{...latchRequest,pressureConfirmed:false,latchContactConfirmed:true},never)!;
+const latchReady=pendingHazardStrike(latchSession,contact.progress,[latchScout],ordinarySideOfficeProjection)!;
+const latchResult=settleReservedBasicSaveHazard(latchReady.snapshot,latch,0,latchReady.native.basicArea!,{next:()=>.1})!;
+assert.ok(projectHazardCheckpoint(contact.progress,latch,latchReady.snapshot,latchResult));
+assert.equal(latchResult.receipt.request.choices?.spellSourceId,undefined);
+console.log('Compiled Electric Latch Rune: live campaign reservation, contact-only trigger and native checkpoint settlement.');
