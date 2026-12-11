@@ -1785,5 +1785,19 @@
       "symbol": "reconcileDailyOwnedResources"
     },
     "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "affliction.stage-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/afflictionComposition.ts",
+      "symbol": "rollAfflictionStageDamage"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeAffliction.ts: settleExposure delegates stage packets to applyCombatDamage",
+      "src/lib/rules/integration/afflictionConditions.ts: caller-owned stage damage port",
+      "src/lib/campaigns/campaignAfflictions.ts: planCampaignAfflictionAdvance delegates mitigation and vitality"
+    ],
+    "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   }
 ]
