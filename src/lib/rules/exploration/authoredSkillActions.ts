@@ -14,6 +14,8 @@ type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit
 const traditions=['arcana','nature','occultism','religion'] as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
+const deceptiveWorship={skill:'occultism',minimumRank:2,source:'feats:r7cgrrHh75R8UEqN'} as const;
+const schooledInSecrets={skill:'occultism',minimumRank:2,source:'feats:lEgYzFHransLkSvI'} as const;
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
@@ -26,6 +28,13 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'make-impression-noble':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer,courtly]},
  'impersonate-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',allowAlternateLore:true},
  'impersonate-noble-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',substitutions:[courtly]},
+ // Typical worshipper only; the Lie context must be a membership claim while impersonating.
+ 'impersonate-faith':{skills:['deception'],minimumRank:0,label:'Impersonate',substitutions:[deceptiveWorship]},
+ 'lie-faith-membership':{skills:['deception'],minimumRank:0,label:'Lie',substitutions:[deceptiveWorship,{skill:'diplomacy',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'deception',rank:4}]}]},
+ 'impersonate-secret-society':{skills:['deception'],minimumRank:0,label:'Impersonate',substitutions:[schooledInSecrets]},
+ 'gather-information-secret-society':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[schooledInSecrets,{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
+ 'decipher-writing-religious':{skills:['religion'],minimumRank:2,label:'Decipher Writing'},
+ 'recall-knowledge-faith-tenets':{skills:['religion'],minimumRank:0,label:'Recall Knowledge'},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
@@ -40,6 +49,14 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  {skill:'diplomacy',minimumRank:2,source:'feats:IyJyZ1VQxS58Nk6V',minimumLevel:2},
  {skill:'society',minimumRank:2,source:'feats:IyJyZ1VQxS58Nk6V',minimumLevel:2}]},
 };
+// Special authoring contexts narrow permissions; they do not create new game actions.
+const contextualBaseActions:Partial<Record<NonNullable<ExplorationHotspot['checkAction']>,NonNullable<ExplorationHotspot['checkAction']>>>={
+ 'impersonate-faith':'impersonate-simple','lie-faith-membership':'lie','impersonate-secret-society':'impersonate-simple',
+ 'gather-information-secret-society':'gather-information','decipher-writing-religious':'decipher-writing',
+};
+export function baseAuthoredSkillAction(action:ExplorationHotspot['checkAction']){
+ return action===undefined?undefined:contextualBaseActions[action]??action;
+}
 export function ownsActionSource(actor:Pick<CharacterSheet,'level'>&Partial<Pick<CharacterSheet,'feats'>>,source:string,minimumLevel=1){
  return actor.level>=minimumLevel&&actor.feats?.some(f=>f.level>=minimumLevel&&f.level<=actor.level&&
  (f.sourceLink?f.sourceLink.documentId===source&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):
@@ -69,7 +86,11 @@ export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
 }
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
- const shared=skillOutcomeContributions(actor,h.checkAction,skill,effectiveExplorationSkillRank(actor,skill)).degreeAdjustments;
+ const rank=effectiveExplorationSkillRank(actor,skill);
+ const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
+ // The religious subject is explicitly authored, never inferred from text or from a skill alone.
+ if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,'feats:x7EMZNMavris2aHY'))
+  return [...shared,{source:'feats:x7EMZNMavris2aHY',from:'criticalFailure',to:'failure'}];
  return (h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,'feats:XmF4q4rzKWg55vG4',2)
   ?[...shared,{source:'feats:XmF4q4rzKWg55vG4',from:'criticalFailure',to:'failure'}]:shared;
 }
