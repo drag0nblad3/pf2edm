@@ -246,7 +246,7 @@ export function ownedAttackTargetOffGuard(owner:FeatOwner,targetId:string,condit
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
  * candidates participate in the same stacking calculation. */
-export type InitiativeStatistic='perception'|'stealth'|'deception';
+export type InitiativeStatistic='perception'|'stealth'|'deception'|'performance';
 /** Read-only native encounter initialization observation. Not a persisted
  * acquisition proof or a second roll executor. The base is the actual
  * exploration-adjusted statistic before separate initiative modifiers. */
