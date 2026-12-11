@@ -181,7 +181,7 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  const fistItem=WEAPON_CATALOG.find(w=>w.id==='fist')!;
  const fist=mundaneWeaponProfile(fistItem,'wpn-b-fist','Fighter',2,fighter.attributes,4,false);
  const claw={...fist,id:'ancestry-feat-claw',name:'Claw'};
- const native={...fighter,source:'builder' as const,weapons:[{...fist,damageDice:2,striking:1},claw]};
+ const native:CharacterSheet={...fighter,source:'builder',weapons:[{...fist,damageDice:2,striking:1},claw]};
  for(const index of [classIndex,freeIndex]){
   const acquired=acquireAdvancementFeat(native,{slotIndex:index,sourceId:martial.sourceId!},true);
   assert.ok(acquired.ok,JSON.stringify(acquired));

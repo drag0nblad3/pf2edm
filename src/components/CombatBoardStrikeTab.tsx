@@ -1,3 +1,4 @@
+import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentControls';
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
 import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
@@ -54,17 +55,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   : 'No weapons equipped on this unit.'}
                               </p>
                             )}
-                            {lightningSwapAcquired(activeCombatant)&&activeCombatant.heldWeaponHands&&<div className="rounded-lg border border-[#D4A24C]/40 p-2 space-y-1">
-                              <p className="text-xs font-semibold text-[#E5B85C]">Lightning Swap (1◆ · Flourish)</p>
-                              <p className="text-[10px] text-[#9CA3AF]">Choose your final held equipment.</p>
-                              <div className="flex flex-wrap gap-1">{lightningSwapChoices(activeCombatant).map(({selection,label})=><button key={JSON.stringify(selection)} type="button" className="text-xs rounded border border-white/20 px-2 py-2 disabled:opacity-40"
-                                disabled={!canPay(activeCombatant,1)||activeCombatant.flourishUsed||planLightningSwap(storedCombatants,activeCombatant.id,selection,boardStrikeGeometry()).route!=='resolver'}
-                                onClick={()=>dispatchBoardTransaction(lightningSwapRequest('board:lightning-swap:'+(++pilotSequence.current),activeCombatant.id,selection),boardStrikeGeometry())}>{label}</button>)}</div>
-                            </div>}
-                            {isThaumaturge(activeCombatant)&&activeCombatant.thaumaturgeImplement&&activeCombatant.thaumaturgeImplement!=='weapon'&&<button type="button" className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)&&availableHands(activeCombatant)<1} onClick={()=>dispatchEquipment(activeCombatant,implementHeld(activeCombatant)?'basic:stow':'basic:draw',{kind:'implement'})}>{implementHeld(activeCombatant)?'Stow':'Draw'} {activeCombatant.thaumaturgeImplement} implement (1◆)</button>}
-                            {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
-                            {!!activeCombatant.carriedItems?.length&&<details className="rounded border border-white/15 p-2 text-xs"><summary>Ordinary equipment</summary><div className="flex flex-wrap gap-1 pt-2">{activeCombatant.carriedItems.map(item=>{const held=!!activeCombatant.heldItemHands?.[item.id],id=held?'basic:stow':'basic:draw',selection={kind:'item' as const,itemId:item.id};return <button key={item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{held?'Stow':'Draw'} {item.name} (1◆)</button>;})}</div></details>}
-                            <label className="flex items-center gap-2 text-xs text-[#9CA3AF]"><input type="checkbox" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/>Nonlethal attacks (−2 with a weapon that lacks the nonlethal trait)</label>
+                            <StrikeEquipmentControls context={context}/>
                             {activeCombatant.weapons.filter(w=>!w.requiresBeastkinHybrid||activeCombatant.beastkinForm==='hybrid').filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
                               const lethality = nonlethalStrikes!==nativeNonlethal(w)?{nonlethal:nonlethalStrikes}:undefined;
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
@@ -174,38 +165,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                 </div>
                               );
                             })}
-                            {weaponParryAC(activeCombatant).length>0&&<p className="text-xs text-[#E5B85C]">Parrying · +1 circumstance AC until your next turn.</p>}
-                            {activeCombatant.shield&&activeCombatant.heldWeaponHands&&<button type="button" disabled={!canPay(activeCombatant,1)||!activeCombatant.shieldHeld&&availableHands(activeCombatant)<1} onClick={()=>changeHeldEquipment(null,!activeCombatant.shieldHeld)} className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40">{activeCombatant.shieldHeld?'Stow':'Draw'} {activeCombatant.shield.name} (1◆)</button>}
-                            {activeCombatant.shield && (
-                              <button
-                                type="button"
-                                {...longPressProps(() => ({
-                                  title: `Raise ${activeCombatant.shield!.name} (1◆)`,
-                                  subtitle: 'Defensive Shield Action',
-                                  badge: `+${activeCombatant.shield!.acBonus} AC`,
-                                  accent: 'blue',
-                                  stats: [
-                                    { label: 'Circ. Bonus', value: `+${activeCombatant.shield!.acBonus} AC` },
-                                    { label: 'Hardness', value: `${effectiveShieldHardness(activeCombatant)}` },
-                                    { label: 'Shield HP', value: `${activeCombatant.shield!.currentHp}/${activeCombatant.shield!.maxHp}` },
-                                  ],
-                                  sections: [
-                                    {
-                                      heading: 'PF2e Rule',
-                                      body: 'Gain the shield’s circumstance bonus to AC until the start of your next turn and enable your Shield Block ↺ reaction.',
-                                    },
-                                  ],
-                                }))}
-                                disabled={!canRaiseShield}
-                                onClick={raiseShield}
-                                className="w-full px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between cursor-pointer"
-                              >
-                                <span className="inline-flex items-center gap-1.5 text-[#F3F4F6] font-medium truncate">
-                                  <Shield className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> Raise {activeCombatant.shield.name} (1◆)
-                                </span>
-                                <span className="text-[#E5B85C] font-mono shrink-0">+{activeCombatant.shield.acBonus} AC</span>
-                              </button>
-                            )}
+                            <StrikeShieldControls context={context}/>
                           </div>
                         )}
 
