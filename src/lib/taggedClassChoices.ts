@@ -1,4 +1,4 @@
-import {constructChoiceOptions} from './rules/integration/constructCompanion';
+import {constructChoiceOptions,constructBreakthroughOptions,BREAKTHROUGH_INNOVATION,CONSTRUCT_INNOVATION} from './rules/integration/constructCompanion';
 import {weaponModificationChoices} from './rules/integration/inventorInnovation';
 import {armorModifications,innovationSuits} from './rules/integration/inventorArmorInnovation';
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
@@ -17,7 +17,7 @@ const expert=tactic([
  ['3sNSr6NEVkUZ0dIr','Buckle-Cut Blitz',2,['brandish']],['5stdIykWux9WHqce','Wait For It...',1],['7HRhXh46dJVb241Y','Stupefying Raid',2],['HUJBYqs2vTTBeZgO','Take the High Ground',1],['OULAoPQYFoiRhjXP','Slip and Sizzle',2,['brandish']],['Z0HyZyvCe3Y1Chaa','Alley-Oop',1],['h3NqgU6MEEF7mgzH','Seek and Destroy',2],['q1dvlKJI2Kfegc4Y','Demoralizing Charge',2,['brandish']]
 ]);
 const passive=(cls:string,book:string,rows:[string,string][]):Option[]=>rows.map(([id,name])=>({id:'class-features:'+id,name,actions:'passive',traits:[cls],book}));
-type Group={className:string;level:number;parentId:string;name:string;flags:string[];options:Option[];fixed?:{index:number;uuid:string;option:Option}};
+type Group={embedded?:boolean;className:string;level:number;parentId:string;name:string;flags:string[];options:Option[];fixed?:{index:number;uuid:string;option:Option}};
 // Each way's two child grants are conditioned only on class:gunslinger in
 // the pinned source. Spellshot is a class archetype; Pistolero's nested
 // skill choice is encoded as two distinct selections of the same published feature.
@@ -66,25 +66,33 @@ const groups:Group[]=[
  {className:'Exemplar',level:7,parentId:'class-features:yQY2griL1Sykw25V',name:'Dominion Epithet',flags:['dominionEpithet'],options:passive('exemplar','Pathfinder War of Immortals',[['1I85hvg8k1aVrj5c','Peerless under Heaven']])},
  {className:'Necromancer',level:1,parentId:'class-features:PGUiN4995rreH3aU',name:'Grim Fascination',flags:['grimFascination'],options:passive('necromancer','Pathfinder Impossible Magic',[['4Y2Bt7bvuOeptAqS','Bone'],['gyN8OZZ3txxIAKLf','Blood'],['nJLKij2UY2nxVmb9','Flesh'],['qle7hjEReQK0nByC','Spirit']])}
 ];
-const groupAt=(className:string,level:number)=>characterSourceRevision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'
+type OwnedChoiceRecord=Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'> & Partial<Pick<ImportedFeat,'extra'>>;
+const groupAt=(className:string,level:number,owned:readonly OwnedChoiceRecord[]=[])=>characterSourceRevision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'
  ?groups.filter(g=>g.className===className&&g.level===level).filter(g=>{
    const req=classLevelFeatureRequirements(className,level)?.find(r=>r.sourceId===g.parentId);
    return req&&req.choices.length===g.flags.length&&req.grants.length===g.flags.length+Number(!!g.fixed)&&(!g.fixed||req.grants.some(grant=>grant.index===g.fixed!.index&&grant.uuid===g.fixed!.uuid))&&g.flags.every(flag=>
     req.choices.some(c=>c.flag===flag)&&req.grants.some(c=>c.uuid==='{item|flags.system.rulesSelections.'+flag+'}'));
- }):[];
-const ownedIds=(records:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[])=>new Set(records.map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId));
-export function taggedClassChoiceOptions(className:string,level:number,owned:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[]=[]):TaggedClassChoiceOption[]{
- const ids=ownedIds(owned);
- return groupAt(className,level).flatMap(g=>g.flags.map((flag,i)=>({sourceId:g.parentId,flag,label:g.name+(g.flags.length>1?' '+(i+1):''),options:g.options.filter(o=>!ids.has(o.id)).map(o=>o.selectionLabel??o.name)})));
+ }).concat(className==='Inventor'&&level===7?embeddedConstructGroups(owned):[]):[];
+function embeddedConstructGroups(owned:readonly OwnedChoiceRecord[]):Group[]{
+ const acquired=owned.filter(f=>f.publishedFeatSourceId===CONSTRUCT_INNOVATION);
+ const choice=acquired.length===1?constructChoiceOptions.find(o=>o.extra===acquired[0].extra)?.choice:undefined;
+ const req=classLevelFeatureRequirements('Inventor',7)?.find(g=>g.sourceId===BREAKTHROUGH_INNOVATION);
+ if(!choice||!req||!req.identityResolved||req.choices.length!==1||req.choices[0].flag!=='breakthroughModification')return [];
+ return [{className:'Inventor',level:7,parentId:BREAKTHROUGH_INNOVATION,name:'Breakthrough Innovation',flags:['breakthroughModification'],embedded:true,options:constructBreakthroughOptions(choice).map(o=>({id:BREAKTHROUGH_INNOVATION,name:'Breakthrough Innovation',actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears',selectionLabel:o.label,extra:o.value}))}];
 }
-export function resolveTaggedClassChoices(className:string,level:number,choices:readonly TaggedClassChoice[],owned:readonly Pick<ImportedFeat,'publishedFeatSourceId'|'sourceLink'>[]=[]){
- const available=groupAt(className,level), ids=ownedIds(owned);
+const ownedIds=(records:readonly OwnedChoiceRecord[])=>new Set(records.map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId));
+export function taggedClassChoiceOptions(className:string,level:number,owned:readonly OwnedChoiceRecord[]=[]):TaggedClassChoiceOption[]{
+ const ids=ownedIds(owned);
+ return groupAt(className,level,owned).flatMap(g=>g.flags.map((flag,i)=>({sourceId:g.parentId,flag,label:g.name+(g.flags.length>1?' '+(i+1):''),options:g.options.filter(o=>!ids.has(o.id)).map(o=>o.selectionLabel??o.name)})));
+}
+export function resolveTaggedClassChoices(className:string,level:number,choices:readonly TaggedClassChoice[],owned:readonly OwnedChoiceRecord[]=[]){
+ const available=groupAt(className,level,owned), ids=ownedIds(owned);
  const result=new Map<string,ImportedFeat[]>();
  if(choices.length!==available.reduce((n,g)=>n+g.flags.length,0))return;
  for(const group of available){
   const req=classLevelFeatureRequirements(className,level)!.find(r=>r.sourceId===group.parentId)!;
   const records:ImportedFeat[]=[];
-  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+':grant:'+item.id,name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
+  const record=(item:Option)=>({id:'class-edge:'+req.classId+':'+req.edge+(group.embedded?'':':grant:'+item.id),name:item.name,category:'Feature' as const,level,...(item.extra?{extra:item.extra}:{}),actions:item.actions,traits:[...item.traits],ruleStatus:'resolved' as const,publishedFeatSourceId:item.id,sourceBook:item.book,summary:'Granted through '+group.name});
   if(group.fixed){const item=group.fixed.option;if(ids.has(item.id))return;ids.add(item.id);records.push(record(item));}
   for(const flag of group.flags){
    const picked=choices.filter(c=>c.sourceId===group.parentId&&c.flag===flag);
@@ -116,8 +124,17 @@ export function defaultTaggedClassChoices(className:string,level:number):TaggedC
  }
  return picks;
 }
-export function taggedConstructionOptions(className:string,level:number){
- return Array.from({length:Math.max(0,Math.min(20,level))},(_,i)=>taggedClassChoiceOptions(className,i+1)).flat();
+export function taggedConstructionOptions(className:string,level:number,choices:readonly TaggedClassChoice[]=[]){
+ const known:ImportedFeat[]=[],result:TaggedClassChoiceOption[]=[];
+ for(let at=1;at<=Math.max(0,Math.min(20,level));at++){
+  // Preserve the original all-options display for existing class groups.
+  const options=taggedClassChoiceOptions(className,at,known);
+  result.push(...options);
+  const batch=choices.filter(c=>options.some(o=>c.sourceId===o.sourceId&&c.flag===o.flag));
+  const resolved=resolveTaggedClassChoices(className,at,batch,known);
+  if(resolved)for(const children of resolved.values())known.push(...children);
+ }
+ return result;
 }
 export function validTaggedConstructionChoices(className:string,level:number,choices:readonly TaggedClassChoice[]){
  const known:ImportedFeat[]=[];
