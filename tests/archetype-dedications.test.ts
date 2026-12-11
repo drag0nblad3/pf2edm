@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import {dedicationCantripChoices} from '../src/lib/archetypeDedications';
 import { DEDICATIONS, findDedication } from '../src/data/archetypes/dedications';
-import { auditDraftArchetypes, buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
+import { SPELL_POOL_BY_TRADITION, auditDraftArchetypes, buildCharacterSheetFromDraft, createRecommendedDraft, type CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ensureDailyResources, refreshDailyResources, setPreparedInWilderness, spendArchetypeItem, vialMax } from '../src/lib/dailyResources';
 import { dedicationRageAcModifier, medicHealingBonus, medicImmunityOverrideAvailable, spendMedicImmunityOverride, withMarshalAura, hasSurpriseAttack, hasHuntPrey, rageInstinctText, hasPanache, stylishCombatantBonus, panacheSpeed, hasDedicationBlast, elementalBlastDice, impulseAttackModifier } from '../src/lib/rules/integration/dedicationCombatEffects';
@@ -137,6 +138,20 @@ const weapon = (sheet: ReturnType<typeof build>, id: string) => sheet.weapons.fi
   assert.equal(sorcerer.spells.length,2);
   assert.ok(!sorcerer.spells.some(s=>s.name==='Divine Lance'));
   assert.ok(sorcerer.spells.some(s=>s.name==='Electric Arc'));
+}
+
+// Full common cantrip catalog is available, not just the recommendation list.
+{
+  const recommended=SPELL_POOL_BY_TRADITION.arcane.cantrips;
+  const available=dedicationCantripChoices('arcane');
+  const additional=available.find(n=>!recommended.includes(n));
+  assert.ok(additional,'catalog must include choices beyond recommendations');
+  const pc=build('Fighter',2,{freeArchetypeFeats:['Wizard Dedication'],
+    dedicationChoices:{'Wizard Dedication':{cantrips:[additional]}}});
+  const sc=pc.spellcasters.find(s=>s.name.startsWith('Wizard Dedication'))!;
+  assert.ok(sc.spells.some(s=>s.name===additional));
+  const attack=dedicationCantripChoices('arcane',true);
+  assert.ok(attack.length>0&&attack.every(n=>available.includes(n)));
 }
 
 // Sentinel: untrained armor becomes trained; class armor is not changed.
