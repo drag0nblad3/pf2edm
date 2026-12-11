@@ -1,3 +1,4 @@
+import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
 import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
@@ -19,7 +20,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
  if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
- if(!target||target.defeated||amount===0)return {state,restored:0,recoveredFromDying:false};
+ if(!target||target.defeated||isPrototypeConstruct(target)||amount===0)return {state,restored:0,recoveredFromDying:false};
  const peer=sharedHpPartner(state,target);
  const sharedPartnerId=peer?.id;
  const cap=sharedEffectiveMaxHp(target,peer);
