@@ -122,6 +122,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';
   const expected=trusted?[...trusted.items,...transient]:undefined;
   if(JSON.stringify(actor.armorCheck)!==JSON.stringify(trusted?.armorCheck))return 'Armor check profile differs from encounter-start inventory.';
+  if(actor.armorClassBasis!==undefined&&JSON.stringify(actor.armorClassBasis)!==JSON.stringify(trusted?.armorClassBasis))return 'Armor Class basis differs from encounter-start inventory.';
   if(JSON.stringify(actor.combatBulkBasis)!==JSON.stringify(trusted?.bulk))return 'Combat Bulk basis differs from encounter-start inventory.';
   if(trusted?.bulk){
    const bulk=liveCombatBulk(actor,trusted.bulk);
