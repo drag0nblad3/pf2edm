@@ -9,7 +9,7 @@ import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMovementTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions,tileMap } = context;
+  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, standFree, stand, spendActions, movementActions,tileMap } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Movement */}
@@ -50,16 +50,16 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                               <button
                                 type="button"
                                 {...longPressProps(() => ({
-                                  title: 'Stand Up (1◆)',
+                                  title: standFree?'Kip Up (free)':'Stand Up (1◆)',
                                   subtitle: 'Move Action',
                                   accent: 'gold',
-                                  sections: [{ heading: 'PF2e Rule', body: 'Remove Prone if your space is not occupied by another non-Tiny creature. Crawl or Shove to clear your space first. Triggers Reactive Strike from foes within reach.' }],
+                                  sections: [{ heading: 'PF2e Rule', body: standFree?'Stand as a free action without triggering reactions. The normal standing-space restriction still applies.':'Remove Prone if your space is not occupied by another non-Tiny creature. Crawl or Shove to clear your space first. Triggers Reactive Strike from foes within reach.' }],
                                 }))}
                                 disabled={!canStand}
                                 onClick={stand}
                                 className="px-2 py-2 min-h-[44px] rounded-lg bg-[#D4A24C]/20 border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] cursor-pointer"
                               >
-                                Stand (1◆)
+                                {standFree?'Kip Up (free)':'Stand (1◆)'}
                               </button>
                             ) : (
                               <button
