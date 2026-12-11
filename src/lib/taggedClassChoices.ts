@@ -1,5 +1,5 @@
 import {constructChoiceOptions,constructBreakthroughOptions,constructRevolutionOptions,REVOLUTIONARY_INNOVATION,BREAKTHROUGH_INNOVATION,CONSTRUCT_INNOVATION} from './rules/integration/constructCompanion';
-import {weaponModificationChoices} from './rules/integration/inventorInnovation';
+import {weaponModificationChoices,weaponProgressionChoices} from './rules/integration/inventorInnovation';
 import {armorModifications,innovationSuits,armorProgressionChoices} from './rules/integration/inventorArmorInnovation';
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
 import type {ImportedFeat,SkillKey} from '../types/pf2e';
@@ -72,7 +72,7 @@ const groupAt=(className:string,level:number,owned:readonly OwnedChoiceRecord[]=
    const req=classLevelFeatureRequirements(className,level)?.find(r=>r.sourceId===g.parentId);
    return req&&req.choices.length===g.flags.length&&req.grants.length===g.flags.length+Number(!!g.fixed)&&(!g.fixed||req.grants.some(grant=>grant.index===g.fixed!.index&&grant.uuid===g.fixed!.uuid))&&g.flags.every(flag=>
     req.choices.some(c=>c.flag===flag)&&req.grants.some(c=>c.uuid==='{item|flags.system.rulesSelections.'+flag+'}'));
- }).concat(className==='Inventor'&&(level===7||level===15)?[...embeddedConstructGroups(owned,level),...armorProgressionGroups(owned,level)]:[]):[];
+ }).concat(className==='Inventor'&&(level===7||level===15)?[...embeddedConstructGroups(owned,level),...armorProgressionGroups(owned,level),...weaponProgressionGroups(owned,level)]:[]):[];
 function embeddedConstructGroups(owned:readonly OwnedChoiceRecord[],level:number):Group[]{
  const acquired=owned.filter(f=>f.publishedFeatSourceId===CONSTRUCT_INNOVATION);
  const choice=acquired.length===1?constructChoiceOptions.find(o=>o.extra===acquired[0].extra)?.choice:undefined;
@@ -85,6 +85,13 @@ function armorProgressionGroups(owned:readonly OwnedChoiceRecord[],level:number)
  const parentId=level===7?BREAKTHROUGH_INNOVATION:REVOLUTIONARY_INNOVATION,flag=level===7?'breakthroughModification':'revolutionaryModification',name=level===7?'Breakthrough Innovation':'Revolutionary Innovation';
  const req=classLevelFeatureRequirements('Inventor',level)?.find(g=>g.sourceId===parentId);
  const options=armorProgressionChoices(owned,level);
+ if(!options.length||!req?.identityResolved||req.choices.length!==1||req.choices[0].flag!==flag||!req.grants.some(g=>g.uuid==='{item|flags.system.rulesSelections.'+flag+'}'))return [];
+ return [{className:'Inventor',level,parentId,name,flags:[flag],options:options.map(o=>({id:o.id,name:o.name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears'}))}];
+}
+function weaponProgressionGroups(owned:readonly OwnedChoiceRecord[],level:number):Group[]{
+ const parentId=level===7?BREAKTHROUGH_INNOVATION:REVOLUTIONARY_INNOVATION,flag=level===7?'breakthroughModification':'revolutionaryModification',name=level===7?'Breakthrough Innovation':'Revolutionary Innovation';
+ const req=classLevelFeatureRequirements('Inventor',level)?.find(g=>g.sourceId===parentId);
+ const options=weaponProgressionChoices(owned,level);
  if(!options.length||!req?.identityResolved||req.choices.length!==1||req.choices[0].flag!==flag||!req.grants.some(g=>g.uuid==='{item|flags.system.rulesSelections.'+flag+'}'))return [];
  return [{className:'Inventor',level,parentId,name,flags:[flag],options:options.map(o=>({id:o.id,name:o.name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears'}))}];
 }
