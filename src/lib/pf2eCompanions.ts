@@ -1,4 +1,4 @@
-import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage} from './rules/integration/constructCompanion';
+import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import {
@@ -506,11 +506,13 @@ export function rescaleCompanionToLevel(
   newMasterAc: number,
   /** Whether the master has a Mature ... Companion feat (see hasMatureCompanionFeat). */
   mature = comp.isMature ?? false,
-  advancedConstruct:ConstructStage|boolean=projectedConstructStage(comp)
+  advancedConstruct:ConstructStage|boolean=projectedConstructStage(comp),
+  breakthrough:ConstructBreakthrough|undefined=comp.constructBreakthrough,
+  revolutionary=!!comp.constructRevolutionary
 ): CompanionProfile {
   const rebuilt =
     comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)
-      ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype,advancedConstruct)
+      ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype,advancedConstruct,breakthrough,revolutionary)
       : comp.kind === 'eidolon'
       ? createEidolon(comp.subtype, newMasterLevel, newMasterMaxHp, comp.name)
       : comp.kind === 'familiar'
