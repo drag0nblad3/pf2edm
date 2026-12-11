@@ -362,7 +362,7 @@ import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatur
  const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:starting});
  const original=sheet.companions?.find(c=>c.constructPrototype);assert.ok(original);
  const options=taggedClassChoiceOptions('Inventor',7,sheet.feats).find(o=>o.sourceId===BREAKTHROUGH_INNOVATION)!;
- assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears']);
+ assert.ok(options);assert.deepEqual(options.options,['Durable Construction','Marvelous Gears','Climbing Limbs','Antimagic Construction']);
  const pick={sourceId:BREAKTHROUGH_INNOVATION,flag:options.flag,value:'Marvelous Gears'};
  assert.ok(taggedConstructionOptions('Inventor',7,starting).some(o=>o.sourceId===pick.sourceId));
  assert.ok(validTaggedConstructionChoices('Inventor',7,[...starting,pick]));
@@ -385,4 +385,29 @@ import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatur
  assert.throws(()=>createPrototypeConstruct(original.id,original.name,7,notWonder.choice,1,'marvelous-gears'));
  const scaled=rescaleCompanionToLevel({...durable,currentHp:0,constructDestroyed:true},8,100,30);
  assert.equal(scaled.constructBreakthrough,'durable-construction');assert.equal(scaled.id,original.id);assert.equal(scaled.currentHp,0);
+}
+
+import {constructClimbSpeed,constructSpellDefense} from '../src/lib/rules/integration/constructCompanion';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {movementTraversalStep,movementTraversalProfile} from '../src/lib/rules/combat/movementTraversal';
+{
+ const choice=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!.choice;
+ const p=createPrototypeConstruct('climb-test','Climber',7,choice,1,'climbing-limbs');
+ const a={...actor,level:7,id:'comb-comp-'+p.id,companionKind:'minion',masterCombatantId:'test-owner',constructPrototype:p.constructPrototype,constructAdvanced:true,constructBreakthrough:p.constructBreakthrough,speedFt:p.speedFt,conditions:[],x:0,y:0,zFt:0} as Combatant;
+ assert.equal(constructClimbSpeed(a),20);
+ assert.equal(movementAllowanceFt(a,[a],'climb'),20);
+ assert.equal(constructClimbSpeed({...a,constructPrototype:{...choice,modification:'wonder-gears'}}),12);
+ assert.equal(constructClimbSpeed({...a,constructBreakthrough:undefined}),undefined);
+ const tiles=new Map([['1,0',{x:1,y:0,elevationFt:15,terrain:'normal'}]]) as Parameters<typeof movementTraversalStep>[3];
+ const profile=movementTraversalProfile(a,'climb');
+ const step=movementTraversalStep(a,{x:0,y:0},{x:1,y:0},tiles,profile,0,false);
+ assert.equal(step?.cost,15);
+ const descent=movementTraversalStep(a,{x:1,y:0},{x:0,y:0},tiles,profile,0,false);
+ assert.equal(descent?.dropFt,0);
+ assert.equal(descent?.cost,15);
+ const anti={...a,constructBreakthrough:'antimagic-construction'} as Combatant;
+ assert.equal(constructSpellDefense(anti,true)[0]?.value,2);
+ assert.deepEqual(constructSpellDefense(anti,false),[]);
+ assert.deepEqual(constructSpellDefense(a,true),[]);
+ assert.deepEqual(constructSpellDefense({...anti,level:6},true),[]);
 }
