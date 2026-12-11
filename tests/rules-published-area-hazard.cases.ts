@@ -35,3 +35,28 @@ assert.deepEqual(blast.snapshot.state.combatants.map(a=>a.currentHp),[88,88,100,
 assert.ok(blast.snapshot.state.combatants.slice(0,2).every(a=>a.conditions.some(c=>c.name==='Prone')));
 assert.equal(reservePublishedAreaEntry({...steamSnap,state:{...steamSnap.state,hazard:{...steamSnap.state.hazard,phase:'disabled'}}},steam,steamBoard,0,entry),undefined);
 console.log('Published area hazard dispatch: native footprint/radius, line of effect, cover, one-use reservation, shared typed damage, Prone and replay.');
+
+import {moveThroughPublishedAreaHazard} from '../src/lib/rules/integration/publishedAreaMovement';
+const movingActors=actors.map(a=>({...a,speedFt:25,reactionAvailable:false,weapons:[],skills:{},diagonalStepsThisTurn:0,...(a.id==='scout'?{x:2,y:3}:{})}));
+const moveStart:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:initialSimpleHazardState(deadfall),combatants:movingActors}};
+const paidMove={transactionId:'paid-deadfall-step',actorId:'scout',x:3,y:3,mode:'step' as const};
+const through=moveThroughPublishedAreaHazard(moveStart,deadfall,board(),0,'scout',paidMove,{next:()=>0})!;
+assert.ok(through?.triggered);
+assert.equal(through.snapshot.state.hazard.phase,'spent');
+assert.equal(through.snapshot.receipts.length,2);
+assert.equal(through.snapshot.receipts[0].request.actionId,'basic:step');
+assert.equal(through.snapshot.state.combatants[0].x,3);
+assert.equal(through.snapshot.state.combatants[0].actionsRemaining,2);
+assert.equal(through.snapshot.state.combatants[0].currentHp,96);
+assert.equal(through.snapshot.state.combatants[1].currentHp,96);
+assert.equal(moveStart.state.combatants[0].actionsRemaining,3);
+const restored=JSON.parse(JSON.stringify(through.snapshot)) as typeof through.snapshot;
+const again=moveThroughPublishedAreaHazard(restored,deadfall,board(),restored.revision,'scout',paidMove,{next:()=>{throw Error('Paid movement replay rolled');}})!;
+assert.ok(again.replayed);assert.deepEqual(again.snapshot,restored);
+const leave=moveThroughPublishedAreaHazard(restored,deadfall,board(),restored.revision,'scout',{...paidMove,transactionId:'leave-spent',x:2},{next:()=>{throw Error('Spent hazard rolled');}})!;
+assert.ok(leave&&!leave.triggered);
+assert.equal(leave.snapshot.state.combatants[0].actionsRemaining,1);
+const back=moveThroughPublishedAreaHazard(leave.snapshot,deadfall,board(),leave.snapshot.revision,'scout',{...paidMove,transactionId:'return-spent'},{next:()=>{throw Error('Spent hazard rerolled');}})!;
+assert.ok(back&&!back.triggered);
+assert.equal(back.snapshot.state.combatants[0].currentHp,96);
+console.log('Published area hazard uses a paid native Step, atomic returned hazard envelope, exact restored receipt and no retrigger.');
