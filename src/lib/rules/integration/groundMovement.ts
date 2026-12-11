@@ -131,3 +131,20 @@ export function projectGroundMove(state:readonly Combatant[],actorId:string,
  }
  return working;
 }
+
+export type StridePoint={x:number;y:number;path?:readonly string[]};
+type NativeGroundMove=Extract<GroundPlan,{route:'resolver'}>;
+/** Shared optimistic preflight for paid parent activities with consecutive
+ * Strides. Each child is planned from the previous projected position. */
+export function planConsecutiveStrides(state:readonly Combatant[],actorId:string,points:readonly StridePoint[],geometry:GroundGeometry):
+ {ok:true;moves:NativeGroundMove[];projected:Combatant[]}|{ok:false;reason:string}{
+ if(!points.length)return {ok:false,reason:'At least one Stride is required'};
+ let projected=[...state];const moves:NativeGroundMove[]=[];
+ for(const point of points){
+  const move=planGroundMovement(projected,actorId,'stride',point.x,point.y,geometry,point.path);
+  if(move.route!=='resolver')return {ok:false,reason:move.reason};
+  if(move.path.length<2)return {ok:false,reason:'Select a distinct Stride destination'};
+  moves.push(move);projected=projectGroundMove(projected,actorId,move,geometry);
+ }
+ return {ok:true,moves,projected};
+}
