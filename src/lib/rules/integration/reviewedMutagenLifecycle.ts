@@ -1,4 +1,4 @@
-import {deadweightProfiles} from './deadweightMutagenRules';
+import {deadweightProfiles} from './deadweightMutagenProfiles';
 import drakeheartProfiles from '../../../data/compendium/staged-drakeheart-rules.json';
 import {validTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 import type {ConditionInstance} from '../../../types/pf2e';
