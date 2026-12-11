@@ -18,6 +18,7 @@ const grants={
  doctorsVisitation:{root:{id:'feats:MJg24e9fJd7OASvF',name:'Medic Dedication',level:2},feat:{id:'feats:1fBHZpM3Z3MQtzvi',name:"Doctor's Visitation",level:4}},
  archerWeapons:{feat:{id:'feats:4QFElZoWjg1X0vsg',name:'Archer Dedication',level:2}},
  maulerWeapons:{feat:{id:'feats:AimSmPyiMhJZVZRq',name:'Mauler Dedication',level:2}},
+ martialArtist:{feat:{id:'feats:zn7arorE3VJLNYsb',name:'Martial Artist Dedication',level:2}},
  wrestler:{feat:{id:'feats:5npovgLMUlvtot2J',name:'Wrestler Dedication',level:2}},
  stageFighting:{root:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2},feat:{id:'feats:1wTXeBrYU6BVEEOn',name:'Stage Fighting',level:4}},
  reactiveShield:{feat:{id:'feats:s6wXcQYmHbew14gC',name:'Bastion Dedication',level:2}},
@@ -49,6 +50,11 @@ export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
   if(!root||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
  }
  return {feat,sourceId:spec.feat.id,...('recharge' in spec?{recharge:spec.recharge}:{})};
+}
+
+/** Exact acquisition authority for the reviewed fist upgrade. */
+export function reviewedMartialArtist(feat:{n:string;sourceId?:string}){
+ return feat.n===grants.martialArtist.feat.name&&feat.sourceId===grants.martialArtist.feat.id&&!isDniFeat(feat.n,feat.sourceId);
 }
 
 /** Scout can combine its exploration activity with Avoid Notice. Existing
