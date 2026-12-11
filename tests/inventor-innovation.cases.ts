@@ -303,3 +303,42 @@ import {ADVANCED_CONSTRUCT_COMPANION,ownsAdvancedConstruct} from '../src/lib/rul
  assert.ok(prototypeProjectile(unit,ranged));
  assert.equal(prototypeProjectile(unit,{...ranged,damageDice:3}),false);
 }
+
+import {INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION,acquiredConstructStage,projectedConstructStage,constructStrikeIsMagical} from '../src/lib/rules/integration/constructCompanion';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+{
+ const draft=createRecommendedDraft('Inventor',1);
+ const option=constructChoiceOptions.find(o=>o.extra==='Medium:piercing:projectile-launcher-p')!;
+ const base=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:option.label}:c)});
+ const original=base.companions?.find(c=>c.constructPrototype);assert.ok(original);
+ const feat=(id:string,name:string,level:number)=>({...base.feats[0],id:'test:'+id,name,level,actions:'passive' as const,publishedFeatSourceId:id,sourceLink:undefined});
+ const advanced=feat(ADVANCED_CONSTRUCT_COMPANION,'Advanced Construct Companion',4);
+ const incredible=feat(INCREDIBLE_CONSTRUCT_COMPANION,'Incredible Construct Companion',8);
+ const paragon=feat(PARAGON_CONSTRUCT_COMPANION,'Paragon Companion',14);
+ const owner={...base,level:14,feats:[...base.feats,advanced,incredible,paragon]};
+ assert.equal(acquiredConstructStage(owner),3);
+ assert.equal(acquiredConstructStage({...owner,level:8}),2);
+ assert.equal(acquiredConstructStage({...owner,feats:[...base.feats,advanced,paragon]}),1);
+ assert.equal(acquiredConstructStage({...owner,feats:[...base.feats,incredible,paragon]}),0);
+ const i=createPrototypeConstruct(original.id,original.name,8,option.choice,2);
+ const p=createPrototypeConstruct(original.id,original.name,14,option.choice,3);
+ assert.equal(i.maxHp,98);assert.equal(i.ac,26);
+ assert.deepEqual(i.saves,{fortitude:17,reflex:18,will:16});
+ assert.equal(i.skills.athletics,18);assert.equal(i.perception,16);
+ assert.equal(i.weapons[0].attackBonus,16);assert.equal(i.weapons[0].damageBonus,8);assert.equal(i.weapons[0].damageDice,2);
+ assert.equal(p.maxHp,178);assert.equal(p.ac,35);
+ assert.deepEqual(p.saves,{fortitude:26,reflex:27,will:25});
+ assert.equal(p.skills.athletics,27);assert.equal(p.perception,25);
+ assert.equal(p.weapons[0].attackBonus,25);assert.equal(p.weapons[0].damageBonus,11);assert.equal(p.weapons[0].damageDice,3);
+ const rebuilt=rescaleCompanionToLevel({...p,currentHp:0,constructDestroyed:true},15,100,30);
+ assert.equal(projectedConstructStage(rebuilt),3);assert.equal(rebuilt.id,p.id);assert.equal(rebuilt.currentHp,0);assert.equal(rebuilt.constructDestroyed,true);
+ const live={...actor,id:'comb-comp-'+p.id,side:'pc' as const,level:14,masterCombatantId:'comb-pc-'+owner.id,companionKind:'minion' as const,constructPrototype:p.constructPrototype,constructAdvanced:true,constructStage:3 as const,weapons:p.weapons,conditions:[]};
+ for(const w of p.weapons){
+  assert.equal(w.potency,0);assert.equal(w.striking,0);assert.equal(constructStrikeIsMagical(live,w),true);
+  assert.equal(strikeDamageSource(live,w)?.magical,true);
+  assert.equal(constructStrikeIsMagical(live,{...w,damageDice:4}),false);
+ }
+ assert.ok(prototypeProjectile(live,p.weapons[2]));
+ assert.equal(constructStrikeIsMagical({...live,constructStage:undefined},p.weapons[0]),false);
+ assert.throws(()=>createPrototypeConstruct(original.id,original.name,7,option.choice,2));
+}
