@@ -1,3 +1,4 @@
+import {FINAL_SURGE} from './ownedDoseActivity';
 import {MONSTER_SCAMPER} from './publishedScamper';
 import {combatRepairIds} from './combatRepair';
 import {RESUSCITATE} from './nativeResuscitate';
@@ -148,7 +149,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
     if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
-    if(d.id===SUDDEN_CHARGE){
+    if(d.id===SUDDEN_CHARGE||d.id===FINAL_SURGE){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;

@@ -1,4 +1,5 @@
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from './rules/resolution/armorClass';
 import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
 import { reviewedClassArmorRanks,sentinelArmorRanks } from './reviewedArmorRanks';
 import { classArmorCategories } from './archetypeDedications';
@@ -26,7 +27,7 @@ function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):numb
   if (!armor) return;
   const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
   if (rank===undefined || ![0,2,4,6,8].includes(rank)) return;
-  return 10+Math.min(pc.attributes.dex,armor.dexCap)+armor.acBonus+(rank>0?pc.level+rank:0);
+  return composeArmorClass({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:ordinary',armorItemBonus:armor.acBonus,potency:0,dexterityCap:armor.dexCap})?.ac;
 }
 
 /** Recalculate the same worn item's AC after a source-owned proficiency
@@ -57,6 +58,17 @@ function itemRunes(item:InventoryItemEntry|undefined):ArmorRunes|undefined {
  const r=item.armorRunes;
  if(!r||explicitRuneTier(r.potency)===undefined||explicitRuneTier(r.resilient)===undefined)return;
  return r;
+}
+/** Complete source-owned AC decomposition for effects that compete with
+ * worn armor or constrain Dexterity. A known total alone is insufficient. */
+export function verifiedWornArmorClassBasis(pc:CharacterSheet):ArmorClassBasis|undefined{
+ const items=worn(ensureCharacterInventory(pc)),item=items[0];
+ if(items.length>1||item&&!item.equipmentSourceId)return;
+ const armor=catalogArmor(item),runes=itemRunes(item);
+ if(!armor||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient)return;
+ const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
+ if(rank===undefined||![0,2,4,6,8].includes(rank))return;
+ return verifiedArmorClassBasis({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:unarmored',armorItemBonus:armor.acBonus,potency:runes.potency,dexterityCap:armor.dexCap},pc.ac);
 }
 export function verifiedWornRuneCarrier(pc:CharacterSheet):InventoryItemEntry|undefined {
  const entries=worn(ensureCharacterInventory(pc));

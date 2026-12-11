@@ -1,6 +1,7 @@
 import {commonerMobModifiers} from './lowLevelMonsterPassives';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
+import {energyWeaponDamage} from './energyMutagenRules';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
@@ -173,6 +174,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
+     const energy=energyWeaponDamage(attacker,weapon);
+     if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});

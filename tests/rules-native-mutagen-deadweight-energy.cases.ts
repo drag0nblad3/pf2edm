@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ConsumableItem,ConditionInstance} from '../src/types/pf2e';
+import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {routeNativeHealingConsumable,isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {deadweightProfiles,deadweightSaveModifiers,movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
+import {energyProfiles,ENERGY_TYPES,createdEnergyChoice} from '../src/lib/rules/integration/energyMutagenProfiles';
+import {energyDefenses,energyWeaponDamage,energyBurstPlan} from '../src/lib/rules/integration/energyMutagenRules';
+import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {athleticsTargetSizeAllowed} from '../src/lib/rules/combat/athleticsManeuvers';
+import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck,resolveRolledEffectSave,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
+import {hasCondition,removeCondition} from '../src/lib/rules/combat/conditionState';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
+import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+
+const g={...defensiveGeometry.strike!,turnOwnerId:hero.id,nowSeconds:120};
+const noRoll={next:()=>{throw Error('Uncontested preventive drink rolled');}};
+const foe:Combatant={...enemy,x:3,size:'Medium',skills:{},saves:{fortitude:5,reflex:5,will:5},feats:[],conditions:[],maxHp:100,currentHp:100};
+const base:Combatant={...hero,sourceCharacterId:'item-pc',level:3,size:'Medium',playerAttributes:{str:3,dex:2,con:1,int:0,wis:1,cha:0},skills:{athletics:8,thievery:7,acrobatics:7},skillRanks:{athletics:2,thievery:2,acrobatics:2},saves:{fortitude:6,reflex:7,will:6},perception:6,conditions:[],feats:[],heldWeaponHands:{},heldItemHands:{},freeHands:2};
+function dose(sourceId:string,category:ConsumableItem['category']='elixir'):ConsumableItem{
+ return {id:'dose:'+sourceId,name:lookupEquipment(sourceId)!.n,equipmentSourceId:sourceId,category,quantity:1,usedThisSession:0};
+}
+function owner(item:ConsumableItem):Combatant{
+ return {...base,consumables:[item],heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+}
+function drink(item:ConsumableItem,others:Combatant[]=[]){
+ const a=owner(item);
+ const r=routeNativeHealingConsumable(initialCombatantSnapshot([a,...others]),'drink:'+item.id,a.id,item.id,g,noRoll);
+ if(r.kind!=='native'||r.result.status!=='completed')throw Error('Native dose unavailable: '+item.name);
+ const after=r.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ return {a,after,snapshot:r.result.snapshot};
+}
+for(const [id,p] of Object.entries(deadweightProfiles)){
+ const {a,after}=drink(dose(id));
+ assert.equal(hasCondition(after,'Encumbered'),true);
+ assert.equal(hasCondition({...after,conditions:removeCondition(after.conditions,'Encumbered')},'Encumbered'),true);
+ for(const action of ['shove','trip']){
+  assert.equal(resolveTargetedCombatSkillCheck(after,'athletics',foe,action).total,resolveTargetedCombatSkillCheck(a,'athletics',foe,action).total+p.value);
+  assert.equal(maneuverDefenseDC(after,'fortitude','shove'),maneuverDefenseDC(a,'fortitude','shove')+p.value);
+ }
+ assert.equal(resolveCombatSkillCheck(after,'athletics').total,resolveCombatSkillCheck(a,'athletics').total);
+ assert.equal(maneuverDefenseDC(after,'fortitude','reposition'),maneuverDefenseDC(a,'fortitude','reposition'));
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'trip'),p.sizeLimit>=2);
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Gargantuan'},'shove'),p.sizeLimit>=3);
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'grapple'),false);
+ const forced=movementSaveContext({failure:{forcedMovement:{direction:'away',feet:10},conditions:[]}});
+ const prone=movementSaveContext({failure:{conditions:[{name:'Prone'}]}});
+ for(const movement of [forced,prone])assert.equal(resolveRolledEffectSave(after,'will',10,20,[],[],[],{movement}).total,resolveRolledEffectSave(after,'will',10,20).total+p.value);
+ assert.deepEqual(deadweightSaveModifiers(after.conditions,movementSaveContext({success:{conditions:[]}})),[]);
+ const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:120+p.seconds});
+ assert.equal(hasCondition(expired,'Encumbered'),false);
+ assert.equal(maneuverDefenseDC(expired,'fortitude','shove'),maneuverDefenseDC(a,'fortitude','shove'));
+}
+for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
+ const item=dose(id),element=ENERGY_TYPES[index];
+ assert.equal(isNativeDrinkConsumable(item),false);
+ item.mutagenEnergyChoice=createdEnergyChoice(id,item.id,element);
+ assert.equal(isNativeDrinkConsumable(item),true);
+ assert.equal(isNativeDrinkConsumable({...item,id:'different-dose'}),false);
+ const {a,after,snapshot}=drink(item,[foe]);
+ assert.deepEqual(energyDefenses(after).resistances,[{type:element,value:p.value}]);
+ assert.deepEqual(energyDefenses(after).weaknesses,ENERGY_TYPES.filter(t=>t!==element).map(type=>({type,value:5})));
+ assert.equal(energyDefenses({...after,id:'unrelated',sourceCharacterId:'unrelated'}).resistances.length,0);
+ assert.equal(resolveCombatDamageMitigation([after],after,{targetId:after.id,rawDamage:30,damageType:element}).total,30-p.value);
+ const other=ENERGY_TYPES.find(t=>t!==element)!;
+ assert.equal(resolveCombatDamageMitigation([after],after,{targetId:after.id,rawDamage:10,damageType:other}).total,15);
+ const weapon=a.weapons[0];
+ assert.deepEqual(energyWeaponDamage(after,weapon),{formula:p.damage,type:element});
+ assert.equal(energyWeaponDamage(after,{...weapon,isRanged:true}),undefined);
+ assert.equal(energyWeaponDamage(after,{...weapon,traits:['unarmed']}),undefined);
+ for(const crit of [false,true]){
+  const dmg=planStrikeDamage(after,foe,weapon,[after,foe],1,crit,false,false,undefined,()=>3);
+  assert.ok(dmg.extraPackets.some(packet=>packet.type===element&&packet.amount===[1,3,3,6][index]*(crit?2:1)));
+ }
+ if('burst' in p){
+  const burst=energyBurstPlan(after,120)!;
+  assert.equal(burst.dice,p.burst.maxDice);
+  assert.equal(energyBurstPlan(after,120+p.seconds-1199)?.dice,p.burst.dicePerInterval);
+  assert.equal(energyBurstPlan(after,120+p.seconds-599)?.dice,0);
+  const r=routePlayerSaveAbility(snapshot,'release:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,{next:()=>0.5});
+  if(r.kind!=='native'||r.result.status!=='completed')throw Error('Energy cone unavailable: '+id);
+  assert.equal(r.result.snapshot.state[0].actionsRemaining,0);
+  assert.equal(energyDefenses(r.result.snapshot.state[0]).resistances.length,0);
+  assert.equal(routePlayerSaveAbility(r.result.snapshot,'repeat:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,noRoll).kind,'unsupported');
+ }else assert.equal(energyBurstPlan(after,120),undefined);
+ const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:120+p.seconds});
+ assert.equal(energyDefenses(expired).resistances.length,0);
+}
+{
+ const {a,after}=drink(dose('equipment:hGw7Q1y2IEXRGAfv','potion'));
+ assert.equal(resolveCombatSkillCheck(after,'athletics',[],'climb').total,resolveCombatSkillCheck(a,'athletics',[],'climb').total+1);
+ assert.equal(resolveCombatSkillCheck(after,'thievery',[],'rolled-skill','palm-an-object').total,resolveCombatSkillCheck(a,'thievery',[],'rolled-skill','palm-an-object').total+1);
+ assert.equal(resolveCombatSkillCheck(after,'thievery').total,resolveCombatSkillCheck(a,'thievery').total);
+ assert.equal(maneuverDefenseDC(after,'reflex','disarm'),maneuverDefenseDC(a,'reflex','disarm')+1);
+ assert.equal(maneuverDefenseDC(after,'reflex','trip'),maneuverDefenseDC(a,'reflex','trip'));
+}
+{
+ const {after}=drink(dose('equipment:8g2U2PMC0lkPZEvq'));
+ const tick:ConditionInstance={name:'Persistent Damage',damageType:'poison',damageFormula:'10',sourceId:'poison-source',applicationId:'poison-application'};
+ const target={...after,conditions:[...after.conditions,tick]};
+ assert.equal(persistentRecoveryDC(target,'poison'),10);
+ assert.equal(persistentRecoveryDC(target,'bleed'),10);
+ assert.equal(persistentRecoveryDC(target,'fire'),15);
+ assert.equal(resolveCombatDamageMitigation([target],target,{targetId:target.id,rawDamage:10,damageType:'poison'}).total,10);
+ assert.equal(resolveCombatDamageMitigation([target],target,{targetId:target.id,rawDamage:10,damageType:'poison',extra:{persistentRecovery:[tick],packets:[{type:'poison',amount:10}]}}).total,5);
+}
+console.log('Deadweight and Energy: eight paid tiers, scoped modifiers, size and source identity, damage and energy cone; Gecko and Blood Booster low-level dose regressions');
+
+import {quickJumpAvailable,jumpCells} from '../src/lib/rules/combat/jumping';
+{
+ const {a,after}=drink(dose('equipment:uG3xtNrs26scOVgW'));
+ assert.equal(quickJumpAvailable(a),false);
+ assert.equal(quickJumpAvailable(after),true);
+ assert.ok(jumpCells(after,'quick_jump',g.encounter,g.tileMap,[after]).size>0);
+ const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:180});
+ assert.equal(quickJumpAvailable(expired),false);
+}
+{
+ const item=dose('equipment:N3jcmW5XzEJZQVtJ','potion');
+ const poison:ConditionInstance={name:'Persistent Damage',damageType:'poison',damageFormula:'1d6',sourceId:'poison'};
+ const bleed:ConditionInstance={name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6',sourceId:'bleed'};
+ for(const success of [false,true]){
+  const a={...owner(item),conditions:[poison,bleed]};
+  const r=routeNativeHealingConsumable(initialCombatantSnapshot([a]),'antivenom:'+success,a.id,item.id,g,{next:()=>success?0.99:0});
+  if(r.kind!=='native'||r.result.status!=='completed')throw Error('Antivenom dose unavailable');
+  const after=r.result.snapshot.state[0];
+  assert.equal(after.actionsRemaining,2);
+  assert.equal(after.consumables?.[0].usedThisSession,1);
+  assert.equal(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='poison'),!success);
+  assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
+  assert.equal(resolveRolledEffectSave(after,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(a,'fortitude',10,20,['poison']).total+1);
+  assert.equal(resolveRolledEffectSave(after,'fortitude',10,20,['poison']).total,resolveRolledEffectSave(a,'fortitude',10,20,['poison']).total);
+  assert.equal(resolveRolledEffectSave(after,'reflex',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(a,'reflex',10,20,['poison']).total);
+ }
+ const {after}=drink(item);
+ assert.ok(after.conditions.some(c=>c.sourceId===item.equipmentSourceId));
+}
+console.log('Leaper no-run-up horizontal activity and Antivenom exact persistent recovery: positive/negative scopes and expiry');

@@ -30,11 +30,11 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  if(!stat)return 0;
  const projection=projectExplorationTemporarySkill(actor,skill),raw=projection?.base??stat.modifier;
  const base=raw+untrainedCheckBonus(actor,skill,projection?.rank??stat.profRank,raw,actor.attributes);
- // Only change the existing exploration path for a live reviewed contribution.
  // Source-native sheets expose an unprojected item base for correct stacking.
+ // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const mods=timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action);
+ if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,{action:action==='track-settlement'?'track':action}).total;
  if(!mods.length)return base;
- if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods).total;
  return base+stackModifiers(mods).total;
 }
 

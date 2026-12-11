@@ -48,3 +48,50 @@ const again=executeCompiledEffectSpell(result.snapshot,compiledEffectSpellReques
 assert.equal(again.status,'completed');
 assert.equal(carriedIlluminationLights(again.snapshot.state).length,1);
 console.log('Wayfinder Light activation: investment required, bearer only, fixed rank, one action, replacement passed');
+
+import {addInventoryItem,setInventoryItemCarryState} from '../src/lib/inventoryState';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {ordinaryCarrySettlement,applyOrdinaryCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProfile';
+// Level 3 Pendant of the Occult: ordinary occult innate Guidance, not a
+// bearer-only, fixed-rank activation and not a spell slot.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),name:'Pendant wearer'});
+ const added=addInventoryItem(sheet,{name:'Pendant of the Occult',equipmentSourceId:'equipment:zPhqmCvWyHO8i9ws',carryState:'worn'});
+ assert.ok(added.ok);
+ const item=computeInventorySummary(added.sheet).items.find(i=>i.equipmentSourceId==='equipment:zPhqmCvWyHO8i9ws')!;
+ const projectPendant=(pc:typeof sheet)=>initializeCombatants([pc],arena,[]).find(c=>c.side==='pc')!;
+ assert.equal(buildCastOptions(projectPendant(added.sheet)).some(o=>o.activationItemId===item.id),false);
+ const invested=setInventoryItemInvested(added.sheet,item.id,true);assert.ok(invested.ok);
+ const wearer={...projectPendant(invested.sheet),actionsRemaining:3,conditions:[]} as Combatant;
+ const option=buildCastOptions(wearer).find(o=>o.activationItemId===item.id)!;
+ assert.equal(option.spell.name,'Guidance');assert.equal(option.spell.tradition,'occult');
+ assert.equal(option.spell.itemActivation?.mode,'innate-cantrip');assert.equal(option.defaultRank,2);
+ assert.equal(buildCastOptions({...wearer,level:7}).find(o=>o.activationItemId===item.id)?.defaultRank,4);
+ assert.equal(option.remaining,Infinity);assert.ok(primitiveSpellRow(option.spell,wearer,1));
+ assert.equal(primitiveSpellRow({...option.spell,itemActivation:{...option.spell.itemActivation!,rank:1}},wearer,1),undefined);
+ const ally={...wearer,id:'pendant-ally',name:'Ally',x:1,y:0,sourceCharacterId:undefined,carriedItems:[],spellcasters:[],conditions:[]} as Combatant;
+ const foe={...ally,id:'pendant-foe',side:'enemy' as const,x:2};
+ const geometry={...g,turnOwnerId:wearer.id};
+ const snapshot=initialCombatantSnapshot([wearer,ally,foe]);
+ const select={actorId:wearer.id,optionKey:option.key,rank:option.defaultRank!,actionCost:1 as const};
+ assert.equal(previewCompiledEffectSpell(snapshot,compiledEffectSpellRequest('pendant:foe',select,foe.id),geometry).allowed,false);
+ assert.equal(previewCompiledEffectSpell(snapshot,compiledEffectSpellRequest('pendant:rank',{...select,rank:1},ally.id),geometry).allowed,false);
+ const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('pendant:guidance',select,ally.id),snapshot.revision,geometry,{next:()=>.5});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state.find(c=>c.id===ally.id)!;
+ assert.ok(after.conditions.some(c=>c.name==='Guidance'&&c.expiresOnId===wearer.id));
+ assert.ok(after.conditions.some(c=>c.name==='Guidance Immunity'));
+ const spent=result.snapshot.state.find(c=>c.id===wearer.id)!;
+ assert.equal(spent.actionsRemaining,2);assert.deepEqual(spent.spellcasters,wearer.spellcasters);
+ assert.equal(previewCompiledEffectSpell(result.snapshot,compiledEffectSpellRequest('pendant:repeat',select,ally.id),geometry).allowed,false);
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+ assert.equal(buildCastOptions(projectPendant(stowed.sheet)).some(o=>o.activationItemId===item.id),false);
+ // A worn source link is read-only, never a held item or carry settlement.
+ assert.equal(ordinaryCarrySettlement(wearer)?.some(c=>c.itemId===item.id),false);
+ const forged={...wearer,heldItemHands:{...wearer.heldItemHands,[item.id]:1}};
+ assert.ok(carriedItemCheckpointIssue([forged],expectedCarriedItems([invested.sheet])));
+ const settled=applyOrdinaryCarrySettlement(invested.sheet,[{itemId:item.id,held:true,hands:1}]);
+ assert.equal(settled,invested.sheet);
+}
+console.log('Pendant of the Occult: invested source grants heightened Guidance through the ordinary native cast, with ally eligibility and immunity');

@@ -16,6 +16,7 @@ import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentMode
 import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
+import {finalSurgeDefinition} from './ownedDoseActivity';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition } from './quickDraw';
@@ -191,6 +192,7 @@ for(const definition of exemplarSparkDefinitions)registry.registerAction(definit
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(finalSurgeDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
