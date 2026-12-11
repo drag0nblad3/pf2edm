@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant,ConditionInstance,SkillKey} from '../src/types/pf2e';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill,createdMutagenChoice,storedMutagenChoice,combatTemporaryLores,mutagenLoreSubject} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {timedConsumableSkillModifiers,timedConsumableWeaponAttackDrawbacks} from '../src/lib/rules/integration/timedConsumableEffects';
@@ -57,3 +57,19 @@ for(const [sourceId,rule] of Object.entries(temporaryMutagenSkillRules)){
  }
 }
 console.log('Temporary mutagen skill rank: exact six source policies, physical item, phase, recipient, known proficiency decomposition, expiry and no permanent mutation');
+
+const sourceId='equipment:ZGojRKG1yYiVWemR',doseId='lore-dose';
+const stored=createdMutagenChoice(sourceId,doseId,'lore:Sailing Lore')!;
+assert.equal(stored.skill,'lore:sailing');
+assert.equal(mutagenLoreSubject('Esoteric Lore'),undefined);
+assert.equal(createdMutagenChoice(sourceId,doseId,'athletics'),undefined);
+assert.equal(storedMutagenChoice({id:doseId,name:'Cognitive',equipmentSourceId:sourceId,category:'elixir',quantity:1,usedThisSession:0,mutagenSkillChoice:stored})?.skill,'lore:sailing');
+assert.equal(storedMutagenChoice({id:'different',name:'Cognitive',equipmentSourceId:sourceId,category:'elixir',quantity:1,usedThisSession:0,mutagenSkillChoice:stored}),undefined);
+const newLoreGrant=bindTemporaryMutagenSkillChoice(sourceId,doseId,stored,'character',0)!;
+const loreEffect:ConditionInstance={name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:3,expiresAtSeconds:3600,temporaryMutagenSkill:newLoreGrant};
+const loreActor:Combatant={...hero,sourceCharacterId:'character',level:10,playerAttributes:{str:0,dex:0,con:0,int:3,wis:0,cha:0},lores:[],conditions:[loreEffect]};
+assert.deepEqual(combatTemporaryLores(loreActor),[{name:'sailing Lore',modifier:15,profRank:2}]);
+assert.deepEqual(loreActor.lores,[]);
+assert.deepEqual(combatTemporaryLores({...loreActor,conditions:[]}),[]);
+const conflicting={...loreActor,lores:[{name:'Sailing Lore',modifier:3,profRank:0 as const},{name:'sailing',modifier:3,profRank:0 as const}]};
+assert.deepEqual(combatTemporaryLores(conflicting),conflicting.lores);
