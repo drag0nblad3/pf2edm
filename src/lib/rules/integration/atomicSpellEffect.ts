@@ -35,7 +35,7 @@ for(const cost of costs)compiledRegistry.registerAction({id:actionId(cost),sourc
  effects:buildRecipientEffectPlan({applyId:applyEffectId})});
 for(const cost of costs)conditionRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
- return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:typeof targetId==='string'?[targetId]:[...targetId],choices:{optionKey:selection.optionKey,rank:selection.rank,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}};
 }
 export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionSelection,projectileTargets:readonly string[]):ActionRequest{
  const request=compiledEffectSpellRequest(id,selection,[...new Set(projectileTargets)]);
@@ -50,9 +50,9 @@ export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelect
  return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null}};
 }
 function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
- const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'))return;
- return {actorId:request.actorId,optionKey:key,rank,actionCost:cost};
+ const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='programChoice')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
 }
 function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  const selection=selectionFor(request);
@@ -61,7 +61,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const definition=spell?.compiledEffect;
  const owner=snapshot.state.find(c=>c.id===request.actorId);
  const marker=spell&&owner?selfConditionSpellBinding(spell,owner):undefined;
- const profile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost):undefined;
+ const profile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
  const castingSpell=spell&&profile?.vitality&&profile.cost>=2?{...spell,traits:[...new Set([...(spell.traits??[]),'concentrate'])]}:spell;
  const projectileTargets=request.choices?.projectileTargets;
  const allocationFor=(state:readonly Combatant[])=>{
@@ -162,7 +162,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   validate,
   pay:(_state,action)=>{
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid effect cast payment');
-   return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
+   return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
   },
   finalize:(initial,state,request,action)=>planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
   mutate:(state,change)=>{

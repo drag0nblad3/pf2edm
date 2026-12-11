@@ -34,3 +34,16 @@ assert.equal(resolveExplorationCheck(writing,[reader],'auto')?.label,'Occultism 
 assert.equal(resolveExplorationAttempt(writing,resolveExplorationCheck(writing,[reader],'auto'),()=>1)?.narrative,'Unclear');
 assert.equal(resolveExplorationAttempt(writing,resolveExplorationCheck(writing,[{...reader,feats:[]}],'auto'),()=>1)?.narrative,'Misread');
 assert.deepEqual(authoredSkillChoices({...writing,skill:'occultism'},reader,undefined),['occultism','religion']);
+
+const acrobat={...base,level:1,skills:{...base.skills,acrobatics:{profRank:2 as const,modifier:7},performance:{profRank:2 as const,modifier:3}},feats:[classifyImportedFeat('Acrobatic Performer','Skill',1)]};
+const show:ExplorationHotspot={id:'show',label:'Perform',description:'Impress the crowd',checkAction:'perform',skill:'performance',dc:18,outcomes:{success:'Applause',failure:'Silence'}};
+assert.equal(resolveExplorationCheck(show,[acrobat],'auto')?.label,'Acrobatics · Perform');
+assert.equal(resolveExplorationCheck(show,[acrobat],'auto')?.modifier,8);
+assert.equal(resolveExplorationAttempt(show,resolveExplorationCheck(show,[acrobat],'auto'),()=>10)?.succeeded,true);
+const untrainedPerformance={...acrobat,skills:{...acrobat.skills,performance:{profRank:0 as const,modifier:1}}};
+assert.equal(resolveExplorationCheck(show,[untrainedPerformance],'auto')?.modifier,7);
+assert.equal(resolveExplorationCheck({...show,skill:'acrobatics',checkAction:undefined},[acrobat],'auto')?.modifier,7);
+const shameless={...speaker,level:7,skills:{...speaker.skills,diplomacy:{profRank:6 as const,modifier:12}},feats:[classifyImportedFeat('Shameless Request','Skill',7)]};
+const riskyRequest={...request,dc:30,outcomes:{success:'Allowed',failure:'Refused',criticalFailure:'Angered'}};
+assert.equal(resolveDialogueAttempt(riskyRequest,[shameless],'auto',()=>1)?.narrative,'Refused');
+assert.equal(resolveDialogueAttempt(riskyRequest,[{...shameless,feats:[]}],'auto',()=>1)?.narrative,'Angered');

@@ -23,6 +23,11 @@ const rules:readonly SkillOutcomeRule[]=[{
  // are admitted by authoredSkillActions, not this outcome contribution.
  source:'feats:CR23F2O59fc70RXM',minimumLevel:4,action:'decipher-writing',skill:['arcana','occultism','religion','society'],minimumRank:0,
  degreeAdjustments:[{source:'feats:CR23F2O59fc70RXM',from:'criticalFailure',to:'failure'}],
+},{
+ // Shameless Request: the modeled degree improvement applies to ordinary
+ // authored Requests; an outrageous-request surcharge needs explicit context.
+ source:'feats:KIK2Eza9TK47MEb2',minimumLevel:7,action:'request',skill:'diplomacy',minimumRank:6,
+ degreeAdjustments:[{source:'feats:KIK2Eza9TK47MEb2',from:'criticalFailure',to:'failure'}],
 }];
 export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined){
  const applicable=rules.filter(rule=>rule.action===action&&(typeof rule.skill==='string'?rule.skill===skill:rule.skill.includes(skill))&&[0,2,4,6,8].includes(rank??-1)&&rank!>=rule.minimumRank&&
