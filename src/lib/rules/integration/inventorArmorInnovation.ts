@@ -1,7 +1,6 @@
 import type {CharacterSheet,Combatant,ImportedFeat,InventoryItemEntry} from '../../../types/pf2e';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
 import {lookupEquipment,mundaneArmorRecord} from '../../equipmentCompendium';
-import {activeOverdrive} from './inventorOverdrive';
 
 export const ARMOR_INNOVATION='class-features:fpwtpm8pdwO1I6MO';
 export const HARMONIC_OSCILLATOR='class-features:dsy2w4LfjMIWgy5D';
@@ -36,9 +35,8 @@ export function wornArmorInnovationId(a:Combatant):string|undefined{
  const suit=innovationArmorCatalog(a);
  return a.side==='pc'&&!a.masterCombatantId&&suit&&a.armorCheck?.sourceId===suit.id&&a.armorCheck.grantedItemId?a.armorCheck.grantedItemId:undefined;
 }
-export function innovationArmorResistances(a:Combatant):{type:string;value:number}[]{
+export function innovationArmorResistances(a:Combatant,overdriveActive=false):{type:string;value:number}[]{
  if(!wornArmorInnovationId(a))return [];
- const active=activeOverdrive(a);
- const value=3+Math.floor(a.level/2)+(active&&active.option!=='failure'?2:0);
+ const value=3+Math.floor(a.level/2)+(overdriveActive?2:0);
  return ['force','sonic'].map(type=>({type,value}));
 }
