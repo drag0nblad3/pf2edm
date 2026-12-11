@@ -1,3 +1,4 @@
+import {applyChosenArchetypeFocusGrant,isChosenArchetypeFocusGrant} from './rules/spellcasting/archetypeChosenFocus';
 import {reviewedCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import {applyFixedArchetypeFocusGrant,isFixedArchetypeFocusGrant,reviewedFocusDedication} from './rules/spellcasting/archetypeFocusGrants';
 import {applyBasicLevelFourSpellcasting,isBasicLevelFourSpellcasting} from './rules/spellcasting/archetypeSlots';
@@ -123,6 +124,11 @@ export function advancementFeatCandidates(
       const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
       if(!applyFixedArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
+    const chosenFocus=isChosenArchetypeFocusGrant(feat);
+    if(chosenFocus){
+      const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
+      if(!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+    }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
     const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,eligibilityContext,{slotLevel:pc.level});
@@ -130,7 +136,7 @@ export function advancementFeatCandidates(
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
       feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
-      (parameter||featNeedsSelection(feat))?'choice-required':'eligible';
+      (parameter||!chosenFocus&&featNeedsSelection(feat))?'choice-required':'eligible';
     return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
 }
@@ -240,7 +246,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
     const castingProjected=loreProjected&&applyBasicLevelFourSpellcasting(character,loreProjected,feat);
     const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
-    const next=focusProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(focusProjected):focusProjected);
+    const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
+    const next=chosenFocusProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(chosenFocusProjected):chosenFocusProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
