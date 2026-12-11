@@ -2,6 +2,7 @@ import type {CharacterSheet,SpellEntry,SpellcasterProfile,PreparedSlot} from '..
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from '../rules/spellcasting/magusSpellcasting';
+import {necromancerHarm} from '../reducedPreparedCasting';
 import {pinnedBoundedSlotCapacity} from '../pf2eClassProgression';
 import {slotRanks} from '../spellcasting';
 import {necromancerSlotCapacity} from '../rules/spellcasting/lateClassSlots';
@@ -34,6 +35,8 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
   if(sc.curriculum||toLevel>(sc.magusSlotModel==='impossible-magic'?8:6))return;
  }else if(necromancer){
   if(sc.curriculum||toLevel>8)return;
+ }else if(necromancer){
+  if(toLevel>18||sc.curriculum)return;
  }else if(sc.curriculum||pc.companions?.filter(c=>c.kind==='familiar').length!==1)return;
  const remastered=magus&&sc.magusSlotModel==='impossible-magic';
  const capacityFor=magus?(remastered?remasteredMagusSlotCapacity:pinnedBoundedSlotCapacity):necromancer?necromancerSlotCapacity:ordinaryFullListCapacity;
@@ -44,11 +47,12 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  for(const entry of sc.spells){
   const hit=lookupCompendiumSpell(entry.name),name=norm(entry.name);
   if(!hit?.sourceId||hit.sourceId!==entry.publishedSpellSourceId||entry.isFocus||entry.isInnate||entry.rank!==hit.r||
-   !(hit.tr.includes(sc.tradition)||necromancer&&entry.rank===1&&norm(entry.name)==='harm')||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
+   (!hit.tr.includes(sc.tradition)&&!(necromancer&&name==='harm'&&necromancerHarm(pc.level)?.publishedSpellSourceId===entry.publishedSpellSourceId))||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
   known.add(name);
  }
  if(sc.spells.filter(s=>s.rank===0).length<(magus||necromancer?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus||necromancer?5:6)+2*(pc.level-1))return;
  if(sc.preparedCantrips.some(n=>!knows(n,0))||necromancer&&!knows('Harm',1))return;
+ if(necromancer&&!sc.spells.some(s=>s.name==='Harm'&&s.publishedSpellSourceId===necromancerHarm(pc.level)?.publishedSpellSourceId))return;
  for(const r of ranks.map(Number)){
   const list=sc.preparedSlots[r],count=before[r]+Number(!!sc.curriculum);
   if(sc.slotsMax[r]!==count||list?.length!==count||list.filter(s=>s.expended).length!==(sc.slotsUsed[r]??0)||
