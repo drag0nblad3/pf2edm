@@ -1,7 +1,7 @@
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {counteract,counteractRank} from '../effects/counteract';
+import {counteract,counteractRank,validCounteractTarget} from '../effects/counteract';
 import {evaluateCheckDegree,checkedDie,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {actionDisruption} from '../effects/conditionChecks';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
@@ -40,7 +40,7 @@ export function conditionTreatmentChoices(actor:Combatant,target:Combatant){
     !Number.isSafeInteger(c.value)||c.value!<=0||c.affliction||c.afflictionGrant||c.vsId||
     c.sustainClock||c.expiresWithCondition||c.holdingReachFt!==undefined||c.endsOutsideSourceHandReach||
     (c.name==='Stunned'&&c.durationRounds!==undefined))return [];
-  if(origin.kind!=='spell'&&origin.kind!=='nonspell'||!Number.isSafeInteger(origin.dc)||origin.dc<=0)return [];
+  if(!validCounteractTarget(origin))return [];
   try{if(counteractRank(origin)>10)return [];}catch{return [];}
   const id=key(c);
   return target.conditions.filter(row=>key(row)===id).length===1?[{id,condition:c,dc:origin.dc}]:[];
