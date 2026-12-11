@@ -1,3 +1,4 @@
+import {waterFootprint} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import {
@@ -8,24 +9,24 @@ import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardMovementTab({context}: {context:TacticalBoardViewContext}) {
-  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions } = context;
+  const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, stand, spendActions, movementActions,tileMap } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
+                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap))&&(m.mode==='fly'?reviewedFlySpeed(activeCombatant)!==undefined:reviewedFlySpeed(activeCombatant)===undefined)).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
                                 {...longPressProps(() => ({
-                                  title: `${m.label} (1◆)`,
+                                  title: `${m.label} (${m.mode==='long_jump'?2:1}◆)`,
                                   subtitle: 'Movement Action',
                                   badge: m.shortDesc,
                                   accent: 'green',
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
-                                disabled={!canPay(activeCombatant,1,m.mode)}
+                                disabled={!canPay(activeCombatant,m.mode==='long_jump'?2:1,m.mode)}
                                 onClick={() => setMoveMode(moveMode === m.mode&&!moveAssurance ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
                                   moveMode === m.mode&&!moveAssurance
