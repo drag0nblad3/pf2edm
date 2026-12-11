@@ -1,3 +1,4 @@
+import {timedConsumableRecurringGrants} from './timedConsumableEffects';
 import data from '../../../data/compendium/condition-recurring-healing.json';
 import type {Combatant} from '../../../types/pf2e';
 import {isNonemptyString,isRecord} from '../core/predicates';
@@ -40,6 +41,8 @@ export function projectConditionRecurringHealing(state:readonly Combatant[],star
  const grants:RecurringHealingGrant[]=[];
  for(const actor of state){
   if(actor.defeated||!starting.has(actor.id))continue;
+  if(phase==='after-duration'&&(familyId===undefined||familyId==='fast-healing'))for(const g of timedConsumableRecurringGrants(actor.conditions,'fastHealing'))
+   grants.push({recipientId:actor.id,sourceId:g.condition.sourceId!,familyId:'fast-healing',amount:g.amount});
   for(const c of actor.conditions){
    const e=byCondition.get(c.name);
    if(!e||e.phase!==phase||familyId!==undefined&&e.familyId!==familyId||!Number.isSafeInteger(c.value)||c.value!<=0)continue;

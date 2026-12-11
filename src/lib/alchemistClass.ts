@@ -142,7 +142,7 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
     if (formula === '0') return undefined; // Glue bombs etc. have no damage to automate.
     const persistent = dmg.persistent ? { formula: dmg.persistent.faces ? `${dmg.persistent.number}d${dmg.persistent.faces}` : String(dmg.persistent.number), type: dmg.persistent.type } : undefined;
     return {
-      name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
+      equipmentSourceId:r.id, name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
       splashDamage: s.splashDamage?.value ?? 0, ...(persistent ? { persistentDamage: persistent } : {}),
       attackItemBonus: itemAttackBonus(r), rangeIncrementFt: equipmentWeaponRange(r)??20, traits: r.t,
       ...bombRider(family(r.n), r),
@@ -150,7 +150,7 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
     };
   }
   if (r.t.includes('elixir') && r.t.includes('healing') && s.damage?.kind === 'healing' && s.damage.formula) {
-    return { name: r.n, category: 'elixir', itemLevel: r.l, healFormula: s.damage.formula, traits: r.t, effectNote: `Restores ${s.damage.formula} HP (1◆ drink).` };
+    return { equipmentSourceId:r.id, name: r.n, category: 'elixir', itemLevel: r.l, healFormula: s.damage.formula, traits: r.t, effectNote: `Restores ${s.damage.formula} HP (1◆ drink).` };
   }
   return undefined;
 }
@@ -225,7 +225,7 @@ export function versatileVialItem(level: number, field: ResearchFieldName | unde
 
 // ---------------------------------------------------------------- Advanced Alchemy
 
-type AlchemistLike = { level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; daily?: DailyResources; className?: string };
+type AlchemistLike = { id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; daily?: DailyResources; className?: string };
 
 /** Formulas in the book that Advanced Alchemy can make into automated items. */
 export function advancedAlchemyOptions(pc: AlchemistLike): string[] {
@@ -260,7 +260,7 @@ export function defaultAdvancedAlchemy(pc: AlchemistLike): { formula: string; co
 export function advancedAlchemyConsumables(pc: AlchemistLike): ConsumableItem[] {
   return (pc.daily?.advancedAlchemy ?? []).flatMap(p => {
     const item = p.count > 0 ? bestItemForFormula(p.formula, pc.level) : undefined;
-    return item ? [{ ...item, id: `infused:${norm(p.formula).replace(/[^a-z0-9]+/g, '-')}`, quantity: p.count, usedThisSession: 0, infused: true }] : [];
+    return item ? [{ ...item, id: `infused:${norm(p.formula).replace(/[^a-z0-9]+/g, '-')}`, quantity: p.count, usedThisSession: 0, infused: true, ...(pc.id?{alchemicalCreatorId:pc.id}:{}) }] : [];
   });
 }
 
