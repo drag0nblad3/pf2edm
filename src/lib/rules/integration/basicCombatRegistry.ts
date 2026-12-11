@@ -10,7 +10,7 @@ import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
-import {AGILE_SHIELD_MODE,equipmentModeAction} from './equipmentModeDefinitions';
+import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition } from './ancestryActions';
@@ -84,6 +84,7 @@ registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'au
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:EVERSTAND_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:EVERSTAND_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:EVERSTAND_STANCE}}]});
  registry.registerAction(equipmentModeAction(AGILE_SHIELD_MODE));
+ registry.registerAction(equipmentModeAction(TURRET_MODE));
  export function fighterShieldGripRequest(id:string,actorId:string,stance:boolean):ActionRequest{return {id,actorId,actionId:stance?EVERSTAND_STANCE:AGILE_SHIELD_GRIP,targetIds:[]};}
  registry.registerAction({id:POINT_BLANK_STANCE,source:pointBlankSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:POINT_BLANK_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:POINT_BLANK_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:POINT_BLANK_STANCE}}]});
