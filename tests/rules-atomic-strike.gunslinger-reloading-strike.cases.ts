@@ -36,7 +36,7 @@ assert.equal(invalid.state[0].actionsRemaining,3);
 console.log('Drifter Reloading Strike: source ownership, paid native transaction, subordinate MAP, occupied hands and reload after either attack outcome.');
 
 import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {RACONTEUR_DEMORALIZE} from '../src/lib/rules/integration/equipmentActions';
+import {RACONTEUR_DEMORALIZE,hasRaconteurReload} from '../src/lib/rules/integration/equipmentActions';
 const pistoleroDraft=createRecommendedDraft('Gunslinger',1);
 pistoleroDraft.taggedClassChoices=[{sourceId:'class-features:LDqVxLKrwEqSegiu',flag:'way',value:'Way of the Pistolero — intimidation'}];
 const pistoleroSheet=buildCharacterSheetFromDraft(pistoleroDraft);
@@ -57,3 +57,36 @@ assert.equal(ready.state[0].weapons[0].loaded,false);
 const noWay=previewBasicAction(initialCombatantSnapshot([{...pistolero,feats:[]},observer]),diversion,geometry);
 assert.ok(noWay.route==='resolver'&&!noWay.result.allowed);
 console.log('Pistolero Raconteur reload composes the existing observer-relative skill defense effect after one paid reload.');
+
+/** The same one-action reload may distract several observers with a single
+ * shared natural die and independent DCs; prior single-target saves work. */
+{
+ const other:Combatant={...observer,id:'raconteur-other',x:observer.x,y:observer.y+1,perception:100};
+ const state=initialCombatantSnapshot([pistolero,observer,other]);
+ const request=equipmentRequest('raconteur-multi',pistolero.id,RACONTEUR_DEMORALIZE,{kind:'weapon',weaponId:pistol.id,diversionTargetIds:[observer.id,other.id],diversionMode:'diversion'});
+ const preview=previewBasicAction(state,request,geometry);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const done=dispatchCombatAction(state,request,0,geometry,new SeededRandom(42)).snapshot;
+ assert.equal(done.receipts[0]?.status,'completed');
+ assert.equal(done.state[0].actionsRemaining,2);
+ assert.equal(done.state[0].weapons[0].loaded,true);
+ assert.ok(done.state[0].conditions.some(c=>c.name==='Hidden'&&c.vsId===observer.id));
+ assert.ok(!done.state[0].conditions.some(c=>c.name==='Hidden'&&c.vsId===other.id));
+ for(const target of done.state.slice(1))assert.ok(target.conditions.some(c=>c.name==='Diversion Alert'&&c.vsId===pistolero.id));
+ const checks=done.receipts[0].events.filter(e=>e.type==='check.after'&&e.actionId==='basic:create-a-diversion');
+ assert.equal(checks.length,2);assert.equal(checks[0].data.natural,checks[1].data.natural);
+ assert.equal(checks[0].instance?.id,checks[1].instance?.id);
+ for(const selection of [
+  {diversionTargetIds:[observer.id,observer.id]},
+  {diversionTargetIds:[observer.id,'absent']},
+  {diversionTargetIds:[]},
+  {diversionTargetIds:[observer.id],diversionTargetId:observer.id}
+ ]){
+  const invalid=equipmentRequest('raconteur-invalid',pistolero.id,RACONTEUR_DEMORALIZE,{kind:'weapon',weaponId:pistol.id,diversionMode:'diversion',...selection});
+  assert.equal(dispatchCombatAction(state,invalid,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+ }
+ const grant=pistolero.feats!.find(f=>f.publishedFeatSourceId===RACONTEUR_DEMORALIZE)!;
+ assert.ok(hasRaconteurReload(pistolero));
+ assert.equal(hasRaconteurReload({...pistolero,feats:[...pistolero.feats!,grant]}),false);
+ assert.equal(hasRaconteurReload({...pistolero,feats:pistolero.feats!.filter(f=>f.publishedFeatSourceId!=='class-features:LDqVxLKrwEqSegiu')}),false);
+}
