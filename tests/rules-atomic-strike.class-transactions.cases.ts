@@ -214,3 +214,37 @@ import {replaceExclusiveScopedEffect} from '../src/lib/rules/effects/sourceScope
   assert.equal(check(overdriven(master),higher),check(master,higher));
  }
 }
+
+import {constructChoiceOptions,constructCombatFacts} from '../src/lib/rules/integration/constructCompanion';
+import {constructInnovationResourceId} from '../src/lib/rules/integration/inventorInnovation';
+{
+ const draft=createRecommendedDraft('Inventor',3);
+ const choice=constructChoiceOptions.find(o=>o.extra==='Medium:slashing:accelerated-mobility')!;
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c)});
+ const prototype=sheet.companions?.find(c=>c.constructPrototype);assert.ok(prototype);
+ const inventor:Combatant={...hero,id:'comb-pc-'+sheet.id,className:'Inventor',level:3,classDC:19,feats:sheet.feats,daily:{},x:0,y:0};
+ const comp:Combatant={...hero,...constructCombatFacts(sheet,prototype),id:'comb-comp-'+prototype.id,masterCombatantId:inventor.id,companionKind:'minion',level:3,currentHp:prototype.maxHp,maxHp:prototype.maxHp,x:4,y:0,commandedThisTurn:true,actionsRemaining:2,reactionAvailable:false};
+ const foe:Combatant={...hero,id:'construct-explode-foe',side:'enemy',x:5,y:0,saves:{reflex:0,fortitude:0,will:0}};
+ const ally:Combatant={...foe,id:'construct-explode-ally',side:'pc',x:4,y:1};
+ const encounter={...defensiveGeometry.encounter,id:'construct-explode-test'};
+ const g={...defensiveGeometry,encounter,strike:{...defensiveGeometry.strike,encounter,turnOwnerId:inventor.id,defensiveWindows:false,outcomeWindows:false}};
+ const initial=initialCombatantSnapshot([inventor,comp,foe,ally]);
+ const request=explodeRequest('construct-explode-native',initial.state,comp,g.strike);
+ assert.deepEqual(request.targetIds,[foe.id,ally.id]);
+ for(const invalid of [{...comp,commandedThisTurn:false},{...comp,actionsRemaining:1},{...comp,masterCombatantId:'other'}]){
+  const bad=initialCombatantSnapshot([inventor,invalid,foe,ally]);
+  assert.equal(dispatchCombatAction(bad,request,0,g,{next:()=>0}).snapshot.revision,0);
+ }
+ assert.equal(dispatchCombatAction(initial,{...request,targetIds:[foe.id]},0,g,{next:()=>0}).snapshot.revision,0);
+ const result=dispatchCombatAction(initial,request,0,g,{next:()=>0});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const [ownerAfter,constructAfter,foeAfter,allyAfter]=result.snapshot.state;
+ assert.equal(ownerAfter.actionsRemaining,3);
+ assert.equal(ownerAfter.currentHp,inventor.currentHp);
+ assert.equal(ownerAfter.daily?.unstableInnovationItemId,constructInnovationResourceId(prototype.id));
+ assert.equal(constructAfter.actionsRemaining,0);
+ assert.equal(constructAfter.currentHp,comp.currentHp-1);
+ assert.ok(foeAfter.currentHp<foe.currentHp&&allyAfter.currentHp<ally.currentHp);
+ const locked=initialCombatantSnapshot([{...inventor,daily:ownerAfter.daily},comp,foe,ally]);
+ assert.equal(dispatchCombatAction(locked,request,0,g,{next:()=>0}).snapshot.revision,0);
+}
