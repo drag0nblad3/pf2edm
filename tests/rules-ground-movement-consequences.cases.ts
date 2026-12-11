@@ -55,6 +55,19 @@ assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
  assert.deepEqual(failed.receipts[0].events.filter(e=>e.type==='movement.enter').map(e=>e.data.square),['1,0']);
  const passed=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),r,0,g,{next:()=>0.99}).snapshot;
  assert.equal(passed.state[0].x,3);assert.equal(passed.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,1);
+ // A critical result removes only the enemy-space surcharge. Ordinary
+ // success must still have enough movement to get out of the enemy's space.
+ const acrobat={...actor,level:2,speedFt:15,skills:{...actor.skills,acrobatics:4},feats:[classifyImportedFeat('Acrobat Dedication','Archetype',2)]};
+ const critical=dispatchCombatAction(initialCombatantSnapshot([acrobat,foe]),r,0,g,{next:()=>0.99}).snapshot;
+ assert.equal(critical.state[0].x,3);
+ assert.equal(critical.receipts[0].events.filter(e=>e.type==='movement.enter').at(-1)?.data.spentFt,15);
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot([acrobat,foe]),r,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(ordinary.state[0].x,1,'normal success cannot strand actor in enemy space');
+ assert.equal(ordinary.state[0].actionsRemaining,2);
+ const longer={...acrobat,speedFt:20};
+ const affordable=dispatchCombatAction(initialCombatantSnapshot([longer,foe]),r,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(affordable.state[0].x,3);
+ assert.equal(affordable.receipts[0].events.filter(e=>e.type==='movement.enter').at(-1)?.data.spentFt,20);
  const dancer={...actor,level:4,skills:{...actor.skills,performance:15},feats:[classifyImportedFeat('Twirl Through','Skill',4)]};
  const dance=dispatchCombatAction(initialCombatantSnapshot([dancer,foe]),r,0,g,{next:()=>0.1}).snapshot;
  assert.equal(dance.state[0].x,3);
