@@ -40,10 +40,10 @@ export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
  return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
 }
 
-import {wornArmorCategories} from '../../inventoryArmor';
+import {wornArmorCategories,verifiedWornArmorClassBasis} from '../../inventoryArmor';
 export function encounterArmorFacts(pc:CharacterSheet){
  const categories=wornArmorCategories(pc);
- return {heavyArmor:categories.includes('heavy'),wearingArmor:categories.some(a=>a!=='unarmored'),wornArmorCategory:categories.length===1?categories[0]:undefined};
+ return {heavyArmor:categories.includes('heavy'),wearingArmor:categories.some(a=>a!=='unarmored'),wornArmorCategory:categories.length===1?categories[0]:undefined,armorClassBasis:verifiedWornArmorClassBasis(pc)};
 }
 
 import {commanderSquadmates,hasWornCommanderBanner,WORN_BANNER_OPTION} from '../../commanderTactics';
