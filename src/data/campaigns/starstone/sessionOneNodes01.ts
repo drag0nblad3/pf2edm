@@ -199,6 +199,7 @@ export const nodes: Record<string, SessionNode> = {
                   topicTag: 'Confirmation Kit',
                   stayOnTurn: true,
                   label: 'Chat warmly about your faction goals & request spare Confirmation supplies',
+                  checkAction: 'request',
                   skill: 'diplomacy',
                   dc: 14,
                   setsFlag: 'lodge_supplies_granted',
