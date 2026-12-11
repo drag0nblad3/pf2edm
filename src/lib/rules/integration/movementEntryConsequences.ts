@@ -1,3 +1,4 @@
+import {ownedConstructClimb} from './constructCompanion';
 import {combatTerrainRoster,planTemporaryTerrainDamage,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
@@ -108,7 +109,8 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  };
  const moveMode=invocation.action.definition.id.split(':').at(-1)!;
  const drop=Math.max(0,from.zFt-to.zFt);
- if(drop>=5&&get()){
+ const controlledDescent=invocation.action.definition.id==='basic:climb'&&!!get()&&ownedConstructClimb(working,get()!,authority.turnOwnerId);
+ if(drop>=5&&get()&&!controlledDescent){
    const id=invocation.occurrenceId+':entry:'+index+':fall';
    damage(id,ancestryFallingDamage(get()!,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y);
  }
