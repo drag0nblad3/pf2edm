@@ -128,3 +128,33 @@ assert.equal(projectWeaponInnovation({...simple,weaponInnovation:{...simpleBindi
   assert.equal(damage(sanctified,'spirit',{damageSource:{sanctification:opposite}}),6);
  }
 }
+
+import {CONSTRUCT_INNOVATION,createPrototypeConstruct,constructCombatFacts,prototypeProjectile} from '../src/lib/rules/integration/constructCompanion';
+import {rescaleCompanionToLevel,recoverOwnedCompanion} from '../src/lib/pf2eCompanions';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+{
+ const choice={sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'piercing',modification:'projectile-launcher-b'} as const;
+ const prototype=createPrototypeConstruct('prototype','Test',1,choice);
+ assert.equal(prototype.kind,'minion');assert.equal(prototype.maxHp,18);
+ assert.equal(prototype.ac,16);assert.deepEqual(prototype.saves,{fortitude:5,reflex:6,will:4});
+ assert.equal(prototype.weapons[0].damageDie,8);assert.equal(prototype.weapons[1].damageDie,6);
+ assert.equal(prototype.weapons[2].damageBonus,1);
+ assert.equal(prototype.weapons[2].rangeIncrementFt,30);
+ assert.equal(prototype.supportEffectKey,undefined);
+ const damaged={...prototype,currentHp:10};
+ assert.equal(recoverOwnedCompanion(damaged,1).currentHp,10);
+ const leveled=rescaleCompanionToLevel(damaged,2,30,18);
+ assert.equal(leveled.id,prototype.id);assert.equal(leveled.maxHp,26);assert.equal(leveled.currentHp,18);
+ assert.deepEqual(leveled.constructPrototype,choice);
+ const minion={...actor,id:'comb-comp-'+prototype.id,masterCombatantId:actor.id,companionKind:'minion',constructPrototype:choice,weapons:prototype.weapons,currentHp:10,maxHp:18,conditions:[]} as Combatant;
+ assert.ok(prototypeProjectile(minion,prototype.weapons[2]));
+ assert.equal(prototypeProjectile(minion,{...prototype.weapons[2],damageBonus:2}),false);
+ assert.equal(applyCombatHealing([minion],minion.id,5).restored,0);
+ assert.deepEqual(constructCombatFacts(pc,prototype),{}); // weapon innovator does not own construct
+ for(const modification of ['accelerated-mobility','increased-size','wonder-gears'] as const){
+  const built=createPrototypeConstruct('prototype','Test',1,{...choice,modification});
+  if(modification==='accelerated-mobility')assert.equal(built.speedFt,40);
+  if(modification==='increased-size')assert.equal(built.size,'Large');
+  if(modification==='wonder-gears')assert.equal(built.skills.stealth,6);
+ }
+}
