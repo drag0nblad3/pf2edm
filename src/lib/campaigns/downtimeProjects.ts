@@ -1,3 +1,8 @@
+import {ownedPrototype} from '../rules/integration/constructCompanion';
+import {canParticipate} from './challengeChecks';
+import {getDowntimeBudget} from '../campaignDowntime';
+import {checkedDie} from '../rules/resolution/checks';
+import type {DowntimeActivityRecord} from '../../types/pf2e';
 import type {CampaignState} from '../../types/pf2e';
 import {prepareDowntimeProject,settleDowntimeActivity,type DowntimeProject} from '../campaignDowntime';
 import {prepareCraftingProject,settleCraftingProject} from './crafting';
@@ -8,6 +13,15 @@ import type {DieRoller} from '../rules/resolution/checks';
 /** Capture choice and RNG once; recheck the current campaign budget and ownership
  * on settlement. The generic reservation path cannot silently bypass a native project. */
 export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string,roll:DieRoller,timestamp:string):((current:CampaignState)=>CampaignState)|undefined{
+ if(kind==='Reconstruct Construct'){
+  const pc=campaign.roster.find(p=>p.id===pcId),comp=pc?.companions?.find(c=>c.id===description);
+  if(!pc||!comp||campaign.activeSessionId||!canParticipate(pc)||!ownedPrototype(pc,comp)||!comp.constructDestroyed||comp.currentHp!==0||days<1)return;
+  const budget=getDowntimeBudget(campaign,pc);
+  if(!budget.sessionNumber||budget.remaining<1)return;
+  const natural=checkedDie(roll,20);
+  const record:DowntimeActivityRecord={id:'rebuild-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used,timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,activityType:'downtime_project',projectKind:kind,daysSpent:1,summary:''};
+  return current=>current.id===campaign.id?settleDowntimeActivity(current,record,budget.used,{companionId:comp.id,natural}):current;
+ }
  if(kind==='Learn a Spell'){
   if(days<1)return;
   const plan=prepareLearnSpell(campaign,pcId,description,roll,timestamp);
