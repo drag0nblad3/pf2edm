@@ -48,3 +48,27 @@ The 2026-12-08 plan's figures (2,567 feats with rule elements, ~1,000 more unloc
 | 7 | Turn whole-enemy `*:review` flags into execution checks (senses 44, inventory 40, archive rules 37, movement 26, defenses 23) | 81 enemies | Each enemy also needs its abilities above |
 
 Items 1, 2 and 7 are mostly measurement: they prove or disprove routes that may already run, and they make every later engine change countable. Tyler chose (2026-12-09) to do them first, then 3–6; the order is in AGENTS.md.
+
+## Reassessment (2026-12-11, main `a2df7b0`)
+Census: 1,431 occurrences, **337 automated**, 33 partial, 1,061 manual (212 of 1,083 at `ab03be6`). By kind: abilities 206/407, spells 54/132, items 30/432, feats 23/206, features 10/152, enemies 14/84, hazards 0/18. That gain came from about 300 merges since 2026-12-09, so engine throughput is not the constraint. Most of the remaining gap is measurement and CI:
+
+1. **Mundane gear is 18% of the census.** 252 item occurrences (Backpack, Bedroll, Chalk, Flint and Steel, Rations, Rope, Soap, Waterskin at 24 each; Grappling Hook, toolkits, Caltrops, Crowbar, Hammer, Pitons, Mug, Writing Set) carry only `equipment-evidence-not-yet-indexed` + `equipment-runtime-verification-required`. Implemented by the rule above for 132 source-verified occurrences; the remaining gear stays in the census. Keep real checks for gear with rules (toolkits for Treat Wounds/Battle Medicine/Pick a Lock, Crowbar, Caltrops, Grappling Hook, Rope; about 50 occurrences).
+2. **About 120 occurrences are blocked only by source identity.** The sole blocker on 48 roster features is `missing-exact-source-identity`: Sneak Attack (1d6), Remastered Divine Font (4× Heal), Low-Light Vision, Expert Martial Weapons, Thief Racket, Drain Bonded Item, Unified Magical Theory and Holy Sanctification. The same blocker, with gear indexing, also stops 48 items (Spellbook, Wayfinder, Marvelous Miniature (Ladder), Scroll of Grim Tendrils, Wooden Religious Symbol, Arrows, Sling Bullets) plus Torch 24, Staff, Dagger, Thrown Dagger and Shield Boss. Map roster names to exact IDs, then rerun the existing probes.
+3. **Work that already runs is still undercounted.** Cleric Spellcasting and Cantrip Expansion are `registry:no-rule-inventory` manual, but the spell probe already exercises them. Several no-rule feats have native handlers (Reactive Shield, Cat Fall, Mobility).
+4. **CI saturation.** There are 61 workflows, each push starts 24–41 runs, and 31 workflows lack a `concurrency` group with cancel-in-progress. At review time 175 runs were queued and 214 running for 8 open PRs. Fix: cancel-in-progress everywhere; fold the ~40 one-off `reviewed-*`/`integration-*`/pilot workflows into one nightly job; keep one fast required gate (type check, rules tests, census delta).
+
+### Next building blocks, ranked by occurrences unlocked per effort (effort is an estimate)
+| # | Building block | Occurrences | Effort |
+|---|---|---|---|
+| 1 | Decide how mundane gear counts; check the toolkits, Caltrops, Crowbar | up to 252 | Small |
+| 2 | Roster-name → exact source ID mapping for features, gear, ammunition, weapons; rerun the probes | ~120 | Small |
+| 3 | Shortbow probe loadout (rapier and bow held at once fail Native Draw) | 12 | Tiny |
+| 4 | Light emission shared by the Light spell (`bind:no-native-route:light`) and Torch; light levels already exist in `combat/visibility.ts` | 36 | Small–medium |
+| 5 | Enemy Strike rejections: carried weapon not held 7, unsupported trait 6, on-hit effect 5, thrown stock 5 | ~24 | Medium |
+| 6 | Admit existing direct/area save routes: Acid Grip, Animated Assault | 8 | Small |
+| 7 | Linked effect/condition applier: Bless, Guidance, Heroism, plus `foundry-action:inline-links-not-run` enemy abilities | 14 spells + ~56 abilities | Large; largest payoff |
+| 8 | Credit owned no-rule feats that already run (Cat Fall, Mobility, Reactive Shield, Titan Wrestler, ...) | ~67 | Medium |
+| 9 | GrantItem from packs plus ChoiceSet from builder choices (class-feature containers) | ~58 | Medium |
+| 10 | Fire Ray burning ground, Chilling Darkness, native PC Disarm (Rapier), Detect Magic, Sanctuary, Dispel Magic, Restoration, Ash Cloud | 2–8 each | Medium–large |
+
+Rules slices should start from the top of this table. Several merges in the 2026-12-10 batch (long jump, archetype Lore, bomb acquisition, environmental restraints) were valid work but moved no census occurrence.

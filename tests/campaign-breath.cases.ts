@@ -24,3 +24,20 @@ assert.deepEqual(dead.effects,[{kind:'suffocation-death'}]);assert.equal(restore
 assert.deepEqual(restoreBreathing(secondSave.state,'scout',true)?.effects,[{kind:'remove-suffocation-unconscious',sourceId:'pit:breath',remainUnconsciousAtZeroHp:true}]);
 assert.equal(startHoldingBreath('scout','pit:breath',2,0,false),undefined);
 console.log('Breathing: turn expenditure, immediate air-loss events, cumulative suffocation saves and scoped recovery.');
+
+import {ownedBreathCapacity} from '../src/lib/rules/imports/ownedVitalityRuntime';
+import {inheritedEffectSaveModifiers,inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+const breathFeat={id:'owned-breath-control',name:'Breath Control',level:1,actions:'passive' as const,sourceBook:'Pathfinder Player Core',publishedFeatSourceId:'feats:aJUXbe9HJVvv0Mxa'};
+const owner={id:'scout',side:'pc',level:3,feats:[breathFeat]};
+assert.equal(ownedBreathCapacity(owner,7),175);
+assert.equal(ownedBreathCapacity({...owner,feats:[breathFeat,breathFeat]},7),175);
+assert.equal(ownedBreathCapacity({...owner,feats:[]},7),7);
+assert.equal(ownedBreathCapacity({...owner,feats:[{...breathFeat,publishedFeatSourceId:'feats:wrong'}]},7),7);
+assert.equal(ownedBreathCapacity({...owner,feats:[{...breathFeat,publishedFeatSourceId:undefined}]},7),7);
+const extended=startHoldingBreath(owner.id,'pit:breath',2,0,true,ownedBreathCapacity(owner,7))!;
+assert.equal(extended.state.remaining,175);
+assert.equal(endBreathTurn(extended.state,facts,never)?.state.remaining,173);
+assert.equal(startHoldingBreath(owner.id,'pit:breath',2,0,true,6),undefined);
+assert.equal(inheritedEffectSaveModifiers(owner,'fortitude',['inhaled']).candidates.some(m=>m.type==='circumstance'&&m.value===1),true);
+assert.equal(inheritedEffectSaveDegree(owner,'fortitude','success',['inhaled']).degree,'criticalSuccess');
+assert.equal(inheritedEffectSaveDegree(owner,'fortitude','success',['poison']).degree,'success');
