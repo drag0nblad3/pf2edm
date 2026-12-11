@@ -184,6 +184,8 @@ import {combatCompletionFlag} from '../src/lib/campaigns/sceneRoutes';
 import {hubLeadAvailable,hubSegmentsSpent} from '../src/lib/campaigns/hubProgress';
 import {commitCampaignLevelUp,reviewCampaignLevelUp} from '../src/lib/campaigns/campaignLevelUp';
 import type {ExplorationHotspot,SessionNode} from '../src/types/pf2e';
+import {bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/challengeChecks';
+import {infiltrationApproachCheck,rollChaseApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
 
 // One ordinary route through Sessions 0–2 with the actual default roster.
 // Combat and social challenge receipts are fixtures, NOT resolver evidence.
@@ -196,6 +198,62 @@ import type {ExplorationHotspot,SessionNode} from '../src/types/pf2e';
   assert.equal(party.length,4);
   assert.ok(party.every(pc=>pc.level===session.levelRange.min));
   assert.equal(sessionLaunchIssue(state,session,party),undefined,session.id);
+  // Probe real authored social/physical approaches with the same legal
+  // levelled roster that is about to launch, independently of the route chosen.
+  for(const scene of Object.values(session.nodes)){
+   if(scene.type==='influence')for(const npc of scene.npcs){
+    for(const options of [npc.discoverySkills,npc.influenceSkills]){
+     const available=options.flatMap(option=>{
+      const actor=bestChallengeActor(party,option.skill);
+      return actor?[{actor,option}]:[];
+     });
+     assert.ok(available.length,scene.id+'/'+npc.id+' no legal skill option');
+     for(const {actor,option} of available){
+      const high=resolveChallengeCheck(actor,option.skill,option.dc,()=>20);
+      const low=resolveChallengeCheck(actor,option.skill,option.dc,()=>1);
+      assert.ok(high&&low,scene.id+'/'+npc.id+' skill resolution failed');
+      assert.equal(high.natural,20);
+      assert.equal(low.natural,1);
+      assert.equal(resolveChallengeCheck({...actor,currentHp:0},option.skill,option.dc,()=>{throw Error('Incapacitated actor consumed a die');}),undefined);
+     }
+    }
+   }
+   if(scene.type==='chase')for(const obstacle of scene.obstacles){
+    const eligible=party.map(pc=>pc.id);
+    const choices=obstacle.approaches.filter(approach=>!approach.ropeClimb).flatMap(approach=>{
+     const check=infiltrationApproachCheck(approach,party,eligible);
+     return check?[{approach,check}]:[];
+    });
+    assert.ok(choices.length,scene.id+'/'+obstacle.id+' no legal ordinary approach');
+    for(const {approach,check} of choices){
+     const result=rollChaseApproach(approach,party,eligible,check.actor.id,()=>20);
+     assert.ok(result?.kind==='skill',scene.id+'/'+approach.id+' unresolved check');
+     assert.equal(result.natural,20);
+     assert.equal(rollChaseApproach(approach,party,[],check.actor.id,()=>{throw Error('Ineligible actor consumed a die');}),undefined);
+    }
+   }
+  }
+  // Actual spectral-watch checks must produce the peaceful alternate route
+  // only on success. Failure still permits the ordinary combat route.
+  if(number===2){
+   const scene=session.nodes['node-s2-townhouse-entry'];
+   assert.ok(scene.type==='exploration');
+   const hotspot=scene.hotspots.find(h=>h.id==='hs-s2-repose')!;
+   const check=resolveExplorationCheck(hotspot,party,'auto');
+   assert.ok(check,'No legal burial-rite check');
+   for(const die of [1,20]){
+    const result=resolveExplorationAttempt(hotspot,check,()=>die);
+    assert.ok(result?.check);
+    assert.equal(result.succeeded,die===20);
+    const ref={current:{} as Record<string,string>};
+    assert.equal(reserveExplorationResult(ref,scene,hotspot.id,result.narrative),true);
+    const flags=result.succeeded?[hotspot.setFlagOnSuccess!]:[];
+    const exit={flags,visitedLeadIds:[],discoveredMarkerIds:[],hotspotResults:ref.current};
+    assert.equal(sceneExitIssue(session,scene.id,scene.nextNodeId,exit),undefined);
+    assert.equal(resolveSceneRoute(session,scene.id,scene.nextNodeId,flags).targetId,die===20?'node-s2-cellar-climax':'node-s2-upper-house-combat');
+    assert.equal(reserveExplorationResult(ref,scene,hotspot.id,result.narrative),false);
+   }
+  }
   const active={...state,activeSessionId:session.id};
   const flags:string[]=[],visited:string[]=[],leads:string[]=[],ledger:XpLedgerEntry[]=[];
   let id=session.startNodeId;
