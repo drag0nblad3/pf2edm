@@ -49947,6 +49947,296 @@
         "type": "burst",
         "value": 10
       }
+    },
+    {
+      "sourceId": "spells:YWrfKetOqDwVFut7",
+      "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
+      "name": "Oaken Resilience",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "plant",
+        "wood"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "ally",
+      "targetText": "1 willing creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 2
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 2
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 3
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 2
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 2
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 3
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 4
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 6
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 4
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 4
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 6
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 6
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 9
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 6
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 6
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 9
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 8
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 12
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 8
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 8
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 12
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.damage-defense",
+            "input": {
+              "recipient": "recipient",
+              "defenses": [
+                {
+                  "defense": "resistance",
+                  "damageType": "bludgeoning",
+                  "value": 10
+                },
+                {
+                  "defense": "resistance",
+                  "damageType": "piercing",
+                  "value": 10
+                },
+                {
+                  "defense": "weakness",
+                  "damageType": "fire",
+                  "value": 15
+                }
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch",
+      "manualFollowups": [
+        "The target's fire-triggered free Dismiss is not yet bound."
+      ]
     }
   ]
 }
