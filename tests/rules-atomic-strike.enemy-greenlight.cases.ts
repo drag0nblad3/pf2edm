@@ -79,8 +79,13 @@ const longswordOwner:Combatant={...stowedOwner,weapons:[longsword],heldWeaponHan
 const [longswordProof]=probePartyWeapons(longswordOwner,vault);
 assert.ok(longswordProof.verifiedModes?.includes('versatile'),JSON.stringify(longswordProof));
 assert.ok(!longswordProof.issues.includes('bind:additional-weapon-mode-verification-required'),JSON.stringify(longswordProof));
-const [scimitarProof]=probePartyWeapons({...longswordOwner,weapons:[{...longsword,traits:['Versatile P','Forceful']}]},vault);
-assert.ok(scimitarProof.issues.includes('bind:additional-weapon-mode-verification-required'),'Other unverified traits still block the item');
+const [disarmProof]=probePartyWeapons({...longswordOwner,weapons:[{...longsword,traits:['Versatile P','Disarm']}]},vault);
+assert.ok(disarmProof.issues.includes('bind:additional-weapon-mode-verification-required'),'Other unverified traits still block the item');
+const scimitar={...sword,id:'scimitar',name:'Scimitar',equipmentSourceId:'equipment:probe-scimitar',traits:['Forceful','Sweep']};
+const [scimitarProof]=probePartyWeapons({...stowedOwner,weapons:[scimitar],heldWeaponHands:{scimitar:1},freeHands:1},vault);
+assert.deepEqual(scimitarProof.issues,[],JSON.stringify(scimitarProof));
+assert.deepEqual([...(scimitarProof.verifiedModes??[])].sort(),['forceful','sweep']);
+console.log('Forceful and sweep: second native Strike adds one damage per die, and +1 circumstance only against a different target');
 console.log('Versatile weapon: native Strike picks the alternate damage type against base-type resistance and keeps the base type otherwise');
 
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
