@@ -55,10 +55,10 @@ export function prepareReviewedStrikeExposure(profile:ReviewedAfflictionStagePro
  if(explicitEffectTraitImmunities(recipient,['disease']).length)return null;
  const traits=['disease',...(profile.definition.virulent?['virulent']:[])];
  if(!Number.isSafeInteger(recipient.saves?.fortitude))throw Error('Missing native Fortitude statistic');
- const preflight=resolveEffectSave(recipient,'fortitude',traits,[],authority.originTraits);
+ const preflight=resolveEffectSave(recipient,'fortitude',traits,[],authority.originTraits,undefined,{nowSeconds:clock.nowSeconds},{kind:'exposure'});
  if(preflight.issues.length||!Number.isSafeInteger(preflight.total))throw Error('Unresolved native exposure save');
  const roll=dieRollerFromRandom(random),natural=checkedDie(roll,20);
- const check=resolveRolledEffectSave(recipient,'fortitude',natural,profile.save.dc,traits,[],authority.originTraits);
+ const check=resolveRolledEffectSave(recipient,'fortitude',natural,profile.save.dc,traits,[],authority.originTraits,{effectClock:{nowSeconds:clock.nowSeconds},affliction:{kind:'exposure'}});
  if(check.issues.length||!Number.isSafeInteger(check.rollTotal))throw Error('Unresolved native exposure outcome');
  const resisted=check.degree==='success'||check.degree==='criticalSuccess';
  const onsetRoll=profile.rolledOnset&&!resisted?checkedDie(roll,profile.rolledOnset.dieSides):undefined;
