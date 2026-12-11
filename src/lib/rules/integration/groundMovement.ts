@@ -1,4 +1,4 @@
-import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
+import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb} from './constructCompanion';
 import {reviewedSwimTurn} from '../combat/waterMovement';
 import {jumpCells} from '../combat/jumping';
 import {contactsGroundDuringMove} from '../combat/groundContact';
@@ -40,6 +40,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
   const jumping=mode==='leap'||mode==='quick_jump';
+  const nativeClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
+  if(nativeClimb&&(!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires a commanded construct; no Assurance check'};
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
   if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
@@ -54,7 +56,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   // A path with any actual ground consequence must not fall through to
   // the old board placement (which only checked its final tile).
   const points=(jumping?[cell.path[0],cell.path.at(-1)!]:cell.path).map(key=>{const [x,y]=key.split(',').map(Number);return {x,y,zFt:getTileElevationFt(x,y,tileMap)};});
-  const groundConsequences=contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
+  const groundConsequences=contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
   const fallback=(reason:string):GroundPlan=>({route:groundConsequences||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
