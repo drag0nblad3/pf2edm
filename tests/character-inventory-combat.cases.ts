@@ -213,6 +213,14 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  },()=>{throw Error('Fixed poison stage should not roll duration');},'poison');
  assert.equal(progressed.conditions.find(c=>c.name==='Clumsy')?.value,2);
  assert.equal(progressed.conditions.find(c=>c.affliction)?.affliction?.treatment,undefined);
+ assert.equal(persistentPoisonChoices(progressed.conditions,p.id,6).length,1);
+ const failedPoison=dispatchCombatAction(initialCombatantSnapshot([m,poisoned]),poisonRequest,0,geometry,{next:()=>0}).snapshot;
+ assert.equal(failedPoison.receipts[0]?.status,'completed');
+ assert.equal(persistentPoisonChoices(failedPoison.state[1].conditions,p.id,0).length,0);
+ const expired=advancePersistentAfflictions(progressed.conditions,p.id,36,()=> 'failure',()=>{throw Error('Fixed poison stage should not roll duration');},'poison');
+ assert.equal(expired.conditions.some(c=>c.affliction||c.afflictionGrant),false);
+ assert.equal(persistentPoisonChoices(expired.conditions,p.id,36).length,0);
+
  const poisonVisit=doctorsPoisonVisitRequest('visit-poison',doctor.id,p.id,3,1,'wasp-venom');
  const visitedPoison=dispatchCombatAction(initialCombatantSnapshot([doctor,{...poisoned,x:4}]),poisonVisit,0,geometry,{next:()=>.95}).snapshot;
  assert.equal(visitedPoison.receipts[0]?.status,'completed');
