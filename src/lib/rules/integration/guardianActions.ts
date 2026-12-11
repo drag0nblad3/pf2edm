@@ -13,7 +13,10 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {hasCondition} from '../combat/conditionState';
-import {planGroundMovement,type GroundGeometry} from './groundMovement';
+import {projectGroundMove,type GroundGeometry} from './groundMovement';
+import {safeDelegatedMove} from './delegatedTacticMovement';
+import {computeReachableCells} from '../combat/reachability';
+import type {StrikeGeometry} from './atomicStrike';
 import type {NumericModifier} from '../resolution/modifiers';
 
 export const TAUNT='actions:4DYFJ4TUsNkgFBDb';
@@ -71,49 +74,75 @@ export function settleTauntedHostileAction(state:readonly Combatant[],attackerId
  for(const guardianId of guardians)next=settleCombatConditionGrants(next,attackerId,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:attackerId}],{sourceId:guardianId,applicationId:occurrenceId});
  return next;
 }
-const physical=(p:DamagePacket)=>p.amount>0&&['bludgeoning','piercing','slashing'].includes(p.type.toLowerCase());
-/** Only preflight the physical packet redirect; the damage window must
- * perform accepted movement and reaction payment before recalculating IWR.
- * No mutation or damage is performed by this function. */
-export function guardianInterceptOptions(state:readonly Combatant[],guardianId:string,allyId:string,attackerId:string|undefined,packets:readonly DamagePacket[],g:GroundGeometry){
+const interceptSource={id:INTERCEPT_ATTACK,kind:'class' as const,name:'Intercept Attack'};
+const interceptReaction={id:INTERCEPT_ATTACK,traits:['guardian']};
+type InterceptOption={x:number;y:number;mode:'stay'|'step'|'stride';path:readonly string[]};
+function interceptEligible(state:readonly Combatant[],guardianId:string,allyId:string,packets:readonly DamagePacket[],encounterId?:string){
  const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
- if(!actor||!ally||actor.id===ally.id||ally.defeated||ally.side==='enemy'||!ownsIntercept(actor)||!combatReactionEligible(actor,{id:INTERCEPT_ATTACK,traits:['guardian']})||!packets.some(physical))return [];
+ return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&(combatReactionEligible(actor,interceptReaction)||guardianRestrictedReactionEligible(actor,interceptReaction,encounterId))&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId);
+}
+/** Offer only routes the shared immediate delegated-movement port can settle.
+ * A threatened Stride, fall, hazard, hidden or mounted route remains deferred.
+ * A taunted source allows Stride only if no Step can reach adjacency. */
+export function guardianInterceptOptions(state:readonly Combatant[],guardianId:string,allyId:string,attackerId:string|undefined,packets:readonly DamagePacket[],g:GroundGeometry):InterceptOption[]{
+ const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
+ if(!actor||!ally||!interceptEligible(state,guardianId,allyId,packets,g.encounter.id))return [];
  const taunted=!!attackerId&&tauntedEnemy(actor)===attackerId;
  const distance=creatureDistanceFt(actor,ally);
  if(distance>(taunted?15:10))return [];
- const candidates:{x:number;y:number;mode:'stay'|'step'|'stride';path:readonly string[]}[]=[];
- if(distance<=5)candidates.push({x:actor.x,y:actor.y,mode:'stay',path:[]});
- for(let y=Math.max(0,ally.y-4);y<Math.min(g.encounter.gridHeight,ally.y+5);y++)for(let x=Math.max(0,ally.x-4);x<Math.min(g.encounter.gridWidth,ally.x+5);x++){
-  if(x===actor.x&&y===actor.y||creatureDistanceFt({...actor,x,y},ally)>5)continue;
-  const step=planGroundMovement(state,actor.id,'step',x,y,g);
-  if(step.route==='resolver')candidates.push({x,y,mode:'step',path:step.path});
-  else if(taunted){const stride=planGroundMovement(state,actor.id,'stride',x,y,g);if(stride.route==='resolver')candidates.push({x,y,mode:'stride',path:stride.path});}
- }
- return candidates;
+ const stay:InterceptOption[]=distance<=5?[{x:actor.x,y:actor.y,mode:'stay',path:[]}]:[];
+ if(!g.strike)return stay;
+ const adjacent=(x:number,y:number,zFt:number)=>creatureDistanceFt({...actor,x,y,zFt},ally)<=5;
+ const endpoints=(mode:'step'|'stride')=>[...computeReachableCells(actor,g.encounter,g.tileMap,[...state],mode)].flatMap(([key,cell])=>{
+  const [x,y]=key.split(',').map(Number);
+  const zFt=g.tileMap.get(key)?.elevationFt??0;
+  return (x!==actor.x||y!==actor.y)&&adjacent(x,y,zFt)?[{x,y,path:cell.path}]:[];
+ });
+ const steps=endpoints('step');
+ const mode=taunted&&!stay.length&&!steps.length?'stride':'step';
+ const routes=(mode==='step'?steps:endpoints('stride')).flatMap(p=>{
+  const route=safeDelegatedMove(state,guardianId,mode,p.x,p.y,g.strike!,p.path);
+  return route&&adjacent(route.x,route.y,route.zFt)?[{x:route.x,y:route.y,mode,path:route.path}]:[];
+ });
+ return [...stay,...routes];
 }
-
-/** Ordinary adjacent Intercept is a pre-IWR redirect. Movement variants
- * require the shared delegated movement continuation before admission. */
-const interceptSource={id:INTERCEPT_ATTACK,kind:'class' as const,name:'Intercept Attack'};
-const interceptReaction={id:INTERCEPT_ATTACK,traits:['guardian']};
 function stationaryIntercept(state:readonly Combatant[],guardianId:string,allyId:string,packets:readonly DamagePacket[],encounterId?:string){
- const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
- return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&(combatReactionEligible(actor,interceptReaction)||guardianRestrictedReactionEligible(actor,interceptReaction,encounterId))&&creatureDistanceFt(actor,ally)<=5&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId);
+ const a=state.find(c=>c.id===guardianId),b=state.find(c=>c.id===allyId);
+ return !!a&&!!b&&creatureDistanceFt(a,b)<=5&&interceptEligible(state,guardianId,allyId,packets,encounterId);
 }
-export function guardianRedirectCandidates(state:readonly Combatant[],event:RuleEvent,encounterId?:string):ReactionChoice[]{
- const packets=event.data.packets as unknown as DamagePacket[];
+const choiceId=(eventId:string,guardianId:string,option:InterceptOption)=>JSON.stringify(option.mode==='stay'?[eventId,guardianId,INTERCEPT_ATTACK]:[eventId,guardianId,INTERCEPT_ATTACK,option.mode,option.x,option.y]);
+function interceptOptionsForEvent(state:readonly Combatant[],event:RuleEvent,guardianId:string,encounterId?:string,g?:StrikeGeometry):InterceptOption[]{
+ const packets=event.data.packets as unknown as DamagePacket[],allyId=event.targetIds[0];
  if(event.type!=='damage.before'||event.data.window!=='redirect'||event.actionId!=='basic:strike'||event.instance?.mode!=='ordinary'||event.targetIds.length!==1||!rawPhysicalRedirectPackets(packets))return [];
- return state.filter(c=>stationaryIntercept(state,c.id,event.targetIds[0],packets,encounterId)).map(c=>({id:JSON.stringify([event.id,c.id,INTERCEPT_ATTACK]),eventId:event.id,reactorId:c.id,actionId:INTERCEPT_ATTACK}));
+ if(g&&g.encounter.id===encounterId)return guardianInterceptOptions(state,guardianId,allyId,event.actorId,packets,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
+ const a=state.find(c=>c.id===guardianId);
+ return a&&stationaryIntercept(state,guardianId,allyId,packets,encounterId)?[{x:a.x,y:a.y,mode:'stay',path:[]}]:[];
 }
-export function guardianRedirectChange(state:readonly Combatant[],choice:ReactionChoice,event:RuleEvent,encounterId?:string):StateChange{
- if(!guardianRedirectCandidates(state,event,encounterId).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId&&c.actionId===choice.actionId))throw Error('Intercept no longer eligible');
+export function guardianRedirectCandidates(state:readonly Combatant[],event:RuleEvent,encounterId?:string,g?:StrikeGeometry):ReactionChoice[]{
+ return state.flatMap(c=>interceptOptionsForEvent(state,event,c.id,encounterId,g).map(option=>({id:choiceId(event.id,c.id,option),eventId:event.id,reactorId:c.id,actionId:INTERCEPT_ATTACK})));
+}
+export function guardianRedirectChange(state:readonly Combatant[],choice:ReactionChoice,event:RuleEvent,encounterId?:string,g?:StrikeGeometry):StateChange{
+ const option=interceptOptionsForEvent(state,event,choice.reactorId,encounterId,g).find(p=>choiceId(event.id,choice.reactorId,p)===choice.id);
+ if(!option||choice.eventId!==event.id||choice.actionId!==INTERCEPT_ATTACK)throw Error('Intercept no longer eligible');
  const actor=state.find(c=>c.id===choice.reactorId)!;
  const restricted=guardianRestrictedReactionEligible(actor,interceptReaction,encounterId);
- return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets,...(restricted&&encounterId?{restricted:true,encounterId}: {})}};
+ return {id:choice.id+':redirect',type:'strike.redirect-recipient',entityId:choice.reactorId,source:interceptSource,data:{eventId:event.id,originalTargetId:event.targetIds[0],packets:event.data.packets,...(option.mode!=='stay'?{attackerId:event.actorId,mode:option.mode,x:option.x,y:option.y,path:[...option.path]}:{}),...(restricted&&encounterId?{restricted:true,encounterId}: {})}};
 }
-export function applyGuardianRedirectChange(state:readonly Combatant[],change:StateChange,encounterId?:string):Combatant[]{
+export function applyGuardianRedirectChange(state:readonly Combatant[],change:StateChange,encounterId?:string,g?:StrikeGeometry):Combatant[]{
  const d=change.data,packets=d.packets as unknown as DamagePacket[];
- if(change.type!=='strike.redirect-recipient'||change.source.id!==INTERCEPT_ATTACK||typeof d.eventId!=='string'||typeof d.originalTargetId!=='string'||change.id!==JSON.stringify([d.eventId,change.entityId,INTERCEPT_ATTACK])+':redirect'||!stationaryIntercept(state,change.entityId,d.originalTargetId,packets,encounterId))throw Error('Invalid Intercept reaction receipt');
+ if(change.type!=='strike.redirect-recipient'||change.source.id!==INTERCEPT_ATTACK||typeof d.eventId!=='string'||typeof d.originalTargetId!=='string'||!interceptEligible(state,change.entityId,d.originalTargetId,packets,encounterId))throw Error('Invalid Intercept reaction receipt');
+ let working=[...state];
+ if(d.mode===undefined){
+  if(change.id!==JSON.stringify([d.eventId,change.entityId,INTERCEPT_ATTACK])+':redirect'||!stationaryIntercept(state,change.entityId,d.originalTargetId,packets,encounterId))throw Error('Invalid stationary Intercept');
+ }else{
+  if(!g||g.encounter.id!==encounterId||typeof d.attackerId!=='string'||!state.some(c=>c.id===d.attackerId)||typeof d.x!=='number'||typeof d.y!=='number'||(d.mode!=='step'&&d.mode!=='stride')||!Array.isArray(d.path)||d.path.some(p=>typeof p!=='string'))throw Error('Missing Intercept movement authority');
+  const option=guardianInterceptOptions(state,change.entityId,d.originalTargetId,d.attackerId,packets,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).find(p=>p.mode===d.mode&&p.x===d.x&&p.y===d.y&&JSON.stringify(p.path)===JSON.stringify(d.path));
+  if(!option||option.mode==='stay'||change.id!==choiceId(d.eventId,change.entityId,option)+':redirect')throw Error('Invalid Intercept route');
+  const plan=safeDelegatedMove(state,change.entityId,option.mode,option.x,option.y,g,option.path);
+  if(!plan)throw Error('Intercept movement no longer safe');
+  working=projectGroundMove(state,change.entityId,plan,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
+  if(!stationaryIntercept(working,change.entityId,d.originalTargetId,packets,encounterId))throw Error('Intercept must finish adjacent');
+ }
  if(d.restricted===true&&(!encounterId||d.encounterId!==encounterId))throw Error('Invalid restricted Intercept clock');
- return state.map(c=>c.id===change.entityId?(d.restricted===true?spendGuardianRestrictedReaction(c,interceptReaction,encounterId):spendCombatReaction(c,interceptReaction)):c);
+ return working.map(c=>c.id===change.entityId?(d.restricted===true?spendGuardianRestrictedReaction(c,interceptReaction,encounterId):spendCombatReaction(c,interceptReaction)):c);
 }
