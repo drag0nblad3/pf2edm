@@ -258,7 +258,7 @@ export function getEffectiveAC(
     if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical'))coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
   }
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const composed=stanceAcModifiers(target).item===0?stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments):undefined;
+  const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const resolved=composed??stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
