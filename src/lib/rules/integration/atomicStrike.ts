@@ -11,6 +11,7 @@ import {magicShieldHardnessFor} from './magicShieldBlock';
 import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
+import {ELBOW_BREAKER,elbowBreakerAvailable,elbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX,suplexAvailable,suplexSettlement} from './wrestlerSuplex';
 import {applyStrikeChange} from './strikeChanges';
 export {applyStrikeChange} from './strikeChanges';
@@ -187,6 +188,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
  if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];
  if((actionId===BRUTISH_SHOVE||actionId===DRAGGING_STRIKE)&&(mode!=='ordinary'||!fighterManeuverStrikeAvailable(a,w,actionId)||geometry.turnOwnerId!==a.id))return ['Requires acquired Press feat, prior attack and eligible melee weapon grip on own turn'];
+ if(actionId===ELBOW_BREAKER&&(mode!=='ordinary'||!elbowBreakerAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Elbow Breaker requires an owned feat, unarmed melee Strike, your held target and one supported enemy weapon'];
  if(actionId===SUPLEX&&(mode!=='ordinary'||!suplexAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Suplex requires an owned feat, unarmed melee Strike and your held target'];
  if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
@@ -351,6 +353,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ if(instance.actionId===ELBOW_BREAKER&&hit){
+   const rider=elbowBreakerSettlement(instance.id,attacker,target,weaponId,check.degree==='criticalSuccess');
+   working=applyStrikeChange(working,rider);changes.push(rider);
+   if(!explicitConditionImmunity(target,{name:'Disarmed'}))events.push({...event(instance,'condition.apply',targetId,{condition:'Disarmed',value:check.degree==='criticalSuccess'?2:1}),id:rider.id,actionId:ELBOW_BREAKER});
+ }
  if(instance.actionId===SUPLEX){
    const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,check.degree);
    working=applyStrikeChange(working,release);changes.push(release);
