@@ -9,6 +9,7 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  const {activeCombatant:a,storedCombatants,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,canPay}=context;
  const [createMode,setCreateMode]=useState<'two'|'stride'>('two'),[createDestination,setCreateDestination]=useState('');
  const [first,setFirst]=useState(''),[second,setSecond]=useState(''),[third,setThird]=useState(''),[size,setSize]=useState<'Small'|'Medium'>('Medium'),[thrallId,setThrallId]=useState(''),[destination,setDestination]=useState('');
+ const [strikeTarget,setStrikeTarget]=useState(''),[damageType,setDamageType]=useState('bludgeoning');
  if(!a||!thrallProfile(a))return null;
  const g=boardStrikeGeometry(),snapshot=liveThrallSnapshot(storedCombatants);
  const squares:{key:string;x:number;y:number}[]=[];
@@ -24,6 +25,11 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
  const routes=chosen?thrallStrideOptions(storedCombatants,a.id,chosen.id,g):[];
  const route=routes.find(p=>p.x+','+p.y===destination);
  const posture=chosen?{thrallId:chosen.id,posture:chosen.prone?'stand' as const:'drop-prone' as const}:undefined;
+ const damageTypes=thrallProfile(a)!.damageTypes;
+ const selectedDamage=damageTypes.includes(damageType)?damageType:damageTypes[0];
+ const strikeTargets=chosen?storedCombatants.filter(c=>nativeThrallAvailable(storedCombatants,a.id,COMMAND_THRALL,{thrallId:chosen.id,strikeTargetId:c.id,damageType:selectedDamage},g)):[];
+ const selectedTarget=strikeTargets.find(c=>c.id===strikeTarget);
+ const strikeChoice=chosen&&selectedTarget?{thrallId:chosen.id,strikeTargetId:selectedTarget.id,damageType:selectedDamage}:undefined;
  const run=(id:string,choice:Parameters<typeof thrallActionRequest>[3])=>dispatchBoardTransaction(thrallActionRequest('board:thrall:'+(++pilotSequence.current),a.id,id,choice),boardStrikeGeometry());
  const select=(label:string,value:string,change:(v:string)=>void)=><label className="block">{label}<select className="block w-full bg-[#11141B] border rounded p-1" value={value} onChange={e=>change(e.target.value)}><option value="">Choose square</option>{squares.map(p=><option key={p.key} value={p.key}>{p.x+1}, {p.y+1}</option>)}</select></label>;
  return <div className="rounded border border-violet-400/50 p-2 space-y-2 text-xs">
@@ -37,7 +43,10 @@ export function NecromancerThrallActions({context}:{context:TacticalBoardViewCon
   {chosen?<><select aria-label="Thrall" className="block w-full bg-[#11141B] border rounded p-1" value={chosen.id} onChange={e=>{setThrallId(e.target.value);setDestination('');}}>{a.thralls!.map((t,i)=><option key={t.id} value={t.id}>T{i+1}: {t.x+1}, {t.y+1} · {t.duration.remaining} rounds{t.prone?' · Prone':''}</option>)}</select>
   <select aria-label="Movement destination" className="block w-full bg-[#11141B] border rounded p-1" value={route?destination:''} onChange={e=>setDestination(e.target.value)}><option value="">Choose destination</option>{routes.map(p=><option key={p.x+','+p.y} value={p.x+','+p.y}>{p.x+1}, {p.y+1}</option>)}</select>
   <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!route||!canPay(a,1)} onClick={()=>route&&run(COMMAND_THRALL,{thrallId:chosen.id,destination:route,...(chosen.prone?{mode:'crawl' as const}:{})})}>Command {chosen.prone?'Crawl':'Stride'}</button>
-  {posture&&<button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!nativeThrallAvailable(storedCombatants,a.id,COMMAND_THRALL,posture,g)} onClick={()=>{run(COMMAND_THRALL,posture);setDestination('');}}>Command {chosen.prone?'Stand':'Drop Prone'}</button>}</>:<p>No active thralls.</p>}
+  {posture&&<button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!canPay(a,1)||!nativeThrallAvailable(storedCombatants,a.id,COMMAND_THRALL,posture,g)} onClick={()=>{run(COMMAND_THRALL,posture);setDestination('');}} >Command {chosen.prone?'Stand':'Drop Prone'}</button>}
+  <label className="block">Strike damage type<select className="block w-full bg-[#11141B] rounded border" value={selectedDamage} onChange={e=>setDamageType(e.target.value)}>{damageTypes.map(t=><option key={t}>{t}</option>)}</select></label>
+  <label className="block">Strike target<select className="block w-full bg-[#11141B] rounded border" value={selectedTarget?.id??''} onChange={e=>setStrikeTarget(e.target.value)}><option value="">Choose adjacent enemy</option>{strikeTargets.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+  <button type="button" className="border rounded p-2 disabled:opacity-40" disabled={!strikeChoice||!canPay(a,1)} onClick={()=>strikeChoice&&run(COMMAND_THRALL,strikeChoice)}>Command Strike</button></>:<p>No active thralls.</p>}
   <p>Other commands, enemy targeting and destruction effects requiring a choice remain manual.</p>
  </div>;
 }
