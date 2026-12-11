@@ -1,3 +1,4 @@
+import {TURRET_ACTION,turretEligible,turretActive} from '../lib/rules/integration/constructCompanion';
 import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroundSense';
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
@@ -89,6 +90,14 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         if(!dispatchBoardTransaction(autonomousConstructRequest('board:autonomous:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry()))return;
                         setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
                       }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Autonomous {comp.name.split(' ')[0]} (Stride/Strike)</button>;
+                  })}
+                  {linkedCompanions.filter(comp=>comp.commandedThisTurn&&turretEligible(comp)).map(comp=>{
+                    const request={id:'preview:turret:'+comp.id,actorId:comp.id,actionId:TURRET_ACTION,targetIds:[]};
+                    const geometry=boardStrikeGeometry();
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,request,geometry);
+                    return <button key={'turret-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>{if(dispatchBoardTransaction({...request,id:'board:turret:'+(++pilotSequence.current)},boardStrikeGeometry()))setMoveMode('none');}}
+                      className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{turretActive(comp)?'Retract turret':'Deploy turret'} (1◆)</button>;
                   })}
                   {linkedCompanions.filter(comp=>comp.commandedThisTurn&&constructTremorsenseRange(comp,combatants)!==undefined).map(comp=>{
                     const geometry=boardStrikeGeometry();
