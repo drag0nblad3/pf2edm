@@ -1,3 +1,4 @@
+import {acquireMagicalScholastics} from './rules/spellcasting/archetypeInnateCantrips';
 import {findDedication} from '../data/archetypes/dedications';
 import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
@@ -221,7 +222,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
         acquiredCharacter={...acquiredCharacter,feats:[...acquiredCharacter.feats,{...child,slot:'Granted by '+feat.n}]};
     }
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
-    const next=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
+    const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
+    const next=weaponProjected&& (feat.sourceId==='feats:AuIE19F9rY3YvXf6'?acquireMagicalScholastics(weaponProjected):weaponProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
