@@ -149,6 +149,29 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:K1sodTXiNV4NumOS",
+      "name": "Name Pendant",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/name-pendant.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "item:magical",
+            "item:trait:mental"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:KFWi1lxXJi46VDmz",
       "name": "Mirror Goggles (Moderate)",
       "usage": "worneyepiece",
@@ -261,6 +284,28 @@
           "value": 1,
           "predicate": [
             "item:trait:light"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:VaBeln7Uy8wHiQVW",
+      "name": "Boots of the Dead",
+      "usage": "wornshoes",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/boots-of-the-dead.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "forced-movement"
           ]
         }
       ],
@@ -416,6 +461,39 @@
         }
       ],
       "unhandled": 3
+    },
+    {
+      "id": "equipment:jroRwrcUuYg9m1YU",
+      "name": "Golden Greaves",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Battlecry!",
+      "file": "equipment/golden-greaves.json",
+      "saveModifiers": [
+        {
+          "index": 1,
+          "selectors": [
+            "fortitude-dc"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "forced-movement"
+          ]
+        },
+        {
+          "index": 2,
+          "selectors": [
+            "reflex-dc"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inflicts:prone"
+          ]
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:ksNUlyRHFUSK9xmz",

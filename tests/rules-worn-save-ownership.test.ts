@@ -18,7 +18,8 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical"]);
+const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
  for(const tier of [0,1,2,3] as const){
@@ -71,7 +72,7 @@ console.log('Worn save ownership: '+catalog.records.length+' sources, '+contexts
 
 
 import {resolveWornItemModifier,projectWornSkillState} from '../src/lib/rules/imports/wornItemModifiers';
-import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/rules/combat/statistics';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
 import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
 const scoped=[
  ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','athletics','leap'],
@@ -87,7 +88,7 @@ const scoped=[
  ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","grapple"],
  ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","reposition"],
  ["equipment:oC4ZMEdBJ3ia4ALm","Cloak of Repute","diplomacy","make-an-impression"],
- ["equipment:fvtbXlaadwtnTLnL","Coral Aspect",["athletics"],"swim"],
+ ["equipment:fvtbXlaadwtnTLnL","Coral Aspect","athletics","swim"],
  ["equipment:wRZGJohTF0FFJBrq","Diver's Gloves (Lesser)","athletics","swim"],
 ] as const;
 for(const [id,name,skill,action] of scoped){
@@ -136,3 +137,33 @@ console.log('Seven common worn source profiles: exact action/sense, ownership, n
  assert.equal(resolveRolledEffectSave(decode(actor,active),'fortitude',10,20,['inhaled','poison']).total,resolveRolledEffectSave(actor,'fortitude',10,20,['inhaled','poison']).total);
 }
 console.log('Additional low-level worn check and save scopes exercised');
+
+{
+ const make=(name:string,id:string)=>{const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};const active=setWornItemRule(sheet,id,true);return {actor:spawn(active),plain:spawn(sheet),active};};
+ const boots=make('Boots of the Dead','equipment:VaBeln7Uy8wHiQVW');
+ const greaves=make('Golden Greaves','equipment:jroRwrcUuYg9m1YU');
+ const pendant=make('Name Pendant','equipment:K1sodTXiNV4NumOS');
+ for(const save of keys){
+  const roll=(actor:Combatant,movement?:{forcedMovement?:boolean;inflictsProne?:boolean})=>resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{movement}).total;
+  assert.equal(roll(boots.actor,{forcedMovement:true}),roll(boots.plain)+1);
+  assert.equal(roll(boots.actor,{inflictsProne:true}),roll(boots.plain));
+  assert.equal(roll(greaves.actor,{forcedMovement:true,inflictsProne:true}),roll(greaves.plain));
+  assert.equal(resolveRolledEffectSave(boots.actor,save,10,20,['forced-movement']).total,roll(boots.plain));
+  const mental=(actor:Combatant,magical?:boolean,traits:string[]=['mental'])=>resolveRolledEffectSave(actor,save,10,20,traits,[],undefined,{magical}).total;
+  assert.equal(mental(pendant.actor,true),mental(pendant.plain,true)+1);
+  assert.equal(mental(pendant.actor,false),mental(pendant.plain,false));
+  assert.equal(mental(pendant.actor,undefined,['mental','magical']),mental(pendant.plain));
+  assert.equal(mental(pendant.actor,true,['fear']),mental(pendant.plain,true,['fear']));
+  assert.equal(mental(decode(pendant.actor,pendant.active),true),mental(pendant.actor,true));
+ }
+ for(const action of ['shove','reposition'] as const){
+  assert.equal(maneuverDefenseDC(boots.actor,'fortitude',action),maneuverDefenseDC(boots.plain,'fortitude',action)+1);
+  assert.equal(maneuverDefenseDC(greaves.actor,'fortitude',action),maneuverDefenseDC(greaves.plain,'fortitude',action)+1);
+ }
+ assert.equal(maneuverDefenseDC(boots.actor,'reflex','trip'),maneuverDefenseDC(boots.plain,'reflex','trip'));
+ assert.equal(maneuverDefenseDC(greaves.actor,'reflex','trip'),maneuverDefenseDC(greaves.plain,'reflex','trip')+1);
+ assert.equal(maneuverDefenseDC(greaves.actor,'reflex','disarm'),maneuverDefenseDC(greaves.plain,'reflex','disarm'));
+ assert.equal(getEffectiveSave(boots.actor,'fortitude'),getEffectiveSave(boots.plain,'fortitude'));
+ assert.equal(getEffectiveSave(greaves.actor,'reflex'),getEffectiveSave(greaves.plain,'reflex'));
+}
+console.log('Outcome-specific worn defenses: forced movement, Prone DC and magical mental effect scope');
