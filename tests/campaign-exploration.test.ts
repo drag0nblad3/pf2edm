@@ -223,3 +223,5 @@ assert.equal(resolveExplorationCheck(h,[afflicted],'auto')?.modifier,6);
 assert.equal(resolveChallengeCheck(afflicted,'arcana',18,()=>12)?.degree,'success');
 assert.equal(resolveExplorationCheck(h,[{...afflicted,persistentConditions:[{name:'Paralyzed'}]}],'auto'),undefined);
 
+
+import './session-illumination.cases';

@@ -850,6 +850,7 @@ import { SessionTimePanel } from './SessionTimePanel';
 import { SessionXpLedger } from './SessionXpLedger';
 import { SessionOutfitterView } from './SessionOutfitterView';
 import { SessionRecoveryView } from './SessionRecoveryView';
+import {SessionIlluminationView} from './SessionIlluminationView';
 import { SessionExplorationView } from './SessionExplorationView';
 import { SessionHubView } from './SessionHubView';
 import { SessionConversationView } from './SessionConversationView';
@@ -883,6 +884,7 @@ const SessionRunnerReady: React.FC<SessionRunnerReadyProps> = (props) => {
 
       <SessionOutfitterView context={context}/>
 
+      <SessionIlluminationView context={context}/>
       <SessionRecoveryView context={context}/>
 
       <SessionExplorationView context={context}/>

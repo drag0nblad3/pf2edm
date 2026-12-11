@@ -96,9 +96,12 @@ assert.equal(double.snapshot.state[0].attacksThisTurn,3);
 // child feat on the saved sheet (e.g. after acquiring it during advancement).
 const dedicatedDual={...dual,level:2,feats:[classifyImportedFeat('Dual-Weapon Warrior Dedication','Archetype',2)]};
 const dedicatedDouble=dispatchCombatAction(initialCombatantSnapshot([dedicatedDual,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42));
-assert.equal(dedicatedDouble.snapshot.receipts[0]?.status,'completed');
+assert.ok(dedicatedDouble.route.route==='resolver'&&dedicatedDouble.route.result.status==='completed',JSON.stringify(dedicatedDouble.route));
 assert.equal(dedicatedDouble.snapshot.state[0].actionsRemaining,1);
 assert.equal(dedicatedDouble.snapshot.state[0].attacksThisTurn,3);
+const dedicationChecks=dedicatedDouble.snapshot.receipts[0].events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+assert.deepEqual(dedicationChecks.map(e=>e.data.map),[1,1]);
+assert.equal(dedicationChecks[1].data.bonus,Number(dedicationChecks[0].data.bonus)-3);
 const unlinkedDual={...dedicatedDual,feats:dedicatedDual.feats.map(f=>({...f,id:'unlinked',publishedFeatSourceId:undefined,sourceLink:undefined}))};
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([unlinkedDual,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
 export const doubleEvents=double.snapshot.receipts[0].events;
