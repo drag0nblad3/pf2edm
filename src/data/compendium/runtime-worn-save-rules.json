@@ -359,6 +359,28 @@
       "unhandled": 3
     },
     {
+      "id": "equipment:ksNUlyRHFUSK9xmz",
+      "name": "Earplugs",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Guns & Gears",
+      "file": "equipment/earplugs.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "circumstance",
+          "value": 2,
+          "predicate": [
+            "auditory"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:rqJzQawe3CbXiWnG",
       "name": "Bands of Force (Major)",
       "usage": "wornarmbands",
