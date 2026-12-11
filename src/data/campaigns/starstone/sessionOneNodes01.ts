@@ -60,9 +60,10 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-faction-banners',
-          label: 'Check the Six Faction Banners & Quartermaster Cart',
+          label: 'Check the Six Faction Banners & Request Spare Supplies',
           description:
-            'Banners of the Grand Archive, Envoy’s Alliance, Horizon Hunters, Radiant Oath, Verdant Wheel, and Vigilant Seal snap above the supply cart.',
+            'Banners of the Grand Archive, Envoy’s Alliance, Horizon Hunters, Radiant Oath, Verdant Wheel, and Vigilant Seal snap above the supply cart. Ask Bramble to spare gear for your Confirmation.',
+          checkAction: 'request',
           skill: 'diplomacy',
           dc: 14,
           setFlagOnSuccess: 'lodge_supplies_granted',
