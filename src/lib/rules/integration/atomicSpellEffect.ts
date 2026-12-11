@@ -184,7 +184,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
-   if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger(state,request.actorId,g.round)!==state)
+   if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))
     changes.push({id:request.id+':hex-patron',type:'spell.hex-patron',entityId:request.actorId,source:actualSource,data:{round:g.round}});
    return changes;
   },
@@ -192,11 +192,11 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
     if(change.type==='spell.composition-replace'){
      if(!primitive||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');
-     return clearBardComposition(state,change.entityId);
+     return clearBardComposition([...state],change.entityId);
     }
     if(change.type==='spell.hex-patron'){
      if(!primitive||!spell||!witchHex(spell)||change.id!==request.id+':hex-patron'||change.entityId!==request.actorId||change.data.round!==g.round||change.source.id!==actualSource.id)throw Error('Unbound hex patron receipt');
-     return openWitchPatronTrigger(state,change.entityId,g.round);
+     return openWitchPatronTrigger([...state],change.entityId,g.round);
     }
    if(!selection||!spell||(!definition&&!marker&&!primitive))throw Error('Effect definition unavailable');
    if(change.type==='spell.debit'){

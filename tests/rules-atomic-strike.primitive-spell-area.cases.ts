@@ -32,7 +32,7 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  }
  if(name==="Eagle's Cry"){
   assert.equal(option.spell.saveOutcomes?.success.conditions[0]?.value,1);
-  for(const id of request.targetIds){const hit=result.snapshot.state.find(c=>c.id===id)!;assert.equal(hit.conditions.find(c=>c.name==='Frightened')?.value,2);assert.ok(hit.conditions.some(c=>c.name==='Fleeing'&&c.durationRounds===1));}
+  for(const id of request.targetIds){const hit:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===id)!;assert.equal(hit.conditions.find(c=>c.name==='Frightened')?.value,2);assert.ok(hit.conditions.some(c=>c.name==='Fleeing'&&c.durationRounds===1));}
  }
  if(name==='Arrow Salvo')for(const id of request.targetIds)assert.ok(result.snapshot.state.find(c=>c.id===id)?.conditions.some(c=>c.name==='Prone'));
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);

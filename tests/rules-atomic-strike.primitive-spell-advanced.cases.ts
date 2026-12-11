@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {tickConditionDurations} from '../src/lib/combatEngine';
+import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
+
+import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
+import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
+// Explicit nonbasic saves settle immediate damage and persistent riders once.
+for(const [name,rank,tradition,focus,expectedDamage,expectedPersistent] of [
+ ['Puff of Poison',0,'arcane',false,4,'4d4'],
+ ['Combustion',3,'focus',true,16,'4d6'],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,5,focus);
+ const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:'arcane' as const,spellDC:25,slotsMax:{},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly,name);
+ const request=compiledEffectSpellRequest('primitive-persistent-save:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.15});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[1].currentHp,100-expectedDamage);
+ assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Persistent Damage'),name);
+ assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
+ assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent?.[0]?.formula,expectedPersistent,name);
+ if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+}
+
+// Day's Weight: distinct source-owned duration and native recovery, living target only.
+{
+ const spell=resolvePrimitiveSpell("Day's Weight",3,'arcane',5);
+ const caster={...spellHero,level:5,heroPoints:0,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,voidHealing:false,traits:[],conditions:[],currentHp:100,maxHp:100};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==="Day's Weight")!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const request=compiledEffectSpellRequest('native-days-weight',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const applied=result.snapshot.state[1].conditions;
+ assert.equal(applied.find(c=>c.name==='Fatigued')?.durationRounds,undefined);
+ assert.ok(applied.some(c=>c.name==='Fatigued'));
+ const weak=applied.find(c=>c.name==='Enfeebled');
+ assert.equal(weak?.value,2);assert.equal(weak?.durationRounds,10);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ const invalid=initialCombatantSnapshot([caster,{...target,traits:['construct']}]);
+ assert.equal(previewCompiledEffectSpell(invalid,request,spellGeometry).allowed,false);
+}
+
+
+ // Stop Heart: reviewed grouped damage and an intrinsic (not timed) condition.
+ for(const rank of [8,10]){
+  const spell=resolvePrimitiveSpell('Stop Heart',rank,'divine',2*rank-1);
+  const caster={...spellHero,level:2*rank-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  const target={...saveEnemy,x:caster.x+1,y:caster.y,currentHp:100,maxHp:100,tempHp:0,voidHealing:false,traits:[],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+  const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+  assert.ok(option);assert.equal(option.spell.manualOnly,false);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+  assert.equal(option.spell.saveOutcomes?.success.conditions[0]?.value,1);
+  assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.value,2);
+  assert.equal(option.spell.saveOutcomes?.criticalSuccess.damageMultiplier,0);
+  const request=compiledEffectSpellRequest('native-stop-heart:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(result.snapshot.state[1].currentHp,100-2*(rank+2));
+  const sick=result.snapshot.state[1].conditions.find(c=>c.name==='Sickened');
+  assert.equal(sick?.value,3);assert.equal(sick?.spellDC,30);assert.equal(sick?.durationRounds,undefined);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+  const invalid=initialCombatantSnapshot([caster,{...target,traits:['undead'],voidHealing:true}]);
+  assert.equal(previewCompiledEffectSpell(invalid,request,spellGeometry).allowed,false);
+  const lethal=executeCompiledEffectSpell(initialCombatantSnapshot([caster,{...target,currentHp:1}]),request,0,spellGeometry,{next:()=>.01});
+  assert.equal(lethal.status,'completed',JSON.stringify(lethal));
+  assert.equal(lethal.snapshot.state[1].currentHp,0);
+  assert.equal(lethal.snapshot.state[1].conditions.some(c=>c.name==='Sickened'),false);
+ }
+

@@ -1,0 +1,50 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
+import {isJson,isRecord,equalJson} from '../core/predicates';
+import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveRecurringHealing,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
+import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import {effectiveSpellRank} from './spellChecks';
+import type {ProjectileRule} from './spellAllocation';
+import {ownsPsiCantrip} from '../spellcasting/psychicCantrips';
+import data from '../../../data/compendium/primitive-spell-actions.json';
+
+const rows=data.records;
+/** Select a pinned declarative program by source, rank and mode. */
+export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string){
+ const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
+ const allocated=row&&'allocation' in row?row.allocation:undefined;
+ const vital=row&&'vitality' in row?row.vitality:undefined;
+ const area=row&&'area' in row?row.area:undefined,actionTargets=!!row&&'actionTargets' in row&&row.actionTargets===true;
+ const grantOwned=!!row&&row.cantrip&&!row.focus&&row.traditions.length===0&&(row.traits as readonly string[]).includes('psychic')&&caster.spellcasters?.some(sc=>ownsPsiCantrip(caster,sc,spell)&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId&&s.isCantrip&&s.name===row.name));
+ if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==1||
+  hit.r!==row.baseRank||(vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
+  spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect||spell.conditionApplied||
+  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned||
+  !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
+ const rank=effectiveSpellRank(spell,caster.level),selected='castChoice' in row&&row.castChoice!==undefined;
+ const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;
+ if('secondaryRecipient' in row&&row.secondaryRecipient&&!secondaryRecipientId)return;
+ const steps=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ if(selected){
+  const max=primitiveRankTargetMaximum(row,rank);
+  if(!max||spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||
+    (max>1?spell.targetCount?.min!==1||spell.targetCount?.max!==max:spell.targetCount!==undefined))return;
+ }
+ if(!isJson(steps)||!Array.isArray(steps))return;
+ if(actionTargets&&(spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||hit.ar?.t!=='emanation'||hit.ar.v!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||(cost>1?spell.targetCount?.min!==cost||spell.targetCount.max!==cost:spell.targetCount!==undefined)))return;
+ const areaTerrain='areaTerrain' in row&&row.areaTerrain===true;
+ if(areaTerrain&&(!area||area.type!=='burst'||spell.targetType!=='aoeBurst'||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.targetCount))return;
+ const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
+ const saveProgram=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save');
+ if(saveProgram){
+  const canonical=projectPrimitiveSaveSpell(spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank),hit,rank);
+  const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
+  if(!equalJson(projection(canonical),projection(spell)))return;
+ }else if(spell.manualOnly||spell.saveOutcomes)return;
+ const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
+ const nativeOnly=areaTerrain||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
+ const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
+ const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
+ const emanation=!!vitality&&cost===3;
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,areaTerrain,linkedRecipient,secondaryRecipientId,rangeFt:vitality&&cost===1?5:row.rangeFt,minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:areaTerrain?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+}
