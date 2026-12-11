@@ -25,7 +25,7 @@ export const battleMedicineDefinition:ActionDefinition={
 export function battleMedicineRequest(id:string,actorId:string,targetId:string,dc:number,assured=false):ActionRequest{
  return {id,actorId,actionId:BATTLE_MEDICINE,targetIds:[targetId],choices:{dc,assured}};
 }
-function ownsAction(actor:Combatant){
+export function ownsNativeBattleMedicine(actor:Combatant){
  return !isDniFeat(source.name,source.id)&&actor.feats?.filter(f=>f.name===source.name&&f.combatActionKey==='battle_medicine'&&Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=actor.level&&
   (f.sourceLink?f.sourceLink.documentId===source.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source.id):f.publishedFeatSourceId===source.id)).length===1;
 }
@@ -36,7 +36,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!g||g.turnOwnerId!==actorId||g.regeneration?.grants.length||!actor||!target||actor.currentHp<=0||
   actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
-  hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||!ownsAction(actor)||typeof dc!=='number'||typeof assured!=='boolean')return;
+  hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||!ownsNativeBattleMedicine(actor)||typeof dc!=='number'||typeof assured!=='boolean')return;
  const preview=previewBattleMedicine(actor,target,g.tileMap,g.round,g.nowSeconds);
  if(!preview.ok||!preview.tiers.some(t=>t.dc===dc))return;
  if(assured&&!actor.feats?.some(f=>f.name.toLowerCase()==='assurance (medicine)'||f.name.toLowerCase()==='assurance'&&f.extra?.toLowerCase()==='medicine'))return;

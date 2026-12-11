@@ -1,3 +1,5 @@
+import {resolveSpellDC,resolveSpellAttackModifier} from './spellChecks';
+import {sereneSharedSpellDamage} from './sereneMutagenRules';
 import {settleConditionRecurringHealing} from './conditionRecurringHealing';
 import {grantRecurringConsumableTemporaryHp,settleCombatTemporaryHp} from './combatTemporaryHp';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -12,7 +14,9 @@ import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot} from './
 import {routeNativeBomb} from './nativeBomb';
 import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
-import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable} from './nativeHealingConsumable';
+import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
+import {availableHands} from '../../playerEquipmentRules';
+import {probeCasterSpells} from './spellGreenlight';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {timedConsumableGrant,healingDoseEffect,preventiveDoseEffect} from './timedConsumableEffects';
 import {combatConditionCandidates} from './combatConditionModifiers';
@@ -34,15 +38,18 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,nowSeconds:0,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
  return (actor.consumables??[]).filter(i=>!i.infused&&!i.quickAlchemyExpiry).map(item=>{
   const issues:string[]=[];
-  const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
-   route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
+  const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',scroll=item.category==='scroll'&&!!item.scrollSpell,result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
+   route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':scroll?'native-scroll-cast':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(!source||source.type!=='consumable'&&!(bomb&&isPublishedBomb(source))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
+  if(scroll){result.activationVerified=probeScrollCast(actor,item,g,issues);return result;}
   if(drink){
    result.activationVerified=probeOwnedHealing(actor,item,g,issues);
-   issues.push(healing?'bind:published-consumable-activation-not-bound':'bind:published-timed-consumable-lifecycle-not-fully-verified');return result;
+   if(!healing)issues.push('bind:published-timed-consumable-lifecycle-not-fully-verified');
+   else if(!publishedHealingActivationBound(item))issues.push('bind:published-consumable-activation-not-bound');
+   return result;
   }
   if(!item.damageFormula){issues.push('bind:no-native-route:'+(item.healFormula?'consumable-healing':'consumable-effect'));return result;}
   if(item.quantity<=item.usedThisSession){issues.push('bind:consumable-stock-exhausted');return result;}
@@ -85,6 +92,36 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
  });
 }
 
+type CarriedLink=NonNullable<Combatant['carriedItems']>[number];
+/** A full-handed owner frees a hand the way a player would: Stow one held
+ * weapon of the needed hands (an Interact action), then Draw the item. */
+function freeHandAndDraw(start:ReturnType<typeof initialCombatantSnapshot>,owner:Combatant,link:CarriedLink,g:import('./atomicStrike').StrikeGeometry,issues:string[],label:string){
+ const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ if(availableHands(owner)<link.hands){
+  const weaponId=Object.entries(owner.heldWeaponHands??{}).find(([,hands])=>hands===link.hands)?.[0];
+  const stow=weaponId&&dispatchCombatAction(start,equipmentRequest(label+'-probe:stow',owner.id,'basic:stow',{kind:'weapon',weaponId}),start.revision,geometry,rng);
+  if(!stow||stow.route.route!=='resolver'||stow.route.result.status!=='completed'){issues.push('probe:'+label+'-free-hand-unavailable');return;}
+  if(stow.snapshot.state.find(c=>c.id===owner.id)!.actionsRemaining!==owner.actionsRemaining-1){issues.push('probe:'+label+'-free-hand-debit');return;}
+  start=stow.snapshot;
+ }
+ const draw=dispatchCombatAction(start,equipmentRequest(label+'-probe:draw',owner.id,'basic:draw',{kind:'item',itemId:link.id}),start.revision,geometry,rng);
+ if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'){issues.push('probe:'+label+'-draw-unavailable');return;}
+ return draw.snapshot;
+}
+/** A spell scroll is cast, not activated: once drawn, its scroll cast option
+ * must settle through the same native spell route as a prepared casting. */
+function probeScrollCast(actor:Combatant,item:NonNullable<Combatant['consumables']>[number],g:import('./atomicStrike').StrikeGeometry,issues:string[]){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ if(links.length!==1||item.quantity<=item.usedThisSession){issues.push('bind:scroll-physical-stock-unverified');return false;}
+ const drawn=actor.heldItemHands?.[links[0].id]===links[0].hands?initialCombatantSnapshot([actor]):freeHandAndDraw(initialCombatantSnapshot([actor]),actor,links[0],g,issues,'scroll');
+ if(!drawn)return false;
+ const reader=drawn.state.find(c=>c.id===actor.id)!;
+ const casts=probeCasterSpells(reader).filter(p=>p.kind==='scroll'&&p.key.endsWith(':'+item.id));
+ if(!casts.length){issues.push('probe:scroll-cast-option-unavailable');return false;}
+ for(const cast of casts)for(const issue of cast.issues)issues.push('probe:scroll-cast:'+issue);
+ if(casts.some(c=>!c.testedModes?.length))issues.push('probe:scroll-cast-untested');
+ return !issues.length;
+}
 /** Verify actual owned stock and physical carry link; draw through the native
  * equipment resolver when necessary. Preserve all other inventory and hands.
  * Separate self/ally snapshots avoid charging the same physical dose twice. */
@@ -101,11 +138,10 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    // but may still administer it to a living ally.
    if(recipient.id===damaged.id&&damaged.voidHealing&&!!item.healFormula)continue;
    let start=initialCombatantSnapshot(recipient.id===damaged.id?[damaged]:[damaged,ally]);
-   const held=damaged.heldItemHands?.[link.id]===link.hands;
-   if(!held){
-    const draw=dispatchCombatAction(start,equipmentRequest('healing-probe:draw',damaged.id,'basic:draw',{kind:'item',itemId:link.id}),start.revision,{encounter:g.encounter,tileMap:g.tileMap,strike:g},rng);
-    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'){issues.push('probe:healing-consumable-draw-unavailable');return false;}
-    start=draw.snapshot;
+   if(damaged.heldItemHands?.[link.id]!==link.hands){
+    const drawn=freeHandAndDraw(start,damaged,link,g,issues,'healing-consumable');
+    if(!drawn)return false;
+    start=drawn;
    }
    const native=routeNativeHealingConsumable(start,'healing-probe:activate',damaged.id,item.id,g,rng,undefined,recipient.id);
    if(native.kind!=='native'||native.result.status!=='completed'){issues.push('probe:healing-consumable:'+ (native.kind==='unsupported'?native.reason:native.result.status));return false;}
@@ -171,6 +207,19 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
      const active={...baseline,conditions:[expected]};
      const check=(context:Parameters<typeof resolveCombatPerceptionCheck>[1])=>resolveCombatPerceptionCheck(active,context).trace.find(m=>m.modifier.source===expected.sourceId)?.modifier.value;
      if(check({})!==def.bonus||check({initiative:true})!==def.bonus||check({findingTrap:true})!==def.discoveryBonus||check({findingSecretDoor:true})!==def.discoveryBonus||resolveCombatPerceptionDC(active).total!==resolveCombatPerceptionDC(baseline).total)issues.push('probe:timed-dose-perception-context');
+    }
+    if(def.serene){
+     const clear={...t,conditions:[],feats:[],className:undefined,compiledEffects:undefined};
+     const active={...clear,conditions:[expected]};
+     if(resolveEffectSave(active,'will',['mental']).total-resolveEffectSave(clear,'will',['mental']).total!==Math.min(4,def.bonus+1)||
+      resolveEffectSave(active,'will').total-resolveEffectSave(clear,'will').total!==def.bonus||
+      resolveCombatPerceptionCheck(active,{}).total-resolveCombatPerceptionCheck(clear,{}).total!==def.bonus||
+      resolveCombatSkillCheck(active,'medicine').total-resolveCombatSkillCheck(clear,'medicine').total!==def.bonus||
+      applySaveFeatures(active,'will','success',{traits:['mental']})!==(def.bonus>=3?'criticalSuccess':'success')||
+      applySaveFeatures(active,'will','criticalFailure',{traits:['mental']})!==(def.bonus===4?'failure':'criticalFailure')||
+      resolveSpellDC(active,20,undefined,[],true).total!==19||resolveSpellDC(active,20).total!==20||
+      resolveSpellAttackModifier(active,10,{onOwnTurn:true}).total!==resolveSpellAttackModifier(clear,10,{onOwnTurn:true}).total-1||
+      sereneSharedSpellDamage(active.conditions,12,'4d6')!==8)issues.push('probe:mutagen-serene');
     }
     if(def.ommatophoric){
      const clear:Combatant={...t,x:2,y:2,size:'Medium',vision:'normal',conditions:[],compiledEffects:undefined};

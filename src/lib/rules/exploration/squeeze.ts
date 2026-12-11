@@ -7,6 +7,7 @@ import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {assuranceResult} from './medicineFeats';
 import {distanceActivityTime,rankedSkillSourceRank} from './skillActivityTime';
 import {canAttemptSkillAction} from './skillActionAccess';
+import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {explorationSkillModifier} from './untrainedImprovisation';
 
 export type SqueezeProgress={actorId:string;stuck:boolean;message:string};
@@ -19,8 +20,8 @@ export function squeezeEligibility(actor:CharacterSheet,passage:SqueezePassage):
   if(passage.largestSqueezableSize&&rank>creatureSizeRank(passage.largestSqueezableSize))return {ok:false,reason:'Too large for this passage'};
   const skill=actor.skills?.acrobatics;
   if(passage.fitsWithoutCheckAtOrBelow&&rank<=creatureSizeRank(passage.fitsWithoutCheckAtOrBelow))return {ok:true,requiresCheck:false,modifier:skill?.modifier??0};
-  if(!canAttemptSkillAction(actor,skill?.profRank,passage.minimumRank??2))return {ok:false,reason:passage.minimumRank===6?'Requires master Acrobatics':'Requires trained Acrobatics'};
-  return {ok:true,requiresCheck:true,modifier:explorationSkillModifier(actor,'acrobatics')+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'})).total};
+  if(!canAttemptSkillAction(actor,projectExplorationTemporarySkill(actor,'acrobatics')?.rank??skill?.profRank,passage.minimumRank??2))return {ok:false,reason:passage.minimumRank===6?'Requires master Acrobatics':'Requires trained Acrobatics'};
+  return {ok:true,requiresCheck:true,modifier:explorationSkillModifier(actor,'acrobatics','squeeze')+stackModifiers(conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'})).total};
 }
 export type SqueezeResolution={ok:false;reason:string}|{ok:true;crossed:boolean;stuck:boolean;minutes:number;degree?:DegreeOfSuccess;total?:number;rounds?:number};
 /** One authored exploration attempt, or one one-minute check to get unstuck.
@@ -32,7 +33,7 @@ export function resolveSqueeze(actor:CharacterSheet,passage:SqueezePassage,previ
   const eligible=squeezeEligibility(actor,passage);
   if(!eligible.ok)return eligible;
   if(!previous?.stuck&&!eligible.requiresCheck)return {ok:true,crossed:true,stuck:false,minutes:0};
-  const fixed=useAssurance?assuranceResult(actor,'acrobatics',actor.level,actor.skills?.acrobatics?.profRank??0):undefined;
+  const fixed=useAssurance?assuranceResult(actor,'acrobatics',actor.level,projectExplorationTemporarySkill(actor,'acrobatics')?.rank??actor.skills?.acrobatics?.profRank??0):undefined;
   if(useAssurance?fixed===undefined:!Number.isInteger(natural)||natural!<1||natural!>20)return {ok:false,reason:useAssurance?'Acrobatics Assurance unavailable':'Invalid Acrobatics die'};
   const total=useAssurance?fixed!:natural!+eligible.modifier,degree=evaluateDegreeOfSuccess(useAssurance?10:natural!,total,passage.dc);
   if(previous?.stuck)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};

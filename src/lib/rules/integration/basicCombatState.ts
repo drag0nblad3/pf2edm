@@ -1,8 +1,11 @@
+import {actionIssues} from './basicCombatActionIssues';
+export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
 import {RADIAL_FOLLOWUP,isRadialFollowup,applyRadialFollowup} from './radialStrikeFollowup';
 import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstActionCondition';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
 import {reconcileExhaustedHeldItems,reconcilePackedEquipment} from '../../combatCarriedItems';
+import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {WEAPON_PARRY,reconcileWeaponParry} from '../traits/weaponParry';
 import {applyWeaponParryChange} from './weaponParryAction';
@@ -41,6 +44,11 @@ import { MONSTER_GRAB, reconcileReviewedMonsterHolds } from './monsterGrab';
 import {STRIKE_FOLLOWUP} from './strikeFollowupDefinitions';
 import {applyStrikeFollowup} from './strikeFollowup';
 import {REPAIR_ITEM,applyCombatRepairChange} from './combatRepair';
+import {recordOrdinaryCombatDeaths} from './dyingState';
+import {REVIVAL_TREATMENT,applyResuscitateChange} from './nativeResuscitate';
+import {POISON_TREATMENT,applyPoisonTreatmentChange} from './nativePoisonTreatment';
+import {FIRST_AID_TREATMENT,applyFirstAidChange} from './nativeFirstAid';
+import {CONDITION_TREATMENT,applyConditionTreatmentChange} from './nativeConditionTreatment';
 import {MEDICINE_TREATMENT,applyBattleMedicineChange} from './nativeBattleMedicine';
 import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInteract';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
@@ -82,7 +90,8 @@ const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAI
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
 export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
-  return { revision: 0, state, receipts: [] };
+  const projected=state.map(reconcileMutagenWeapons);
+  return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };
 }
 
 /** All existing board combatant writes advance the same revision. Pending
@@ -102,64 +111,11 @@ export function payment(state: readonly Combatant[], actor: Combatant,actionId:s
   const owner=paid&&actorFor(state,paid.ownerId);
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
-export function shieldIssues(state: readonly Combatant[], id: string): RuleIssue[] {
-  const actor = actorFor(state, id);
-  if (!actor) return [issue('missing-actor', 'Actor no longer exists')];
-  if (combatActionRestrictions(actor,{id:'raise-shield',traits:[]}).length || hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing'))
-    return [issue('cannot-act', 'Actor cannot voluntarily Raise a Shield')];
-  if (!actor.shield || actor.shieldHeld === false || isShieldBroken(actor.shield))
-    return [issue('shield-unavailable', 'A held, unbroken shield is required')];
-  if (hasCondition(actor, 'Shield Raised')) return [issue('already-raised', 'Shield is already raised')];
-  return [];
-}
-/** Project legacy condition names for shared action restrictions. This is
- * read-only, not a second effect store or a full source-instance migration. */
-export function standIssues(state: readonly Combatant[], id: string): RuleIssue[] {
-  const actor = actorFor(state,id);
-  const reject=(code:string,message:string):RuleIssue=>({code,ruleId:STAND,message,source:standSource});
-  if(!actor)return [reject('missing-actor','Actor no longer exists')];
-  if(hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
-    return [reject('cannot-act','Actor cannot voluntarily Stand')];
-  const issues=combatActionRestrictions(actor,{id:'stand',traits:['move']})
-    .map(r=>reject('condition:'+r.condition,r.reason));
-  if(!hasCondition(actor,'Prone'))issues.push(reject('not-prone','Stand requires Prone'));
-  if(!canStandInFootprint(actor,state))issues.push(reject('occupied-space','Cannot Stand while another creature occupies your space. Crawl or Shove first.'));
-  return issues;
-}
-export function parryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
- const actor=actorFor(state,id);
- const reject=(message:string):RuleIssue[]=>[{code:'dueling-parry-unavailable',ruleId:DUELING_PARRY,source:parrySource,message}];
- if(!actor||actor.side!=='pc'||actor.level<2||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='dueling parry'&&f.level<=actor.level))return reject('Acquired Dueling Parry required');
- if(combatActionRestrictions(actor,{id:DUELING_PARRY,traits:[]}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
- if(!duelingParryWeapon(actor))return reject('Wield a single one-handed melee weapon and nothing else');
- if(hasCondition(actor,'Dueling Parry'))return reject('Already parrying');
- return [];
-}
-export function twinParryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
- const actor=actorFor(state,id);
- const reject=(message:string):RuleIssue[]=>[{code:'twin-parry-unavailable',ruleId:TWIN_PARRY,source:twinParrySource,message}];
- if(!actor||actor.side!=='pc'||actor.level<4||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='twin parry'&&f.level<=actor.level))return reject('Acquired Twin Parry required');
- if(combatActionRestrictions(actor,{id:TWIN_PARRY,traits:[]}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
- if(!twinParryWeapons(actor))return reject('Wield two melee weapons, one in each hand');
- if(hasCondition(actor,'Twin Parry'))return reject('Already parrying');
- return [];
-}
-export function conditionTransitionWeapon(actor:Combatant,actionId:string){
- return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
-}
-export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
-  if(actionId===KIP_UP){
-    const actor=actorFor(state,id);
-    if(!actor||actor.side!=='pc'||!skillFreeActionAvailable(actor,actionId))return [{code:'skill-free-action-unavailable',ruleId:actionId,source:kipUpSource,message:'Owned Kip Up and master Acrobatics required'}];
-    return standIssues(state,id);
-  }
-  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
-}
-export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[]):Combatant[]{
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,updated))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileWeaponParry);
+export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry);
 }
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board));
+  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds);
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -191,6 +147,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===REVIVAL_TREATMENT)return applyResuscitateChange(state,change,geometry);
+  if(change.type===POISON_TREATMENT)return applyPoisonTreatmentChange(state,change,geometry);
+  if(change.type===FIRST_AID_TREATMENT)return applyFirstAidChange(state,change,geometry);
+  if(change.type===CONDITION_TREATMENT)return applyConditionTreatmentChange(state,change,geometry);
   if(change.type===MEDICINE_TREATMENT)return applyBattleMedicineChange(state,change,geometry);
   if(change.type===REPAIR_ITEM)return applyCombatRepairChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RECOVER_PENALTY)return applyPenaltyRecoveryChange(state,change,geometry);

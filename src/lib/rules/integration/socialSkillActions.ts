@@ -7,6 +7,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {canAttemptSkillAction} from '../exploration/skillActionAccess';
 import {defenseEffect,type DefenseBinding,type SkillDefensePolicy} from './skillDefenseEffects';
 import links from '../../../data/compendium/feats-source-links.json';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 
 export const BON_MOT='feat:bon-mot';
 const source:RuleSource={id:'feats:0GF2j54roPFIDmXf',kind:'feat',name:'Bon Mot'};
@@ -31,7 +32,7 @@ function ownsSocialFeat(actor:Combatant,sourceId:string){
 export const ownsBonMot=(actor:Combatant)=>ownsSocialFeat(actor,source.id);
 export const bonMotBinding:DefenseBinding={definition:bonMotDefinition,admit:(state,ctx,geometry)=>{
  const actor=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
- if(!actor||!ownsBonMot(actor)||geometry.turnOwnerId!==actor.id||!canAttemptSkillAction(actor,actor.skillRanks?.diplomacy,2))return 'Bon Mot requires an owned feat and eligible Diplomacy on your turn';
+ if(!actor||!ownsBonMot(actor)||geometry.turnOwnerId!==actor.id||!canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,'diplomacy'),2))return 'Bon Mot requires an owned feat and eligible Diplomacy on your turn';
  if(combatActionRestrictions(actor,{id:BON_MOT,traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
  (hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')))return 'Cannot use Bon Mot right now';
  if(!target||target.id===actor.id||target.defeated||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a creature within 30 feet and line of effect';
@@ -52,13 +53,13 @@ export function fascinatingPerformanceRequest(id:string,actorId:string,targetIds
  return {id,actorId,actionId:FASCINATING_PERFORMANCE,targetIds:[...targetIds]};
 }
 export function fascinatingPerformanceLimit(actor:Combatant){
- const rank=actor.skillRanks?.performance??0;
+ const rank=effectiveCombatSkillRank(actor,'performance')??0;
  return rank>=8?Number.MAX_SAFE_INTEGER:rank>=6?10:rank>=4?4:1;
 }
 export const fascinatingPerformanceBinding:DefenseBinding={definition:fascinatingPerformanceDefinition,admit:(state,ctx,geometry)=>{
  const actor=state.find(c=>c.id===ctx.actorId);
  if(!actor||!ownsSocialFeat(actor,performanceSource.id)||geometry.turnOwnerId!==actor.id||
-  !canAttemptSkillAction(actor,actor.skillRanks?.performance,2))return 'Fascinating Performance requires the owned feat and eligible Performance on your turn';
+  !canAttemptSkillAction(actor,effectiveCombatSkillRank(actor,'performance'),2))return 'Fascinating Performance requires the owned feat and eligible Performance on your turn';
  if(combatActionRestrictions(actor,{id:FASCINATING_PERFORMANCE,traits:performanceTraits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
   (hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')))return 'Cannot Perform right now';
  if(ctx.targetIds.length>fascinatingPerformanceLimit(actor))return 'Too many observers for Performance proficiency';

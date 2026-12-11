@@ -1,5 +1,6 @@
 import {complexHazardCheckpointIssue} from './complexHazardCampaign';
 import {frozenCheckpointIssue} from './frozenCampaign';
+import {nooseCheckpointIssue} from './nooseCampaign';
 import type {CharacterSheet,SessionModule} from '../../types/pf2e';
 import {pitCheckpointIssue} from './pitCampaign';
 import {explorationCheckpointIssue} from './explorationAttempts';
@@ -34,6 +35,7 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
  const explorationIssue=explorationCheckpointIssue(session,saved,ids);if(explorationIssue)return explorationIssue;
  const pitIssue=pitCheckpointIssue(session,saved,ids);if(pitIssue)return pitIssue;
  const frozenIssue=frozenCheckpointIssue(session,saved,ids);if(frozenIssue)return frozenIssue;
+ const nooseIssue=nooseCheckpointIssue(session,saved,ids);if(nooseIssue)return nooseIssue;
  const complexIssue=complexHazardCheckpointIssue(session,saved,ids);if(complexIssue)return complexIssue;
  if(saved.partyCompanionHp!==undefined){const issue=companionVitalityIssue(party,saved.partyCompanionHp);if(issue)return issue;}
  if(saved.partyHeroPoints!==undefined&&Object.values(saved.partyHeroPoints).some(v=>!nonnegative(v)||v>3))return 'Invalid saved Hero Points';

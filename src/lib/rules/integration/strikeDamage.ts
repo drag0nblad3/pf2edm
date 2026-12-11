@@ -1,3 +1,6 @@
+import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
+import {sereneSpellDamageFormula} from './sereneMutagenRules';
+import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import { arcaneCascadeStrikeDamage } from '../../earlyClassFeatures';
 import {pointBlankDamage} from './fighterStances';
 import { championStrikeSpiritDamage } from '../progression/champion';
@@ -83,6 +86,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
     const damageModifiers=stackModifiers([
       ...publishedKickbackModifiers(attacker,weapon).damage,
+      ...monsterDamageHistoryModifiers(attacker,target),
+      ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
@@ -247,9 +252,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let spellExtra = 0;
     if (options?.extraSpellDamage) {
       baseDiceCount += countFormulaDice(options.extraSpellDamage.formula);
-      spellExtra = formula(options.extraSpellDamage.formula).total * immediateMultiplier;
+      spellExtra = formula(sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.formula)).total * immediateMultiplier;
       extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
-      if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push(options.extraSpellDamage.persistent);
+      if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push({...options.extraSpellDamage.persistent,formula:sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.persistent.formula)});
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }
 

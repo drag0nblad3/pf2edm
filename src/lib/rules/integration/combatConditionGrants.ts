@@ -3,13 +3,15 @@ import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {settleVitalityConditions,settleLinkedVitality} from './dyingState';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
+import {preserveElapsedRecoveryLocks} from '../effects/elapsedRecoveryLock';
+import {applyPreparedConditionTreatment} from '../effects/conditionTreatment';
 import {reconcileConditionDependencies} from './conditionDependencies';
 
 export interface ConditionGrantOrigin {sourceId:string;applicationId:string}
 /** Apply list consequences exactly once. Callers that change conditions on
  * a recipient should not reproduce HP-cap or temporary-HP expiration rules. */
 export function settleCombatConditionList(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant,regenerating=false):Combatant{
- return reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(conditions),peer,regenerating));
+ return reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveElapsedRecoveryLocks(actor.conditions,conditions)),peer,regenerating));
 }
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.
@@ -20,7 +22,8 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   conditions=addOrUpdateCondition(conditions,owned,actor.hasBravery);
+   const treatment=applyPreparedConditionTreatment(conditions,owned);
+   conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery);
  }
  return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer,regenerating);
 }

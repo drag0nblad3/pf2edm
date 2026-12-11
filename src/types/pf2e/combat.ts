@@ -7,6 +7,8 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Preventative Treatment'
+  | 'Resuscitate Immunity'
   | 'Affliction'
   | 'Distracting Feint'
   | 'Intercepting Attack'
@@ -167,6 +169,8 @@ export interface ConditionInstance {
   fullHpSinceSeconds?: number;
   /** Actual HP lost during a source-owned activation, not a max-HP penalty. */
   unrecoverableHp?: number;
+  /** Staged source-bound choice; never a permanent character proficiency write. */
+  temporaryMutagenSkill?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillGrant;
   expiresOnId?: string;
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
@@ -230,6 +234,14 @@ export interface ConditionInstance {
   miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
+  /** Original effect rank and DC, carried by the effect owner for counteract checks. */
+  counteractTarget?: import('../../lib/rules/effects/counteract').CounteractTarget;
+  /** Secret check snapshot, consumed at the next matching condition grant. */
+  preparedConditionTreatment?: import('../../lib/rules/effects/conditionTreatment').PreparedConditionTreatment;
+  /** Trusted encounter time of an ordinary lethal Dying transition; absent for unbound deaths. */
+  deathAtSeconds?: number;
+  /** An independently owned recovery restriction lasts until elapsed expiry. */
+  recoveryLocked?: true;
   affectedIds?: string[];
   /** Single temporary size transformation; the natural size is restored on expiry. */
   sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number };

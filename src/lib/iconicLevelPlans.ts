@@ -13,7 +13,9 @@ export { ICONIC_PLANS };
 
 
 export function getIconicPlan(pc: CharacterSheet): IconicPlan | undefined {
-  return pc.source === 'iconic' && !pc.pathbuilderBlueprint ? ICONIC_PLANS[pc.id] : undefined;
+  if(pc.pathbuilderBlueprint)return undefined;
+  const preset=pc.source==='builder'?pc.iconicPresetId:pc.source==='iconic'?pc.id:undefined;
+  return preset?ICONIC_PLANS[preset]:undefined;
 }
 
 type Slot = AdvancementFeatSlot;

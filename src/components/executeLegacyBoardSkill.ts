@@ -6,7 +6,7 @@ import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureIm
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
-import {maneuverDefenseDC,resolveTargetedCombatSkillCheck} from '../lib/rules/combat/statistics';
+import {maneuverDefenseDC,resolveTargetedCombatSkillCheck,resolveWillDefenseDC} from '../lib/rules/combat/statistics';
 import {escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
 import { repositionOptions, repositionResult, settleRepositionPath } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
@@ -29,7 +29,6 @@ import {
   resolveCombatPerceptionDC,
   resolveCombatSkillCheck,
   getConditionValue,
-  getEffectiveSave,
   resolveAthleticsDefenseDC,
   getTargetVisibilityState,
   hasCondition,
@@ -366,7 +365,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     );
 
     const skillMap = {
-      demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
+      demoralize: { dc: resolveWillDefenseDC(target,'demoralize'), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
       trip: { dc: maneuverDefenseDC(target,'reflex','trip'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
