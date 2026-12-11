@@ -185,6 +185,7 @@ export interface Combatant {
   constructStage?:import('../../lib/rules/integration/constructCompanion').ConstructStage;
   constructBreakthrough?:import('../../lib/rules/integration/constructCompanion').ConstructBreakthrough;
   constructRevolutionary?:boolean;
+  constructRevolution?:import('../../lib/rules/integration/constructCompanion').ConstructRevolution;
   constructBreakage?: ConstructBreakage;
   masterCombatantId?: string;
   size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
