@@ -1,4 +1,5 @@
 import {ownsActionSource,baseAuthoredSkillAction} from '../rules/exploration/authoredSkillActions';
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
 import {gameTimeTicks,advanceMinutes,newRestClock,formatDuration,type RestClock} from '../restTracking';
@@ -22,7 +23,7 @@ type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:Explorat
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
 const actionDefaultMinutes=(context:TimedSkillAction['checkAction'],fallback:number)=>{
  const action=baseAuthoredSkillAction(context);
- return action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+ return action==='recall-knowledge-forensic'?10:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
 };
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
@@ -35,6 +36,8 @@ const rankTimeRules=[{
 }] as const;
 function skillActivityMinutes(context:TimedSkillAction['checkAction'],minutes:number,actor?:CharacterSheet,actualSkill?:SkillKey){
  const action=baseAuthoredSkillAction(context);
+ if(action==='recall-knowledge-forensic'&&actor&&actualSkill==='medicine'&&(effectiveExplorationSkillRank(actor,'medicine')??0)>=2&&ownsActionSource(actor,'feats:Ws9JlysHcFoz6WAQ'))
+  return Math.min(minutes,Math.max(5,Math.ceil(gameTimeTicks(minutes)/2)/10));
  if(action==='lie')return Math.max(.1,minutes);
  // These explicit simple disguise activities include the preparation time;
  // a Lore alternative is not a disguise check and receives no feat reduction.
