@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,WeaponAttack} from '../../../types/pf2e';
-import {createThrallPlacement,thrallProfile,validThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest} from './thrallLifecycle';
+import {CREATE_THRALL,createThrallPlacement,thrallProfile,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -8,7 +8,8 @@ import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {multipleAttackPenalty} from '../resolution/checks';
 
-const command='actions:Gja1hFvwLUVkcQC9';
+export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
+const command=COMMAND_THRALL;
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
 type CommandRequest={ownerId:string;turnOwnerId:string;thrallId:string;encounterId:string};
 /** A temporary geometry/check projection, never an independent initiative
@@ -54,9 +55,9 @@ function stride(state:ThrallSnapshot,g:Geometry,r:StrideRequest,paid:boolean){
 export function planCommandThrallStride(state:ThrallSnapshot,g:Geometry,r:StrideRequest){return stride(state,g,r,true);}
 /** Create one thrall and immediately Command it to Stride as one activity.
  * A Puppeteer may optionally add a second uncommanded thrall. */
-export function planCreateAndStrideThrall(state:ThrallSnapshot,g:Geometry,r:CreateThrallRequest,destination:{x:number;y:number;path?:readonly string[]}){
+export function planCreateAndStrideThrall(state:ThrallSnapshot,g:Geometry,r:CreateThrallRequest,destination:{x:number;y:number;path?:readonly string[]},alreadyPaid=false){
  if(g.encounter.id!==r.clock.encounterId)return;
- const placed=createThrallPlacement(state,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},r,1);
+ const placed=createThrallPlacement(state,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},r,1,alreadyPaid);
  if(!placed)return;
  return stride(placed,g,{ownerId:r.ownerId,turnOwnerId:r.turnOwnerId,thrallId:placed.created[0].id,encounterId:r.clock.encounterId,...destination},false);
 }
@@ -77,4 +78,76 @@ export function planCommandThrallStrike(state:ThrallSnapshot,g:Geometry,r:Comman
  const map=multipleAttackPenalty({previousAttacks:ctx.owner.attacksThisTurn,onOwnTurn:true,agile:false});
  const weapon={...ctx.actor.weapons[0],attackBonus:pools[0].attackBonus,damageType:r.damageType};
  return {ownerId:ctx.owner.id,attacker:{...ctx.actor,weapons:[weapon]},weapon,targetId:target.id,map,debit};
+}
+
+
+import type {ActionDefinition,ActionRequest,Json,StateChange} from '../core/contracts';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
+import type {GroundGeometry} from './groundMovement';
+import {isRecord} from '../core/predicates';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {computeReachableCells} from '../combat/reachability';
+
+export const THRALL_EFFECT='entity.owned-thrall';
+export const thrallActionDefinitions:ActionDefinition[]=[
+ {id:CREATE_THRALL,source:{id:CREATE_THRALL,kind:'spell',name:'Create Thrall'},automation:'automated',traits:{action:['cantrip','concentrate','manipulate','necromancer','thrall'].map(id=>({id}))},costs:[{id:CREATE_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:CREATE_THRALL+':placement',type:THRALL_EFFECT,data:{}}]},
+ {id:COMMAND_THRALL,source:{id:COMMAND_THRALL,kind:'class',name:'Command a Thrall'},automation:'automated',traits:{action:['concentrate','necromancer','thrall'].map(id=>({id}))},costs:[{id:COMMAND_THRALL+':cost',resource:'actions',amount:1}],target:{kind:'self',min:0,max:0},effects:[{id:COMMAND_THRALL+':stride',type:THRALL_EFFECT,data:{}}]}
+];
+export const thrallActionIds=thrallActionDefinitions.map(d=>d.id);
+type ThrallChoice={placements:ThrallPlacement[];destination?:{x:number;y:number}}|{thrallId:string;destination:{x:number;y:number}};
+const square=(v:unknown):v is {x:number;y:number}=>isRecord(v)&&Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y);
+function readChoice(id:string,raw:unknown):ThrallChoice|undefined{
+ if(!isRecord(raw))return;
+ if(id===CREATE_THRALL&&Array.isArray(raw.placements)&&raw.placements.every(p=>square(p)&&isRecord(p)&&(p.size==='Small'||p.size==='Medium'))&&(raw.destination===undefined||square(raw.destination))){
+  if(Object.keys(raw).some(k=>!['placements','destination'].includes(k)))return;
+  return {placements:raw.placements.map(p=>({x:p.x,y:p.y,size:p.size} as ThrallPlacement)),...(raw.destination===undefined?{}:{destination:raw.destination as {x:number;y:number}})};
+ }
+ if(id===COMMAND_THRALL&&typeof raw.thrallId==='string'&&square(raw.destination)&&Object.keys(raw).every(k=>['thrallId','destination'].includes(k)))return {thrallId:raw.thrallId,destination:raw.destination};
+}
+export function thrallActionRequest(id:string,actorId:string,actionId:string,choice:ThrallChoice):ActionRequest{
+ return {id,actorId,actionId,targetIds:[],choices:{thrall:JSON.parse(JSON.stringify(choice)) as Json}};
+}
+/** The ActionResolver owns the single action debit. The underlying headless
+ * planners still support their original standalone paid calls. This port
+ * passes alreadyPaid only from the registered, cost-bearing activity. */
+function nativeThrallPlan(state:readonly Combatant[],actorId:string,actionId:string,occurrenceId:string,choice:ThrallChoice,g?:GroundGeometry){
+ const owner=state.find(c=>c.id===actorId),strike=g?.strike;
+ if(!g||!strike||!owner||owner.id!==strike.turnOwnerId||!thrallProfile(owner)||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
+ const snapshot=liveThrallSnapshot(state);
+ if(actionId===CREATE_THRALL&&'placements' in choice){
+  // The casting reaction window is not yet migrated for this entity effect.
+  if(reactiveStrikeCandidates(owner,owner,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...owner,...p},g.tileMap).blocked).length)return;
+  const request={ownerId:actorId,turnOwnerId:strike.turnOwnerId,occurrenceId,placements:choice.placements,clock:{encounterId:g.encounter.id,round:strike.round}};
+  return choice.destination?planCreateAndStrideThrall(snapshot,g,request,choice.destination,true):
+   createThrallPlacement(snapshot,{gridWidth:g.encounter.gridWidth,gridHeight:g.encounter.gridHeight,tiles:g.tileMap},request,2,true);
+ }
+ if(actionId===COMMAND_THRALL&&'thrallId' in choice)return stride(snapshot,g,{ownerId:actorId,turnOwnerId:strike.turnOwnerId,thrallId:choice.thrallId,encounterId:g.encounter.id,...choice.destination},false);
+}
+/** Board previews use exactly the same geometry and source gates as resolution. */
+export function nativeThrallAvailable(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallChoice,g?:GroundGeometry){
+ return !!nativeThrallPlan(state,actorId,actionId,'thrall-preview',choice,g);
+}
+export function thrallStrideOptions(state:readonly Combatant[],actorId:string,thrallId:string,g:GroundGeometry){
+ const owner=state.find(c=>c.id===actorId),t=owner?.thralls?.find(t=>t.id===thrallId);
+ const projection=t&&owner?thrallCombatProjection(t,owner):undefined;
+ if(!projection)return [];
+ const cells=computeReachableCells(projection,g.encounter,g.tileMap,[...state,projection],'stride');
+ return [...cells.keys()].flatMap(key=>{const [x,y]=key.split(',').map(Number);return nativeThrallAvailable(state,actorId,COMMAND_THRALL,{thrallId,destination:{x,y}},g)?[{x,y}]:[];});
+}
+export function applyNativeThrallChange(state:readonly Combatant[],change:StateChange,g?:GroundGeometry):Combatant[]{
+ const d=change.data,choice=readChoice(change.source.id,d.choice);
+ if(change.type!==THRALL_EFFECT||!choice||typeof d.occurrenceId!=='string'||change.id!==d.occurrenceId+':thrall')throw Error('Invalid thrall activity receipt');
+ const result=nativeThrallPlan(state,change.entityId,change.source.id,d.occurrenceId,choice,g);
+ if(!result)throw Error('Thrall activity unavailable');
+ return storeThrallSnapshot(result);
+}
+export function createNativeThrallHandler(g?:GroundGeometry):EffectHandler<Combatant[]>{
+ const read=(state:readonly Combatant[],i:EffectInvocation)=>{
+  const c=i.action.context,choice=readChoice(c.actionId,c.facts['thrall.choice']);
+  return choice&&c.instance?.mode==='ordinary'&&nativeThrallPlan(state,c.actorId,c.actionId,i.occurrenceId,choice,g)?choice:undefined;
+ };
+ return {type:THRALL_EFFECT,validate(state,i){return read(state,i)?[]:[{code:'thrall-action-unavailable',ruleId:i.effect.id,message:'Choose a valid owned thrall activity and safe placement or route'}];},begin(state,i){
+  const choice=read(state,i);if(!choice)throw Error('Thrall activity unavailable');
+  return {status:'continue',changes:[{id:i.occurrenceId+':thrall',type:THRALL_EFFECT,entityId:i.action.context.actorId,source:i.action.definition.source,data:{occurrenceId:i.occurrenceId,choice:JSON.parse(JSON.stringify(choice)) as Json}}],events:[],trace:[]};
+ }};
 }

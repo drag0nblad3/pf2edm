@@ -44,6 +44,7 @@ import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
 import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
+import {THRALL_EFFECT,createNativeThrallHandler,applyNativeThrallChange} from './thrallCommands';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
 import {classPrimitivePorts} from './classPrimitivePorts';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
@@ -91,7 +92,7 @@ import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as 
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike):c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry):c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike):c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createConstructFirstAidHandler(geometry?.strike));
@@ -122,6 +123,7 @@ localEffects.register(createChaliceHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 localEffects.register(createReloadingStrikeHandler(geometry,mutate));
 localEffects.register(createExemplarSparkHandler(geometry));
+localEffects.register(createNativeThrallHandler(geometry));
 localEffects.register(createCircleHandler(geometry));
 localEffects.register(createOverdriveHandler(geometry?.strike));
 localEffects.register(createTauntHandler(geometry?.strike));

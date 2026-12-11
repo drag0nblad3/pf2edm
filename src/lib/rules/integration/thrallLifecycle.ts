@@ -1,6 +1,6 @@
 import type {Combatant,GridTile,ImportedFeat} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintFits,footprintsOverlap,getTileElevationFt,type OccupancyActor} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {cannotAct} from '../combat/conditionState';
 import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
@@ -16,7 +16,8 @@ const method='class-features:lM2qUPIKrxDGp5HQ';
 const fascination='class-features:PGUiN4995rreH3aU';
 const puppet='class-features:vt0idZAV9EDD1UN1';
 const proliferation=puppet+':thrall-proliferation';
-const create='spells:1JaRoJvlf8EPvnnD';
+export const CREATE_THRALL='spells:1JaRoJvlf8EPvnnD';
+const create=CREATE_THRALL;
 const fascinationIds={
  bone:'class-features:4Y2Bt7bvuOeptAqS',blood:'class-features:gyN8OZZ3txxIAKLf',
  flesh:'class-features:nJLKij2UY2nxVmb9',spirit:'class-features:qle7hjEReQK0nByC',
@@ -71,7 +72,7 @@ export function planCreateThralls(state:ThrallSnapshot,g:ThrallGeometry,r:Create
 }
 /** Internal placement primitive; the one-plus-Command route must validate
  * the entire subordinate activity before exposing the paid result. */
-export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:CreateThrallRequest,baseCount:1|2){
+export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:CreateThrallRequest,baseCount:1|2,alreadyPaid=false){
  const owner=state.combatants.find(c=>c.id===r.ownerId);
  if(!owner||r.ownerId!==r.turnOwnerId||cannotAct(owner)||!thrallProfile(owner)||!r.occurrenceId||
   !r.clock.encounterId||!Number.isSafeInteger(r.clock.round)||r.clock.round<1)return;
@@ -81,11 +82,11 @@ export function createThrallPlacement(state:ThrallSnapshot,g:ThrallGeometry,r:Cr
  if(r.placements.length!==baseCount&&r.placements.length!==baseCount+1)return;
  const extra=r.placements.length===baseCount+1;
  if(extra&&(!ownedChoice(owner,method,puppet)||roundUseIssue(owner,proliferation,r.clock)))return;
- const debit=planCombatActionDebit(state.combatants,owner.id,1,0,'ordinary');
- if(!debit)return;
+ const debit=alreadyPaid?undefined:planCombatActionDebit(state.combatants,owner.id,1,0,'ordinary');
+ if(!alreadyPaid&&!debit)return;
  const created=planOwnedEncounterEntities(state.combatants,state.thralls,g,{ownerId:owner.id,encounterId:r.clock.encounterId,occurrenceId:r.occurrenceId,sourceId:create,placements:r.placements,rangeFt:30,allowedSizes:['Small','Medium'] as const,duration:{kind:'turns',actorId:owner.id,boundary:'start',remaining:10} as const});
  if(!created)return;
- const paid=applyCombatActionDebit(state.combatants,debit);
+ const paid=debit?applyCombatActionDebit(state.combatants,debit):[...state.combatants];
  return {combatants:extra?paid.map(c=>c.id===owner.id?spendRoundUse(c,proliferation,r.clock):c):paid,thralls:[...state.thralls,...created],created};
 }
 /** Existing duration primitive returns destruction occurrences to the caller.
@@ -133,4 +134,38 @@ export function settleThrallBoundary(state:ThrallSnapshot,event:DurationEvent,en
  if(!clock.expired.length)return {combatants:[...state.combatants],thralls:clock.active,healing:[],fleshChoices:[]};
  const result=settleThrallDestruction(state,clock.expired.map(t=>t.id),encounterId);
  return result?{...result,thralls:clock.active}:undefined;
+}
+
+
+/** Source-owned tokens are persisted with their caster, not in initiative. */
+export function liveThrallSnapshot(state:readonly Combatant[]):ThrallSnapshot{
+ return {combatants:state,thralls:state.flatMap(c=>c.thralls??[])};
+}
+export function storeThrallSnapshot(state:ThrallSnapshot):Combatant[]{
+ return state.combatants.map(c=>{
+  const owned=state.thralls.filter(t=>t.ownerId===c.id);
+  return owned.length||c.thralls!==undefined?{...c,thralls:owned}:c;
+ });
+}
+/** Geometry-only occupancy. No fake AC, saving throw or initiative stats. */
+export function thrallOccupants(state:readonly Combatant[]):(OccupancyActor&{id:string})[]{
+ return state.flatMap(c=>(c.thralls??[]).map(t=>({id:t.id,x:t.x,y:t.y,zFt:t.zFt,size:t.size,side:c.side})));
+}
+export function liveThrallCheckpointIssue(state:readonly Combatant[],encounter?:{id:string;gridWidth:number;gridHeight:number},tiles?:Map<string,GridTile>):string|undefined{
+ if(state.some(c=>c.thralls!==undefined&&!Array.isArray(c.thralls)))return 'Malformed thrall inventory';
+ const all=liveThrallSnapshot(state).thralls;
+ if(!all.length)return;
+ if(!encounter||!tiles||new Set([...state,...all].map(t=>t.id)).size!==state.length+all.length)return 'Missing battlefield or duplicate thrall identity';
+ for(const owner of state)for(const t of owner.thralls??[]){
+  if(!t||typeof t!=='object'||t.ownerId!==owner.id||!thrallProfile(owner)||!validThrall(t,encounter.id)||!footprintFits(t,encounter,tiles)||t.zFt!==getTileElevationFt(t.x,t.y,tiles)||all.some(other=>other.id!==t.id&&footprintsOverlap(t,other))||state.some(c=>!c.defeated&&footprintsOverlap(t,c)))return 'Invalid owned thrall placement or authority';
+  try{const id=JSON.parse(t.id);if(!Array.isArray(id)||id.length!==4||id[0]!==encounter.id||id[1]!==owner.id||typeof id[2]!=='string'||!id[2]||!Number.isSafeInteger(id[3])||id[3]<0||id[3]>2)return 'Invalid thrall occurrence identity';}catch{return 'Invalid thrall occurrence identity';}
+ }
+}
+export function advanceLiveThralls(state:Combatant[],ownerId:string,encounterId:string|undefined):Combatant[]{
+ const snapshot=liveThrallSnapshot(state);
+ if(!snapshot.thralls.length)return state;
+ if(!encounterId)throw Error('Missing thrall encounter clock');
+ const next=settleThrallBoundary(snapshot,{kind:'turn',actorId:ownerId,boundary:'start'},encounterId);
+ if(!next)throw Error('Invalid thrall boundary');
+ return storeThrallSnapshot(next);
 }

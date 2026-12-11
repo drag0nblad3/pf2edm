@@ -30,6 +30,7 @@ import type {EffectGroup} from '../effects/effectGroups';
 import {wispVisibilityIssue} from './wispVisibility';
 import {validateAbilityResourceState,abilityResourceCheckpointIssue} from './abilityResources';
 import {isValidEffectDuration} from '../effects/durations';
+import {liveThrallCheckpointIssue} from './thrallLifecycle';
 import {scopedInventoryIssue} from '../effects/sourceScopedEffects';
 import {npcCombatStockIssue} from './npcCombatInventory';
 import {publishedReloadCheckpointIssue,publishedReloadHistoryIssue} from './publishedReloadStock';
@@ -175,6 +176,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }
  validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield);
+ const thrallIssue=liveThrallCheckpointIssue(s.state,expectedBattlefield,expectedBattlefield?projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state):undefined);if(thrallIssue)throw Error(thrallIssue);
  // Require independent aura authority.
  let auraAuthority:ReviewedAuraAuthority|undefined;
  if(value.auraGroups!==undefined||expectedAuras){
@@ -194,6 +196,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    const crateIssue=pendingCrateTerrainIssue(p);if(crateIssue)throw Error(crateIssue);
    checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries);
    validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);
+   const pendingThrallIssue=liveThrallCheckpointIssue(p.workingState,expectedBattlefield,expectedBattlefield?projectBattlefieldTiles(expectedBattlefield,s.receipts,p.workingState):undefined);if(pendingThrallIssue)throw Error(pendingThrallIssue);
    if(!expectedCarried&&p.workingState.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Pending equipment AC cap requires authoritative encounter inventory');
    if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);

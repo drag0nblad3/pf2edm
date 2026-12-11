@@ -1,3 +1,4 @@
+import {thrallOccupants} from './thrallLifecycle';
 import {openingMoveProfile} from './gunslingerOpeningMove';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed,ownedConstructClimb,isPrototypeConstruct,ownedConstructFly} from './constructCompanion';
@@ -66,8 +67,10 @@ return createMovementWindowHandler<Combatant[]>({
     const raw=invocation.action.context.facts['movement.path'];
     const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
     if(actor.mountedRiderId){const rider=state.find(c=>c.id===actor.mountedRiderId);if(!rider||rider.defeated||rider.mountedOnId!==actor.id||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt)return false;}
+    const thralls=thrallOccupants(state);
+    if(thralls.some(t=>t.side!==actor.side&&occupiedSquareKeys(t).some(key=>occupiedSquareKeys(projected).includes(key))))return false;
     const blockers=blockingMovementEnemies(actor,next,state);
-    return (!final||canShareFootprint(projected,state))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
+    return (!final||canShareFootprint(projected,[...state,...thralls]))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
   },
   move:(state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,

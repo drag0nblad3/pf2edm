@@ -60,6 +60,8 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
     let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
+    // Create Thrall is selected through its dedicated native placement controls.
+    if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD')return;
     if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
