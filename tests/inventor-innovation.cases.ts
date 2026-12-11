@@ -158,3 +158,26 @@ import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
   if(modification==='wonder-gears')assert.equal(built.skills.stealth,6);
  }
 }
+
+import {settleConstructZeroHp,constructSparking,settleConstructRecovery,settleConstructStabilization,restoreConstructHp,advanceConstructBreakage} from '../src/lib/rules/integration/constructVitality';
+import {cannotAct} from '../src/lib/rules/combat/conditionState';
+{
+ const prototype=createPrototypeConstruct('broken','Test',1,{sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'slashing',modification:'accelerated-mobility'});
+ const minion={...actor,id:'comb-comp-'+prototype.id,masterCombatantId:actor.id,companionKind:'minion',constructPrototype:prototype.constructPrototype,weapons:prototype.weapons,currentHp:18,maxHp:18,tempHp:0,conditions:[],defeated:false,actionsRemaining:2} as Combatant;
+ const broken=settleConstructZeroHp(minion,false);
+ assert.equal(broken.currentHp,0);assert.equal(broken.defeated,false);assert.ok(cannotAct(broken));
+ assert.equal(constructSparking(broken),1);assert.deepEqual(broken.constructBreakage?.breakRounds,[100]);
+ assert.ok(!broken.conditions.some(c=>['Dying','Wounded','Unconscious'].includes(c.name)));
+ assert.equal(constructSparking(settleConstructZeroHp(broken,true)),3);
+ const stable=settleConstructRecovery(broken,'success');
+ assert.equal(constructSparking(stable),0);assert.equal(stable.currentHp,0);assert.ok(cannotAct(stable));
+ assert.equal(constructSparking(settleConstructStabilization(broken,'criticalFailure')),2);
+ assert.equal(constructSparking(settleConstructStabilization(broken,'success')),0);
+ assert.equal(settleConstructRecovery(settleConstructZeroHp(broken,true),'failure').defeated,true);
+ const repaired=restoreConstructHp(stable,10);
+ assert.equal(repaired.currentHp,10);assert.equal(repaired.defeated,false);assert.equal(cannotAct(repaired),false);
+ const again=settleConstructZeroHp(repaired,false);
+ const third=settleConstructZeroHp(restoreConstructHp(again,10),false);
+ assert.equal(third.defeated,true);assert.equal(restoreConstructHp(third,10).currentHp,0);
+ assert.equal(settleConstructZeroHp(advanceConstructBreakage(restoreConstructHp(again,10),100),false).defeated,false);
+}
