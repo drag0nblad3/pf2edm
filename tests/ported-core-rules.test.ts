@@ -26,6 +26,7 @@ assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'repo
 assert.equal(tacticalSkillTrainingAllows({ skillRanks: { athletics: 0 } }, 'trip'), true);
 console.log('Trained-only Feint and Disarm passed');
 
+import type {ImportedFeat} from '../src/types/pf2e';
 import { strikeLethality } from '../src/lib/rules/combat/statistics';
 // Nonlethal attacks: -2 only when the choice differs from the weapon's trait.
 assert.deepEqual(strikeLethality({ traits: ['agile'] }), { nonlethal: false, penalty: 0 });
@@ -33,6 +34,23 @@ assert.deepEqual(strikeLethality({ traits: ['agile'] }, true), { nonlethal: true
 assert.deepEqual(strikeLethality({ traits: ['nonlethal', 'agile'] }), { nonlethal: true, penalty: 0 });
 assert.deepEqual(strikeLethality({ traits: ['Nonlethal'] }, false), { nonlethal: false, penalty: -2 });
 console.log('Nonlethal attack choice passed');
+const wrestlerLethality={side:'pc' as const,level:2,feats:[{id:'wrestler-root',name:'Wrestler Dedication',category:'Archetype',level:2,publishedFeatSourceId:'feats:5npovgLMUlvtot2J'} as ImportedFeat]};
+assert.deepEqual(strikeLethality({traits:['unarmed','nonlethal']},false,wrestlerLethality),{nonlethal:false,penalty:0});
+assert.deepEqual(strikeLethality({traits:['nonlethal']},false,wrestlerLethality),{nonlethal:false,penalty:-2});
+assert.deepEqual(strikeLethality({traits:['unarmed','nonlethal']},undefined,wrestlerLethality),{nonlethal:true,penalty:0});
+assert.equal(strikeLethality({traits:['unarmed','nonlethal']},false,{...wrestlerLethality,level:1}).penalty,-2);
+
+// Stage Fighting (Gladiator level 4) removes only the nonlethal-choice penalty.
+const gladiatorRoot={id:'gladiator-root',name:'Gladiator Dedication',category:'Archetype',level:2,slot:'Free Archetype 2',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'} as ImportedFeat;
+const stageFighting={id:'stage-fighting',name:'Stage Fighting',category:'Archetype',level:4,slot:'Free Archetype 4',publishedFeatSourceId:'feats:1wTXeBrYU6BVEEOn'} as ImportedFeat;
+const gladiator={side:'pc' as const,level:4,feats:[gladiatorRoot,stageFighting]};
+assert.deepEqual(strikeLethality({traits:['agile']},true,gladiator),{nonlethal:true,penalty:0});
+assert.deepEqual(strikeLethality({traits:['unarmed']},true,gladiator),{nonlethal:true,penalty:0});
+assert.deepEqual(strikeLethality({traits:['nonlethal']},false,gladiator),{nonlethal:false,penalty:-2});
+for(const invalid of [{...gladiator,feats:[stageFighting]},{...gladiator,level:3},{...gladiator,feats:[gladiatorRoot,{...stageFighting,publishedFeatSourceId:'feats:forged'}]},{...gladiator,feats:[gladiatorRoot,stageFighting,stageFighting]}]){
+ assert.equal(strikeLethality({traits:[]},true,invalid).penalty,-2);
+}
+
 
 import { adoptedAncestryChoice, auditAncestryFeatSlots } from '../src/lib/ancestryFeatSlots';
 // Adopted Ancestry opens the chosen ancestry's (non-lineage) feats.
