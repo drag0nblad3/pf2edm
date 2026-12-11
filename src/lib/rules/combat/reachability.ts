@@ -1,3 +1,4 @@
+import {constructClimbSpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
@@ -77,7 +78,8 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const alternate=mode==='swim'?reviewedSwimSpeed(actor):customSpeedFt;
+  const climbSpeed=mode==='climb'?constructClimbSpeed(actor):undefined;
+  const alternate=mode==='swim'?reviewedSwimSpeed(actor):climbSpeed??customSpeedFt;
   if(mode==='swim'&&alternate===undefined)return 0;
   const baseSpeed = alternate ?? actor.speedFt;
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
@@ -100,7 +102,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
+      ? climbSpeed!==undefined?speed:Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
   return maxCost;
