@@ -11,13 +11,15 @@ export const ENTANGLING_FORM='class-features:Z1au5zxYcjZvdQpd';
 export const EXPLODE='actions:naKVqd8POxcnGclz';
 export const DYNAMIC_WEIGHTING='class-features:O9wpXEKtKYJOMIlK';
 export const COMPLEX_SIMPLICITY='class-features:qIOKqT93h6CX6V4k';
+export const BLUNT_SHOT='class-features:O3r84Uv6HytaSIbX';
 type Physical='bludgeoning'|'piercing'|'slashing';
 const physical=['bludgeoning','piercing','slashing'] as const;
 const short={bludgeoning:'B',piercing:'P',slashing:'S'} as const;
-type Modification=typeof ENTANGLING_FORM|typeof DYNAMIC_WEIGHTING|typeof COMPLEX_SIMPLICITY;
+type Modification=typeof ENTANGLING_FORM|typeof DYNAMIC_WEIGHTING|typeof COMPLEX_SIMPLICITY|typeof BLUNT_SHOT;
 type WeaponModificationChoice={id:Modification;name:string;label:string;types:readonly Physical[]};
 export const weaponModificationChoices:readonly WeaponModificationChoice[]=[
  {id:ENTANGLING_FORM,name:'Entangling Form',label:'Weapon Innovation — primary melee weapon (Entangling Form)',types:[]},
+ {id:BLUNT_SHOT,name:'Blunt Shot',label:'Weapon Innovation — primary ranged weapon (Blunt Shot)',types:[]},
  ...physical.map<WeaponModificationChoice>(t=>({id:DYNAMIC_WEIGHTING,name:'Dynamic Weighting',label:'Weapon Innovation — eligible one-handed melee weapon (Dynamic Weighting, versatile '+short[t]+')',types:[t]})),
  ...physical.flatMap((a,i)=>physical.slice(i+1).map<WeaponModificationChoice>(b=>({id:COMPLEX_SIMPLICITY,name:'Complex Simplicity',label:'Weapon Innovation — simple weapon (Complex Simplicity, versatile '+short[a]+' and '+short[b]+')',types:[a,b]}))),
 ];
@@ -79,7 +81,7 @@ function selectedModification(pc:Owner){
  const matches=weaponModificationChoices.filter(m=>ownsClassChoice(pc,{className:'Inventor',level:1,parentId:INNOVATION,choiceId:WEAPON_INNOVATION,action:{id:m.id,cost:'passive'}}));
  const ids=new Set(matches.map(m=>m.id));if(ids.size!==1)return;
  const extra=pc.feats.find(f=>f.publishedFeatSourceId===matches[0].id)?.extra;
- return matches.find(m=>m.id===ENTANGLING_FORM?!extra:extra===m.types.join(','));
+ return matches.find(m=>m.types.length===0?!extra:extra===m.types.join(','));
 }
 function currentModification(pc:Owner,i:WeaponInnovation){
  const m=selectedModification(pc);
@@ -100,6 +102,7 @@ function modificationEligible(w:WeaponAttack,m:WeaponModificationChoice){
  const base=damage?.damageType;
  const original=new Set([base,...types.active.flatMap(t=>t.id==='versatile'&&t.parameter?.kind==='damage-type'?[t.parameter.value]:[])]);
  if(m.id===ENTANGLING_FORM)return !w.isRanged;
+ if(m.id===BLUNT_SHOT)return w.isRanged&&['piercing','bludgeoning'].includes(base??'')&&Number.isSafeInteger(w.rangeIncrementFt)&&w.rangeIncrementFt!>0&&!types.inputs.some(t=>['thrown','combination','capacity','repeating','scatter'].includes(t.id));
  if(m.types.some(t=>original.has(t)))return false;
  if(m.id===COMPLEX_SIMPLICITY)return item.category==='simple'&&m.types.length===2&&/^d(4|6|8|10|12)$/.test(damage?.die??'')&&!types.inputs.some(t=>['two-hand','thrown','fatal-aim','combination'].includes(t.id));
  // This initial slice excludes thrown weapons (tethered), existing two-hand
@@ -139,7 +142,7 @@ export function innovationConstructionIssue(pc:CharacterSheet):string|undefined{
 export function innovationWeaponTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
  const i=projectWeaponInnovation(pc);
  if(i?.weaponId!==w.id)return w;
- const extra:string[]=i.modification===ENTANGLING_FORM?['Disarm','Grapple','Trip']:(i.versatile??[]).map(t=>'Versatile '+short[t]);
+ const extra:string[]=i.modification===ENTANGLING_FORM?['Disarm','Grapple','Trip']:i.modification===BLUNT_SHOT?['Concussive','Ranged Trip']:(i.versatile??[]).map(t=>'Versatile '+short[t]);
  if(i.modification===DYNAMIC_WEIGHTING){
   const die=(lookupEquipment(i.documentId)?.stats.damage as {die:string}).die;
   extra.push('Two-Hand d'+(Number(die.slice(1))+2));
@@ -166,6 +169,10 @@ export function wieldedInnovation(a:Combatant):WeaponAttack|undefined{
 }
 
 /** Common physical item authority for weapon and worn armor activities. */
+/** Exact acquired innovation, not a trait copied onto a different item. */
+export function ownedBluntShot(a:Combatant,w:WeaponAttack){
+ return a.weaponInnovation?.modification===BLUNT_SHOT&&wieldedInnovation(a)?.id===w.id&&w.equipmentSourceId===a.weaponInnovation.documentId&&w.isRanged;
+}
 export function activeInnovationItemId(a:Combatant):string|undefined{
  if(a.defeated)return;
  return wieldedInnovation(a)?a.weaponInnovation?.itemId:wornArmorInnovationId(a);
