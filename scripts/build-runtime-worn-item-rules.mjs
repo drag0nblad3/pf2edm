@@ -187,6 +187,100 @@ const scopedReviewed={
         "value": -2
       }
     }
+  ],
+  "equipment:CFIAFefybUC27v9I": [
+    {
+      "index": 0,
+      "actions": [
+        "climb",
+        "grapple",
+        "reposition"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          {
+            "or": [
+              "action:climb",
+              "action:grapple",
+              "action:reposition"
+            ]
+          }
+        ],
+        "selector": "athletics",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:oC4ZMEdBJ3ia4ALm": [
+    {
+      "index": 0,
+      "actions": [
+        "make-an-impression"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "label": "Cloak of Repute (Make an Impression)",
+        "predicate": [
+          "action:make-an-impression"
+        ],
+        "selector": "diplomacy",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:fvtbXlaadwtnTLnL": [
+    {
+      "index": 0,
+      "actions": [
+        "swim"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "action:swim"
+        ],
+        "selector": [
+          "athletics"
+        ],
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:wRZGJohTF0FFJBrq": [
+    {
+      "index": 0,
+      "actions": [
+        "swim"
+      ],
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "action:swim"
+        ],
+        "selector": "athletics",
+        "type": "item",
+        "value": 1
+      }
+    }
+  ],
+  "equipment:iYiA6CMR1N2E2Ny2": [
+    {
+      "index": 1,
+      "auditory": true,
+      "source": {
+        "key": "FlatModifier",
+        "predicate": [
+          "auditory"
+        ],
+        "selector": "perception",
+        "type": "item",
+        "value": -2
+      }
+    }
   ]
 };
 const sameRule=(actual,expected)=>actual&&Object.keys(actual).sort().join('|')===Object.keys(expected).sort().join('|')&&Object.keys(expected).every(key=>JSON.stringify(actual[key])===JSON.stringify(expected[key]));

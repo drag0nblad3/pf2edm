@@ -8,7 +8,7 @@ import {explicitRuneTier} from './equipmentProvenance';
 import type {WornSaveModifier} from './wornItemModifiers';
 import raw from '../../../data/compendium/runtime-worn-save-rules.json';
 
-const domain=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory'];
+const domain=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison'];
 const byId=new Map(raw.records.map(r=>[r.id,r]));
 
 type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>;

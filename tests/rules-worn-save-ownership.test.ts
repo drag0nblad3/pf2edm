@@ -83,6 +83,12 @@ const scoped=[
  ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','feint'],
  ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','lie'],
  ['equipment:ZEqAx8jEc6zhX3V1',"Tracker's Goggles",'survival','track'],
+ ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","climb"],
+ ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","grapple"],
+ ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","reposition"],
+ ["equipment:oC4ZMEdBJ3ia4ALm","Cloak of Repute","diplomacy","make-an-impression"],
+ ["equipment:fvtbXlaadwtnTLnL","Coral Aspect",["athletics"],"swim"],
+ ["equipment:wRZGJohTF0FFJBrq","Diver's Gloves (Lesser)","athletics","swim"],
 ] as const;
 for(const [id,name,skill,action] of scoped){
  const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
@@ -109,3 +115,24 @@ for(const [id,name,skill,action] of scoped){
  assert.equal(resolveRolledEffectSave(actor,'will',10,20,['mental']).total,resolveRolledEffectSave(plain,'will',10,20,['mental']).total);
 }
 console.log('Seven common worn source profiles: exact action/sense, ownership, no passive leakage, stacking and checkpoint restore');
+
+{
+ const sheet:CharacterSheet={...base,equipment:['Earplugs (PFS Guide)'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const actor=spawn(setWornItemRule(sheet,'equipment:iYiA6CMR1N2E2Ny2',true)),plain=spawn(sheet);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresHearing:true}).total,resolveCombatPerceptionCheck(plain,{requiresHearing:true}).total-2);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresVision:true}).total,resolveCombatPerceptionCheck(plain,{requiresVision:true}).total);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['auditory']).total,resolveRolledEffectSave(plain,'will',10,20,['auditory']).total+1);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Gas Mask of Clean Air'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:cRmTTrgGzaACo7R3',true),actor=spawn(active),plain=spawn(sheet);
+ for(const traits of [['olfactory'],['inhaled','poison'],['inhaled','disease']]){
+  assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,traits).total,resolveRolledEffectSave(plain,'fortitude',10,20,traits).total+1);
+ }
+ for(const traits of [[],['inhaled'],['poison'],['disease'],['contact','poison']]){
+  assert.equal(resolveRolledEffectSave(actor,'fortitude',10,20,traits).total,resolveRolledEffectSave(plain,'fortitude',10,20,traits).total);
+ }
+ assert.equal(getEffectiveSave(actor,'fortitude'),getEffectiveSave(plain,'fortitude'));
+ assert.equal(resolveRolledEffectSave(decode(actor,active),'fortitude',10,20,['inhaled','poison']).total,resolveRolledEffectSave(actor,'fortitude',10,20,['inhaled','poison']).total);
+}
+console.log('Additional low-level worn check and save scopes exercised');
