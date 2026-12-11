@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
-import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest,publishedSeriesTargets} from '../src/lib/rules/integration/publishedStrikeSeries';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 for(const [root,count,map] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',2,2],['pathfinder-monster-core-2:RcUtyItT8AAKVpXM',4,4],['pathfinder-monster-core:bVn0EUj4xrOWjtna',3,1]] as const){
@@ -92,4 +92,37 @@ for(const [root,item] of [["pathfinder-monster-core:7Uf4Q9w3dCDEV30e","aJ5Jw0ozW
  const attacks=done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
  assert.deepEqual(attacks.map(e=>e.data.map),[0,1,2]);
  assert.ok(done.snapshot.state.find(c=>c.id===t.id)!.currentHp<t.currentHp);
+}
+
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:nMC9d7ORMz3cdaHa',id:'mixed-drake',spawnX:4,spawnY:4});
+ const encounter={id:'mixed-frenzy',title:'Frenzy',subtitle:'Test',description:'Test',severity:'Moderate',xpReward:80,gridWidth:14,gridHeight:14,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[]} satisfies CombatEncounterData;
+ const a=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+ const near={...hero,id:'near',x:a.x-1,y:a.y,currentHp:999,maxHp:999,ac:8,reactionAvailable:false,heroPoints:0,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0}} as Combatant;
+ const far={...near,id:'far',x:a.x+2};
+ const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}};
+ const b=bindPublishedStrikeSeries(a,g.strike)!;
+ const state=[a,near,far],start=initialCombatantSnapshot(state);
+ const selection={targetIds:[near.id,far.id],weaponIds:b.weaponIds,stepTargetIds:[near.id,far.id,far.id]};
+ assert.deepEqual(publishedSeriesTargets(b,selection.targetIds,selection.weaponIds,selection.stepTargetIds),selection.stepTargetIds);
+ const done=dispatchCombatAction(start,publishedStrikeSeriesRequest('mixed',a.id,selection),0,g,{next:()=>.75});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const attacks=done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.deepEqual(attacks.map(e=>e.targetIds[0]),selection.stepTargetIds);
+ assert.deepEqual(attacks.map(e=>e.data.map),[0,1,2]);
+ assert.equal(done.snapshot.state[0].actionsRemaining,a.actionsRemaining-2);
+ assert.equal(done.snapshot.state[0].attacksThisTurn,3);
+ for(const bad of [
+  {...selection,stepTargetIds:[near.id,far.id,'foreign']},
+  {...selection,stepTargetIds:[near.id,near.id,near.id]},
+  {...selection,stepTargetIds:[near.id,far.id]},
+  {...selection,stepTargetIds:[far.id,near.id,far.id]},
+  {...selection,stepTargetIds:[near.id,far.id,far.id],targetIds:[near.id,near.id,far.id]},
+ ]){
+  const rejected=dispatchCombatAction(start,publishedStrikeSeriesRequest('bad-mixed',a.id,bad),0,g,{next:()=>{throw Error('Invalid allocation rolled');}});
+  assert.equal(rejected.snapshot.revision,0);
+ }
+ const optional={...b,min:1,mapTiming:'deferred' as const};
+ assert.equal(publishedSeriesTargets(optional,[near.id],[b.weaponIds[0]],[near.id]),undefined);
+ assert.deepEqual(publishedSeriesTargets(optional,[near.id],[b.weaponIds[0]]),[near.id]);
 }
