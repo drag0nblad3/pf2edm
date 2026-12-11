@@ -1,3 +1,4 @@
+import {OFFENSIVE_BOOST,offensiveBoostChoices} from './rules/integration/inventorOffensiveBoost';
 import {constructChoiceOptions,constructBreakthroughOptions,constructRevolutionOptions,REVOLUTIONARY_INNOVATION,BREAKTHROUGH_INNOVATION,CONSTRUCT_INNOVATION} from './rules/integration/constructCompanion';
 import {weaponModificationChoices,weaponProgressionChoices} from './rules/integration/inventorInnovation';
 import {armorModifications,innovationSuits,armorProgressionChoices} from './rules/integration/inventorArmorInnovation';
@@ -72,7 +73,7 @@ const groupAt=(className:string,level:number,owned:readonly OwnedChoiceRecord[]=
    const req=classLevelFeatureRequirements(className,level)?.find(r=>r.sourceId===g.parentId);
    return req&&req.choices.length===g.flags.length&&req.grants.length===g.flags.length+Number(!!g.fixed)&&(!g.fixed||req.grants.some(grant=>grant.index===g.fixed!.index&&grant.uuid===g.fixed!.uuid))&&g.flags.every(flag=>
     req.choices.some(c=>c.flag===flag)&&req.grants.some(c=>c.uuid==='{item|flags.system.rulesSelections.'+flag+'}'));
- }).concat(className==='Inventor'&&(level===7||level===15)?[...embeddedConstructGroups(owned,level),...armorProgressionGroups(owned,level),...weaponProgressionGroups(owned,level)]:[]):[];
+ }).concat(className==='Inventor'?(level===7||level===15)?[...embeddedConstructGroups(owned,level),...armorProgressionGroups(owned,level),...weaponProgressionGroups(owned,level)]:level===9?offensiveBoostGroups(owned):[]:[]):[];
 function embeddedConstructGroups(owned:readonly OwnedChoiceRecord[],level:number):Group[]{
  const acquired=owned.filter(f=>f.publishedFeatSourceId===CONSTRUCT_INNOVATION);
  const choice=acquired.length===1?constructChoiceOptions.find(o=>o.extra===acquired[0].extra)?.choice:undefined;
@@ -94,6 +95,11 @@ function weaponProgressionGroups(owned:readonly OwnedChoiceRecord[],level:number
  const options=weaponProgressionChoices(owned,level);
  if(!options.length||!req?.identityResolved||req.choices.length!==1||req.choices[0].flag!==flag||!req.grants.some(g=>g.uuid==='{item|flags.system.rulesSelections.'+flag+'}'))return [];
  return [{className:'Inventor',level,parentId,name,flags:[flag],options:options.map(o=>({id:o.id,name:o.name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears'}))}];
+}
+function offensiveBoostGroups(owned:readonly OwnedChoiceRecord[]):Group[]{
+ const req=classLevelFeatureRequirements('Inventor',9)?.find(g=>g.sourceId===OFFENSIVE_BOOST);
+ if(!owned.some(f=>[CONSTRUCT_INNOVATION,'class-features:bok3P78CMchFibxC','class-features:fpwtpm8pdwO1I6MO'].includes(f.publishedFeatSourceId??''))||!req?.identityResolved||req.choices.length!==1||req.choices[0].flag!=='offensiveBoostDamage')return [];
+ return [{className:'Inventor',level:9,parentId:OFFENSIVE_BOOST,name:'Offensive Boost',flags:['offensiveBoostDamage'],embedded:true,options:offensiveBoostChoices.map(o=>({id:OFFENSIVE_BOOST,name:'Offensive Boost',actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears',selectionLabel:o.label,extra:o.value}))}];
 }
 const ownedIds=(records:readonly OwnedChoiceRecord[])=>new Set(records.map(f=>f.sourceLink?.documentId??f.publishedFeatSourceId));
 export function taggedClassChoiceOptions(className:string,level:number,owned:readonly OwnedChoiceRecord[]=[]):TaggedClassChoiceOption[]{
