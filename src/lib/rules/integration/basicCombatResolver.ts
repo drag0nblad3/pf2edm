@@ -346,7 +346,7 @@ const ports: ResolverPorts<Combatant[]> = {
       if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
        if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';
-      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;if(typeof r.choices.diversionTargetId==='string')facts['equipment.diversionTargetId']=r.choices.diversionTargetId;if(r.choices.diversionTargetIds!==undefined)facts['equipment.diversionTargetIds']=r.choices.diversionTargetIds;if(r.choices.diversionMode!==undefined)facts['equipment.diversionMode']=r.choices.diversionMode;if(r.choices.coverMode!==undefined)facts['equipment.coverMode']=r.choices.coverMode;if(typeof r.choices.groundItemId==='string')facts['equipment.groundItemId']=r.choices.groundItemId;}
     }
     // Non-Strike Attack actions still need authoritative Finisher-lock facts.
     // Their handlers own the individual check/DC and MAP settlement.
