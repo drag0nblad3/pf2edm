@@ -6,6 +6,7 @@ import {canAttemptSkillAction} from './skillActionAccess';
 import links from '../../../data/compendium/feats-source-links.json';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DegreeAdjustment} from '../resolution/checks';
+import {terrainExpertiseChoice} from './skillTrainingFeats';
 import {skillOutcomeContributions} from './skillOutcomeRules';
 
 type Rank=0|2|4|6|8;
@@ -47,6 +48,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'recall-knowledge-local-rumor':{skills:['society'],minimumRank:2,label:'Recall Knowledge (local rumor)',requiresSource:'feats:X2jGFfLU5qI5XVot'},
  'track-full-speed':{skills:['survival'],minimumRank:2,label:'Track at full Speed',requiresSource:'feats:urQZwmzg2kS53vd5'},
  'decipher-writing-sealed':{skills:['society'],minimumRank:2,label:'Decipher Writing (sealed letter)',requiresSource:gleanSource},
+ 'survey-wildlife':{skills:['survival'],minimumRank:2,label:'Survey Wildlife',requiresSource:'feats:tGIXuk0XeWmG04CX'},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
@@ -89,10 +91,11 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},'feats:4tTkRyOQ0VuRBac3')&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:'feats:4tTkRyOQ0VuRBac3',type:'circumstance',value:1}]:[];
  if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,'feats:urQZwmzg2kS53vd5'))
-  return [{source:'feats:urQZwmzg2kS53vd5',type:'untyped',value:-5}];
+  return [...terrain,{source:'feats:urQZwmzg2kS53vd5',type:'untyped',value:-5}];
  if(h.checkAction==='extinguish-nonmagical-fire'&&ownsActionSource(actor,stifleSource)&&(['nature','survival'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2))
-  return [{source:stifleSource,type:'circumstance',value:2}];
+  return [...terrain,{source:stifleSource,type:'circumstance',value:2}];
  if((h.checkAction==='identify-magic-oddity'||h.checkAction==='recall-knowledge-oddity')&&skill==='occultism'&&rank>=2&&ownsActionSource(actor,odditySource))
   return [{source:odditySource,type:'circumstance',value:2}];
  if(h.checkAction==='decipher-writing-glimpsed'&&skill==='society'&&rank>=2&&ownsActionSource(actor,gleanSource))
@@ -101,7 +104,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
  return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
-  ?[{source:courtly.source,type:'circumstance',value:1}]:[];
+  ?[...terrain,{source:courtly.source,type:'circumstance',value:1}]:terrain;
 }
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;

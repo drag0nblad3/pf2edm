@@ -88,7 +88,7 @@ const specialties:Readonly<Record<string,string>>={
  * material guesses from names, and no bonus to Repair or Earn Income. */
 export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const ordinary=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
- const rank=pc.skills?.crafting?.profRank??0,specialty=specialties[item.id];
+ const rank=pc.skills?.crafting?.profRank??0,specialty=reviewedCraftConsumable(item,'craft-preview')&&item.t.includes('alchemical')?'alchemy':specialties[item.id];
  if(!craftable(item,pc))return ordinary;
  const candidates=sessionSkillModifiers(pc,'crafting'),extra:import('../rules/resolution/modifiers').NumericModifier[]=[];
  if(specialty&&rank>=2&&pc.feats?.some(feat=>ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty))

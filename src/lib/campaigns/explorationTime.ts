@@ -23,7 +23,7 @@ type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:Explorat
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
 const actionDefaultMinutes=(context:TimedSkillAction['checkAction'],fallback:number)=>{
  const action=baseAuthoredSkillAction(context);
- return action==='recall-knowledge-forensic'?10:action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+ return action==='survey-wildlife'||action==='recall-knowledge-forensic'?10:action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
 };
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
