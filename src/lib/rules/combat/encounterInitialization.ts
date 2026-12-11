@@ -1,3 +1,4 @@
+import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
 import {companionHp} from '../../campaigns/companionVitality';
@@ -222,7 +223,7 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    // Repeat a Spell: automatically sustain a cantrip/ward entering combat!
+    // Exploration casting.
     if (activity === 'Repeat a Spell') {
       const allKnownSpells = [
         ...pc.spellcasters.flatMap((sc) => sc.spells),
@@ -231,7 +232,7 @@ export function initializeEncounterWithExploration(
       const hasSpell = (key: string) =>
         allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
 
-      // RAW: you repeatedly cast one cantrip. Only cantrips whose effect is still running when combat starts matter.
+      // Only still-active effects carry into combat.
       if (hasSpell('shield')) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
@@ -297,6 +298,9 @@ export function initializeEncounterWithExploration(
     if(thaumaturgeImplementWeaponId){
       held.heldWeaponHands=occupied<2?{[thaumaturgeImplementWeaponId]:1}:{};held.shieldHeld=false;held.freeHands=Math.max(0,1-occupied);
     }
+    const lightHands=lightHandCount(conditions);
+    if(downed||held.freeHands<lightHands)conditions=conditions.filter(c=>!illuminationGrant(c)?.heldHands);
+    else held.freeHands-=lightHands;
     const carriedItems=ordinaryCombatItems(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
@@ -414,7 +418,7 @@ export function initializeEncounterWithExploration(
       actor.defeated=actor.conditions.some(c=>c.name==='Dead'||c.name==='Dying'&&(c.value??0)>=deathThreshold(actor));
     }
 
-    // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!
+    // Spawn companions adjacent to their owner.
     if (pc.companions && pc.companions.length > 0) {
       const masterId = `comb-pc-${pc.id}`;
       for (const comp of pc.companions) {
@@ -490,7 +494,7 @@ export function initializeEncounterWithExploration(
     }
   });
 
-  // Apply party-wide Repeat a Spell buffs (Courageous Anthem / Bless) to all PCs
+  // Apply party-wide exploration spell buffs.
   if (repeatSpellPartyBuffs.length > 0) {
     combatants = combatants.map((c) => {
       if (c.side !== 'pc') return c;
