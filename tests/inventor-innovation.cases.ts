@@ -181,3 +181,38 @@ import {cannotAct} from '../src/lib/rules/combat/conditionState';
  assert.equal(third.defeated,true);assert.equal(restoreConstructHp(third,10).currentHp,0);
  assert.equal(settleConstructZeroHp(advanceConstructBreakage(restoreConstructHp(again,10),100),false).defeated,false);
 }
+
+import {classLevelFeatureRequirements as constructClassEdges} from '../src/lib/characterSourceFacts';
+import {companionVitality,companionVitalityIssue,projectCompanionVitality,collectCompanionVitality,agedConstructVitality,type ConstructCompanionVitality} from '../src/lib/campaigns/companionVitality';
+import {repairConstructVitality,rebuildConstruct} from '../src/lib/campaigns/constructMaintenance';
+{
+ const proto=createPrototypeConstruct('maintenance','Prototype',1,{sourceId:CONSTRUCT_INNOVATION,size:'Medium',secondary:'slashing',modification:'accelerated-mobility'});
+ const edge=constructClassEdges('Inventor',1)?.find(e=>e.sourceId==='class-features:jIAgXe2FetAKBwt7');assert.ok(edge);
+ const prefix='class-edge:'+edge.classId+':'+edge.edge;
+ const parent=pc.feats.find(f=>f.id===prefix);assert.ok(parent);
+ const owner={...pc,feats:[parent,{...parent,id:prefix+':grant:'+CONSTRUCT_INNOVATION,name:'Construct Innovation',publishedFeatSourceId:CONSTRUCT_INNOVATION,sourceLink:undefined}],companions:[proto]};
+ const stable:ConstructCompanionVitality={hp:0,destroyed:false,breakage:{sparking:0,breakRounds:[98]},atSeconds:60};
+ const saved={[owner.id]:{[proto.id]:stable}};
+ assert.equal(companionVitalityIssue([owner],saved),undefined);
+ assert.ok(companionVitalityIssue([owner],{[owner.id]:{[proto.id]:0}}));
+ const projected=projectCompanionVitality(owner,saved[owner.id],120);
+ assert.equal(projected.companions?.[0].currentHp,0);
+ assert.equal(projected.companions?.[0].constructDestroyed,false);
+ assert.deepEqual(projected.companions?.[0].constructBreakage?.breakRounds,[88]);
+ const live:Combatant={...actor,id:'comb-comp-'+proto.id,masterCombatantId:'comb-pc-'+owner.id,companionKind:'minion',constructPrototype:proto.constructPrototype,constructBreakage:{sparking:0,breakRounds:[88]},currentHp:0,maxHp:proto.maxHp,defeated:false};
+ const collected=collectCompanionVitality([owner],[live],120);
+ assert.ok(collected.ok);
+ if(collected.ok)assert.deepEqual(collected.value[owner.id][proto.id],{hp:0,destroyed:false,breakage:{sparking:0,breakRounds:[88]},atSeconds:120});
+ const fixed=repairConstructVitality(owner,proto,stable,2,'success',0,10,60);
+ assert.equal(fixed?.hp,10);assert.deepEqual(fixed?.breakage.breakRounds,[]);
+ const damaged=repairConstructVitality(owner,proto,{...stable,hp:5},2,'criticalFailure',6,1,60);
+ assert.equal(damaged?.hp,0);assert.equal(damaged?.breakage.sparking,1);
+ const destroyed={...stable,destroyed:true};
+ assert.equal(repairConstructVitality(owner,proto,destroyed,2,'success',0,10,60),undefined);
+ const destroyedProto={...proto,currentHp:0,constructDestroyed:true};
+ assert.equal(rebuildConstruct(owner,destroyedProto,'failure'),destroyedProto);
+ const rebuilt=rebuildConstruct(owner,destroyedProto,'success',1000);
+ assert.equal(rebuilt?.currentHp,proto.maxHp);assert.equal(rebuilt?.constructDestroyed,false);
+ assert.deepEqual(agedConstructVitality(stable,660).breakage.breakRounds,[]);
+ assert.deepEqual(companionVitality([owner])[owner.id][proto.id],{hp:proto.maxHp,destroyed:false,breakage:{sparking:0,breakRounds:[]}});
+}
