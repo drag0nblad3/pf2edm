@@ -79,8 +79,13 @@ const longswordOwner:Combatant={...stowedOwner,weapons:[longsword],heldWeaponHan
 const [longswordProof]=probePartyWeapons(longswordOwner,vault);
 assert.ok(longswordProof.verifiedModes?.includes('versatile'),JSON.stringify(longswordProof));
 assert.ok(!longswordProof.issues.includes('bind:additional-weapon-mode-verification-required'),JSON.stringify(longswordProof));
-const [scimitarProof]=probePartyWeapons({...longswordOwner,weapons:[{...longsword,traits:['Versatile P','Forceful']}]},vault);
-assert.ok(scimitarProof.issues.includes('bind:additional-weapon-mode-verification-required'),'Other unverified traits still block the item');
+const [disarmProof]=probePartyWeapons({...longswordOwner,weapons:[{...longsword,traits:['Versatile P','Disarm']}]},vault);
+assert.ok(disarmProof.issues.includes('bind:additional-weapon-mode-verification-required'),'Other unverified traits still block the item');
+const scimitar={...sword,id:'scimitar',name:'Scimitar',equipmentSourceId:'equipment:probe-scimitar',traits:['Forceful','Sweep']};
+const [scimitarProof]=probePartyWeapons({...stowedOwner,weapons:[scimitar],heldWeaponHands:{scimitar:1},freeHands:1},vault);
+assert.deepEqual(scimitarProof.issues,[],JSON.stringify(scimitarProof));
+assert.deepEqual([...(scimitarProof.verifiedModes??[])].sort(),['forceful','sweep']);
+console.log('Forceful and sweep: second native Strike adds one damage per die, and +1 circumstance only against a different target');
 console.log('Versatile weapon: native Strike picks the alternate damage type against base-type resistance and keeps the base type otherwise');
 
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -266,3 +271,22 @@ import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
  }
 }
 console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');
+
+import {probePartyArmor} from '../src/lib/rules/integration/partyArmorGreenlight';
+import {createStarterRoster as armorRoster} from '../src/lib/pathbuilderParser';
+import {initializeCombatants as projectParty} from '../src/lib/rules/combat/encounterInitialization';
+{
+ // Armor Speed and check penalties are proven from the published stats against
+ // production projections, for a strong wearer and for one below the threshold.
+ const armorArena={id:'armor-probe',gridWidth:8,gridHeight:8,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0}]} as unknown as CombatEncounterData;
+ for(const str of [4,1]){
+  const base=armorRoster(1).find(h=>h.id==='iconic-valeros')!;
+  const pc={...base,attributes:{...base.attributes,str},playerAttributes:undefined} as typeof base;
+  const actor=projectParty([pc],armorArena,[]).find(c=>c.sourceCharacterId===pc.id)!;
+  const [proof]=probePartyArmor(pc,actor,armorArena);
+  assert.equal(proof.name,'Breastplate');
+  assert.equal(proof.acVerified,true,JSON.stringify(proof));
+  assert.deepEqual(proof.issues,[],JSON.stringify({str,proof}));
+ }
+ console.log('Armor: AC, Speed and check penalties verified against published Breastplate stats above and below its Strength threshold');
+}
