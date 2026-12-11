@@ -6,7 +6,7 @@ import {equalJson,isJson} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
 import {athleticsTargetSizeAllowed,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
 import {meleeReachFt} from '../combat/sizeEffects';
-import {withinCreatureReach} from '../combat/gridGeometry';
+import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {ownedBluntShot} from './inventorInnovation';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {cannotAct,hasCondition,removeCondition} from '../combat/conditionState';
@@ -63,16 +63,15 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(ranged&&!weapon)return;
  const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!renewing&&availableHands(actor)<1||!withinCreatureReach(actor,target,reach)||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
+ if(!weapon&&!renewing&&availableHands(actor)<1||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):resolveAthleticsDefenseDC(target,'fortitude');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
  if(assured&&!fixed||!Number.isFinite(actor.skills?.athletics)||!Number.isSafeInteger(dc))return;
  const bravado=swashbucklerBravado(actor,kind);
  const map=computeMAP(actor.attacksThisTurn,weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id);
  const item=maneuverWeaponItemModifier(weapon,kind);
- const rangedItem=ranged&&weapon&&Number.isSafeInteger(weapon.potency)&&weapon.potency!>0?{source:'weapon:'+weapon.id+':potency',type:'item' as const,value:weapon.potency!}:undefined;
  const modifier=resolveTargetedCombatSkillCheck(actor,'athletics',target,kind,[
-  ...(item?[item]:[]),...(rangedItem?[rangedItem]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
+  ...(item?[item]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
