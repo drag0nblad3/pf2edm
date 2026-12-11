@@ -39304,6 +39304,12 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
+            }
           }
         ],
         "4": [
@@ -39367,6 +39373,12 @@
                   }
                 ]
               }
+            }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
             }
           }
         ],
@@ -39432,6 +39444,12 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
+            }
           }
         ],
         "6": [
@@ -39495,6 +39513,12 @@
                   }
                 ]
               }
+            }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
             }
           }
         ],
@@ -39560,6 +39584,12 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
+            }
           }
         ],
         "8": [
@@ -39623,6 +39653,12 @@
                   }
                 ]
               }
+            }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
             }
           }
         ],
@@ -39688,6 +39724,12 @@
                 ]
               }
             }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
+            }
           }
         ],
         "10": [
@@ -39751,6 +39793,12 @@
                   }
                 ]
               }
+            }
+          },
+          {
+            "primitive": "effect.counteract-light",
+            "input": {
+              "geometry": "ray"
             }
           }
         ]

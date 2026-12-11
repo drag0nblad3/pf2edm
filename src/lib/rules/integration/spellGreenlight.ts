@@ -190,7 +190,7 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         }
         if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!combatTerrainRoster(result.snapshot.state,geometry.encounter).some(z=>z.difficult))modeIssues.add('probe:terrain-not-settled');
         if(primitiveProfile?.areaTerrain&&primitiveProfile.row.manualFollowups?.length)modeIssues.add('bind:terrain-manual-followup');
-        if(primitiveProfile&&'lightCounteraction' in primitiveProfile.row)modeIssues.add('bind:light-counteraction-unmigrated');
+        if(primitiveProfile&&'lightCounteraction' in primitiveProfile.row)modeIssues.add('bind:light-counteraction-legacy-or-unowned-emitter-unmigrated');
         if(resolved.traits?.includes('attack')&&result.status==='completed'){
          // A caster with a Hero Point gets the fortune window: decline keeps
          // the roll, accept rerolls and spends exactly one Hero Point.
