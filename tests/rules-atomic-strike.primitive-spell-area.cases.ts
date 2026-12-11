@@ -159,3 +159,49 @@ for(const rank of [3,4])for(const occupied of [false,true]){
  assert.ok(temporaryTerrainMovementKeys(cast.snapshot.state,geometry.encounter,geometry.tileMap)?.has('6,6'));
  validateCombatTerrainHistory(cast.snapshot.state,cast.snapshot.receipts,geometry.encounter);
 }
+
+// Source-reviewed low-rank area compositions: check heightening, each degree's
+// projected riders and a real paid native cast, not merely a catalog flag.
+for(const [name,tradition,focus,rank,dice,rider,rounds,persistent] of [
+ ['Spray of Stars','divine',true,1,2,'Dazzled',10,undefined],
+ ['Spray of Stars','divine',true,3,4,'Dazzled',10,undefined],
+ ['Haunting Hymn','divine',false,1,1,'Deafened',10,undefined],
+ ['Haunting Hymn','divine',false,3,2,'Deafened',10,undefined],
+ ['Caustic Blast','arcane',false,1,1,undefined,undefined,'1'],
+ ['Caustic Blast','arcane',false,2,1,undefined,undefined,'1'],
+ ['Caustic Blast','arcane',false,3,2,undefined,undefined,'2'],
+] as const){
+ const level=rank*2-1;
+ const spell=resolvePrimitiveSpell(name,focus?rank:0,focus?'focus':tradition,level,focus);
+ const caster={...spellHero,level,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:{},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);assert.equal(profile.rank,rank);
+ const projected=option.spell.saveOutcomes;assert.ok(projected,name);
+ assert.deepEqual(projected.criticalSuccess.conditions,[],name);
+ if(name==='Spray of Stars'){
+  assert.equal(projected.success.conditions[0]?.durationRounds,1);
+  assert.equal(projected.failure.conditions[0]?.durationRounds,3);
+ }else{
+  assert.deepEqual(projected.success.conditions,[]);
+  assert.deepEqual(projected.failure.conditions,[]);
+ }
+ if(persistent){
+  assert.deepEqual(projected.criticalFailure.persistent,[{type:'acid',formula:persistent}]);
+  assert.equal(projected.failure.persistent,undefined);
+ }
+ const request=compiledAreaSpellRequest('ready-area:'+name+':'+rank,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
+ assert.ok(request?.targetIds.includes(foe.id),name);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ const after=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(after.currentHp,100-2*dice,name);
+ if(rider)assert.equal(after.conditions.find(c=>c.name===rider)?.durationRounds,rounds,name);
+ if(persistent)assert.deepEqual(after.conditions.filter(c=>c.name==='Persistent Damage').map(c=>[c.damageType,c.damageFormula]),[['acid',persistent]],name);
+ const paid=result.snapshot.state.find(c=>c.id===caster.id)!;
+ assert.equal(paid.actionsRemaining,1,name);
+ assert.equal(paid.focusPointsCurrent,focus?0:1,name);
+ assert.deepEqual(paid.spellcasters?.[0].slotsUsed,{},name);
+}
