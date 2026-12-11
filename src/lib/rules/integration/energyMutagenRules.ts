@@ -1,4 +1,5 @@
 import type {Combatant,ConditionInstance,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
+import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import {energyProfile,ENERGY_TYPES,validEnergyChoice,type EnergyGrant} from './energyMutagenProfiles';
 
 export function storedEnergyChoice(item:ConsumableItem){
@@ -11,7 +12,7 @@ export function validEnergyGrant(c:ConditionInstance):boolean{
 }
 export function activeEnergyGrant(actor:Pick<Combatant,'id'|'sourceCharacterId'|'conditions'>){
  const matches=actor.conditions.filter(c=>energyProfile(c.sourceId));
- if(matches.length!==1||!validEnergyGrant(matches[0]))return;
+ if(matches.length!==1||!validEnergyGrant(matches[0])||activeReviewedMutagens(actor.conditions).some(c=>c!==matches[0]))return;
  const condition=matches[0],grant=condition.mutagenEnergy!;
  if(grant.recipientId!==actor.id&&grant.recipientId!=='comb-pc-'+actor.sourceCharacterId)return;
  return {condition,grant,profile:energyProfile(condition.sourceId)!};
