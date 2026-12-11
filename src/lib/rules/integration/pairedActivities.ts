@@ -15,6 +15,7 @@ import { cannotAct,hasCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
+import {archetypeWeaponCritical} from '../imports/archetypeWeaponRules';
 
 export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
@@ -62,7 +63,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  }
  // Some critical specializations have immediate or choice-dependent effects
  // whose timing relative to combined damage must be authored separately.
- if(a.hasCritSpecialization&&id!=='twin-feint')return ['Paired critical specialization timing not migrated'];
+ if((a.hasCritSpecialization||archetypeWeaponCritical(a,first)||archetypeWeaponCritical(a,second))&&id!=='twin-feint')return ['Paired critical specialization timing not migrated'];
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;

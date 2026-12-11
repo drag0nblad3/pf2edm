@@ -1,5 +1,6 @@
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
+import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
 import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
@@ -37,7 +38,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
      }
      conditions=removeCondition(conditions,'Unconscious');
    }
-   return {...c,currentHp:hp,conditions};
+   return reconcileFullHealthTemporaryHp({...reconcileFullHealthTemporaryHp(c),currentHp:hp,conditions:reconcileFullHealthTemporaryHp({...c,conditions}).conditions});
  });
  const healed=next.find(c=>c.id===targetId)!;
  return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};

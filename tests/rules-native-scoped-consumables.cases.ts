@@ -183,7 +183,8 @@ const higher=timedConsumableGrant({...item,healFormula:undefined,equipmentSource
 assert.equal(planReviewedMutagenReplacement([higher],lower,20).apply,false,'rank gap prevents even a critical-success replacement');
 assert.equal(planReviewedMutagenReplacement([lower],higher,1).apply,true,'failure can counteract a much lower rank');
 
-import {activateFullHealthTemporaryHp,reconcileFullHealthTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {reconcileCombatMutation} from '../src/lib/rules/integration/basicCombatState';
 for(const [id,bonus,temp,seconds,upgrade] of [
  ['xE0EdDrf734l2fQH',1,5,60,'none'],['mj9i9GeQTADByNPZ',2,10,600,'none'],
@@ -211,7 +212,10 @@ for(const [id,bonus,temp,seconds,upgrade] of [
  const damaged=reconcileCombatMutation([after],[{...spent,currentHp:29}])[0];
  assert.equal(activeReviewedMutagens(damaged.conditions)[0].fullHpSinceSeconds,undefined);
  if(seconds>60){
-  const full=tick({...damaged,currentHp:30},180);
+  const hit=applyCombatDamage([spent],{targetId:owner.id,rawDamage:1,damageType:'fire'},owner.id,()=>10).state[0];
+  assert.equal(activeReviewedMutagens(hit.conditions)[0].fullHpSinceSeconds,undefined);
+  const healed=applyCombatHealing([hit],owner.id,1).state[0];
+  const full=tick(healed,180);
   assert.equal(full.tempHp,0);
   assert.equal(tick(full,239).tempHp,0);
   assert.equal(tick(full,240).tempHp,temp);
