@@ -84,7 +84,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost,weapon.isRanged?0:sizeMeleeDamageBonus(attacker));
     const dmgStatusPen = !weapon.isRanged || isThrown || traitsLower.includes('propulsive') ? statusPenalty(attacker, 'damage-str') : 0;
     const inherited=inheritedStrikeDamage(attacker,target,weapon);
-    const overdrive=overdriveStrikeDamage(attacker);
+    const overdrive=overdriveStrikeDamage(attacker,combatants);
     const damageModifiers=stackModifiers([
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
