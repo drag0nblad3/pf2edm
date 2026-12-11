@@ -1,6 +1,6 @@
 import {combatRepairIds,combatRepairEligible,createCombatRepairHandler} from './combatRepair';
 import {TREAT_CONDITION,nativeConditionTreatmentEligible,createConditionTreatmentHandler} from './nativeConditionTreatment';
-import {DOCTORS_VISITATION} from './medicActions';
+import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,doctorsVisitIds} from './medicActions';
 import {createMoveThenActionHandler} from './moveThenAction';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {BATTLE_MEDICINE,nativeBattleMedicineEligible,createBattleMedicineHandler} from './nativeBattleMedicine';
@@ -180,7 +180,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
-localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>definition.id===DOCTORS_VISITATION&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
+localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
@@ -188,8 +188,8 @@ const ports: ResolverPorts<Combatant[]> = {
     const facts:Record<string,import('../core/contracts').Json>={};
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
-    if(d.id===TREAT_CONDITION&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
-    if(d.id===DOCTORS_VISITATION){
+    if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
+    if(doctorsVisitIds.includes(d.id)){
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
       if(r.choices?.path!==undefined)facts['activity.path']=r.choices.path;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
