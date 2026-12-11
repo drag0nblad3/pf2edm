@@ -5,6 +5,7 @@ import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persiste
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {planCampaignAfflictionAdvance} from '../src/lib/campaigns/campaignAfflictions';
@@ -63,6 +64,13 @@ for(const [root,first,second,max] of fixtures){
  assert.ok(bitten.state.find(c=>c.id===victim.id)!.conditions.some(c=>c.affliction));
  assert.ok(bitten.state.find(c=>c.id===victim.id)!.currentHp<immune.state.find(c=>c.id===victim.id)!.currentHp);
  assert.ok(!immune.receipts[0].changes.some(c=>c.type===STRIKE_AFFLICTION));
+ const bittenTarget=bitten.state.find(c=>c.id===victim.id)!;
+ const turn=endTurnRequest('venom-boundary',victim.id);
+ const turnState=initialCombatantSnapshot([attacker,bittenTarget]);
+ const advanced=executeEndTurn(turnState,turn,{turnOwnerId:victim.id,round:1,encounterStartSeconds:600,encounterId:encounter.id},0,{next:()=>0.1});
+ assert.equal(advanced.status,'completed',JSON.stringify(advanced));
+ assert.ok(advanced.snapshot.state.find(c=>c.id===victim.id)!.currentHp<bittenTarget.currentHp);
+ assert.ok(advanced.snapshot.receipts.at(-1)?.events.some(e=>e.type==='damage.after'&&e.data.damageType==='poison'));
 }
 // Poison survives encounter settlement, and the elapsed campaign owner settles
 // every due packet separately rather than summing damage before mitigation.
