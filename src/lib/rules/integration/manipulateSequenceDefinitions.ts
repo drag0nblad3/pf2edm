@@ -1,8 +1,8 @@
 import type {EffectDefinition} from '../core/contracts';
 
 export const MANIPULATE_SEQUENCE='activity.manipulate-sequence';
-export type Step='draw-carried-consumable'|'consume-carried-consumable'|'recover-penalty'|'repair-item'|'battle-medicine'|'treat-condition'|'first-aid';
-export const supported=new Set<Step>(['draw-carried-consumable','consume-carried-consumable','recover-penalty','repair-item','battle-medicine','treat-condition','first-aid']);
+export type Step='draw-carried-consumable'|'consume-carried-consumable'|'recover-penalty'|'repair-item'|'battle-medicine'|'treat-condition'|'first-aid'|'treat-poison';
+export const supported=new Set<Step>(['draw-carried-consumable','consume-carried-consumable','recover-penalty','repair-item','battle-medicine','treat-condition','first-aid','treat-poison']);
 /** A pre-effect sequence for activities whose intermediate interactions
  * have no independently modelled persistent mutation. The subsequent
  * registered effects own the actual resource expenditure and outcome.

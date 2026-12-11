@@ -1,0 +1,64 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
+import {checkedDie,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
+import {actionDisruption} from '../effects/conditionChecks';
+import {projectCombatConditions} from './combatConditionProjection';
+import {readyHealingToolkitItem} from './combatToolkits';
+import {persistentPoisonChoices,settlePersistentAfflictionTreatment} from './afflictionConditions';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {assuranceResult} from '../exploration/medicineFeats';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
+import type {StrikeGeometry} from './atomicStrike';
+import type {GroundGeometry} from './groundMovement';
+export const TREAT_POISON='basic:treat-poison',POISON_TREATMENT='medicine.poison-treatment';
+const source={id:'actions:KjoCEEmPGTeFE4hh',kind:'skill' as const,name:'Treat Poison'};
+export const treatPoisonDefinition:ActionDefinition={id:TREAT_POISON,source,automation:'automated',traits:{action:[{id:'manipulate'}]},
+ costs:[{id:TREAT_POISON+':cost',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},
+ effects:[manipulateSequenceEffect(TREAT_POISON+':manipulate',['treat-poison']),{id:TREAT_POISON+':treat',type:POISON_TREATMENT,data:{}}]};
+export function treatPoisonRequest(id:string,actorId:string,targetId:string,instanceId:string,assured=false):ActionRequest{
+ return {id,actorId,actionId:TREAT_POISON,targetIds:[targetId],choices:{instanceId,assured}};
+}
+function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,instanceId:unknown,assured:unknown,g?:StrikeGeometry){
+ const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId),now=g?.nowSeconds;
+ if(!g||g.turnOwnerId!==actorId||g.regeneration?.grants.length||!actor||!target||actor.side!=='pc'||target.side!=='pc'||actor.defeated||target.defeated||
+   actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
+   typeof now!=='number'||!Number.isSafeInteger(now)||now<0||typeof assured!=='boolean'||!actor.sourceCharacterId||
+   actor.id!==target.id&&(!withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked)||
+   typeof instanceId!=='string')return;
+ const item=readyHealingToolkitItem(actor),kit=item?.toolkit,choice=persistentPoisonChoices(target.conditions,target.id,now).find(c=>c.id===instanceId);
+ const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
+ if(!item||!kit||!choice||kit.bonus!==0&&kit.bonus!==1||assured&&fixed===undefined)return;
+ const work=(natural:number)=>({practitionerId:actor.id,startedAt:now,completedAt:now,...(assured?{assuranceTotal:fixed!}:{natural}),toolkit:{sourceId:kit.sourceId,itemId:item.id,ownerId:actor.sourceCharacterId!,bonus:kit.bonus as 0|1},activityAuthorized:true as const});
+ const plan=(natural:number)=>settlePersistentAfflictionTreatment(target.conditions,target.id,choice.id,actor,work(natural));
+ if(!plan(10))return;
+ return {actor,target,choice,assured,plan};
+}
+function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){
+ const c=i.action.context;
+ return i.action.definition.id===TREAT_POISON&&c.targetIds.length===1&&i.targetId===undefined?eligible(state,c.actorId,c.targetIds[0],c.facts['medicine.poisonInstance'],c.facts['medicine.assured'],g):undefined;
+}
+export function nativePoisonTreatmentEligible(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){return !!fromInvocation(state,i,g);}
+export function createPoisonTreatmentHandler(geometry?:GroundGeometry):EffectHandler<Combatant[]>{
+ const g=geometry?.strike;
+ return {type:POISON_TREATMENT,validate(state,i){return fromInvocation(state,i,g)?[]:[{code:'poison-treatment-unavailable',ruleId:i.effect.id,message:'Trained Medicine, ready toolkit and untreated active poison required'}];},
+ begin(state,i,random){
+  const p=fromInvocation(state,i,g),ctx=i.action.context;
+  if(!p||!ctx.instance)return {status:'disrupted',changes:[],events:[],trace:[]};
+  const roll=dieRollerFromRandom(random),flat=actionDisruption(projectCombatConditions(p.actor),{id:TREAT_POISON,traits:['manipulate']});
+  if(flat&&!resolveFlatCheck(flat.dc,roll).success)return {status:'disrupted',changes:[],events:[],trace:[]};
+  const natural=p.assured?10:checkedDie(roll,20),result=p.plan(natural);
+  if(!result)throw Error('Invalid poison treatment');
+  const t=result.treatment;
+  return {status:'continue',trace:[],events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:ctx.instance.rootId,actorId:p.actor.id,actionId:ctx.actionId,targetIds:[p.target.id],instance:ctx.instance,data:{kind:'poison-treatment',natural,total:t.total,dc:p.choice.dc,degree:t.degree,value:t.value}}],
+  changes:[{id:i.occurrenceId,type:POISON_TREATMENT,entityId:p.target.id,source,data:{actorId:p.actor.id,instanceId:p.choice.id,assured:p.assured,natural,total:t.total,degree:t.degree,value:t.value}}]};
+ }};
+}
+export function applyPoisonTreatmentChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+ const d=change.data,p=typeof d.actorId==='string'?eligible(state,d.actorId,change.entityId,d.instanceId,d.assured,g):undefined;
+ if(change.type!==POISON_TREATMENT||JSON.stringify(change.source)!==JSON.stringify(source)||!p||typeof d.natural!=='number'||p.assured&&d.natural!==10)throw Error('Unbound poison treatment');
+ const result=p.plan(d.natural);
+ if(!result||d.total!==result.treatment.total||d.degree!==result.treatment.degree||d.value!==result.treatment.value)throw Error('Poison treatment replay mismatch');
+ return state.map(c=>c.id===p.target.id?{...c,conditions:result.conditions}:c);
+}

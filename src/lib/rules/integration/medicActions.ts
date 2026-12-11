@@ -1,6 +1,7 @@
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {BATTLE_MEDICINE} from './nativeBattleMedicine';
 import {TREAT_CONDITION} from './nativeConditionTreatment';
+import {TREAT_POISON} from './nativePoisonTreatment';
 import {FIRST_AID} from './nativeFirstAid';
 import {MOVE_THEN_ACTION} from './moveThenAction';
 
@@ -30,7 +31,16 @@ export const doctorsFirstAidVisitDefinition:ActionDefinition={
 export function doctorsFirstAidVisitRequest(id:string,actorId:string,targetId:string,x:number,y:number,mode:'stabilize'|'stop-bleeding',assured=false,path?:readonly string[]):ActionRequest{
  return {id,actorId,actionId:DOCTORS_FIRST_AID_VISIT,targetIds:[targetId],choices:{x,y,mode,assured,...(path?{path:[...path]}:{})}};
 }
-export const doctorsVisitIds=[DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT] as readonly string[];
+export const DOCTORS_POISON_VISIT='activity:doctors-visitation-poison';
+export const doctorsPoisonVisitDefinition:ActionDefinition={
+ ...doctorsVisitationDefinition,id:DOCTORS_POISON_VISIT,
+ costs:[{id:DOCTORS_POISON_VISIT+':cost',resource:'actions',amount:1}],
+ effects:[{id:DOCTORS_POISON_VISIT+':sequence',type:MOVE_THEN_ACTION,data:{actionId:TREAT_POISON}}]
+};
+export function doctorsPoisonVisitRequest(id:string,actorId:string,targetId:string,x:number,y:number,instanceId:string,assured=false,path?:readonly string[]):ActionRequest{
+ return {id,actorId,actionId:DOCTORS_POISON_VISIT,targetIds:[targetId],choices:{x,y,instanceId,assured,...(path?{path:[...path]}:{})}};
+}
+export const doctorsVisitIds=[DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT,DOCTORS_POISON_VISIT] as readonly string[];
 export function doctorsConditionVisitRequest(id:string,actorId:string,targetId:string,x:number,y:number,conditionId:string,path?:readonly string[]):ActionRequest{
  return {id,actorId,actionId:DOCTORS_CONDITION_VISIT,targetIds:[targetId],choices:{x,y,conditionId,...(path?{path:[...path]}:{})}};
 }
