@@ -22,7 +22,7 @@ import {
 } from './InspectOverlay';
 import {isOrdinaryHealingConsumable,healingDoseReadiness} from '../lib/rules/integration/nativeHealingConsumable';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
-import {createDiversionRequest,spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
+import {createDiversionRequest,spokenDiversionEligible,distractingPerformanceRequest,ownsDistractingPerformance} from '../lib/rules/integration/createDiversion';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewContext}) {
@@ -128,6 +128,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                               <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTarget} onClick={()=>diversionTarget&&divert([diversionTarget.id])} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · selected (1◆)</button>
                               <button type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>divert(diversionTargets.map(c=>c.id))} className="px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Diversion · all {diversionTargets.length} (1◆)</button>
                               <span className="col-span-2 text-[10px] text-[#9CA3AF]">Distracting words · requires a shared language</span>
+                              {ownsDistractingPerformance(activeCombatant)&&storedCombatants.filter(c=>c.id!==activeCombatant.id&&c.side===activeCombatant.side&&!c.defeated).map(ally=><button key={ally.id} type="button" disabled={!canPay(activeCombatant,1)||!diversionTargets.length} onClick={()=>dispatchBoardTransaction(distractingPerformanceRequest('board:diversion-ally:'+(++pilotSequence.current),activeCombatant.id,ally.id,diversionTargets.map(c=>c.id)),boardStrikeGeometry())} className="col-span-2 px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Distract for {ally.name} · all observers (1◆)</button>)}
                             </div>
 
                             {cleanTargets.map(t=><button key={'clean:'+t.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(cleanPenaltyRequest('board:clean:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Clean off {t.id===activeCombatant.id?'self':t.name} (1◆)</button>)}
