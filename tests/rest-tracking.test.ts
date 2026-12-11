@@ -381,3 +381,16 @@ test('owned skill feats reduce authored activity clock costs only in their actio
  assert.equal(dialogueMinutes(gather,{...actor,feats:[]}),120);
  assert.equal(dialogueMinutes(gather,{...actor,skills:{...actor.skills,diplomacy:{profRank:0,modifier:1}}}),120);
 });
+
+// Fresh wilderness ingredients contribute only to owned, rolled Nature treatment.
+import {naturalMedicineIngredientDelta} from '../src/lib/rules/exploration/medicineFeats';
+import {classifyImportedFeat as naturalMedicineFeat} from '../src/lib/pf2eCompendium';
+import type {CharacterSheet as NaturalMedicineSheet} from '../src/types/pf2e';
+const herbalist={level:1,feats:[naturalMedicineFeat('Natural Medicine','Skill',1)]} as NaturalMedicineSheet;
+assert.equal(naturalMedicineIngredientDelta(herbalist,2,'nature',true,[]),2);
+assert.equal(naturalMedicineIngredientDelta(herbalist,2,'nature',false,[]),0);
+assert.equal(naturalMedicineIngredientDelta(herbalist,2,'nature-assurance',true,[]),0);
+assert.equal(naturalMedicineIngredientDelta(herbalist,2,'normal',true,[]),0);
+assert.equal(naturalMedicineIngredientDelta({...herbalist,feats:[]},2,'nature',true,[]),0);
+assert.equal(naturalMedicineIngredientDelta(herbalist,2,'nature',true,[{source:'other',type:'circumstance',value:1}]),1);
+assert.equal(naturalMedicineIngredientDelta(herbalist,2,'nature',true,[{source:'other',type:'circumstance',value:3}]),0);

@@ -8,6 +8,7 @@ export const nodes: Record<string, SessionNode> = {
       id: 'node-cairnlands-approach',
       type: 'exploration',
       title: 'Siege Tower Seven Outer Ruins',
+      freshMedicineIngredients: true,
       location: 'Siege Tower Seven, The Cairnlands',
       backdropUrl: sunkenVaultMap,
       narration:
