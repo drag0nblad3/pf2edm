@@ -2,6 +2,7 @@ import {type VersatileChoices} from './versatileHeritageChoices';
 import {
   AttributeKey,
   CharacterSheet,
+  ConsumableItem,
   CompanionKind,
   PfsFaction,
   RangerTerrain,
@@ -88,6 +89,11 @@ export interface CharacterBuilderDraft {
   startingGearFunding?: 'campaign-supplied'|'personal-15-gp';
   primaryWeaponId: string;
   secondaryWeaponId: string;
+  /** Additional ordinary purchased/supplied weapons, independent of the two UI quick picks. */
+  additionalWeaponIds?: string[];
+  /** Authored or otherwise explicitly supplied starting stock, not class-derived stats. */
+  startingKit?: {equipment:string[];consumables:ConsumableItem[]};
+  bondedItemName?:string;
   armorId: string;
   shieldId: string;
   selectedCantrips: string[];

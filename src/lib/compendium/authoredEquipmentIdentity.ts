@@ -94,8 +94,12 @@ export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipm
  }
  return Object.keys(ids).length?ids:undefined;
 }
-export function linkAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
- if(pc.source!=='iconic')return pc;
+/** Only at a trusted new-character acquisition boundary; never rebind a loaded save. */
+export function linkNewAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
  return authoredTorchStock({...pc,equipmentSourceIds:linkAuthoredGearLabels(pc),weapons:pc.weapons.map(linkAuthoredWeapon),consumables:pc.consumables.map(linkAuthoredConsumable),
   ...(pc.shield?{shield:linkAuthoredShield(pc.shield)}:{})});
+}
+
+export function linkAuthoredEquipment(pc:CharacterSheet):CharacterSheet{
+ return pc.source==='iconic'?linkNewAuthoredEquipment(pc):pc;
 }
