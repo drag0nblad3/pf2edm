@@ -17,6 +17,14 @@ const transcendence='class:exemplar:transcendence';
 function setSpark(actor:Combatant,option:string):Combatant{
  return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,SHIFT_IMMANENCE,option==='soul'?undefined:{targetId:actor.id,option,duration:{kind:'until-removed'}})};
 }
+/** Actual initiative boundary only: the ordinary Shift frequency also
+ * governs its triggered free use. The caller chooses from acquired ikons;
+ * no action pool is spent and no second spark or separate counter exists. */
+export function settleInitiativeSpark(actor:Combatant,encounterId:string,nextIkon:string):Combatant|undefined{
+ const clock={encounterId,round:1};
+ if(actor.masterCombatantId||nextIkon==='soul'||exemplarSparkIssue(actor,SHIFT_IMMANENCE,nextIkon,clock,actor.id))return;
+ return setSpark(spendRoundUse(actor,SHIFT_IMMANENCE,clock),nextIkon);
+}
 const shiftSource={id:SHIFT_IMMANENCE,kind:'class',name:'Shift Immanence'} as const;
 const scarSource={id:NO_SCAR,kind:'class',name:'No Scar but This'} as const;
 const shiftTraits=['divine','exemplar'];
