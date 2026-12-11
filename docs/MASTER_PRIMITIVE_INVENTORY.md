@@ -63,7 +63,7 @@ Sources: [src/lib/rules/core/primitiveCompositionCompiler.mjs](../src/lib/rules/
 | `defense.timed` | Registered |
 | `effect.armed-check-bonus` | Registered |
 | `effect.illumination` | Registered |
-| `effect.immunity-window` | No literal match at this site |
+| `effect.immunity-window` | Registered for reviewed all-degree ordinary spell immunity |
 | `effect.remove-owning` | No literal match at this site |
 | `healing.recurring` | Registered |
 | `modifier.timed` | Registered |
@@ -1045,3 +1045,9 @@ All tracked TypeScript and MJS modules under src/lib/rules/. These are search ca
 - [src/lib/rules/traits/weaponParry.ts](../src/lib/rules/traits/weaponParry.ts)
 - [src/lib/rules/traits/weaponProfile.ts](../src/lib/rules/traits/weaponProfile.ts)
 
+
+### Source-owned sensory spell immunity (pending exact-head CI)
+
+- `composition.immunity-window` → `effect.immunity-window`: native spell binding in `nativePrimitiveSpellImmunity.ts`; retains source-scoped all-caster immunity and does not refresh on immune casts.
+- `condition.apply`: an explicit null duration may bind an independently reviewed permanent grant; absent timing remains rejected for non-intrinsic conditions.
+- Source review: Deafness and Blindness, all degrees, with original source fingerprints. Combat-clock and permanent condition behavior have authored regression cases; no census promotion or claim of cross-encounter elapsed expiry.
