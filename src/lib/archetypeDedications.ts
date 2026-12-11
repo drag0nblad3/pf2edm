@@ -126,8 +126,11 @@ const bestAttribute = (attrs: Record<AttributeKey, number>, keys: AttributeKey[]
 
 /** Published Eldritch Archer cantrips require a spell attack roll and a
  * common source in the selected tradition. Use the same choices in the UI. */
+export function dedicationCantripChoices(tradition:SpellTradition,attackOnly=false):string[]{
+  return [...new Set(listCompendiumSpells(s=>!!s.sourceId&&s.r===0&&!s.fo&&(!attackOnly||!!s.atk)&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).map(s=>s.n))];
+}
 export function dedicationAttackCantrips(tradition:SpellTradition):string[]{
-  return listCompendiumSpells(s=>!!s.sourceId&&s.r===0&&!s.fo&&!!s.atk&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).map(s=>s.n);
+  return dedicationCantripChoices(tradition,true);
 }
 
 export function resolveDedications(input: DedicationInput): DedicationResult {
@@ -276,7 +279,13 @@ export function resolveDedications(input: DedicationInput): DedicationResult {
       const abilities = Array.isArray(sc.ability) ? sc.ability : [sc.ability];
       const ability = choice.ability && abilities.includes(choice.ability) ? choice.ability : bestAttribute(input.attributes, abilities);
       const attackOnly=def.foundryId==='oyLkqhDGwGGj40ME';
-      const pool = attackOnly ? dedicationAttackCantrips(tradition) : input.cantripPool(tradition);
+      const catalog = dedicationCantripChoices(tradition,attackOnly);
+      // Preserve recommended defaults without restricting legal player picks.
+      const legal = new Map(catalog.map(n=>[normalizeRulesName(n),n]));
+      const preferred = input.cantripPool(tradition).flatMap(n=>{
+        const exact=legal.get(normalizeRulesName(n));return exact?[exact]:[];
+      });
+      const pool = [...new Set([...preferred,...catalog])];
       // Resolve saved selections against the same eligible pool as the UI.
       // Stale cross-tradition choices and duplicate aliases cannot grant spells.
       const eligible = new Map(pool.map(n=>[normalizeRulesName(n),n]));
