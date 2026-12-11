@@ -11,13 +11,15 @@ import {skillOutcomeContributions} from './skillOutcomeRules';
 
 type Rank=0|2|4|6|8;
 type Choice={skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number;requiresRanks?:readonly {skill:SkillKey;rank:Rank}[]};
-type ActionRule={skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;requiresSource?:string;substitutions?:readonly Choice[]};
+type LoreSubstitution={name:string;source:string;bonusRankSkill?:SkillKey};
+type ActionRule={loreSubstitution?:LoreSubstitution;skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;requiresSource?:string;substitutions?:readonly Choice[]};
 const traditions=['arcana','nature','occultism','religion'] as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
 const deceptiveWorship={skill:'occultism',minimumRank:2,source:'feats:r7cgrrHh75R8UEqN'} as const;
 const schooledInSecrets={skill:'occultism',minimumRank:2,source:'feats:lEgYzFHransLkSvI'} as const;
 const gleanSource='feats:WeQGWvlWdeLeOlCN',odditySource='feats:hDGosy2ZTwnyctEP',stifleSource='feats:TZDQM59QbGDLheEM';
+const contractLore={name:'legal',source:'feats:BujTSrQI7o0dZolY',bonusRankSkill:'diplomacy'} as const;
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
@@ -27,6 +29,8 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer]},
+ 'make-impression-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression (negotiation)',substitutions:[performer],loreSubstitution:contractLore},
+ 'request-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Request (negotiation)',loreSubstitution:contractLore,substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  'make-impression-noble':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer,courtly]},
  'impersonate-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',allowAlternateLore:true},
  'impersonate-noble-simple':{skills:['deception'],minimumRank:0,label:'Impersonate',substitutions:[courtly]},
@@ -47,6 +51,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  // Author establishes a familiar settlement and the higher Recall Knowledge DC.
  'recall-knowledge-local-rumor':{skills:['society'],minimumRank:2,label:'Recall Knowledge (local rumor)',requiresSource:'feats:X2jGFfLU5qI5XVot'},
  'track-full-speed':{skills:['survival'],minimumRank:2,label:'Track at full Speed',requiresSource:'feats:urQZwmzg2kS53vd5'},
+ 'decipher-writing-numerical':{skills:['arcana','occultism','religion','society'],minimumRank:2,label:'Decipher Writing (numerical)',allowAlternateLore:true,substitutions:[{skill:'occultism',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4},{skill:'religion',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4}]},
  'decipher-writing-sealed':{skills:['society'],minimumRank:2,label:'Decipher Writing (sealed letter)',requiresSource:gleanSource},
  'survey-wildlife':{skills:['survival'],minimumRank:2,label:'Survey Wildlife',requiresSource:'feats:tGIXuk0XeWmG04CX'},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
@@ -66,6 +71,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
 // Special authoring contexts narrow permissions; they do not create new game actions.
 const contextualBaseActions:Partial<Record<NonNullable<ExplorationHotspot['checkAction']>,NonNullable<ExplorationHotspot['checkAction']>>>={
  'impersonate-faith':'impersonate-simple','lie-faith-membership':'lie','impersonate-secret-society':'impersonate-simple',
+ 'make-impression-negotiation':'make-impression','request-negotiation':'request','decipher-writing-numerical':'decipher-writing',
  'gather-information-secret-society':'gather-information','decipher-writing-religious':'decipher-writing',
  'identify-magic-oddity':'identify-magic','decipher-writing-glimpsed':'decipher-writing','decipher-writing-sealed':'decipher-writing','track-full-speed':'track',
 };
@@ -87,10 +93,22 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
 }
+/** An exact owned source can authorize a specific trained Lore statistic in an authored context.
+ * Ordinary alternate-Lore routes remain independent of this feat permission.
+ */
+export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterSheet){
+ const rule=h.checkAction&&actionRequirements[h.checkAction]?.loreSubstitution;
+ if(!rule||!ownsActionSource(actor,rule.source))return;
+ const rank=rule.bonusRankSkill?effectiveExplorationSkillRank(actor,rule.bonusRankSkill)??0:0;
+ const modifiers:NumericModifier[]=rank>=4?[{source:rule.source,type:'circumstance',value:rank>=8?3:rank>=6?2:1}]:[];
+ return {name:rule.name,modifiers};
+}
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,'feats:0N8TtGSk5enoLBZ8'))
+  return [{source:'feats:0N8TtGSk5enoLBZ8',type:'circumstance',value:2}];
  const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},'feats:4tTkRyOQ0VuRBac3')&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:'feats:4tTkRyOQ0VuRBac3',type:'circumstance',value:1}]:[];
  if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,'feats:urQZwmzg2kS53vd5'))
   return [...terrain,{source:'feats:urQZwmzg2kS53vd5',type:'untyped',value:-5}];
