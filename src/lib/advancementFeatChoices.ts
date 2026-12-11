@@ -1,5 +1,6 @@
 import {findDedication} from '../data/archetypes/dedications';
 import {reviewedActionDedication} from './rules/imports/archetypeGrants';
+import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
 import {actionDedicationContext,applyArchetypeWeaponAcquisition} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
@@ -22,7 +23,7 @@ export function advancementFeatSlots(className:string,level:number,freeArchetype
 function fixedSkillDedication(feat:CompendiumFeat){
  const def=findDedication(feat.n);
  return def&&feat.sourceId==='feats:'+def.foundryId&&def.skills?.length&&def.skills.every(g=>g.kind==='expert')&&
- !def.option&&!def.manual?.length&&!def.armor&&!def.martialWeapons&&!def.unarmedTrained&&!def.familiarity&&!def.fistD6&&!def.lethalUnarmed&&!def.grants?.length&&!def.grantsIfOwned?.length&&!def.bonusSkillFeat&&!def.focusSpells&&!def.classDC&&!def.spellcasting&&!def.companion&&!def.languages?.length&&!def.lores?.length?def:undefined;
+ !def.option&&(!def.manual?.length||reviewedRecoveryDedication(feat))&&!def.armor&&!def.martialWeapons&&!def.unarmedTrained&&!def.familiarity&&!def.fistD6&&!def.lethalUnarmed&&!def.grants?.length&&!def.grantsIfOwned?.length&&!def.bonusSkillFeat&&!def.focusSpells&&!def.classDC&&!def.spellcasting&&!def.companion&&!def.languages?.length&&!def.lores?.length?def:undefined;
 }
 export function applyOwnedDedicationSkillFloors(pc:CharacterSheet):CharacterSheet{
  const skills={...pc.skills};let changed=false;
@@ -30,6 +31,7 @@ export function applyOwnedDedicationSkillFloors(pc:CharacterSheet):CharacterShee
   if(feat.category!=='Archetype'||!feat.slot||feat.level>pc.level)continue;
   const def=findDedication(feat.name);
   if(!def||feat.publishedFeatSourceId!=='feats:'+def.foundryId)continue;
+  if(reviewedRecoveryDedication({n:feat.name,sourceId:feat.publishedFeatSourceId})&&!ownsMedicDedication(pc))continue;
   for(const g of def.skills??[]){
    if(g.kind!=='expert')continue;
    const current=skills[g.skill];if(!current)continue;

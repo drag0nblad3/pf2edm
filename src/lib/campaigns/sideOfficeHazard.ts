@@ -27,8 +27,10 @@ export const sideOfficeSceneId='node-s2-townhouse-entry';
 const placementId='hazard-s2-vaelen-spear';
 export const supplyTunnelSceneId='node-s8-corin-cliff-run';
 const runePlacementId='hazard-s8-citadel-fireball-rune';
-export function supportedSoloHazardScene(id:string){return id===sideOfficeSceneId||id===supplyTunnelSceneId;}
-export const soloHazardPlacement=(id:string)=>id===sideOfficeSceneId?placementId:id===supplyTunnelSceneId?runePlacementId:undefined;
+export const latchSceneId='node-s3-heist-staging';
+const latchPlacementId='hazard-s3-wharf-latch';
+export function supportedSoloHazardScene(id:string){return id===sideOfficeSceneId||id===supplyTunnelSceneId||id===latchSceneId;}
+export const soloHazardPlacement=(id:string)=>id===sideOfficeSceneId?placementId:id===supplyTunnelSceneId?runePlacementId:id===latchSceneId?latchPlacementId:undefined;
 const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frightened','Clumsy','Enfeebled','Sickened','Stupefied','Off-Guard','Encumbered']);
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
@@ -80,7 +82,8 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // A living scout enters alone, with the remaining party and independent
  // companions waiting outside the authored 40-foot safe boundary. The
  // sensor is 20 feet in radius and the burst is centered on the scout.
- if(basicSave&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing||pc.companions?.length))return;
+ if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing||pc.companions?.length))return;
+ if(basicSave&&hazard.triggerKind==='touch-latch'&&pc.companions?.length)return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
  return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true,
   ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};
