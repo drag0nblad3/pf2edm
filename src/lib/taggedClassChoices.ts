@@ -87,7 +87,7 @@ function armorProgressionGroups(owned:readonly OwnedChoiceRecord[],level:number)
  const req=classLevelFeatureRequirements('Inventor',level)?.find(g=>g.sourceId===parentId);
  const options=armorProgressionChoices(owned,level);
  if(!options.length||!req?.identityResolved||req.choices.length!==1||req.choices[0].flag!==flag||!req.grants.some(g=>g.uuid==='{item|flags.system.rulesSelections.'+flag+'}'))return [];
- return [{className:'Inventor',level,parentId,name,flags:[flag],options:options.map(o=>({id:o.id,name:o.name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears'}))}];
+ return [{className:'Inventor',level,parentId,name,flags:[flag],options:options.map(o=>({id:o.id,name:o.name,actions:'passive',traits:['inventor'],book:'Pathfinder Guns & Gears',...(o.selectionLabel?{selectionLabel:o.selectionLabel}:{}),...(o.extra?{extra:o.extra}:{})}))}];
 }
 function weaponProgressionGroups(owned:readonly OwnedChoiceRecord[],level:number):Group[]{
  const parentId=level===7?BREAKTHROUGH_INNOVATION:REVOLUTIONARY_INNOVATION,flag=level===7?'breakthroughModification':'revolutionaryModification',name=level===7?'Breakthrough Innovation':'Revolutionary Innovation';
