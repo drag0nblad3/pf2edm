@@ -28,6 +28,11 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  }
  if(reviewedMartialArtist(feat)&&!canAcquireMartialArtist(pc,feat))return;
  if(reviewedSentinelDedication(feat)&&!sentinelPreview(pc,feat))return;
+ if(feat.sourceId==='feats:uxwHHjWs3ehqtG4b'){
+   const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
+   if((pc.skills.survival?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
+     !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'steelSkin'))return;
+ }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
