@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import './character-advancement-necromancer.cases';
 import './character-advancement-commander-authority.cases';
+import {ownedCommanderTacticNames} from '../src/lib/commanderTactics';
 import {preparedBookRequirements} from '../src/lib/campaigns/preparedBookAdvancement';
 import {projectAnimistAttunement,preserveApparitionExpenditure,animistApparitionOptions} from '../src/lib/rules/spellcasting/animistAttunement';
 import {nativeLiteralClassGrants,acquiredClassFeatureEdges,passiveClassEdgeFeat} from '../src/lib/compendium/classFeatureIdentity';
@@ -170,7 +171,7 @@ for(const className of names){
   if(className==='Commander'){
    const lore=next.lores.find(l=>l.name==='Warfare Lore');
    assert.ok(lore&&lore.profRank>=(target>=7?6:target>=3?4:2));
-   assert.equal(next.feats.filter(f=>f.id.startsWith('commander-tactic:')).length,target>=7?7:5);
+   assert.equal(ownedCommanderTacticNames(next).length,target>=7?7:5);
    assert.deepEqual(next.daily?.preparedTactics,actor.daily?.preparedTactics);
    assert.equal(next.daily?.folio?.length,target>=7?7:5);
   }
