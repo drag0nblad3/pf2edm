@@ -45,3 +45,5 @@ import './rules-atomic-strike.published-strike-series.cases';
 import './rules-compiled-penalty-recovery.cases';
 import './rules-atomic-strike.penalty-interact.cases';
 import './rules-atomic-strike.gunslinger-reloading-strike.cases';
+
+import './rules-atomic-strike.guardian-taunt.cases';
