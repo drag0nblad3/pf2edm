@@ -1,3 +1,4 @@
+import {constructSparking,settleConstructRecovery} from './constructVitality';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,RuleEvent,StateChange,Json,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -45,6 +46,14 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   events.push({id:r.id+':turn:'+events.length,transactionId:r.id,actionId,actorId,targetIds:[targetId],type,data});
  };
  const recovery=r.choices?.recovery;
+ for(const unit of units){
+  const stage=constructSparking(unit);
+  if(stage){
+   const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);
+   working=working.map(c=>c.id===unit.id?settleConstructRecovery(c,degree):c);
+   event('turn.recover',unit.id,{label:'Construct recovery',natural,dc,degree,detail:'Sparking recovery check.'});
+  }
+ }
  if(recovery){
    const owner=working.find(c=>c.id===r.actorId)!;
    const heroic=recovery==='heroic'?settleHeroicRecovery(owner):null;
