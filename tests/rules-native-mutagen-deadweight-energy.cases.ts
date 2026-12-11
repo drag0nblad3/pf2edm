@@ -121,23 +121,23 @@ import {quickJumpAvailable,jumpCells} from '../src/lib/rules/combat/jumping';
  assert.equal(quickJumpAvailable(expired),false);
 }
 {
- const item=dose('equipment:N3jcmW5XzEJZQVtJ','potion');
+ // The exact pinned Antivenom Potion is OGL (Troubles in Otari), while the
+ // admitted runtime equipment snapshot is ORC-only. No fabricated dose or
+ // saved grant may acquire its mechanics; keep positive activation blocked
+ // until an independently admitted published source is available.
+ const sourceId='equipment:N3jcmW5XzEJZQVtJ';
+ assert.equal(lookupEquipment(sourceId),undefined);
+ const item:ConsumableItem={id:'dose:'+sourceId,name:'Antivenom Potion',equipmentSourceId:sourceId,category:'potion',quantity:1,usedThisSession:0};
  const poison:ConditionInstance={name:'Persistent Damage',damageType:'poison',damageFormula:'1d6',sourceId:'poison'};
- const bleed:ConditionInstance={name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6',sourceId:'bleed'};
- for(const success of [false,true]){
-  const a={...owner(item),conditions:[poison,bleed]};
-  const r=routeNativeHealingConsumable(initialCombatantSnapshot([a]),'antivenom:'+success,a.id,item.id,g,{next:()=>success?0.99:0});
-  if(r.kind!=='native'||r.result.status!=='completed')throw Error('Antivenom dose unavailable');
-  const after=r.result.snapshot.state[0];
-  assert.equal(after.actionsRemaining,2);
-  assert.equal(after.consumables?.[0].usedThisSession,1);
-  assert.equal(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='poison'),!success);
-  assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
-  assert.equal(resolveRolledEffectSave(after,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(a,'fortitude',10,20,['poison']).total+1);
-  assert.equal(resolveRolledEffectSave(after,'fortitude',10,20,['poison']).total,resolveRolledEffectSave(a,'fortitude',10,20,['poison']).total);
-  assert.equal(resolveRolledEffectSave(after,'reflex',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(a,'reflex',10,20,['poison']).total);
- }
- const {after}=drink(item);
- assert.ok(after.conditions.some(c=>c.sourceId===item.equipmentSourceId));
+ const actor={...owner(item),conditions:[poison]};
+ assert.equal(isNativeDrinkConsumable(item),false);
+ const snapshot=initialCombatantSnapshot([actor]);
+ const r=routeNativeHealingConsumable(snapshot,'unadmitted-antivenom',actor.id,item.id,g,noRoll);
+ assert.equal(r.kind,'unsupported');
+ assert.equal(snapshot.state[0].actionsRemaining,actor.actionsRemaining);
+ assert.equal(snapshot.state[0].consumables?.[0].usedThisSession,0);
+ assert.deepEqual(snapshot.state[0].conditions,[poison]);
+ const forged:Combatant={...actor,conditions:[poison,{name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:180}]};
+ assert.equal(resolveRolledEffectSave(forged,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(actor,'fortitude',10,20,['poison']).total);
 }
-console.log('Leaper no-run-up horizontal activity and Antivenom exact persistent recovery: positive/negative scopes and expiry');
+console.log('Leaper no-run-up horizontal activity and unadmitted Antivenom source boundary');
