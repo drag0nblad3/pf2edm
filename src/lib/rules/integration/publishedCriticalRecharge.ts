@@ -3,7 +3,7 @@ import type {StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import {lookupCreature} from '../../bestiary';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
-import {resetCoolingAbilityResource,validAbilityFrequency} from './abilityResources';
+import {abilityResourceIssue,resetCoolingAbilityResource,validAbilityFrequency} from './abilityResources';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
 export const STRIKE_CRITICAL_RECHARGE='strike.critical-recharge';
@@ -36,9 +36,9 @@ function profile(rootId:string,abilities:readonly EnemyAbility[]|undefined){
  if(!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='recharge'||policy.clock!=='round')return;
  return {sourceId:rootId+'/item:'+c.item,key:'monster-save:'+rootId+'/'+slug(row),policy,level:root.level};
 }
-/** Plan only after the final Strike degree has been settled. The encounter
- * placement independently authorizes the source; a copied passive is inert. */
-export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
+/** The encounter placement independently authorizes the source; a copied
+ * passive is inert. Shared by the event planner and AI availability query. */
+function boundCriticalRecharge(actor:Combatant,g:StrikeGeometry){
  if(actor.side!=='enemy'||!actor.sourceEnemyId)return;
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(matches.length!==1)return;
@@ -49,9 +49,26 @@ export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
  const effective=applySubtierTemplate(placed,templateForCreature(placed,g.encounter.creatureTemplates,'none'));
  const level=p.level+(effective.appliedTemplate==='elite'?1:effective.appliedTemplate==='weak'?-1:0);
  if((!placed.appliedTemplate&&placed.level!==p.level)||effective.level!==level||actor.level!==level)return;
+ return {rootId,...p};
+}
+/** Called only after the final native Strike degree is critical success. */
+export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
+ const p=boundCriticalRecharge(actor,g);
+ if(!p)return;
  const clock={encounterId:g.encounter.id,round:g.round};
  if(!resetCoolingAbilityResource(actor.abilityResources,actor.id,p.key,p.policy,clock))return;
- return {rootId,sourceId:p.sourceId,...clock};
+ return {rootId:p.rootId,sourceId:p.sourceId,...clock};
+}
+/** After an attack the tactical selector may consider ONLY the exact breath
+ * recharged during this round, not all ordinary save abilities. Preview still
+ * checks costs, geometry, conditions, reactions, and target availability. */
+export function freshlyRechargedBreath(actor:Combatant,g:StrikeGeometry):string|undefined{
+ const p=boundCriticalRecharge(actor,g);
+ if(!p)return;
+ const clock={encounterId:g.encounter.id,round:g.round};
+ const ledger=actor.abilityResources;
+ if(!ledger||abilityResourceIssue(ledger,actor.id,p.key,p.policy,clock))return;
+ return ledger.entries.find(e=>e.key===p.key)?.reset?.round===g.round?p.key:undefined;
 }
 /** Replay the exact resource delta, not the critical check or recharge dice.
  * Full checkpoint regeneration also repeats the placement and degree checks. */
