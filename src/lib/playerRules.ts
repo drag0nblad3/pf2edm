@@ -1,3 +1,4 @@
+import {forensicMedicine} from './rules/exploration/medicineFeats';
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
 import {fixedStrikeRange} from './rules/combat/weaponRange';
 import {weaponHands,weaponAttackHands,weaponReady} from './playerEquipmentRules';
@@ -126,9 +127,7 @@ export function baneAffected(previous:readonly string[],results:readonly {id:str
  return Array.from(new Set([...previous,...results.filter(r=>r.failed).map(r=>r.id)]));
 }
 export function withinSpellAura(radius:number,distance:number,blocked:boolean):boolean{return distance<=radius&&!blocked;}
-export function forensicMedicine(actor:{className?:string;playerSubclass?:string;level:number}):boolean{
- return actor.className?.trim().toLowerCase()==='investigator'&&actor.playerSubclass?.trim().toLowerCase()==='forensic medicine';
-}
+export {forensicMedicine};
 export function forensicMedicineHealing(actor:{className?:string;playerSubclass?:string;level:number},healing:number):number{
  return healing>0&&forensicMedicine(actor)?healing+actor.level:healing;
 }
