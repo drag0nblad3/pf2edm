@@ -176,6 +176,13 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
+    if(change.type==='ability.consume-dose'){
+      if(!isOwnedSaveAbility(d)||!d.consumeDose||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(d.consumeDose)))throw Error('Unbound dose consumption');
+      const actor=state.find(a=>a.id===r.actorId),p=d.consumeDose;
+      const matches=actor?.conditions.filter(c=>c.sourceId===p.sourceId&&c.applicationId===p.applicationId&&c.expiresAtSeconds===p.expiresAtSeconds)??[];
+      if(!actor||matches.length!==1)throw Error('Missing exact consumed dose');
+      return state.map(a=>a.id===actor.id?{...a,conditions:a.conditions.filter(c=>c!==matches[0])}:a);
+    }
     if(change.type==='ability.authored-use'){
       if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
       const actor=state.find(a=>a.id===r.actorId)!;
@@ -203,6 +210,10 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     windows?.finish();
     if(tape.length)throw Error('Unused recovery dice');
     return result.state;
+  },
+  finalize:(_initial,state,_request,_action,status)=>{
+    if(status!=='completed'||!isOwnedSaveAbility(d)||!d.consumeDose)return [];
+    return [{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
   },
   onStart:(state,_prepared,_event,random)=>{
     const actor=state.find(a=>a.id===r.actorId)!;
