@@ -72,8 +72,8 @@ import { planCombatActionDebit } from '../lib/rules/integration/combatActionDebi
 import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {skillFreeActionAvailable} from '../lib/rules/combat/skillActionContributions';
-import { previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
+import {useBoardConditionActions} from './useBoardConditionActions';
+import { previewBasicAction, executeBasicAction, moveRequest } from '../lib/rules/integration/basicCombatActions';
 import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, SpellEntry, WeaponAttack } from '../types/pf2e';
 import { computeReachableCells, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
 
@@ -217,29 +217,7 @@ function useTacticalBoardController({
     if(!turnOwner||(dynamic&&!allowDynamicStrike&&!nativeRegeneration))return base;
     return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(dynamic?{legacyDynamicStrike:true}:{})}};
   };
-  const previewRaiseShield = useMemo(() => activeCombatant?.shield && !pendingReaction && !pendingHeroReroll && battleOutcome === 'active'
-    ? previewBasicAction(combatantSnapshot, shieldRequest('preview:shield', activeCombatant.id),nativeRegeneration?boardStrikeGeometry():undefined) : null,
-    [activeCombatant, pendingReaction, pendingHeroReroll, battleOutcome, combatantSnapshot]);
-  const canRaiseShield = previewRaiseShield?.route === 'resolver' && previewRaiseShield.result.allowed;
-  const raiseShield = () => {
-    if (!activeCombatant || !canRaiseShield) return;
-    const request = shieldRequest('board:shield:' + (++pilotSequence.current), activeCombatant.id);
-    const expectedRevision = combatantSnapshot.revision;
-    setSpellshapeActive(null);
-    setCombatantSnapshot(previous => executeBasicAction(previous, request, expectedRevision,nativeRegeneration?boardStrikeGeometry():undefined));
-  };
-  const standFree=!!activeCombatant&&activeCombatant.side==='pc'&&skillFreeActionAvailable(activeCombatant,'feat:kip-up');
-  const previewStand = useMemo(() => activeCombatant && hasCondition(activeCombatant,'Prone') && !pendingReaction && !pendingHeroReroll && battleOutcome==='active'
-    ? previewBasicAction(combatantSnapshot,standRequest('preview:stand',activeCombatant.id,standFree),nativeRegeneration||standFree?boardStrikeGeometry():undefined) : null,
-    [activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,standFree]);
-  const canStand = previewStand?.route==='resolver' && previewStand.result.allowed;
-  const stand = () => {
-    if(!activeCombatant||!canStand)return;
-    const request=standRequest('board:stand:'+(++pilotSequence.current),activeCombatant.id,standFree);
-    const expectedRevision=combatantSnapshot.revision;
-    setSpellshapeActive(null);
-    setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,nativeRegeneration||standFree?boardStrikeGeometry():undefined));
-  };
+  const {canRaiseShield,raiseShield,canStand,standFree,stand}=useBoardConditionActions({activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,setCombatantSnapshot,pilotSequence,setSpellshapeActive,nativeRegeneration,boardStrikeGeometry});
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
     const expected=combatantSnapshot.revision;
