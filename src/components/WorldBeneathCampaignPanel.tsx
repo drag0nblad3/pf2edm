@@ -57,7 +57,7 @@ export const WorldBeneathCampaignPanel: React.FC<WorldBeneathCampaignPanelProps>
   );
 
   const triggerEventAndRipple = (eventId: string) => {
-    setNavState((prev) => recordDarklandsEvent(prev, eventId, navData).state);
+    setNavState((prev:ReturnType<typeof createDarklandsExpeditionState>) => recordDarklandsEvent(prev, eventId, navData).state);
     setLogisticsState((prev) => {
       const rip = applyWorldRipple(prev, eventId, logisticsData);
       return rip.ok ? rip.state : prev;
@@ -67,7 +67,7 @@ export const WorldBeneathCampaignPanel: React.FC<WorldBeneathCampaignPanelProps>
   const handleTravel = () => {
     setTravelNotice(null);
     if (!previewRoute.ok || previewRoute.hops === 0) return;
-    const res = travelDarklandsSegment(logisticsState, selectedDestId, previewRoute.usedShortcuts.length > 0, logisticsData);
+    const res = travelDarklandsSegment(logisticsState, selectedDestId, (previewRoute.usedShortcuts??[]).length > 0, logisticsData);
     if (res.ok) {
       setLogisticsState(res.state);
       setTravelNotice(res.watchWarning || `Arrived in ${selectedDestId} (-${res.rationCost} rations, -${res.lightCost}h light).`);
@@ -159,7 +159,7 @@ export const WorldBeneathCampaignPanel: React.FC<WorldBeneathCampaignPanelProps>
           <section className="lg:col-span-2 rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-base font-bold text-[#F3F4F6]">16-Region Darklands Topology</h3>
-              {nearestSurface.ok && (
+              {nearestSurface.ok && 'accessId' in nearestSurface && (
                 <span className="text-xs text-[#9CA3AF] tabular-nums">
                   Nearest Surface Exit: <strong className="text-[#E5B85C]">{nearestSurface.accessId}</strong> ({nearestSurface.hops} hops)
                 </span>
@@ -196,11 +196,11 @@ export const WorldBeneathCampaignPanel: React.FC<WorldBeneathCampaignPanelProps>
               <div className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="space-y-1">
                   <div className="text-[#F3F4F6] font-semibold tabular-nums">
-                    Shortest Route ({previewRoute.hops} hops): {previewRoute.path.join(' → ')}
+                    Shortest Route ({previewRoute.hops} hops): {(previewRoute.path??[]).join(' → ')}
                   </div>
                   <div className="text-[#9CA3AF]">
-                    {previewRoute.usedShortcuts.length > 0
-                      ? `Uses unlocked shortcuts: ${previewRoute.usedShortcuts.join(', ')}`
+                    {(previewRoute.usedShortcuts??[]).length > 0
+                      ? `Uses unlocked shortcuts: ${(previewRoute.usedShortcuts??[]).join(', ')}`
                       : 'Ordinary Darklands passages (unlock shortcuts to cut hops & light drain)'}
                   </div>
                 </div>
