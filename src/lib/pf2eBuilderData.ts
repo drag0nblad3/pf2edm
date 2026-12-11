@@ -1,6 +1,9 @@
-import {necromancerChoiceFeatures,necromancerSelection} from './rules/spellcasting/necromancerAcquisition';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
 import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
+import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
+import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
+import {classSkillRankFloors} from './classSkillFloors';
+import {classLoreFloors} from './animistApparitions';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -10,11 +13,11 @@ import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
 import { ancestrySourceFacts } from './characterSourceFacts';
+import { acquiredClassChoiceRanks,sourceClassRankFloor } from './sourceClassProgression';
+import { isAdditionalClass } from '../data/characterBuilder/additionalClasses';
+import { directClassFeatureRecords } from './compendium/directClassFeatureGrants';
 
-import {selectedCommanderFolio,withCommanderWarfareLore,startingCommanderBanner} from './commanderTactics';
 import {ensureDailyResources} from './dailyResources';
-import {sourceClassRankFloor} from './sourceClassProgression';
-import {gunslingerWayFeatures} from './gunslingerWays';
 import { reviewedClassArmorRanks } from './reviewedArmorRanks';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaumaturge';
@@ -24,7 +27,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
 import { ragingIntimidationGrantsGlare, elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
-import { findClassFeatureEdge, linkAuthoredClassFeature,nativeLiteralClassGrants } from './compendium/classFeatureIdentity';
+import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
 
 import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup } from './pf2eClassProgression';
 import { auditClassFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant, druidOrder, druidExploration, DRUID_ORDERS } from './classFeatSlots';
@@ -62,6 +65,7 @@ import { auditDraftArchetypes } from './characterBuilderDefaults';
 import { buildCreationRecordFromDraft, buildInitialLevelHistoryFromDraft } from './characterBuildRecord';
 import { mundaneWeaponProfile } from './inventoryWeapon';
 import { ensureCharacterInventory } from './inventoryState';
+import {initialCommanderBanner} from './rules/integration/commanderBanner';
 import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -89,6 +93,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const heritage = anc.heritages.find((h) => h.name === draft.heritageName) ?? anc.heritages[0];
   const bg = resolveBuilderBackground(draft);
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
+  const additionalRanks=isAdditionalClass(cls.name)?sourceClassRankFloor(cls.name,lvl,draft.subclassName):undefined;
+  const sourceRank=(selector:string,fallback:ProficiencyRank):ProficiencyRank=>(additionalRanks?.[selector]??fallback) as ProficiencyRank;
   const mods = computeDraftAttributes(draft);
   const bloodline = sorcererBloodline(cls.name, draft.subclassName);
   const mystery = cls.name === 'Oracle' ? oracleMysteryName(draft.subclassName) : undefined;
@@ -113,6 +119,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
+  const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices):undefined;
+  if(additionalFeatures){
+    feats.push(...additionalFeatures.records);
+    for(const f of additionalFeatures.records)seen.add(generalSkillFeatIdentity(f.name));
+  }
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {
@@ -201,33 +212,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     }
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
-  if(cls.name==='Necromancer'){
-    const selected=necromancerSelection(draft.subclassName);
-    if(selected){
-      feats.push(...necromancerChoiceFeatures(draft.subclassName));
-      for(const feat of feats){
-        if(feat.publishedFeatSourceId==='class-features:lM2qUPIKrxDGp5HQ')feat.extra=selected.method;
-        if(feat.publishedFeatSourceId==='class-features:PGUiN4995rreH3aU')feat.extra=selected.fascination;
-      }
-    }
-    if(lvl>=3){addFeat('Inevitable Return','Feature',3);addFeat('Mental Wards','Feature',3);}
-    if(lvl>=5)addFeat('Reflex Expertise','Feature',5);
-    if(lvl>=7){addFeat('Perception Expertise','Feature',7);addFeat('Expert Necromancy','Feature',7);}
-  }
-  if(['Inventor','Runesmith','Exemplar','Animist','Necromancer'].includes(cls.name))feats.push(...nativeLiteralClassGrants(cls.name,lvl,feats));
-  if(cls.name==='Gunslinger'){
-    feats.push(...gunslingerWayFeatures(cls.name,draft.subclassName));
-    if(lvl>=3)addFeat('Stubborn','Feature',3);
-    if(lvl>=5)addFeat('Gunslinger Weapon Mastery','Feature',5);
-    if(lvl>=7){addFeat('Perception Mastery','Feature',7);addFeat('Weapon Specialization','Feature',7);}
-  }
-  if(cls.name==='Commander'){
-    if(lvl>=3)addFeat('Warfare Expertise','Feature',3);
-    if(lvl>=5)addFeat('Military Expertise','Feature',5);
-    if(lvl>=7)addFeat('Expert Tactician','Feature',7);
-    feats.push(...(selectedCommanderFolio(lvl,draft.commanderTacticIds)??[]));
-  }
-  if(cls.name==='Guardian'&&lvl>=3){addFeat('Tough To Kill','Feature',3);addFeat('Diehard','Feature',3);}
   if(cls.name==='Wizard'&&feats.some(f=>f.name==='Spellbook Prodigy'&&f.slot))
     addFeat('Magical Shorthand','Skill',1,'Spellbook Prodigy grant');
   const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
@@ -282,8 +266,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
     baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
-      : isTrained ? (heritageExpert||lvl >= 3 && !['Thaumaturge','Guardian','Commander'].includes(cls.name) && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
+      : isTrained ? (heritageExpert||lvl >= 3 && !isAdditionalClass(cls.name) && cls.name!=='Thaumaturge' && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0) as ProficiencyRank;
   }
+  for(const [skill,rank] of Object.entries(classSkillRankFloors(cls.name,lvl,feats)) as [SkillKey,ProficiencyRank][])
+    baseSkillRanks[skill]=Math.max(baseSkillRanks[skill],rank) as ProficiencyRank;
   const ownedBeforeDedications = new Set(feats.map((f) => f.name.toLowerCase()));
   const dedications = resolveDedications({
     className: cls.name,
@@ -331,24 +317,25 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
   const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
-  const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
+  const percProf = sourceRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + (doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
-    reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
-    will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
+    fortitude: mods.con + lvl + sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
+    reflex: mods.dex + lvl + sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
+    will: mods.wis + lvl + sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
   };
 
   // Armor & AC
-  const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
+  const innovationArmor=innovationArmorCatalog({id:'builder:armor',className:cls.name,level:lvl,feats});
+  const armor = innovationArmor ?? ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=dedications.armor[category as 'light'|'medium'|'heavy']??0;
+    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
-    if(['Guardian','Commander','Gunslinger','Necromancer'].includes(cls.name))return Math.max(sourceClassRankFloor(cls.name,lvl,draft.subclassName)?.[category]??0,dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
   };
@@ -406,7 +393,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const giant=cls.name==='Barbarian'&&draft.subclassName.toLowerCase()==='giant instinct'&&
       item&&!item.traits.some(t=>t.toLowerCase()==='unarmed')&&record?.type==='weapon'&&record.ra==='common'&&
       typeof record.priceGp==='number'&&record.priceGp<=9;
-    weapons.push(giant?{...w1,titanMaulerOversized:true}:w1);
+    const innovationBase=cls.name==='Inventor'&&item&&record?.type==='weapon'&&record.l===0&&record.category===item.category&&record.group===item.group?{...w1,equipmentSourceId:record.id,sourceItemLevel:record.l}:w1;
+    weapons.push(giant?{...innovationBase,titanMaulerOversized:true}:innovationBase);
   }
   if (draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId) {
     const w2 = makeWeapon(draft.secondaryWeaponId);
@@ -482,7 +470,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
   const featLower = new Set(feats.map((f) => f.name.toLowerCase()));
-  const classDCProf = rankAt(prog.startProf.classDc,prog.classDcBumpLevels);
+  const classDCProf = sourceRank('classDC',rankAt(prog.startProf.classDc,prog.classDcBumpLevels));
   const classDC = 10 + lvl + classDCProf + mods[builderKeyAbility(draft)];
 
   const rangerEdge: CharacterSheet['rangerEdge'] =
@@ -543,6 +531,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    ...(cls.name==='Animist'?{animistApparitions:draft.animistApparitions}:{}),
     thaumaturgeImplementWeaponId:cls.name==='Thaumaturge'&&draft.subclassName==='Weapon Implement'&&w1&&eligibleImplementWeapon(w1)?w1.id:undefined,
     championBlessing,
     wizardThesis,
@@ -566,7 +555,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     sheetDetails: { proficiencies: {
       perception: percProf, classDC: classDCProf,
-      saves: { fortitude: doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels), reflex: rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels), will: rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels) },
+      saves: { fortitude: sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
       armor: armorRanks,
     } },
     skills,
@@ -587,6 +576,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     languages: [...new Set([...ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages])],
     equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
+    ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
     hasShieldBlock: directShieldGrant || featLower.has('shield block'),
@@ -614,12 +604,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
+  sheet.lores=classLoreFloors(sheet);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
   const inventory = ensureCharacterInventory(sheet);
-  if(cls.name==='Commander')inventory.push(startingCommanderBanner());
-  const built={ ...sheet, creationRecord, levelHistory, inventory,
-    ...(cls.name==='Necromancer'?{lores:[...sheet.lores.filter(l=>l.name.toLowerCase()!=='undead lore'),{name:'Undead Lore',profRank:(lvl>=15?8:lvl>=7?6:lvl>=3?4:2) as ProficiencyRank,modifier:mods.int+lvl+(lvl>=15?8:lvl>=7?6:lvl>=3?4:2)}]}:{}),
-    ...(cls.name==='Commander'?{lores:withCommanderWarfareLore(sheet.lores,lvl,mods.int),daily:ensureDailyResources(sheet)}:{}) };
+  const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];
+  const initial=initialArmorInnovation({...sheet,creationRecord,levelHistory,inventory});
+  const weaponInnovation=initialWeaponInnovation(initial,'wpn-b-'+draft.primaryWeaponId);
+  const bound=weaponInnovation?{...initial,weaponInnovation}:initial;
+  const built={...bound,weapons:bound.weapons.map(w=>innovationWeaponTraits(bound,w)),...(cls.name==='Commander'?{daily:ensureDailyResources(bound)}:{})};
   return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
 }
