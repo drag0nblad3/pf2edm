@@ -367,8 +367,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const check=treatWoundsDegree(useMedicineAssurance?'assurance':'normal',med,tier.dc,useMedicineAssurance?undefined:rollD20(),fixed);
       const deg=check.degree;
       const medicBonus = medicHealingBonus(activeCombatant, tier.dc);
+      const healingBonus=medicineHealingBonus(ally,deg,medicBonus);
+      const medicIncrease=healingBonus-medicineHealingBonus(ally,deg);
       const heal = forensicMedicineHealing(activeCombatant,
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + medicBonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + medicBonus : 0)+medicineHealingBonus(ally,deg);
+        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+healingBonus;
       if (heal > 0) healCombatant(ally.id, heal);
       let hurt = 0;
       if (deg === 'criticalFailure') {
@@ -388,7 +390,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}${medicBonus && heal > 0 ? ` (includes +${medicBonus} Medic)` : ''}. ${medicOverride ? 'Medic Dedication ignored their immunity.' : `${ally.name} is immune to this medic's Battle Medicine for ${shortBattleMedicineImmunity(ally)||forensicMedicine(activeCombatant)?'1 hour':'a day'}.`}`,
+        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}${medicIncrease > 0 && heal > 0 ? ` (includes +${medicIncrease} from Medic after circumstance stacking)` : ''}. ${medicOverride ? 'Medic Dedication ignored their immunity.' : `${ally.name} is immune to this medic's Battle Medicine for ${shortBattleMedicineImmunity(ally)||forensicMedicine(activeCombatant)?'1 hour':'a day'}.`}`,
         degree: deg,
       });
       return;
