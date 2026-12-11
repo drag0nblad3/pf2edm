@@ -319,7 +319,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const original=attacker.weapons.find(w=>w.id===weaponId);
  if(!original)throw Error('Missing saved Strike weapon');
  if(plan.damageTypeChoice!==undefined&&(instance.mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(original,plan.damageTypeChoice)))throw Error('Invalid saved Strike damage type choice');
- const weapon=plan.damageTypeChoice===undefined?original:{...original,damageType:plan.damageTypeChoice};
+ // An explicit, validated player choice takes priority over the automatic
+ // damage-type recommendation, including after a suspended check resumes.
+ const chosenType=plan.damageTypeChoice??strikeDamageType(attacker,original,target);
+ const weapon=chosenType===original.damageType?original:{...original,damageType:chosenType};
  const roll=dieRollerFromRandom(random),changes:StateChange[]=[],events:RuleEvent[]=[];
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
@@ -386,7 +389,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      }
    }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
-   const primaryType=strikeDamageType(attacker,weapon,target);
+   const primaryType=weapon.damageType;
    const packets=groupDamage([{amount:primary,type:primaryType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets,...(splash?.primary??[])]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const affliction=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
