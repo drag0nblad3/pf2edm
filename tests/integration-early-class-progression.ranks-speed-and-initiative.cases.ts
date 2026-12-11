@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {classifyImportedFeat as scoutFeat} from '../src/lib/pf2eCompendium';
+import {jumpLandSpeed} from '../src/lib/rules/combat/jumping';
 import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson, sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -201,3 +203,16 @@ assert.equal(scout.firstRoundActive,true);
 assert.equal(scout.firstTurnStarted,true);
 assert.equal(JSON.parse(JSON.stringify(scout)).initiativeStatistic,'stealth');
 console.log('Surprise Attack: initiative provenance, first-turn window and Deny Advantage interaction regressions passed.');
+{
+ const {actor}=speedActor('Fighter',6);
+ const root=scoutFeat('Scout Dedication','Archetype',2),speed=scoutFeat("Scout's Speed",'Archetype',6);
+ const scout={...actor,feats:[root,speed]};
+ const base=movementAllowanceFt(actor,[actor],'stride');
+ assert.equal(movementAllowanceFt(scout,[scout],'stride'),base+10);
+ assert.equal(jumpLandSpeed(scout),base+10);
+ assert.equal(movementAllowanceFt(scout,[scout],'step'),5);
+ const boosted:Combatant={...scout,conditions:[...scout.conditions,{name:'Bosun Command Speed'}]};
+ assert.equal(movementAllowanceFt(boosted,[boosted],'stride'),base+10);
+ for(const candidate of [{...scout,level:5},{...scout,nativeArchetypeSpeedBaseline:undefined},{...scout,feats:[speed]},{...scout,feats:[root,speed,speed]},{...scout,feats:[root,{...speed,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}])
+  assert.equal(movementAllowanceFt(candidate,[candidate],'stride'),base);
+}
