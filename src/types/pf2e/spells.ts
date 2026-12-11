@@ -163,6 +163,8 @@ export interface PreparedSlot {
 export interface SpellcasterProfile {
   /** Slot ownership, distinct from shared remastered spell proficiency. */
   castingSource?: 'class' | 'archetype' | 'innate' | 'focus';
+  /** Explicit fresh native Magus slot schedule; absent retains legacy bounded casting. */
+  magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
@@ -208,6 +210,8 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** Source IDs of automatically spent once-per-day class features. */
+  classFeatureDailyUses?: string[];
   /** Investments spent today, including items no longer invested. Reset only at daily preparation. */
   investmentsUsed?: number;
   /** Once-per-day ancestry abilities, shared across encounters. */
@@ -236,6 +240,8 @@ export interface DailyResources {
   folio?: string[];
   /** Commander: tactics prepared today. */
   preparedTactics?: string[];
+  /** Roster IDs drilled alongside the Commander; the Commander counts separately. */
+  squadmateIds?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
