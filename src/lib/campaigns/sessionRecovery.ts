@@ -219,7 +219,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
     const minutes=repairMinutes(practitioner);
     setPartyShieldHp(prev=>({...prev,[patient.id]:next}));
-    // One minute is insufficient for Refocus or other ten-minute activities.
+    // Faster Repair activities do not grant allies a full ten-minute activity.
     const parallelNotes=minutes===10?runParallel10MinRecovery(practitioner.id):[];
     playSfx(delta>0?'heal':'miss');
     const line=practitioner.name+' Repairs '+patient.name+"'s "+shield.name+
