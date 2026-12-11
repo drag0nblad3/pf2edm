@@ -1,3 +1,4 @@
+import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffects';
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
 import type {Combatant} from '../../../types/pf2e';

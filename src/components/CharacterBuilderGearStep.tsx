@@ -1,5 +1,5 @@
-import {dirgePresetChoiceCount} from '../lib/reducedPreparedCasting';
 import {FighterWeaponMasteryField} from './FighterWeaponMasteryField';
+import {dirgePresetChoiceCount} from '../lib/reducedPreparedCasting';
 import {WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
 import {
   Sparkles,
@@ -27,7 +27,6 @@ import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { SpellBrowser } from './RulesBrowser';
 import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
-import {FighterWeaponMasteryField} from './FighterWeaponMasteryField';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {

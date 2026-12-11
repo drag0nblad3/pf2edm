@@ -1,3 +1,4 @@
+import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';

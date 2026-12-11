@@ -1,3 +1,4 @@
+import {NativeAuraSustainBar} from './NativeAuraSustainBar';
 import {autonomousConstructAction} from '../lib/rules/integration/constructCompanion';
 import React from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
