@@ -8,7 +8,8 @@ import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {timedConsumableGrant,healingDoseEffect} from './timedConsumableEffects';
 import {combatConditionCandidates} from './combatConditionModifiers';
 import {advanceElapsedConditions} from './elapsedConditions';
-import {lookupEquipment} from '../../equipmentCompendium';
+import {heldConsumableLink} from '../../combatCarriedItems';
+import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 
 export interface ConsumableProbe {itemId:string;sourceId?:string;route:string;activationVerified:boolean;issues:string[]}
 const rng={next:()=>0.999999};
@@ -27,7 +28,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
   const healing=isOrdinaryHealingConsumable(item),bomb=item.category==='bomb',result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
    route:healing?'native-healing-consumable':bomb?'native-bomb':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
-  if(!source||source.type!=='consumable'||actor.consumables?.filter(i=>i.id===item.id).length!==1){
+  if(!source||source.type!=='consumable'&&!(bomb&&isPublishedBomb(source))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
   if(healing){
@@ -40,7 +41,15 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
    routeNativeBomb(s,id,actor.id,target.id,{kind:'held',itemId:item.id},g,rng):
    routeNativeAuthoredDamageItem(s,id,actor.id,target.id,item.id,g,rng);
   try{
-   const initial=initialCombatantSnapshot([actor,target]);
+   let initial=initialCombatantSnapshot([actor,target]);
+   if(bomb&&!heldConsumableLink(actor,item)){
+    const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+    if(links.length!==1){issues.push('bind:bomb-physical-stock-unverified');return result;}
+    const draw=dispatchCombatAction(initial,equipmentRequest('bomb-probe:draw',actor.id,'basic:draw',{kind:'item',itemId:links[0].id}),initial.revision,{encounter:g.encounter,tileMap:g.tileMap,strike:g},rng);
+    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'){issues.push('probe:bomb-draw-unavailable');return result;}
+    initial=draw.snapshot;
+   }
+   const before=initial.state.find(c=>c.id===actor.id)!;
    let native=invoke(initial,'consumable-probe');
    for(let i=0;native.kind==='native'&&native.result.snapshot.pending&&i<20;i++){
     const s=native.result.snapshot,p=s.pending!;
@@ -52,7 +61,8 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
    const snapshot=native.result.snapshot,a=snapshot.state.find(c=>c.id===actor.id)!,t=snapshot.state.find(c=>c.id===target.id)!;
    const after=a.consumables?.find(i=>i.id===item.id);
    if(!after||after.usedThisSession!==item.usedThisSession+1||after.quantity!==item.quantity)issues.push('probe:consumable-stock-debit');
-   if(a.actionsRemaining!==2||a.attacksThisTurn!==Number(!item.autoHit))issues.push('probe:consumable-action-or-map-debit');
+   if(a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn+Number(!item.autoHit))issues.push('probe:consumable-action-or-map-debit');
+   if(bomb&&heldConsumableLink(a,item))issues.push('probe:bomb-dose-hand');
    if(t.currentHp>=target.currentHp)issues.push('probe:consumable-no-damage');
    const replay=invoke(snapshot,'consumable-probe');
    if(replay.kind!=='native'||replay.result.status!=='replayed'||replay.result.snapshot.revision!==snapshot.revision)issues.push('probe:consumable-replay');
@@ -93,6 +103,7 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
    const stock=a.consumables?.find(i=>i.id===item.id),before=start.state.find(c=>c.id===damaged.id)!;
    if(stock?.usedThisSession!==item.usedThisSession+1||stock.quantity!==item.quantity||a.actionsRemaining!==before.actionsRemaining-1||a.attacksThisTurn!==before.attacksThisTurn)issues.push('probe:healing-consumable-debit');
    if(t.currentHp<=recipient.currentHp||t.currentHp>t.maxHp||recipient.id!==damaged.id&&(a.currentHp!==before.currentHp||t.actionsRemaining!==recipient.actionsRemaining))issues.push('probe:healing-consumable-recipient');
+   if(a.heldItemHands?.[link.id])issues.push('probe:healing-consumable-dose-hand');
    const expected=timedConsumableGrant(item,g.nowSeconds,recipient.id);
    if(expected){
     const bonus=healingDoseEffect(item)!.bonus;

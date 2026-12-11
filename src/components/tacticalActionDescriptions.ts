@@ -5,7 +5,7 @@ import {horizontalLeapDistance} from '../lib/rules/combat/jumping';
 export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump' | 'sneak';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_jump' | 'long_jump' | 'swim' | 'sneak';
     label: string;
     shortDesc: string;
     rules: string;
@@ -49,6 +49,8 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     {
       mode:'leap',label:'Leap',shortDesc:activeCombatant?horizontalLeapDistance(activeCombatant)+' ft':'Horizontal',rules:'Jump horizontally in a straight line without an Athletics check. This board supports level-ground trajectories.'
     },
+    {mode:'swim',label:'Swim',shortDesc:'Calm water · 1 action',rules:'Move through calm water with automatic critical success. Quick Swim increases the distance; legendary Quick Swim grants a swim Speed equal to land Speed.'},
+    {mode:'long_jump',label:'Long Jump',shortDesc:'Run + Leap · 2 actions',rules:'Stride at least 10 feet, then make an Athletics DC 15 check for a horizontal leap in the same direction. Select a landing; the board uses a straight two-square run-up.'},
     {mode:'quick_jump',label:'Quick Jump',shortDesc:'Long Jump · 1 action',rules:'Long Jump without a running start. Athletics DC 15; distance depends on result. Critical failure lands Prone.'},
     {
       mode: 'fly',
