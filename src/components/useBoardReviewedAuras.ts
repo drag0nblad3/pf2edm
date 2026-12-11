@@ -11,8 +11,8 @@ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
  * clock, so moving into or out of an aura (by any action) and expiry are
  * applied before the next check reads the aura clock. Not used with native
  * regeneration, which accepts only recorded publications. */
-export function useBoardReviewedAuras(encounter:CombatEncounterData,snapshot:CombatantSnapshot,publish:(next:CombatantSnapshot)=>void,nowSeconds:number|undefined,enabled:boolean,report:(message:string)=>void){
- const [authority,setAuthority]=useState<ReviewedAuraAuthority>(()=>({groups:[],applications:[],nowSeconds}));
+export function useBoardReviewedAuras(encounter:CombatEncounterData,snapshot:CombatantSnapshot,publish:(next:CombatantSnapshot)=>void,nowSeconds:number|undefined,enabled:boolean,report:(message:string)=>void,restored?:ReviewedAuraAuthority){
+ const [authority,setAuthority]=useState<ReviewedAuraAuthority>(()=>restored??{groups:[],applications:[],nowSeconds});
  useEffect(()=>{
   if(!enabled||nowSeconds===undefined||snapshot.pending||!authority.applications.length&&authority.nowSeconds===nowSeconds)return;
   try{
