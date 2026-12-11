@@ -1,8 +1,5 @@
 import {applyClassSpellRules,ensurePreparedSlots} from '../../../../lib/rules/spellcasting/preparation';
 import {selectArcaneBond} from '../../../../lib/rules/spellcasting/wizardArcaneBond';
-import {bindReviewedFontChoice} from '../../../../lib/rules/integration/fontChoice';
-import {bindClericDeitySpells} from '../../../../lib/rules/integration/clericDomains';
-import restrictedSources from '../../../compendium/reviewed-restricted-spell-sources.json';
 import {bindInitialIconicArmor} from '../../../../lib/inventoryArmor';
 import {linkAuthoredClassFeatures} from '../../../../lib/compendium/classFeatureIdentity';
 import {linkAuthoredEquipment} from '../../../../lib/compendium/authoredEquipmentIdentity';
@@ -22,16 +19,8 @@ import { levelOneIconic } from './levelOne';
 function bindOpeningCasting(pc:CharacterSheet):CharacterSheet{
   const normalized=applyClassSpellRules(pc);
   let result={...normalized,spellcasters:normalized.spellcasters.map(ensurePreparedSlots)};
-  if(result.id==='iconic-kyra'&&result.subclass==='Cloistered Cleric of Sarenrae'){
-    const deity=restrictedSources.deityExamples.find(d=>d.name==='Sarenrae'&&d.font.includes('heal'));
-    if(deity){
-      const acquisition={ownerId:result.id,deityId:deity.id,choice:'heal' as const,revision:restrictedSources.revision};
-      result={...result,spellcasters:result.spellcasters.map(sc=>{
-        const bound=bindReviewedFontChoice(sc,result.level,result.id,acquisition,a=>a===acquisition);
-        return bound?(bindClericDeitySpells(bound,result.level)??bound):sc;
-      })};
-    }
-  }
+  // The generic ordinary font pool does not mint a restricted acquisition.
+  // A reviewed deity choice requires the separate campaign journal.
   // The historical authored wizard carried a bonded cane; the level-one
   // profile carries a staff. Use that actual owned item as the default.
   if(result.id==='iconic-ezren'&&result.subclass==='School of Unified Magical Theory')
