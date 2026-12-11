@@ -4,6 +4,7 @@ import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
 import {projectCommanderBanner} from '../integration/commanderBanner';
 import {grantGuardianInitiativeReactions} from '../integration/guardianReactionTime';
 import {settleInitiativeDeed} from '../integration/gunslingerInitiativeDeeds';
+import {settleInitiativeSpark,ownedBodyIkons,empoweredBodyIkon} from '../integration/exemplarSpark';
 import type {GroundGeometry} from '../integration/groundMovement';
 import type {Combatant} from '../../../types/pf2e';
 import {ownsPeerless} from '../imports/exemplarEpithet';
@@ -72,6 +73,16 @@ export function encounterImplementFacts(pc:CharacterSheet,kind:ImplementKind|und
 export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeometry,logs:{actorName:string;summary:string;detail:string}[]){
  const ordered=combatants.map(actor=>grantGuardianInitiativeReactions(actor,geometry.encounter.id));
  return ordered.map(actor=>{
+  // Default automated initiative policy: empower the first acquired body
+  // ikon if the spark is in the soul. Preserve any existing active ikon.
+  const first=!empoweredBodyIkon(actor)?ownedBodyIkons(actor)[0]:undefined;
+  if(first?.publishedFeatSourceId){
+   const shifted=settleInitiativeSpark(actor,geometry.encounter.id,first.publishedFeatSourceId);
+   if(shifted){
+    logs.push({actorName:actor.name,summary:'Shift Immanence',detail:'Free initiative shift: '+first.name+' (default acquired ikon).'});
+    return shifted;
+   }
+  }
   const deed=settleInitiativeDeed(ordered,actor,geometry);
   if(!deed)return actor;
   logs.push({actorName:actor.name,summary:deed.name,detail:'Free initiative draw: '+deed.weapon});
