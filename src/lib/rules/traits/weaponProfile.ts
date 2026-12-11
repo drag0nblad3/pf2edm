@@ -86,3 +86,14 @@ export function weaponTraitProfile(raw:readonly string[],facts:WeaponTraitFacts,
     maneuverTraits:['trip','grapple','shove','disarm','ranged-trip'].filter(has),
   };
 }
+
+/** An ordinary Strike may choose a published Versatile damage type before
+ * rolling. Complex damage components need their own packet-level choice. */
+export function versatileStrikeDamageType(w:{traits:readonly string[];damageType:string;damageComponents?:readonly unknown[];propertyRunes:readonly unknown[];attackEffects?:readonly unknown[]},requested:unknown):string|undefined{
+ if(typeof requested!=='string'||!['bludgeoning','piercing','slashing'].includes(requested)||!['bludgeoning','piercing','slashing'].includes(w.damageType))return;
+ if(requested===w.damageType)return requested;
+ if(w.damageComponents?.length||w.propertyRunes.length||w.attackEffects?.length)return;
+ const set=normalizeTraits(w.traits,'weapon');
+ if(set.conflicts.length||set.inputs.some(t=>t.id==='versatile'&&t.status!=='recognized')||set.inputs.some(t=>t.id==='concussive'))return;
+ return set.active.some(t=>t.id==='versatile'&&t.parameter?.kind==='damage-type'&&t.parameter.value===requested)?requested:undefined;
+}
