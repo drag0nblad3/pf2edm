@@ -2,6 +2,7 @@ import { objectItemReview } from '../lib/compendium/reviewedObjectItems';
 import { heldObjectItem } from '../lib/rules/integration/transformedObjectItems';
 import {useState} from 'react';
 import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
+import {FinalSurgeControls} from './FinalSurgeControls';
 import {AnimistCircleActions} from './AnimistCircleActions';
 import {CommanderTacticActions} from './CommanderTacticActions';
 import {cleanPenaltyEligible,cleanPenaltyRequest} from '../lib/rules/integration/compiledPenaltyInteract';
@@ -49,6 +50,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                           <div className="space-y-2">
                             <CommanderTacticActions context={context}/>
                             <AnimistCircleActions context={context}/>
+                            <FinalSurgeControls context={context}/>
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
                                 [
