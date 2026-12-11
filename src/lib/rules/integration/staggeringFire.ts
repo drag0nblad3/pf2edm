@@ -9,7 +9,7 @@ export function staggeringFireRequest(id:string,actorId:string,targetId:string,w
  return {id,actorId,actionId:STAGGERING_FIRE,targetIds:[targetId],choices:{weaponId}};
 }
 export function staggeringFireAvailable(a:Combatant,w:WeaponAttack|undefined):boolean{
- return !!ownedArchetypeGrant(a,'staggeringFire')&&!a.finisherUsed&&!!w&&w.isRanged&&['bow','crossbow'].includes(w.group??'');
+ return !!ownedArchetypeGrant(a,'staggeringFire')&&!a.finisherUsed&&!!w&&w.isRanged===true&&['bow','crossbow'].includes(w.group??'');
 }
 export function staggeringFireCondition(actorId:string,targetId:string,critical:boolean):ConditionInstance{
  return {name:'Staggering Fire',value:critical?10:5,sourceId:actorId,applicationId:staggeringFireSource.id,durationRounds:1,expiresOnId:targetId,expiresAt:'end'};

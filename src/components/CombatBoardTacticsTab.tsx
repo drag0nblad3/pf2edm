@@ -24,7 +24,7 @@ import {
   getRecallEscalationInfo,
 } from '../lib/enemyIntel';
 import {automaticRecallOptions} from '../lib/enemyIntel';
-import {canPerformanceDemoralize, ownsBardFeat } from '../lib/rules/integration/bardFeatures';
+import {canPerformanceDemoralize} from '../lib/rules/integration/bardFeatures';
 import {quickRepairActionCost} from '../lib/rules/exploration/repairFeats';
 import {combatRepairEligible,combatRepairRequest,REPAIR_MASTER,REPAIR_LEGENDARY} from '../lib/rules/integration/combatRepair';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';

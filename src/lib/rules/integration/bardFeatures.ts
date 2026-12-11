@@ -25,7 +25,7 @@ export function canPerformanceDemoralize(owner:BardOwner):boolean{
 export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillKey,choosePerformance:boolean):SkillKey{
  if(choosePerformance&&action==='demoralize'&&ordinary==='intimidation'&&canPerformanceDemoralize(owner))return 'performance';
  return choosePerformance&&ownsBardFeat(owner,'Versatile Performance')&&
- ((action==='demoralize'&&ordinary==='intimidation')||(action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))
+ ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))
  ?'performance':ordinary;
 }
 export function bardicLoreModifier(actor:Combatant):number|undefined{
