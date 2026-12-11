@@ -1,3 +1,5 @@
+import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
+import {timedConsumableSkillModifiers} from './rules/integration/timedConsumableEffects';
 import {hasIncapacitatingCondition,sessionSkillModifiers} from './campaigns/challengeChecks';
 import {stackModifiers} from './rules/resolution/modifiers';
 import {resolveCheck,evaluateCheckDegree,applyDegreeAdjustments,type DieRoller} from './rules/resolution/checks';
@@ -42,7 +44,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
-      const base=explorationSkillModifier(actor,skill);
+      const base=explorationSkillModifier(actor,skill,hotspot.checkAction);
       if(!Number.isSafeInteger(base))continue;
       const modifiers=sessionSkillModifiers(actor,skill);
       const action=hotspot.checkAction;
@@ -51,8 +53,8 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         :kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
       checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
-    if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of actor.lores ?? []) {
-      if (lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers(sessionSkillModifiers(actor,'lore')).total, dc: hotspot.alternateLore.dc });
+    if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
+      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total, dc: hotspot.alternateLore.dc });
     }
   }
   return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
@@ -67,12 +69,12 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor))continue;
    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
-     const fixedTotal=assuranceResult(actor,skill,actor.level,actor.skills?.[skill]?.profRank??0);
+     const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
      if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:hotspot.dc,fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
-   if(hotspot.alternateLore&&validDc(hotspot.alternateLore.dc))for(const lore of actor.lores??[]){
+   if(hotspot.alternateLore&&validDc(hotspot.alternateLore.dc))for(const lore of explorationTemporaryLores(actor)){
      if(!hotspot.alternateLore.names.some(n=>normalizeLore(n)===normalizeLore(lore.name)))continue;
-     const fixedTotal=loreAssuranceResult(actor,lore.name);
+     const fixedTotal=loreAssuranceResult({...actor,lores:explorationTemporaryLores(actor)},lore.name);
      if(fixedTotal!==undefined)checks.push({actor,label:/ lore$/i.test(lore.name)?lore.name:lore.name+' Lore',modifier:0,dc:hotspot.alternateLore.dc,fixedTotal});
    }
  }

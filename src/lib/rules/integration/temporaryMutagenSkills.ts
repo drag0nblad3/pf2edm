@@ -154,3 +154,20 @@ export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterI
 export function explorationTemporaryLores(actor:CharacterSheet){
  return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
 }
+
+/** Read effective ranks only at action/statistic consumers, never builder
+ * prerequisites or advancement. Partial legacy owners retain their recorded
+ * rank until a complete, independently decomposed temporary basis exists. */
+type ExplorationRankOwner=Pick<CharacterSheet,'skills'>&Partial<Pick<CharacterSheet,'id'|'level'|'attributes'|'persistentConditions'>>;
+export function effectiveExplorationSkillRank(actor:ExplorationRankOwner,skill:SkillKey){
+ const stat=actor.skills?.[skill],row=skillRow(skill);
+ if(!stat||!row||!actor.id||!Number.isSafeInteger(actor.level)||!actor.attributes)return stat?.profRank;
+ return projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level!,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes[row.ability]})?.rank??stat.profRank;
+}
+type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>>;
+export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
+ const original=actor.skillRanks?.[skill];
+ if(!actor.id||!actor.skills||!Number.isSafeInteger(actor.level)||!actor.playerAttributes)return original;
+ const row=skillRow(skill);
+ return row?projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level!,skill,rank:original,base:actor.skills[skill]??0,attribute:actor.playerAttributes[row.ability]})?.rank??original:original;
+}
