@@ -43,6 +43,17 @@ const hasFeat = (a: Pick<Combatant, 'feats'>, name: string) => featNames(a).some
 export function combatResearchField(a: Pick<Combatant, 'className' | 'playerSubclass' | 'playerSpecials'>): ResearchFieldName | undefined {
   return norm(a.className) === 'alchemist' ? alchemistResearchField(a.playerSubclass, ...(a.playerSpecials ?? [])) : undefined;
 }
+/** Field Discovery (Bomber), archived AdjustModifier upgrade. The native
+ * bomb plan selects the better of normal splash and Intelligence; a zero
+ * splash item never becomes a splash weapon. Source identity and acquisition
+ * level are required rather than the research-field label alone. */
+export function alchemistBombSplash(a:Combatant,item:ConsumableItem):number{
+ const normal=item.splashDamage??0;
+ if(normal<=0||item.category!=='bomb'||combatResearchField(a)!=='Bomber'||a.side!=='pc'||a.level<5||
+  !a.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:8QAFgy9U8PxEa7Dw'&&f.name==='Field Discovery (Bomber)'))return normal;
+ const intelligence=a.playerAttributes?.int;
+ return Number.isSafeInteger(intelligence)?Math.max(normal,1,intelligence!):normal;
+}
 /** Quick Alchemy comes from the alchemist class or Alchemist Dedication. */
 export function hasQuickAlchemy(a: Pick<Combatant, 'className' | 'feats'>): boolean {
   return norm(a.className) === 'alchemist' || hasFeat(a, 'Alchemist Dedication') || hasFeat(a, 'Quick Alchemy');
@@ -75,7 +86,7 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   const made = bestItemForFormula(choice.formula, a.level);
   if (!made) return { reason: `${choice.formula} isn't automated yet` };
   const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
-  return { item: { ...made, id: stableId??newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
+  return { item: { ...made, id: stableId??newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
@@ -173,7 +184,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   // The request may opt out, but cannot grant a research field benefit.
   const selective = field === 'Bomber' && (opts.selectiveSplash ?? true);
   const hit = degree === 'success' || degree === 'criticalSuccess', crit = degree === 'criticalSuccess';
-  const splash = item.splashDamage ?? 0;
+  const splash = alchemistBombSplash(a,item);
   const damage: BombDamage[] = [];
   if (hit) {
     const base = rollFormula(item.damageFormula, roll).total + (opts.extraDamageBonus ?? 0);

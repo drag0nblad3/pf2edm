@@ -125,7 +125,8 @@ for(const className of ['Wizard','Witch','Magus'] as const){
  let actor=buildCharacterSheetFromDraft({...draft,...(className==='Wizard'?{subclassName:'School of Unified Magical Theory' as const,wizardThesis:'Spell Substitution' as const}:{}),selectedFeats:[]});
  // Recommended Unified Theory is distinct from a curriculum school: ensure
  // its additional known rank-one spell is included in the creation fixture.
- const initial=ensurePreparedSlots(actor.spellcasters[0]);
+ // Retain the pre-Impossible-Magic compatibility fixture: missing marker is legacy.
+ const initial=ensurePreparedSlots(className==='Magus'?{...actor.spellcasters[0],magusSlotModel:undefined}:actor.spellcasters[0]);
  const known=initial.spells;
  const knownNames=new Set(known.map(s=>s.name));
  if(className==='Wizard'&&known.filter(s=>s.rank===1).length<6){
@@ -182,4 +183,125 @@ import {classifyImportedFeat as acquireKnowledgeFeat} from '../src/lib/pf2eCompe
  assert.ok(acquired.slot);
  const owned={...actor,feats:[...actor.feats,acquireKnowledgeFeat('Automatic Knowledge','Skill',2,'society')]};
  assert.equal(validateAdvancementParameter(owned,feat,'society').ok,false);
+}
+
+{
+ // Fresh native prepared class sheets must enter the campaign with an explicit
+ // ledger, without visiting the daily preparation screen first.
+ for(const className of ['Druid','Magus','Witch','Cleric'] as const){
+  const pc=buildCharacterSheetFromDraft(createRecommendedDraft(className,1));
+  const sc=pc.spellcasters.find(s=>s.castingSource==='class')!;
+  assert.ok(sc?.preparedSlots,className+' fresh preparation ledger');
+  assert.ok(Array.isArray(sc.preparedCantrips));
+  for(const [rank,max] of Object.entries(sc.slotsMax)){
+   const slots:NonNullable<CharacterSheet['spellcasters'][number]['preparedSlots']>[number]=sc.preparedSlots![Number(rank)];
+   assert.equal(slots.length,max,className+' initial slot capacity');
+   assert.equal(slots.filter(s=>s.expended).length,0);
+   assert.equal(sc.slotsUsed[Number(rank)]??0,0);
+  }
+  if(className==='Druid'||className==='Cleric')assert.ok(fullListAdvancementPool(pc,2),className+' fresh advancement admission');
+  else assert.ok(preparedBookRequirements(pc,2),className+' fresh book admission');
+ }
+ // Do not fabricate a school approval merely by initializing ordinary slots.
+ const wizard=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
+ assert.ok(wizard.spellcasters[0].preparedSlots);
+ assert.equal(wizard.spellcasters[0].curriculum,undefined);
+ assert.equal(preparedBookRequirements(wizard,2),undefined);
+}
+
+import {mandatoryClassChoiceOptions} from '../src/lib/campaigns/classAdvancementChoices';
+import {settleChampionBlessing} from '../src/lib/campaigns/championBlessingAdvancement';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Champion',2));
+ const choice=mandatoryClassChoiceOptions(pc,3).find(c=>c.flag==='blessing');
+ assert.ok(choice?.options.includes('shield'));
+ assert.ok(choice?.options.includes('swiftness'));
+ const projected={...pc,level:3,shield:{...pc.shield!,currentHp:pc.shield!.maxHp-4}};
+ const shield=settleChampionBlessing(pc,projected,'shield');
+ assert.ok(shield);
+ assert.equal(shield.character.championBlessing?.kind,'shield');
+ assert.equal(shield.character.shield!.maxHp-shield.character.shield!.currentHp,4);
+ assert.equal(shield.child.publishedFeatSourceId,'class-features:QQP0mu0cyWIwNUh9');
+ const swift=settleChampionBlessing(pc,projected,'swiftness');
+ assert.ok(swift);
+ assert.equal(swift.character.shield,projected.shield);
+ assert.equal(swift.child.publishedFeatSourceId,'class-features:Z6E1O8X7CFcyczB1');
+ const armament=choice!.options.find(v=>v.startsWith('armament:'));
+ assert.ok(armament);
+ const arm=settleChampionBlessing(pc,projected,armament);
+ assert.ok(arm);
+ assert.equal(arm.character.championBlessing?.kind,'armament');
+ assert.ok(arm.character.weapons.find(w=>w.id===armament.slice(9))?.propertyRunes.some(r=>r.name==='Ghost Touch'));
+ assert.equal(settleChampionBlessing(pc,projected,'armament:unowned'),undefined);
+ assert.equal(settleChampionBlessing(pc,{...projected,shield:{...projected.shield!,hardness:99}},'shield'),undefined);
+}
+
+import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses';
+{
+ // Toxicologist Field Discovery's sole unconditional Resistance rule
+ // should be admitted by the generic owned-defense registry, not a second
+ // hard-coded resistance contribution.
+ const feature={id:'field-discovery-toxicologist',name:'Field Discovery (Toxicologist)',category:'Feature' as const,
+ level:5,actions:'passive' as const,publishedFeatSourceId:'class-features:6zo2PJGYoig7nFpR',ruleStatus:'resolved' as const,summary:'',sourceBook:'Pathfinder Player Core 2'};
+ const owner={id:'toxicologist-probe',side:'pc' as const,level:5,feats:[feature]};
+ assert.ok(ownedDamageDefenses(owner).resistances.some(r=>r.type==='poison'&&r.value===2));
+ assert.ok(ownedDamageDefenses({...owner,level:10}).resistances.some(r=>r.type==='poison'&&r.value===5));
+ assert.equal(ownedDamageDefenses({...owner,level:4}).resistances.length,0);
+ assert.equal(ownedDamageDefenses({...owner,feats:[]}).resistances.length,0);
+}
+
+import {kineticistForkOptions,settleKineticistFork} from '../src/lib/campaigns/kineticistThresholdAdvancement';
+import {knownKineticElements} from '../src/lib/playerRules';
+{
+ const actor=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const options=kineticistForkOptions(actor);
+ assert.ok(options.length>0);
+ assert.ok(options.every(o=>!o.startsWith('Fork: Fire')));
+ const chosen=options[0];
+ const result=settleKineticistFork(actor,{...actor,level:5},chosen);
+ assert.ok(result);
+ const elements=knownKineticElements([result.character.subclass??'',...result.character.specials]);
+ assert.ok(elements.includes('fire'));
+ assert.equal(elements.length,2);
+ assert.equal(result.children.length,2);
+ assert.equal(result.children[1].slot,"Gate's Threshold 5");
+ assert.ok(result.children.every(c=>!!c.publishedFeatSourceId));
+ assert.equal(settleKineticistFork(actor,{...actor,level:5},'forged'),undefined);
+ assert.equal(kineticistForkOptions({...actor,level:3}).length,0);
+}
+
+import {secondImplementOptions,settleSecondImplement} from '../src/lib/campaigns/secondImplementAdvancement';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Thaumaturge',4));
+ const options=secondImplementOptions(pc);
+ assert.ok(options.includes('Chalice'));
+ assert.ok(options.includes('Wand (Fire)'));
+ const picked=settleSecondImplement(pc,{...pc,level:5},'Wand (Fire)');
+ assert.ok(picked);
+ assert.deepEqual(picked.character.secondImplement,{kind:'wand',wandType:'fire'});
+ assert.equal(picked.character.thaumaturgeImplementWeaponId,pc.thaumaturgeImplementWeaponId);
+ assert.equal(picked.children.length,2);
+ assert.equal(settleSecondImplement(pc,{...pc,level:5},'Weapon'),undefined);
+ assert.equal(secondImplementOptions({...pc,subclass:'Chalice Implement',specials:['Chalice Implement']}).includes('Chalice'),false);
+}
+
+import {kineticistThresholdOptions} from '../src/lib/campaigns/kineticistThresholdAdvancement';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const expand=kineticistThresholdOptions(pc).find(v=>v.startsWith('Expand: Fire resistance'));
+ assert.ok(expand);
+ const result=settleKineticistFork(pc,{...pc,level:5},expand);
+ assert.ok(result);
+ assert.deepEqual(result.character.specials,pc.specials);
+ const junction=result.children.find(f=>f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')!;
+ assert.equal(junction.extra,'resistance:fire');
+ const parent={...junction,id:'threshold-parent-test',name:"Gate's Threshold",publishedFeatSourceId:'class-features:vEiENk0IzuzRQesp',extra:expand};
+ const owner={id:'junction-probe',side:'pc' as const,className:'Kineticist',level:5,playerSubclass:'Fire Gate',
+  kineticAuraActive:true,feats:[parent,junction],weaknesses:[],resistances:[],immunities:[]};
+ assert.equal(resolveDamagePackets(owner,[{type:'fire',amount:12}]).total,7);
+ assert.equal(resolveDamagePackets(owner,[{type:'cold',amount:12}]).total,7);
+ assert.equal(resolveDamagePackets(owner,[{type:'acid',amount:12}]).total,12);
+ assert.equal(resolveDamagePackets({...owner,kineticAuraActive:false},[{type:'fire',amount:12}]).total,12);
+ assert.equal(resolveDamagePackets({...owner,feats:[junction]},[{type:'fire',amount:12}]).total,12);
 }

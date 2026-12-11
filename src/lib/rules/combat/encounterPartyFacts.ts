@@ -30,3 +30,30 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 
 export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
  return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
 }
+
+import {wornArmorCategories} from '../../inventoryArmor';
+export function encounterArmorFacts(pc:CharacterSheet){
+ const categories=wornArmorCategories(pc);
+ return {heavyArmor:categories.includes('heavy'),wearingArmor:categories.some(a=>a!=='unarmored'),wornArmorCategory:categories.length===1?categories[0]:undefined};
+}
+
+import {commanderSquadmates,hasWornCommanderBanner,WORN_BANNER_OPTION} from '../../commanderTactics';
+export function encounterPartyDailyResources(pc:CharacterSheet,party:readonly CharacterSheet[]):CharacterSheet{
+ if(pc.className==='Commander'){
+  const d=ensureDailyResources(pc);
+  return {...pc,daily:{...d,squadmateIds:commanderSquadmates(pc,party,d)}};
+ }
+ return initializeDailyAlchemy(pc);
+}
+export function encounterPlayerSpecials(pc:CharacterSheet){
+ return [...(pc.specials??[]).filter(s=>s!==WORN_BANNER_OPTION),...(hasWornCommanderBanner(pc)?[WORN_BANNER_OPTION]:[])];
+}
+
+import {selectedWandType,type ImplementKind} from '../integration/thaumaturge';
+import {validSecondImplement} from '../integration/implementActivitySwap';
+/** Project the source-reviewed implement selection into the encounter. */
+export function encounterImplementFacts(pc:CharacterSheet,kind:ImplementKind|undefined){
+ const wand=kind==='wand'?selectedWandType([pc.subclass??'',...(pc.specials??[])]):undefined;
+ return {thaumaturgeImplement:kind,thaumaturgeFirstImplement:kind,thaumaturgeFirstWandType:wand,thaumaturgeWandType:wand,
+ secondImplement:kind&&validSecondImplement(pc,pc.secondImplement)&&pc.secondImplement.kind!==kind?pc.secondImplement:undefined};
+}

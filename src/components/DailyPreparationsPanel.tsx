@@ -1,3 +1,4 @@
+import {commanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
 import {DailyPreparationResources} from './DailyPreparationResources';
@@ -63,7 +64,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           spellcasters: pc.spellcasters.map(ensurePreparedSlots),
           feats: pc.feats,
           companions: pc.companions,
-          daily: ensureDailyResources(pc),
+          daily: (()=>{const d=ensureDailyResources(pc);return isCommander(pc)?{...d,squadmateIds:commanderSquadmates(pc,characters,d)}:d;})(),
         },
       ])
     )
@@ -153,6 +154,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const toggleFolio = (name: string, max: number) =>
     updateDaily((d) => {
+      if(pc.source==='builder')return d;
       const folio = d.folio ?? [];
       if (folio.includes(name)) return { ...d, folio: folio.filter((n) => n !== name), preparedTactics: (d.preparedTactics ?? []).filter((n) => n !== name) };
       return folio.length >= max ? d : { ...d, folio: [...folio, name] };
@@ -160,6 +162,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const togglePrepared = (name: string, max: number) =>
     updateDaily((d) => {
+      if(!(d.folio??[]).includes(name))return d;
       const list = d.preparedTactics ?? [];
       if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };
       return list.length >= max ? d : { ...d, preparedTactics: [...list, name] };
@@ -598,7 +601,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })}
 
-      <DailyPreparationResources {...{opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio}}/>
+      <DailyPreparationResources {...{characters,opts,draft,pc,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {

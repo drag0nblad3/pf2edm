@@ -17,7 +17,10 @@ on:
       - 'data/pf2e-source/heritages-001.jsonl'
       - 'data/pf2e-source/manifest.json'
       - 'src/lib/campaigns/levelAdvancementDraft.ts'
-      - 'src/lib/advancementFeatChoices.ts'
+      - 'src/lib/campaigns/campaignLevelUp.ts'
+      - 'src/lib/campaigns/sessionLaunch.ts'
+      - 'src/lib/iconicLevelPlans.ts'
+      - 'tests/character-*.cases.ts'
       - 'src/lib/archetype*.ts'
       - 'src/lib/ancestryFeatEffects.ts'
       - 'src/lib/rules/imports/archetype*.ts'
@@ -28,6 +31,7 @@ on:
       - 'tests/character-inventory-combat.cases.ts'
       - 'src/lib/rules/exploration/skillTrainingFeats.ts'
       - 'tests/archetype-*.cases.ts'
+      - 'src/lib/advancementFeatChoices.ts'
       - 'src/lib/advancementFeatParameters.ts'
       - 'src/lib/skillAdvancement.ts'
       - 'tests/skill-advancement.test.ts'
@@ -62,6 +66,7 @@ jobs:
       - run: node scripts/build-character-source-facts.mjs --check
       - run: bun tests/character-source-facts.test.ts
       - run: bun tests/character-class-progression-matrix.test.ts
+      - run: bun tests/character-advancement-playability.test.ts
       - run: bun tests/skill-advancement.test.ts
       - run: bun tests/level-advancement-transaction.test.ts
       - run: bun tests/character-archetype-mechanics.test.ts
