@@ -63,10 +63,10 @@ function activeOutcomeMovementRules(actor:Owner,action:string){
 export function skillMovementHasFullSpeed(actor:Owner,action:string){
  return activeOutcomeMovementRules(actor,action).some(r=>r.fullSpeedRank!==undefined&&(actor.skillRanks?.[r.skill]??0)>=r.fullSpeedRank);
 }
-export function skillOutcomeMovementAllowance(actor:Owner,action:string,speed:number,ordinary:number,degree:DegreeOfSuccess,capAtSpeed=true):number{
+export function skillOutcomeMovementAllowance(actor:Owner,action:string,speed:number,ordinary:number,degree:DegreeOfSuccess):number{
  if(degree!=='success'&&degree!=='criticalSuccess')return 0;
  if(skillMovementHasFullSpeed(actor,action))return speed;
- return Math.max(ordinary,...activeOutcomeMovementRules(actor,action).map(r=>Math.min(capAtSpeed?speed:Infinity,ordinary+(r.extraFt[degree]??0))));
+ return Math.max(ordinary,...activeOutcomeMovementRules(actor,action).map(r=>Math.min(speed,ordinary+(r.extraFt[degree]??0))));
 }
 export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
  if(speed<=0)return 0;
@@ -80,7 +80,7 @@ export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfS
 export function swimMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
  if(speed<=0)return 0;
  const ordinary=10+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
- return skillOutcomeMovementAllowance(actor,'swim',speed,ordinary,degree,false);
+ return skillOutcomeMovementAllowance(actor,'swim',speed,ordinary,degree);
 }
 
 /** Source-owned statistic alternatives for rolled skill actions. The calling

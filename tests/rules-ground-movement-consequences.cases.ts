@@ -169,6 +169,9 @@ import {computeReachableCells as swimReachable} from '../src/lib/rules/combat/re
  const feat=classifyImportedFeat('Quick Swim','Skill',7);
  const master={...actor,feats:[feat]};
  assert.equal(move(master,5).state[0].x,5);
+ const slower={...master,speedFt:20};
+ assert.equal(swimReachable(slower,g.encounter,tiles,[slower],'swim').has('5,0'),false);
+ assert.equal(move(slower,4).state[0].x,4);
  const legendary:Combatant={...master,level:15,skillRanks:{athletics:8},speedFt:30};
  assert.equal(move(legendary,6).state[0].x,6);
  assert.equal(swimReachable({...actor,side:'enemy'},g.encounter,tiles,[],'swim').size,0);
