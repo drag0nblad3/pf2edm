@@ -89,4 +89,5 @@ export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|unde
  if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
  if(option.kind==='innate')return 'Innate casting';
  if(option.kind==='scroll')return '1 scroll';
+ if(option.kind==='item')return 'Activate '+(spell.itemActivation?.activationName??'item');
 }

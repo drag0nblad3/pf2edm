@@ -2,7 +2,7 @@ import {publishedBombItem} from '../alchemistClass';
 import {authoredTorchStock} from '../torchStock';
 import {bindAuthoredScroll} from '../rules/spellcasting/scrollCasting';
 import type {CharacterSheet,ShieldProfile,WeaponAttack,ConsumableItem} from '../../types/pf2e';
-import {resolveEquipmentReference,resolveConsumableReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
+import {lookupEquipment,resolveEquipmentReference,resolveConsumableReference,equipmentWeaponRange,equipmentWeaponReload} from '../equipmentCompendium';
 import {baseWeaponName,weaponPotency,weaponStriking} from '../rules/imports/equipmentProvenance';
 
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
@@ -77,15 +77,19 @@ export function linkAuthoredConsumable(item:ConsumableItem):ConsumableItem{
  }
  return {...item,equipmentSourceId:source.id};
 }
+/** The campaign's Pathfinder Society Wayfinder is the published GM Core item
+ * (decided 2026-12-11). Decorated or custom wayfinders are not this record. */
+export const PUBLISHED_WAYFINDER_ID='equipment:gbwr57aT9ou8yKWT';
 /** The iconic sheet itself is the acquisition authority for ordinary gear.
- * Only exact, unique licensed mundane records; decorated/custom items and
- * story Wayfinders require a separate identity decision. Structured weapons,
- * shields and consumables still need their independent mechanical checks. */
+ * Only exact, unique licensed mundane records plus the published Wayfinder;
+ * decorated/custom items require a separate identity decision. Structured
+ * weapons, shields and consumables still need their independent checks. */
 export function linkAuthoredGearLabels(pc:CharacterSheet):CharacterSheet['equipmentSourceIds']{
  const ids={...pc.equipmentSourceIds};
  for(const raw of pc.equipment??[]){
   const label=raw.replace(/\s*\(×\d+\)\s*$/,'');
-  if(!label||ids[label]!==undefined||norm(label)==='wayfinder')continue;
+  if(!label||ids[label]!==undefined)continue;
+  if(norm(label)==='wayfinder'){if(lookupEquipment(PUBLISHED_WAYFINDER_ID)?.n==='Wayfinder')ids[label]=PUBLISHED_WAYFINDER_ID;continue;}
   const source=resolveEquipmentReference(undefined,[label]);
   if(!source||norm(source.n)!==norm(label)||!['ORC','OGL'].includes(source.license)||
      source.l!==0||source.t.some(t=>['magical','invested','artifact','rune'].includes(t))||
