@@ -61,7 +61,8 @@ export const nodes: Record<string, SessionNode> = {
           id: 'hs-s2-bramble-pack',
           label: 'Grab Wet-Weather Gear from Quartermaster Bramble',
           description:
-            'The halfling quartermaster is sheltering under a waxed awning sorting oilcloth lantern hoods and alchemical vials.',
+            'The halfling quartermaster is sheltering under a waxed awning sorting oilcloth lantern hoods and alchemical vials. Ask him for a spare wet-weather kit.',
+          checkAction: 'request',
           skill: 'diplomacy',
           dc: 14,
           setFlagOnSuccess: 's2_bramble_lantern_kit',
@@ -176,9 +177,10 @@ export const nodes: Record<string, SessionNode> = {
             },
             {
               id: 'opt-tessa-sense-motive',
-              label: 'Read Tessa’s posture—is she holding something back about Milo? (Perception / Diplomacy DC 16 · Secret)',
+              label: 'Read Tessa’s posture—is she holding something back about Milo? (Perception · Secret)',
               tone: 'Observant',
-              skill: 'diplomacy',
+              checkAction: 'sense-motive',
+              timeMinutes: 1,
               dc: 16,
               isSecret: true,
               setsFlag: 's2_tessa_milo_guilt_noticed',
