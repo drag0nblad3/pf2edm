@@ -1,4 +1,5 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat, WeaponAttack } from '../../../../types/pf2e';
+import {lookupCompendiumSpell} from '../../../../lib/pf2eRulesCompendium';
 import { ALL_SKILLS } from '../../../../lib/pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from '../../../../lib/pf2eCompendium';
 import { rescaleCompanionToLevel } from '../../../../lib/pf2eCompanions';
@@ -139,7 +140,7 @@ const profiles: Record<string,Profile> = {
     feats:[['Ancestry','Haughty Obstinacy'],['General','Toughness'],['Skill','Multilingual'],['Feature','Act Together']],
     strikes:[['Sling','sling',5,6,0,'bludgeoning',['Propulsive'],50,1]],gear:['Explorer’s Clothing','Sling','Sling Bullets (×10)'],
     languages:['Common','Draconic','Taldane'],specials:['Dragon Eidolon (Aurex)','Shared HP Pool','Act Together (Tandem)'],
-    spells:[['Boost Eidolon','Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Evolution Surge'],1],keepCompanions:true,
+    spells:[['Electric Arc','Shield','Detect Magic','Light','Telekinetic Projectile'],['Force Barrage','Breathe Fire'],1],focus:[['Evolution Surge','Boost Eidolon'],1],keepCompanions:true,
   },
 };
 function makeStrike(id:string,index:number,s:Strike):WeaponAttack {
@@ -197,7 +198,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     equipment,equipmentSourceIds:undefined,specialSourceIds:retainedSpecialSourceIds(original,p.specials),inventory:undefined,consumables,languages:p.languages,
     wizardThesis: original.id==='iconic-ezren'?'Experimental Spellshaping':undefined,
     spellcasters,focusPointsMax:p.focus?.[1]??0,focusPointsCurrent:p.focus?.[1]??0,
-    focusSpells:(p.focus?.[0]??[]).map(n=>resolveSpellEntry(n,n==='Courageous Anthem'||n==='Evil Eye'?0:1,'focus',1,true)),
+    focusSpells:(p.focus?.[0]??[]).map(n=>resolveSpellEntry(n,lookupCompendiumSpell(n)?.t.includes('cantrip')?0:1,'focus',1,true)),
     hasReactiveStrike:has('Reactive Strike'),hasShieldBlock:has('Shield Block'),hasNimbleDodge:false,hasBattleMedicine:false,hasBravery:false,hasCatFall:has('Cat Fall'),
     companions:p.keepCompanions?original.companions?.map(c=>rescaleCompanionToLevel(c,1,maxHp,ac)):undefined,
   };
