@@ -6,6 +6,8 @@ import type {SavedSessionProgress} from './sessionProgress';
 import {restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
 import {validRearmCooldown} from '../rules/effects/rearmLifecycle';
 import {echoResetSeconds} from '../rules/exploration/echoHazard';
+import {areaHazardById} from '../../data/campaigns/starstone/areaHazardPlacements';
+import {bindPublishedAreaHazard} from '../rules/exploration/publishedAreaHazard';
 import {STARSTONE_LATER_HAZARD_BINDINGS,STARSTONE_BASIC_SAVE_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -56,11 +58,16 @@ export function explorationCheckpointIssue(session:SessionModule,saved:Pick<Save
   if(!state)return 'Invalid hazard state';
   if(state.phase==='cooldown'&&(id!=='hazard-s22-memorial-symphony'||STARSTONE_LATER_HAZARD_BINDINGS[id]?.sourceId!==h.sourceId||!validRearmCooldown(state,echoResetSeconds)))return 'Invalid hazard reset checkpoint';
   if(state.phase==='trigger-pending'||state.phase==='spent'){
-   if(!partyIds.includes(state.targetId))return 'Invalid hazard target';
+   const area=areaHazardById(id);
+   const allowedTargets=area?partyIds.map(pid=>'comb-pc-'+pid):partyIds;
+   if(!allowedTargets.includes(state.targetId)||area&&state.phase==='trigger-pending')return 'Invalid hazard target';
    if(state.phase==='trigger-pending'&&(!matches.some(row=>row.scene.id===saved.currentNodeId)||Object.hasOwn(receipts,id)))return 'Invalid pending hazard';
    if(state.phase==='spent'){
     const receipt=receipts[id];
-    if(!receipt||receipt.status!=='completed'||receipt.request?.id!==state.transactionId||receipt.request.actorId!==id||!receipt.request.targetIds?.length||receipt.request.targetIds[0]!==state.targetId||new Set(receipt.request.targetIds).size!==receipt.request.targetIds.length||receipt.request.targetIds.some(target=>!partyIds.includes(target))||receipt.request.targetIds.length!==1&&!STARSTONE_BASIC_SAVE_HAZARD_BINDINGS[id]||receipt.request.choices?.sourceId!==h.sourceId)return 'Invalid hazard receipt';
+    if(!receipt||receipt.status!=='completed'||receipt.request?.id!==state.transactionId||receipt.request.actorId!==id||!receipt.request.targetIds?.length||receipt.request.targetIds[0]!==state.targetId||new Set(receipt.request.targetIds).size!==receipt.request.targetIds.length||receipt.request.targetIds.some(target=>!allowedTargets.includes(target))||receipt.request.targetIds.length!==1&&!area&&!STARSTONE_BASIC_SAVE_HAZARD_BINDINGS[id]||receipt.request.choices?.sourceId!==h.sourceId)return 'Invalid hazard receipt';
+    if(area){const binding=bindPublishedAreaHazard(area.geometry,{encounter:area.board,responsesAuthorized:true});
+     if(!binding||!matches.some(m=>m.scene.id===area.sceneId)||receipt.request.actionId!==binding.triggerId||receipt.request.choices?.boardId!==area.board.id||receipt.request.choices?.triggerCell!==area.geometry.triggerCell||receipt.request.choices?.effectCell!==area.geometry.effectCell)return 'Invalid spatial hazard receipt';
+    }
    }
   }else if(Object.hasOwn(receipts,id))return 'Unexpected hazard receipt';
  }

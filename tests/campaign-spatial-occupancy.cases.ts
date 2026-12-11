@@ -1,3 +1,4 @@
+import './campaign-area-approach.cases';
 import './rules-published-area-hazard.cases';
 import assert from 'node:assert/strict';
 import {observeSpatialOccupancy,spatialDwell} from '../src/lib/rules/combat/spatialOccupancy';

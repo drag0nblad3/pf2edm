@@ -3,6 +3,7 @@ import type { SimpleHazardBinding } from '../../../lib/rules/exploration/hazardS
 import type {BasicSaveHazardBinding} from '../../../lib/rules/exploration/hazardBasicSave';
 import type {PublishedHazardBinding} from '../../../lib/rules/exploration/hazardSaveEffects';
 import type {PitRoutineBinding} from '../../../lib/rules/exploration/pitHazardRoutine';
+import {areaHazardAt} from './areaHazardPlacements';
 
 /** Reviewed composition evidence. Admission is not execution: the placement
  * remains manual until the campaign trigger/damage owner is connected. */
@@ -144,19 +145,20 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
 
 /** Apply only to the explicitly authored Starstone exploration nodes. */
 export function withStarstoneHazards(node: ExplorationScene): ExplorationScene {
-  const authored = placements[node.id];
+  const optional=areaHazardAt(node.id);
+  const authored = placements[node.id]??(optional?[optional.placement]:undefined);
   return authored ? { ...node, hazardPlacements: authored.map(h => ({ ...h })) } : node;
 }
 
 /** Shared with generated Starstone chapters; never mutates other packs. */
 export function applyStarstoneHazards(nodes: Record<string, SessionNode>): void {
   for (const [id, node] of Object.entries(nodes)) {
-    if (node.type === 'exploration' && placements[id]) nodes[id] = withStarstoneHazards(node);
+    if (node.type === 'exploration' && (placements[id]||areaHazardAt(id))) nodes[id] = withStarstoneHazards(node);
   }
 }
 
 /** Older active-session saves predate the authored search metadata. Resolve
  * the same placement and source in its original scene, never by name. */
 export function legacyHazardSearchArea(sceneId:string,placement:SceneHazardPlacement){
- return placements[sceneId]?.find(p=>p.id===placement.id&&p.sourceId===placement.sourceId)?.searchArea;
+ return (placements[sceneId]??(areaHazardAt(sceneId)?[areaHazardAt(sceneId)!.placement]:[])).find(p=>p.id===placement.id&&p.sourceId===placement.sourceId)?.searchArea;
 }

@@ -2,7 +2,7 @@ import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
 import type {ExplorationScene} from '../types/pf2e';
 import type {SessionRunnerViewContext} from './SessionRunner';
 
-type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'|'hazardChoices'|'hazardMessage'|'handleSideOfficeHazard'|'pitEntries'|'handlePit'|'pit'|'frozenActions'|'handleFrozen'|'complexActions'|'handleComplex'>;
+type IntroContext=Pick<SessionRunnerViewContext,'dmMode'|'showSceneProse'|'setShowSceneProse'|'currentRestRules'|'setShowRecoveryBar'|'setShowOutfitter'|'hazardSearch'|'handleHazardSearch'|'squeezeProgress'|'hazardChoices'|'hazardMessage'|'handleSideOfficeHazard'|'pitEntries'|'handlePit'|'pit'|'frozenActions'|'handleFrozen'|'complexActions'|'handleComplex'|'areaActions'|'handleAreaApproach'>;
 export function ExplorationSceneIntro({node:currentNode,context}:{node:ExplorationScene;context:IntroContext}){
  const {dmMode,showSceneProse,setShowSceneProse,currentRestRules,setShowRecoveryBar,setShowOutfitter}=context;
  return (<>
@@ -65,12 +65,14 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
           )}
 
 
+          {context.areaActions.length>0&&<section className="rounded-xl border border-white/10 p-3 space-y-2"><p>Optional approach: {context.areaActions[0].approachLabel}. A scout alone leaves companions outside the affected area; a close formation may expose several agents. The main route remains open.</p><div className="flex flex-wrap gap-2">{context.areaActions.map(({choice,label})=><button key={JSON.stringify(choice)} className="rounded border p-2" onClick={()=>void context.handleAreaApproach(choice)}>{label}</button>)}</div></section>}
+          {!context.hazardSearch&&context.hazardMessage&&<p role="status">{context.hazardMessage}</p>}
           {dmMode && currentNode.hazardPlacements?.map(h => (
             <details key={h.id} className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-3 text-xs space-y-2">
-              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · {['hazard-s2-vaelen-spear','hazard-s3-wharf-latch','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Ordinary interaction':'Manual'}</summary>
+              <summary className="cursor-pointer font-semibold text-[#E5B85C]">DM · {h.name} (Level {h.level}, {h.complex ? 'complex' : 'simple'}) · {['hazard-s2-vaelen-spear','hazard-s3-wharf-latch','hazard-s4-web-deadfall','hazard-s5-steam-vents','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Ordinary interaction':'Manual'}</summary>
               <p className="text-[#D1D5DB]">{h.location}</p>
               <p className="text-[#D1D5DB]">{h.gmGuidance}</p>
-              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. {['hazard-s2-vaelen-spear','hazard-s3-wharf-latch','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Use the available ordinary interaction; unsupported special responses remain manual.':'Resolve manually; the app does not yet execute or award XP for this hazard.'}</p>
+              <p className="text-[#9CA3AF] break-all">Published source: {h.sourceId}. {['hazard-s2-vaelen-spear','hazard-s3-wharf-latch','hazard-s4-web-deadfall','hazard-s5-steam-vents','hazard-s6-salvage-drowning-pit','hazard-s8-citadel-fireball-rune','hazard-s18-frozen-moment','hazard-s14-royal-flensing-blades','hazard-s22-memorial-symphony'].includes(h.id)?'Use the available ordinary interaction; unsupported special responses remain manual.':'Resolve manually; the app does not yet execute or award XP for this hazard.'}</p>
             </details>
           ))}
 
