@@ -1,5 +1,5 @@
 /** Pinned Treasure Vault remastered source, all common doses. Greater/Major
- * also require a paid, duration-scaled cone; keep them unavailable until bound. */
+ * also require the paid duration-scaled native area save activity. */
 export const energyProfiles={
  'equipment:mbrwudO35tItsldq':{level:1,dc:15,seconds:60,value:5,damage:'1',effectId:'equipment-effects:C9Tnl6Q7Z5Sbw5EY'},
  'equipment:SLJTJwyIRjuWjfuK':{level:3,dc:18,seconds:600,value:10,damage:'1d4',effectId:'equipment-effects:na2gf5mSkilFoHXk'},
