@@ -80,7 +80,9 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const components:RolledComponent[]=projected.flatMap((p,i)=>{
   const precision=Math.min(p.amount,Math.max(0,p.precision??0));
   const resistanceIgnores=localIgnores.get(i);
-  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores}]:[])];
+  // Material provenance applies to physical components, not unrelated energy riders.
+  const tags=physicalDamage(p.type)?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[];
+  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores,tags}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores,tags}]:[])];
  });
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
