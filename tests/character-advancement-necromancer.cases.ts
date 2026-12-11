@@ -64,7 +64,7 @@ import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile
 import {COMMAND_THRALL,THRALL_CHARGE,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
-import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {resolveRolledEffectSave,getEffectiveAC,isFlankedBy} from '../src/lib/rules/combat/statistics';
 import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
 
 {
@@ -102,6 +102,17 @@ import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheck
  assert.equal(liveThrallCheckpointIssue(created.state,encounter,tileMap),undefined);
  assert.equal(computeReachableCells(created.state[0],encounter,tileMap,created.state,'stride').has('1,0'),false);
  const t=created.state[0].thralls![0];
+ // Ordinary party melee attacks receive a flank from a stored thrall;
+ // the thrall does not become an extra turn actor or grant ranged Off-Guard.
+ const flankOwner:Combatant={...created.state[0],x:0,y:3,thralls:[{...t,x:1,y:3}]};
+ const ally:Combatant={...owner,id:'flank-ally',className:'Fighter',feats:[],focusSpells:[],x:3,y:3,weapons:thrallCombatProjection(t,owner)!.weapons};
+ const defender:Combatant={...owner,id:'flank-target',side:'enemy',className:undefined,feats:[],focusSpells:[],x:2,y:3,weapons:[],ac:16};
+ const flanking=[flankOwner,ally,defender];
+ assert.equal(isFlankedBy(defender,ally,flanking),true);
+ assert.equal(getEffectiveAC(defender,ally,flanking,tileMap,{ranged:false}).isOffGuard,true);
+ assert.equal(getEffectiveAC(defender,ally,flanking,tileMap,{ranged:true}).isOffGuard,false);
+ assert.equal(isFlankedBy(defender,ally,[{...flankOwner,thralls:[]},ally,defender]),false);
+ assert.equal(isFlankedBy(defender,ally,[{...flankOwner,thralls:[{...t,x:3,y:4}]},ally,defender]),false);
  const move=thrallActionRequest('command-stride',owner.id,COMMAND_THRALL,{thrallId:t.id,destination:{x:3,y:0}});
  const moved=dispatchCombatAction(created,move,created.revision,g,{next:()=>0.5}).snapshot;
  assert.equal(moved.receipts.at(-1)?.status,'completed');
