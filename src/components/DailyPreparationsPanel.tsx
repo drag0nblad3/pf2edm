@@ -1,3 +1,4 @@
+import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon} from '../lib/rules/imports/scopedClassRules';
 import {archetypeCasterEntitlement,toggleArchetypeSignature,toggleArchetypePreparedCantrip} from '../lib/rules/spellcasting/archetypeSlots';
 import {ArchetypeSpellAcquisitionPanel} from './ArchetypeSpellAcquisitionPanel';
@@ -207,7 +208,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     !!daily.advancedAlchemy ||
     hasOracularWarning ||
     !!daily.archetypeItems?.length ||
-    commander||ownsSkinIkon({...pc,side:'pc'});
+    commander||ownsSkinIkon({...pc,side:'pc'})||offensiveBoostDailyWeapons(pc).length>0;
   const mainCantripMax = cantripLimit({ companions: draft.companions, ...((draft.spellcasters.length===1||pc.className==='Animist')?{className:pc.className,level:pc.level,feats:draft.feats}:{}) });
 
   return (
