@@ -58,3 +58,4 @@ import './rules-atomic-strike.terrain-contact.cases';
 
 import './rules-atomic-strike.light-counteract.cases';
 import './rules-object-items.cases';
+import './rules-atomic-strike.guardian-raw-intercept.cases';
