@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
 import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
@@ -132,6 +133,7 @@ export function computeReachableCells(
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
+  const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');
   const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt);
   if(maxCost===0)return new Map();
 
@@ -185,7 +187,7 @@ export function computeReachableCells(
       const enemyIdAtNext=enemyIds[0];
       const nextElev=getTileElevationFt(nx,ny,tileMap);
       if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
-      const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext);
+      const step=movementTraversalStep(actor,curr,next,tileMap,profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble);
       if(!step)continue;
       const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;
