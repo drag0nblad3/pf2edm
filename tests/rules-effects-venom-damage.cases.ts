@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types/pf2e';
+import {bindPublishedMonsterSave,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persistentAfflictionIssue,type AfflictionDamagePort} from '../src/lib/rules/integration/afflictionConditions';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -114,3 +115,25 @@ assert.ok(result.hp[pc.id]<pc.maxHp);
 assert.ok(!result.conditions[pc.id].some(c=>c.affliction));
 assert.equal(planCampaignAfflictionAdvance(campaign,clock,60,[pc],result.hp,result.conditions,()=>{throw Error('Repeated clock');})!.settled,0);
 console.log('Low-level venom: exact profiles, hit exposure, stage damage, expiry, immunity, repeat, campaign clock.');
+
+for(const [root,damage,dc] of [['pathfinder-monster-core:NcYbJS5PWBGdNDqh','1d4',14],['pathfinder-monster-core:6wPW2dvpt86Ou6bL','1d6',17]] as const){
+ const b=publishedAffliction(root)!;assert.ok(b&&'abilityItemId' in b.source);
+ const placed=instantiateCreature({compendiumId:root,id:'swarm-test',spawnX:1,spawnY:1});
+ const encounter={id:'swarm-native',title:'Swarm',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Swarm fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
+ const a={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3};
+ const t={id:'comb-pc-swarm-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:1,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:-20,reflex:-20,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const far={...t,id:'far',x:3,y:1},immune={...t,id:'immune',x:2,y:1,immunities:[b.review.definition.kind]},friend={...t,id:'friend',side:'enemy' as const,x:1,y:2},success={...t,id:'success',x:2,y:2,saves:{...t.saves,reflex:100}};
+ const tileMap=buildTileMap([]),g={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,nowSeconds:600};
+ const actionId='monster-save:'+root+'/swarming-bites',d=bindPublishedMonsterSave(a,actionId,g)!;
+ assert.ok(d);assert.equal(d.dc,dc);assert.equal(d.damage[0].formula,damage);
+ const before=initialCombatantSnapshot([a,t,far,immune,friend,success]),req={id:'swarm-bites',actorId:a.id,actionId,targetIds:[]};
+ const result=routePublishedMonsterSave(before,req,g,{next:()=>0.1});
+ assert.equal(result.kind,'native',JSON.stringify(result));if(result.kind!=='native')throw Error('Swarm unsupported');
+ assert.equal(result.result.status,'completed',JSON.stringify(result.result));
+ const snapshot=result.result.snapshot,get=(id:string)=>snapshot.state.find(c=>c.id===id)!;
+ assert.ok(get(t.id).conditions.some(c=>c.affliction));assert.ok(get(t.id).currentHp<100);
+ assert.ok(!get(immune.id).conditions.some(c=>c.affliction));assert.ok(get(immune.id).currentHp<100);
+ for(const other of [far,friend,success]){assert.equal(get(other.id).currentHp,100);assert.ok(!get(other.id).conditions.some(c=>c.affliction));}
+ assert.equal(get(a.id).actionsRemaining,2);assert.equal(get(a.id).attacksThisTurn,0);
+ assert.equal(routePublishedMonsterSave(before,req,{...g,nowSeconds:undefined},{next:()=>{throw Error('No clock rolled')}}).kind,'unsupported');
+}

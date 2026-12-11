@@ -39,11 +39,11 @@ function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
  return !t.defeated&&!explicitEffectTraitImmunities(t,b.traits).length&&
  (b.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
 }
-function exposureCheck(t:Combatant,a:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>,natural:number,nowSeconds:number){
+export function exposureCheck(t:Combatant,a:Combatant,b:NonNullable<ReturnType<typeof publishedAffliction>>,natural:number,nowSeconds:number){
  const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'}});
  return {...result,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
 }
-function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
+export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
  let next=[...state];
  const hits:{amount:number;hpLost:number}[]=[];
  const damagePort:AfflictionDamagePort=(stage,conditions)=>{
