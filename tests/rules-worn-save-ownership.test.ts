@@ -68,3 +68,44 @@ for(const item of catalog.records){
 }
 assert.equal(foreign,catalog.records.length*4);
 console.log('Worn save ownership: '+catalog.records.length+' sources, '+contexts+' selector/trait/rune contexts, '+foreign+' checkpoint acquisition cases passed.');
+
+
+import {resolveWornItemModifier,projectWornSkillState} from '../src/lib/rules/imports/wornItemModifiers';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/rules/combat/statistics';
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+const scoped=[
+ ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','athletics','leap'],
+ ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','acrobatics','balance'],
+ ['equipment:3R13WDcHOnc5pzfm','Aerial Cloak','acrobatics','maneuver-in-flight'],
+ ['equipment:Epc1e1Q9M9bcwOR0','Dancing Scarf','performance','perform:dance'],
+ ['equipment:MKupH1T018JubYJW','Persona Mask','performance','perform:singing'],
+ ['equipment:R1NuaPMcEP4rHBhU','Bracelet of Buoyancy','athletics','swim'],
+ ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','feint'],
+ ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','lie'],
+ ['equipment:ZEqAx8jEc6zhX3V1',"Tracker's Goggles",'survival','track'],
+] as const;
+for(const [id,name,skill,action] of scoped){
+ const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,id,true),stat=sheet.skills[skill].modifier;
+ assert.equal(resolveWornItemModifier(active,skill,stat).total,stat);
+ assert.equal(resolveWornItemModifier(active,skill,stat,[],{action}).total,stat+1);
+ assert.equal(resolveWornItemModifier(active,skill,stat,[{source:'higher',type:'item',value:2}],{action}).total,stat+2);
+ assert.equal(projectWornSkillState(active)?.included[skill],0);
+ assert.equal(explorationSkillModifier(active,skill,action),explorationSkillModifier(sheet,skill,action)+1);
+ const actor=spawn(active),plain=spawn(sheet);
+ assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',action).total+1);
+ assert.equal(resolveCombatSkillCheck(actor,skill).total,resolveCombatSkillCheck(plain,skill).total);
+ const restored=decode(actor,active);
+ assert.equal(resolveCombatSkillCheck(restored,skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(actor,skill,[],'rolled-skill',action).total);
+ assert.equal(resolveCombatSkillCheck(spawn(setWornItemRule(active,id,false)),skill,[],'rolled-skill',action).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',action).total);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Earplugs'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:ksNUlyRHFUSK9xmz',true),actor=spawn(active),plain=spawn(sheet);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresHearing:true}).total,resolveCombatPerceptionCheck(plain,{requiresHearing:true}).total-2);
+ assert.equal(resolveCombatPerceptionCheck(actor,{requiresVision:true}).total,resolveCombatPerceptionCheck(plain,{requiresVision:true}).total);
+ assert.equal(resolveCombatPerceptionDC(actor).dc,resolveCombatPerceptionDC(plain).dc);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['auditory']).total,resolveRolledEffectSave(plain,'will',10,20,['auditory']).total+2);
+ assert.equal(resolveRolledEffectSave(actor,'will',10,20,['mental']).total,resolveRolledEffectSave(plain,'will',10,20,['mental']).total);
+}
+console.log('Seven common worn source profiles: exact action/sense, ownership, no passive leakage, stacking and checkpoint restore');
