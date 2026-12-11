@@ -1560,6 +1560,82 @@
       "actionTargetHealing": {
         "recoveryPolicy": "preserve-wounded"
       }
+    },
+    {
+      "sourceId": "spells:AUZPwEorddewm0x1",
+      "sourceFingerprint": "dabbcb49536aa613d47ea7be0a3eaeac2de8ade0e12fe468c73d96141d8b1a15",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
+              "name": "Fleeing",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:7PnjDM52lb4LEqHR",
+      "sourceFingerprint": "8e6752b50527bbbe4e8401f418d135dd0bedc23fa8561caf781759bd0deb6284",
+      "target": "area",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
     }
   ]
 }
