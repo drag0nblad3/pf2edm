@@ -153,7 +153,7 @@ export function combatTemporaryLores(actor:Pick<Combatant,'id'|'sourceCharacterI
  return projectTemporaryLores({recipientId:actor.sourceCharacterId??actor.id,level:actor.level,intelligence:actor.playerAttributes?.int,lores:actor.lores??[],conditions:actor.conditions??[]});
 }
 export function explorationTemporaryLores(actor:CharacterSheet){
- return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
+ return projectTemporaryLores({recipientId:actor.id,level:actor.level,intelligence:actor.attributes?.int,lores:actor.lores??[],conditions:actor.persistentConditions??[]});
 }
 
 /** Read effective ranks only at action/statistic consumers, never builder

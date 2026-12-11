@@ -119,7 +119,7 @@ assert.equal(linkAuthoredConsumable({...basePotion,healFormula:'1d10'}).equipmen
 console.log('Authored equipment links preserve native stats, explicit rune provenance, exact structured facts and unresolved aliases');
 
 import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
-import {linkAuthoredEquipment} from '../src/lib/compendium/authoredEquipmentIdentity';
+import {linkAuthoredEquipment,linkNewAuthoredEquipment} from '../src/lib/compendium/authoredEquipmentIdentity';
 const levelOneRoster=createStarterRoster(1);
 const starter=levelOneRoster.find(pc=>pc.id==='iconic-valeros')!;
 assert.ok(starter);
@@ -129,7 +129,11 @@ assert.equal(starter.equipmentSourceIds?.Backpack,backpack.id);
 const pack=ensureCharacterInventory(starter).find(i=>i.name==='Backpack')!;
 assert.equal(pack.equipmentSourceId,backpack.id);
 assert.equal(pack.priceGp,equipmentUnitPrice(backpack));
-const copied=linkAuthoredEquipment({...starter,equipment:['Backpack','Wayfinder','Unknown custom pack'],equipmentSourceIds:undefined,inventory:undefined});
+// New iconic presets are ordinary builder sheets. Exercise the explicit trusted acquisition boundary,
+// and independently prove the legacy wrapper does not rebind arbitrary builder saves.
+const unlinked={...starter,equipment:['Backpack','Wayfinder','Unknown custom pack'],equipmentSourceIds:undefined,inventory:undefined};
+assert.strictEqual(linkAuthoredEquipment({...unlinked,source:'builder'}).equipmentSourceIds,undefined);
+const copied=linkNewAuthoredEquipment(unlinked);
 // The campaign's Wayfinder is the published GM Core item (Tyler, 2026-12-11).
 assert.deepEqual(copied.equipmentSourceIds,{Backpack:backpack.id,Wayfinder:'equipment:gbwr57aT9ou8yKWT'});
 const invalidIdentity=ensureCharacterInventory({...copied,equipmentSourceIds:{Backpack:'equipment:missing-test-source'}}).find(i=>i.name==='Backpack')!;
