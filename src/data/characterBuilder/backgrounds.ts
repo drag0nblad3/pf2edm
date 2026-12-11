@@ -2,6 +2,10 @@ import type { BackgroundOption } from './types';
 
 export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
   { name: 'Pathfinder Hopeful', boostOptions: ['str', 'dex', 'con', 'int', 'wis', 'cha'], trainedSkill: 'society', loreName: 'Pathfinder Society Lore', bonusFeat: 'Additional Lore', summary: 'Trained at the Grand Lodge for field expeditions.' },
+  // Pinned Player Core backgrounds used by ordinary builds as well as pregens.
+  { name: 'Farmhand', boostOptions: ['con','wis'], trainedSkill: 'athletics', loreName: 'Farming Lore', bonusFeat: 'Assurance (Athletics)', summary: 'Trained in farm work and seasonal cycles.' },
+  { name: 'Merchant', boostOptions: ['cha','int'], trainedSkill: 'diplomacy', loreName: 'Mercantile Lore', bonusFeat: 'Bargain Hunter', summary: 'Experienced trader and negotiator.' },
+  { name: 'Hunter', boostOptions: ['dex','wis'], trainedSkill: 'survival', loreName: 'Tanning Lore', bonusFeat: 'Survey Wildlife', summary: 'Experienced in stalking and preparing game.' },
   { name: 'Field Medic', boostOptions: ['con', 'wis'], trainedSkill: 'medicine', loreName: 'Warfare Lore', bonusFeat: 'Battle Medicine', summary: 'Veteran healer skilled at patching wounds mid-fight.' },
   { name: 'Warrior', boostOptions: ['str', 'con'], trainedSkill: 'intimidation', loreName: 'Warfare Lore', bonusFeat: 'Intimidating Glare', summary: 'Hardened frontline fighter who commands the field.' },
   { name: 'Scholar', boostOptions: ['int', 'wis'], trainedSkill: 'arcana', loreName: 'Academia Lore', bonusFeat: 'Assurance', summary: 'Archivist and researcher of ancient Golarion lore.' },

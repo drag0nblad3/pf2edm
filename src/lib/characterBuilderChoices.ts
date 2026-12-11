@@ -75,10 +75,9 @@ export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
 export function builderFreeSkillBudget(draft:CharacterBuilderDraft,int:number):number{
  const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
  if(cls.name!=='Rogue'){
-  const order=druidOrder(cls.name,draft.subclassName);
-  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
-  const duplicateOrderSkill=order&&(cls.autoSkills.includes(order.skill)||bg.trainedSkill===order.skill);
-  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+(duplicateOrderSkill?1:0)+(cls.name==='Investigator'?builderLockedSkillGrants(draft).length-builderLockedSkills(draft).size:0));
+  const grants=builderLockedSkillGrants(draft);
+  // A duplicate fixed training grant gives a replacement trained skill, regardless of class.
+  return Math.max(1,cls.baseTrainedSkills+Math.max(0,int)+grants.length-new Set(grants).size);
  }
  const grants=builderLockedSkillGrants(draft);
  return Math.max(0,7+int+grants.length-new Set(grants).size);

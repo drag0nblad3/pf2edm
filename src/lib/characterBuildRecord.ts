@@ -148,7 +148,7 @@ export function buildCreationRecordFromDraft(draft: CharacterBuilderDraft, sheet
     startingFeats: sheet.feats.filter((f) => f.level <= 1).map(toRecordedFeat),
     ...(startingSpells.length > 0 ? { startingSpells } : {}),
     startingGear: {
-      weapons: [primaryWpn, secondaryWpn].filter((w): w is string => Boolean(w)),
+      weapons: [...new Set([primaryWpn, secondaryWpn,...(draft.additionalWeaponIds??[]).map(id=>WEAPON_CATALOG.find(w=>w.id===id)?.name)].filter((w): w is string => Boolean(w)))],
       ...(armorName && armorName !== 'Unarmored' ? { armor: armorName } : {}),
       ...(shieldName && shieldName !== 'None' && shieldName !== 'No Shield' ? { shield: shieldName } : {}),
       equipment: [...sheet.equipment],

@@ -51,7 +51,7 @@ for (const hero of roster) {
   assert.equal(applyPf2eLevelUp({ ...pc, pendingLevelUp: true }).level, ICONIC_LEVEL_CAP);
   assert.equal(applyPf2eLevelUp({ ...pc, pendingLevelUp: true }).pendingLevelUp, false);
   assert.equal(previewIconicLevelPlan(pc).length, 0);
-  assert.equal(getIconicPlan({ ...hero, source: 'builder' }), undefined);
+  assert.equal(getIconicPlan({ ...hero, source: 'builder', iconicPresetId:undefined }), undefined);
 }
 console.log('All fourteen iconic advancement forecasts exercised through level 20.');
 
