@@ -106,6 +106,14 @@ export function spendAbilityResource(state:AbilityResourceState|undefined,ownerI
  return {ownerId,encounterId:clock.encounterId,entries:[...(state?.entries??[]).filter(e=>e.key!==key),next]};
 }
 
+/** A verified event can end a still-active recharge early. Remove only
+ * the exact cooling entry; never reset a scope-use record, advance the clock,
+ * fabricate an expenditure, or roll another recharge delay. */
+export function resetCoolingAbilityResource(state:AbilityResourceState|undefined,ownerId:string,key:string,policy:AbilityFrequency,clock:AbilityClock):AbilityResourceState|undefined{
+ if(!state||policy==='unlimited'||policy.kind!=='recharge'||abilityResourceIssue(state,ownerId,key,policy,clock)!=='Ability is recharging')return undefined;
+ return {...state,entries:state.entries.filter(e=>e.key!==key)};
+}
+
 /** Restore against the encounter's trusted round and, when available, exact
  * encounter identity. The shape validator alone cannot detect a future debit
  * or a correctly shaped resource ledger from another encounter. */
