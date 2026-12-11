@@ -1006,6 +1006,20 @@
     ]
   },
   {
+    "id": "equipment.transform-into-object",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/transformedObjectItems.ts",
+      "symbol": "createObjectItemHandler"
+    },
+    "testCandidate": "tests/rules-object-items.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: registers the handler and the root Manipulate reaction policy",
+      "src/lib/rules/integration/battlefieldObjects.ts: projectBattlefieldTiles replays committed object receipts onto the map",
+      "src/lib/rules/integration/boardMovementHandler.ts: ladderClimbDc sets the Climb DC for climbs that use a placed ladder"
+    ]
+  },
+  {
     "id": "exploration.activity",
     "stage": "integrated",
     "implementation": {

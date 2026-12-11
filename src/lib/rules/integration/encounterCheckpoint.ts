@@ -4,7 +4,7 @@ import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
-import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
+import {battlefieldTerrainReceipt,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
@@ -167,7 +167,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
       !['completed','disrupted'].includes(r.status)||!Array.isArray(r.changes)||!Array.isArray(r.events)||!Array.isArray(r.trace))throw Error('Malformed receipt history');
    validateEvents(r.request,r);ids.add(r.request.id);prior=r.revision;
  }
- if(s.receipts.some(r=>r.request.actionId===HEFT_CRATE||r.changes.some((c:import('../core/contracts').StateChange)=>c.type===CRATE_TERRAIN_CHANGE))){
+ if(s.receipts.some(battlefieldTerrainReceipt)){
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }

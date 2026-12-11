@@ -244,7 +244,7 @@ export interface GridTile {
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
   ancestryTerrainCause?: 'stone' | 'foliage';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
-  objectKind?: 'crate';
+  objectKind?: 'crate' | 'ladder';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
   lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
   blocksLight?: boolean; // Only large/tall obstacles block localized point light sources
