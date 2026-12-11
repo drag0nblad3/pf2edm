@@ -86,3 +86,20 @@ export function mergeAncestryLores(base:readonly {name:string;modifier:number;pr
  }
  return out;
 }
+
+/** Fixed trained skill plus fixed bonus skill feat, reviewed against the
+ * pinned source. All use the existing native builder training/slot contract. */
+const skillGrantRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skill:SkillKey;grant:string}[]=[
+ {feat:'Miresoul',sourceId:'feats:xruboxaTF6nw8l7M',skill:'acrobatics',grant:'Quick Squeeze'},
+ {feat:'Tangle of Limbs',sourceId:'feats:lXa8w9W4BIFkuagU',skill:'athletics',grant:'Titan Wrestler'},
+ {feat:'Gemsoul',sourceId:'feats:o6MXyjSgavTzU5AS',skill:'performance',grant:'Impressive Performance'},
+ {feat:'Shrouded Mien',sourceId:'feats:qxQf0HiYBh26mCMT',skill:'deception',grant:'Lengthy Diversion'},
+ {feat:'Jotunborn Grappler',sourceId:'feats:uPatc0BGdbn5M0Hl',skill:'athletics',grant:'Titan Wrestler'},
+ {feat:'Catch the Details',sourceId:'feats:9eDA2RLnrBBlCvce',skill:'society',grant:'Eye for Numbers'},
+ {feat:'Suli-jann',sourceId:'feats:GPsYtPdkAkk710F3',skill:'survival',grant:'Forager'},
+ {feat:'Startling Appearance (Fleshwarp)',sourceId:'feats:Iqa96LHn3Bs2xEJA',skill:'intimidation',grant:'Intimidating Glare'},
+];
+export function ownedFixedAncestrySkillGrants(feats:readonly ImportedFeat[]){
+ return fixedAncestrySkillGrants.filter(row=>ownedFixedAncestrySource(feats,20,row,skillGrantRevision)&&!isDniFeat(row.grant));
+}
