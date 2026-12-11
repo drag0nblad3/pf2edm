@@ -60,3 +60,11 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat){
  });
  return [{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses,duration:{value:d.value,unit}}}];
 }
+/** "The target loses the dying condition": one reviewed recipient, no roll. */
+export function stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system;
+ requireThat(review.target==='ally'&&sys.target.value==='1 dying creature'&&rangeFt>0&&sys.range.value===rangeFt+' feet'&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&!sys.heightening&&[1,2,3].includes(cost)&&!sys.duration?.value&&!Object.keys(sys.overlays??{}).length&&!review.dependencies?.length,'Unsupported stabilize source');
+ const profiles={};
+ for(let rank=baseRank;rank<=10;rank++){const steps=[{primitive:'vitality.stabilize',input:{recipient:'recipient'}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
+}
