@@ -42,6 +42,11 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  // Glimpsed/reversed writing is not an ordinary deciphering opportunity.
  'decipher-writing-glimpsed':{skills:['society'],minimumRank:2,label:'Decipher Writing',requiresSource:gleanSource},
  'recall-knowledge-forensic':{skills:['medicine'],minimumRank:0,label:'Forensic examination'},
+ 'recall-knowledge-oddity':{skills:traditions,minimumRank:0,label:'Recall Knowledge',substitutions:[{skill:'occultism',minimumRank:2,source:odditySource}]},
+ // Author establishes a familiar settlement and the higher Recall Knowledge DC.
+ 'recall-knowledge-local-rumor':{skills:['society'],minimumRank:2,label:'Recall Knowledge (local rumor)',requiresSource:'feats:X2jGFfLU5qI5XVot'},
+ 'track-full-speed':{skills:['survival'],minimumRank:2,label:'Track at full Speed',requiresSource:'feats:urQZwmzg2kS53vd5'},
+ 'decipher-writing-sealed':{skills:['society'],minimumRank:2,label:'Decipher Writing (sealed letter)',requiresSource:gleanSource},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
  coerce:{skills:['intimidation'],minimumRank:0,label:'Coerce'},
@@ -60,7 +65,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
 const contextualBaseActions:Partial<Record<NonNullable<ExplorationHotspot['checkAction']>,NonNullable<ExplorationHotspot['checkAction']>>>={
  'impersonate-faith':'impersonate-simple','lie-faith-membership':'lie','impersonate-secret-society':'impersonate-simple',
  'gather-information-secret-society':'gather-information','decipher-writing-religious':'decipher-writing',
- 'identify-magic-oddity':'identify-magic','decipher-writing-glimpsed':'decipher-writing',
+ 'identify-magic-oddity':'identify-magic','decipher-writing-glimpsed':'decipher-writing','decipher-writing-sealed':'decipher-writing','track-full-speed':'track',
 };
 export function baseAuthoredSkillAction(action:ExplorationHotspot['checkAction']){
  return action===undefined?undefined:contextualBaseActions[action]??action;
@@ -74,7 +79,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!h.skill)return [];
  if(!h.checkAction)return actor.skills?.[h.skill]?[h.skill]:[];
  const rule=actionRequirements[h.checkAction];
- if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||!h.isSecret||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
+ if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
  const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
@@ -84,9 +89,11 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,'feats:urQZwmzg2kS53vd5'))
+  return [{source:'feats:urQZwmzg2kS53vd5',type:'untyped',value:-5}];
  if(h.checkAction==='extinguish-nonmagical-fire'&&ownsActionSource(actor,stifleSource)&&(['nature','survival'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2))
   return [{source:stifleSource,type:'circumstance',value:2}];
- if(h.checkAction==='identify-magic-oddity'&&skill==='occultism'&&rank>=2&&ownsActionSource(actor,odditySource))
+ if((h.checkAction==='identify-magic-oddity'||h.checkAction==='recall-knowledge-oddity')&&skill==='occultism'&&rank>=2&&ownsActionSource(actor,odditySource))
   return [{source:odditySource,type:'circumstance',value:2}];
  if(h.checkAction==='decipher-writing-glimpsed'&&skill==='society'&&rank>=2&&ownsActionSource(actor,gleanSource))
   return [{source:gleanSource,type:'circumstance',value:1}];

@@ -133,7 +133,7 @@ const life=lookupEquipment('equipment:hDLbR56Id2OtU318')!;
 const bomb=lookupEquipment('equipment:yd3kEK21YknZLlcT')!;
 const unaquired=new Set(craftingChoices({...doseCrafter,feats:[]}).map(x=>x.id));
 for(const item of [potion,life,bomb])assert.equal(unaquired.has(item.id),false);
-assert.equal(craftingChoices({...doseCrafter,skills:{crafting:{profRank:2,modifier:12}}} as CharacterSheet).some(x=>x.id===potion.id),false);
+assert.equal(craftingChoices({...doseCrafter,skills:{...doseCrafter.skills,crafting:{profRank:2,modifier:12}}} as CharacterSheet).some(x=>x.id===potion.id),false);
 assert.equal(craftingChoices({...doseCrafter,level:1,feats:[alchemical]}).some(x=>x.id==='equipment:TZUskLT7yvP7N2co'),false);
 assert.equal(craftProjectModifier(doseCrafter,life),13);
 assert.equal(craftProjectModifier(doseCrafter,potion),13);

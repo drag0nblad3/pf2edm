@@ -181,3 +181,25 @@ const body={...scripture,skill:'medicine' as const,checkAction:'recall-knowledge
 assert.equal(hotspotMinutes(body,examiner,'medicine'),5);
 assert.equal(hotspotMinutes(body,{...examiner,feats:[]},'medicine'),10);
 assert.equal(hotspotMinutes({...body,timeMinutes:40},examiner,'medicine'),20);
+
+// Additional permission and speed variants use existing resolution and activity clock.
+const streetScholar={...lockActor,skills:{...lockActor.skills,society:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Streetwise','Skill',1)]};
+const localRumor={...rumor,skill:'society' as const,checkAction:'recall-knowledge-local-rumor' as const,isSecret:true,dc:20};
+assert.ok(resolveExplorationCheck(localRumor,[streetScholar],'auto'));
+assert.equal(resolveExplorationCheck(localRumor,[{...streetScholar,feats:[]}],'auto'),undefined);
+assert.equal(hotspotMinutes(localRumor,streetScholar,'society'),.1);
+assert.equal(hotspotMinutes(rumor,streetScholar,'society'),120);
+const scout={...lockActor,skills:{...lockActor.skills,survival:{profRank:2 as const,modifier:9}},feats:[classifyImportedFeat('Experienced Tracker','Skill',1)]};
+const trail={...wildfire,checkAction:'track-full-speed' as const,skill:'survival' as const,timeMinutes:60};
+assert.equal(resolveExplorationCheck(trail,[scout],'auto')?.modifier,resolveExplorationCheck({...trail,checkAction:'track'},[scout],'auto')!.modifier-5);
+assert.equal(hotspotMinutes(trail,scout,'survival'),30);
+assert.equal(resolveExplorationCheck(trail,[{...scout,feats:[]}],'auto'),undefined);
+const masterScout={...scout,level:7,skills:{...scout.skills,survival:{profRank:6 as const,modifier:15}}};
+assert.equal(resolveExplorationCheck(trail,[masterScout],'auto')?.modifier,resolveExplorationCheck({...trail,checkAction:'track'},[masterScout],'auto')?.modifier);
+const oddityKnowledge={...fortuneEffect,checkAction:'recall-knowledge-oddity' as const};
+assert.equal(resolveExplorationCheck(oddityKnowledge,[oddity],'auto')?.actionSkill,'occultism');
+assert.equal(hotspotMinutes(oddityKnowledge,oddity,'occultism'),.1);
+const sealed={...glimpsed,checkAction:'decipher-writing-sealed' as const};
+assert.ok(resolveExplorationCheck(sealed,[glanceReader],'auto'));
+assert.equal(resolveExplorationCheck(sealed,[{...glanceReader,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(sealed,[glanceReader],'auto')?.modifier,resolveExplorationCheck(glimpsed,[glanceReader],'auto')!.modifier-1);
