@@ -38,7 +38,6 @@ import {auditStartingGear} from '../src/lib/startingGearBudget';
 import {ownedArmorInnovation,innovationArmorResistances} from '../src/lib/rules/integration/inventorArmorInnovation';
 import {activeInnovationItemId,retuneInnovation,activeConstructInnovation,constructInnovationResourceId,planInnovationRetuning} from '../src/lib/rules/integration/inventorInnovation';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamage';
-import {taggedClassChoiceOptions} from '../src/lib/taggedClassChoices';
 const armorOptions=taggedClassChoiceOptions('Inventor',1).find(o=>o.flag==='innovation')!.options;
 for(const suit of ['Power Suit','Subterfuge Suit']){
  const draft=createRecommendedDraft('Inventor',1);
@@ -354,7 +353,7 @@ import {listCompendiumFeats} from '../src/lib/pf2eRulesCompendium';
 import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
 
 import {BREAKTHROUGH_INNOVATION,acquiredConstructBreakthrough,constructBreakthroughOptions} from '../src/lib/rules/integration/constructCompanion';
-import {taggedClassChoiceOptions,resolveTaggedClassChoices,taggedConstructionOptions,validTaggedConstructionChoices} from '../src/lib/taggedClassChoices';
+import {taggedClassChoiceOptions,taggedConstructionOptions,validTaggedConstructionChoices} from '../src/lib/taggedClassChoices';
 import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
 {
  const draft=createRecommendedDraft('Inventor',1);
