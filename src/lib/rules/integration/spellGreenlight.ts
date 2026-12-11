@@ -1,3 +1,4 @@
+import {requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets} from '../../compendium/primitiveSpellDisplay';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
@@ -73,7 +74,8 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
    const costs=availableCastCosts(resources.spell,caster.level);
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost};
+    const secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
@@ -127,21 +129,34 @@ export function probeCasterSpells(casterIn:Combatant):SpellProbe[]{
         modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
         continue;
        }
-       const primitiveProfile=primitiveSpellRow(resolved,caster,cost);
+       const primitiveProfile=primitiveSpellRow(resolved,caster,cost,selection.programChoice);
        const multi=primitiveProfile&&primitiveProfile.maxTargets>1;
        const second={...foe,id:'greenlight-foe-2',x:3};
+       const actionTargets=requiresPrimitiveActionTargets(resolved);
+       const injuredAllies=[{...ally,currentHp:0,conditions:[{name:'Dying' as const,value:1},{name:'Wounded' as const,value:2},{name:'Unconscious' as const}]},{...ally,id:'greenlight-ally-2',x:0,y:1,currentHp:1},{...ally,id:'greenlight-ally-3',x:1,y:1,currentHp:1}];
+       const selectedAllies=injuredAllies.slice(0,cost);
        const vital=primitiveProfile?.vitality;
        const vitalAlly={...ally,voidHealing:vital?.energy==='void',currentHp:10};
        const vitalFoe={...foe,voidHealing:vital?.energy==='vitality'};
        const closeArea=primitiveProfile?.area?.type==='emanation'&&primitiveProfile.area.value===5;
-       const primitiveSnapshot=closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       const primitiveSnapshot=actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
-       const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):primitiveProfile.row.target==='self'?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
         if(result.status!=='completed')modeIssues.add('probe:primitive-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
+        else if(actionTargets){
+         for(const before of selectedAllies){
+          const after=result.snapshot.state.find(c=>c.id===before.id);
+          if(!after||after.currentHp<=before.currentHp||before.currentHp===0&&(after.conditions.some(c=>c.name==='Dying')||after.conditions.find(c=>c.name==='Wounded')?.value!==2))modeIssues.add('probe:action-target-healing-not-settled');
+         }
+         if(result.snapshot.state.find(c=>c.id===caster.id)?.focusPointsCurrent!==(caster.focusPointsCurrent??0)-1)modeIssues.add('probe:incorrect-focus-debit');
+        }else if(secondary){
+         const target=result.snapshot.state.find(c=>c.id===foe.id),recipient=result.snapshot.state.find(c=>c.id===ally.id);
+         if(!target||!recipient||Boolean(recipient.compiledEffects?.recurringHealing?.length)!==(target.currentHp<foe.currentHp))modeIssues.add('probe:secondary-healing-not-settled');
+        }
         else if(vital&&!primitiveProfile?.emanation){
          // Single-target vitality/void spells choose heal or damage from the
          // recipient's physiology. Prove both: the ally cast above must heal,
