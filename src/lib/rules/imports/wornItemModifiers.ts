@@ -10,9 +10,11 @@ export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
 type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'>;
 export interface WornSaveModifier {index:number;variant?:string;selectors:string[];type:'item'|'status'|'circumstance';value:number;predicate:unknown[]}
-interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:{index:number;selector:string;value:number}[];saveModifiers?:WornSaveModifier[];unhandled:number}
+export interface WornCheckContext {action?:string;auditory?:boolean}
+interface WornCheckModifier {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean}
+interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:WornCheckModifier[];saveModifiers?:WornSaveModifier[];unhandled:number}
 const norm=(name:string)=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' ');
-const catalogById=new Map<string,WornCatalogItem>(raw.records.map(item=>[item.id,item]));
+const catalogById=new Map<string,WornCatalogItem>(raw.records.map(item=>[item.id,{...item,modifiers:item.modifiers as WornCheckModifier[]}]));
 for(const item of rawSaves.records){
  const old=catalogById.get(item.id);
  if(old&&(old.name!==item.name||old.usage!==item.usage||old.invested!==item.invested))throw Error('Worn catalogs disagree: '+item.id);
@@ -83,13 +85,13 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
  const changed=pc.eidolonInvestedWeaponId!==next.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps!==next.eidolonInvestedHandwraps;
  return recordInvestmentSpend(pc,next,Number(changed));
 }
-function wornCandidates(items:readonly WornCatalogItem[],selector:Selector):NumericModifier[]{
- return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector).map(m=>({source:item.id+'/rule:'+m.index,type:'item' as const,value:m.value})));
+function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
+ return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.actions||!!context.action&&m.actions.includes(context.action))&&(!m.auditory||context.auditory===true)).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
 }
-export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[]){
+export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};
  const {active,issues}=activeWornItems(pc);
- const candidates=wornCandidates(active,selector);
+ const candidates=wornCandidates(active,selector,context);
  const stacked=stackModifiers([...existing,...candidates]);
  return {total:base+stacked.total,trace:stacked.trace,issues};
 }
@@ -253,7 +255,7 @@ export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<s
 }
 /** Rebuild the typed contributions only when the saved subtotal matches the
  * verified catalog. A stale or malformed checkpoint keeps its baked total. */
-export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partial<SkillOwner>,selector:Selector){
+export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partial<SkillOwner>,selector:Selector,context:WornCheckContext={}){
  const state=actor.wornSkillState;
  if(!state||!Array.isArray(state.sourceIds)||!state.included)return;
  if((state.sharedOwner!==undefined||actor.companionKind==='eidolon')&&sharedEidolonSkillIssue(actor as SkillOwner))return;
@@ -267,7 +269,7 @@ export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partia
  }
  const candidates=wornCandidates(items,selector);
  if(stackModifiers(candidates).total!==included)return;
- return {included:included!,candidates};
+ return {included:included!,candidates:state.sharedOwner||actor.companionKind==='eidolon'?candidates:wornCandidates(items,selector,context)};
 }
 
 /** Only exact, explicitly imported potency on a qualifying melee weapon.
