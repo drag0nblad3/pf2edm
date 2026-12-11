@@ -39,7 +39,8 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {previewBattleMedicine,planBattleMedicine,settleBattleMedicineUse} from '../src/lib/rules/integration/battleMedicinePlan';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CombatEncounterData} from '../src/types/pf2e';
-import {doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {conditionTreatmentChoices} from '../src/lib/rules/integration/nativeConditionTreatment';
+import {treatConditionRequest,doctorsVisitationRequest,battleMedicineRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {applyBattleMedicineChange} from '../src/lib/rules/integration/nativeBattleMedicine';
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 {
@@ -107,6 +108,17 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  const out=initialCombatantSnapshot([m,{...p,x:6}]);
  const rejected=dispatchCombatAction(out,battleMedicineRequest('too-far',m.id,p.id,20),0,geometry,{next:()=>{throw Error('Invalid treatment rolled');}}).snapshot;
  assert.equal(rejected.revision,0);
+ const healer={...m,level:6,skillRanks:{...m.skillRanks,diplomacy:2 as const},feats:[...m.feats!,classifyImportedFeat('Treat Condition','Archetype',4),classifyImportedFeat('Holistic Care','Archetype',6)]};
+ const patientWithCondition={...p,conditions:[...p.conditions,{name:'Clumsy' as const,value:2,sourceId:'spellcaster',applicationId:'cast1',counteractTarget:{kind:'spell' as const,rank:2,dc:20}},{name:'Frightened' as const,value:2,sourceId:'spellcaster',applicationId:'cast2',counteractTarget:{kind:'spell' as const,rank:2,dc:20}}]};
+ const treatments=conditionTreatmentChoices(healer,patientWithCondition);
+ assert.equal(treatments.length,2);
+ assert.equal(conditionTreatmentChoices({...healer,feats:healer.feats.filter(f=>f.name!=='Holistic Care')},patientWithCondition).length,1);
+ const treat=treatConditionRequest('treat-condition',healer.id,patientWithCondition.id,treatments[0].id);
+ const treated=dispatchCombatAction(initialCombatantSnapshot([healer,patientWithCondition]),treat,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(treated.receipts[0]?.status,'completed');
+ assert.equal(treated.state.find(c=>c.id===healer.id)?.actionsRemaining,1);
+ assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast1')?.value,1);
+ assert.equal(treated.state.find(c=>c.id===p.id)?.conditions.find(c=>c.applicationId==='cast2')?.value,2);
  const doctor={...m,feats:[...m.feats!,classifyImportedFeat("Doctor's Visitation",'Archetype',4)]};
  const remote={...p,x:4};
  const visit=doctorsVisitationRequest('visit',doctor.id,remote.id,3,1,20);
