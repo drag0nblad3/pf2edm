@@ -93,6 +93,18 @@ function initial(label:string){
  assert.equal(innovationArmorSpellDefense(armored,true)[0]?.value,1);
  assert.deepEqual(innovationArmorSpellDefense(armored,false),[]);
  assert.ok(!validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Enhanced Resistance')));
+ for(const [label,expected] of [['Harmonic Oscillator',[20,20,12,12]],['Metallic Reactance',[12,12,20,20]]] as const){
+  const selected='Enhanced Resistance — '+label;
+  assert.ok(validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance',selected)));
+  const double=live('Metallic Reactance',selected);
+  assert.deepEqual(innovationArmorResistances(double,true).map(r=>r.value),expected);
+  const feature=double.feats!.find(f=>f.publishedFeatSourceId==='class-features:T3742fu7oIM3W6Gz')!;
+  assert.ok(feature.extra);
+  const forged={...double,feats:double.feats!.map(f=>f.id===feature.id?{...f,extra:'class-features:5Xj38QeMKcFdrzqH'}:f)};
+  assert.deepEqual(innovationArmorResistances(forged,true).map(r=>r.value),[12,12,12,12]);
+  const missing={...double,feats:double.feats!.map(f=>f.id===feature.id?{...f,extra:undefined}:f)};
+  assert.deepEqual(innovationArmorResistances(missing,true).map(r=>r.value),[12,12,12,12]);
+ }
  assert.ok(!validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Metallic Reactance')));
  assert.ok(!validTaggedConstructionChoices('Inventor',15,at15('Metallic Reactance','Subtle Dampeners')));
  const fast=live('Speed Boosters','Hyper Boosters');
