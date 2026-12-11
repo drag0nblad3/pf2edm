@@ -110,3 +110,25 @@ import {allowsLegacyGroundMovement,planGroundMovement} from '../src/lib/rules/in
  }
  for(const mode of ['step','stride','crawl'] as const)assert.equal(allowsLegacyGroundMovement(mode),true);
 }
+
+// Degree-dependent Climb budgets use the same preview and native movement
+// runner. Ordinary success truncates the route before another square entry.
+{
+ const novice:Combatant={...mover,level:7,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{athletics:10},skillRanks:{athletics:6},feats:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const authority={encounterLevel:7,hazardsDisabled:false,turnOwnerId:novice.id};
+ const g={...geometry,movementConsequences:authority};
+ const move=(actor:Combatant,goal:number,roll:()=>number)=>dispatchCombatAction(initialCombatantSnapshot([actor]),moveRequest('climb:'+goal,actor.id,'climb',goal,0),0,g,{next:roll}).snapshot;
+ const basic=move(novice,2,()=>.25);
+ assert.equal(basic.state[0].x,1);assert.equal(basic.state[0].actionsRemaining,2);
+ const feat=classifyImportedFeat('Quick Climb','Skill',7);
+ assert.equal(feat.publishedFeatSourceId,'feats:P04Hw8E6WAWARKHP');
+ const master={...novice,feats:[feat]};
+ const success=move(master,4,()=>.25);
+ assert.equal(success.state[0].x,2);assert.equal(success.state[0].actionsRemaining,2);
+ assert.equal(success.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,1);
+ assert.equal(move(master,4,()=>.99).state[0].x,4);
+ const legendary:Combatant={...master,level:15,skillRanks:{athletics:8}};
+ const full=move(legendary,5,()=>{throw Error('Acquired climb Speed rolled');});
+ assert.equal(full.state[0].x,5);assert.equal(full.state[0].actionsRemaining,2);
+ assert.equal(full.receipts[0].events.filter(e=>e.data.kind==='movement-skill').length,0);
+}
