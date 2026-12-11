@@ -233,3 +233,4 @@ console.log('Four Juggernaut tiers: initial pool, continuous full-health clock, 
 import './rules-native-quicksilver.cases';
 import './rules-native-bomb-cover.cases';
 import './rules-native-mutagen-vision.cases';
+import './rules-native-mutagen-cognitive.cases';

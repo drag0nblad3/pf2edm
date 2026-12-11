@@ -1,3 +1,4 @@
+import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
 import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
 import {grantRecurringConsumableTemporaryHp,activateFullHealthTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
@@ -75,6 +76,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
+  if(reviewedMutagen(item.equipmentSourceId)?.family==='cognitive'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyCognitiveMutagen(recipient)))return 'Cognitive mutagen requires verified carrying capacity and elapsed clock';
   // Other polymorph owners and Mutagenist exceptions need their own independent authority.
   if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
