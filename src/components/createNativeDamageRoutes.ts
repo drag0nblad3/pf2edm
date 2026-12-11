@@ -5,7 +5,7 @@ import {chooseAllyReactionStrike} from '../lib/rules/integration/allyReactionStr
 import {chooseAuthoredEnemyHealing} from '../lib/rules/integration/authoredEnemyHealing';
 import {routeNativeAuthoredDamageFeat} from '../lib/rules/integration/nativeAuthoredDamageFeat';
 import {routeNativeDamageRequest} from '../lib/rules/integration/nativeDamageRequest';
-import {isOrdinaryHealingConsumable,routeNativeHealingConsumable} from '../lib/rules/integration/nativeHealingConsumable';
+import {isNativeDrinkConsumable,routeNativeHealingConsumable} from '../lib/rules/integration/nativeHealingConsumable';
 import {routeNativeAuthoredDamageItem} from '../lib/rules/integration/nativeAuthoredDamageItem';
 import {routeNativeBlast,type BlastActionChoice} from '../lib/rules/integration/nativeElementalBlast';
 import type {ReactionDecision} from '../lib/rules/core/contracts';
@@ -74,7 +74,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
  };
  const tryNativeHealingItem=(itemId:string,recipientId?:string)=>{
     const item=activeCombatant?.consumables?.find(i=>i.id===itemId);
-    if(!isOrdinaryHealingConsumable(item))return false;
+    if(!isNativeDrinkConsumable(item))return false;
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||blocked())return true;
     const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)),undefined,recipientId)

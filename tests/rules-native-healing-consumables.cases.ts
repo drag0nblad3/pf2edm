@@ -291,3 +291,45 @@ assert.equal(healingDoseReadiness({...stackHeld,unpackedItemIds:[]},stackHeld.co
 assert.equal(healingDoseReadiness(stackAfterUse,stackAfterUse.consumables![0]).held,false);
 
 import './rules-alchemical-healing-doses.cases';
+
+import {isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {combatConditionCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
+import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
+for(const [id,trait,bonus,seconds] of [
+ ['ktjFOp3U0wQD9t0Z','poison',2,21600],
+ ['AJ1dC7EtTIfBey0M','poison',3,21600],
+ ['XWkeL34yJK6t5qUE','poison',4,21600],
+ ['UqinuuCWePTYGhVO','disease',2,86400],
+ ['biRbqKo2C97XLfQ0','disease',3,86400],
+ ['ORDaAzMZLrf6Hn8A','disease',4,86400],
+] as const){
+ const source=lookupEquipment('equipment:'+id)!;
+ assert.ok(source?.d.includes('+'+bonus+' item bonus'));
+ const dose:ConsumableItem={...item,name:source.n,equipmentSourceId:source.id,healFormula:undefined};
+ assert.equal(isNativeDrinkConsumable(dose),true);
+ assert.equal(isOrdinaryHealingConsumable(dose),false);
+ const owner={...actor,consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,name:dose.name}))};
+ const start=initialCombatantSnapshot([owner]);
+ const g={...geometry,nowSeconds:120};
+ const result=routeNativeHealingConsumable(start,'preventive:'+id,owner.id,dose.id,g,{next:()=>{throw Error('Preventive dose must not roll healing');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Preventive dose failed: '+id);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.currentHp,owner.currentHp);
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.attacksThisTurn,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ const effect=after.conditions.find(c=>c.sourceId===source.id)!;
+ assert.equal(effect.expiresAtSeconds,120+seconds);
+ assert.equal(persistentElapsedCondition(effect),true);
+ const candidates=(save:'fortitude'|'will'|'reflex',traits:string[])=>combatConditionCandidates(after,save,undefined,undefined,traits).filter(m=>m.source==='consumable-effect').map(m=>m.value);
+ assert.deepEqual(candidates('fortitude',[trait]),[bonus]);
+ assert.deepEqual(candidates('fortitude',[trait==='poison'?'disease':'poison']),[]);
+ assert.deepEqual(candidates('will',[trait]),[]);
+ assert.deepEqual(candidates('reflex',[trait]),[]);
+ assert.equal(advanceElapsedConditions(after.conditions,120+seconds).some(c=>c.sourceId===source.id),false);
+ assert.equal(routeNativeHealingConsumable(result.result.snapshot,'spent:'+id,owner.id,dose.id,g,{next:()=>0.5}).kind,'unsupported');
+ assert.equal(isNativeDrinkConsumable({...dose,healFormula:'1d6'}),false);
+}
+for(const id of ['ANzB9WzlGQXDn76G','kajpTXg3oHIJStQa'])assert.equal(isNativeDrinkConsumable({...item,equipmentSourceId:'equipment:'+id,healFormula:undefined}),false);
+console.log('Preventive elixirs: six exact owned sources, no HP changes, Fortitude trait scope, elapsed expiry and stock debit');
