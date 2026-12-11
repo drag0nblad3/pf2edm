@@ -64,3 +64,32 @@ for(const root of ['pathfinder-monster-core:nMC9d7ORMz3cdaHa','pathfinder-monste
  const bad={...selection,weaponIds:Array(3).fill('unknown')};
  assert.equal(dispatchCombatAction(start,publishedStrikeSeriesRequest('bad',a.id,bad),0,g,{next:()=>{throw Error('Illegal weapons rolled');}}).snapshot.revision,0);
 }
+
+// New pinned level 7–10 dragon cohort. Binding is not proof that every child
+// Strike is executable; unsupported child mechanics retain the shared gate.
+for(const [root,item] of [["pathfinder-monster-core:7Uf4Q9w3dCDEV30e","aJ5Jw0ozWjNooF13"],["pathfinder-monster-core-2:X4zhNBhgxE74TPb5","foIbgbTavh92IEGM"],["pathfinder-monster-core:DQbHmsmYuodcQ2KC","IUwmirxfv4K0PcJf"],["pathfinder-monster-core:5lbXQ6MSn4AndglU","Iv8LMCTGw5NLD5aD"],["pathfinder-monster-core-2:EhDNktwbMsq9C4yl","Zhqu3PdvrWKykPMZ"],["pathfinder-monster-core-2:Z3qKSY1HK2wP9UVl","tFsdlv6jCbltJ3u3"],["pathfinder-monster-core:kLhBdqKOMHDGjdFz","Vst7qvKg3u5uhWKG"],["pathfinder-monster-core:8JbgbskxcU0EloJX","WMdK1rdUjXn9ZjQJ"],["pathfinder-monster-core-2:Akp3E1BEO0pTsTWY","O6kyu3EStwpikOKy"],["pathfinder-monster-core-2:vj3LHkt40wGtJ3W1","jJAaOJxctRpOQvaI"],["pathfinder-monster-core:6IBevff4lJOFl539","1UjhkCYjIvtSrb71"],["pathfinder-monster-core:qtwhQEehDrMoWusV","wlFjZPNirGsmZHEX"],["pathfinder-monster-core-2:wjcBIL5AuLGaYYXV","Vwzh2ZT18smQFh7V"],["pathfinder-monster-core:CXoAvRxBt3bJ5IZQ","HCxDD7AHLDXLnBaG"]] as const){
+ const placed=instantiateCreature({compendiumId:root,id:'expanded-frenzy',spawnX:3,spawnY:3});
+ const encounter={id:'expanded-frenzy-test',title:'Frenzy',subtitle:'Test',description:'Test',severity:'Moderate',xpReward:80,gridWidth:14,gridHeight:14,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[]} satisfies CombatEncounterData;
+ const a=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+ const t={...hero,id:'expanded-target',x:a.x-1,y:a.y,currentHp:999,maxHp:999,ac:8,reactionAvailable:false,heroPoints:0,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0}} as Combatant;
+ const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}};
+ const b=bindPublishedStrikeSeries(a,g.strike);
+ assert.ok(b,root+' exact source binding');
+ assert.equal(b.sourceId,root+'/item:'+item);
+ assert.equal(b.mapTiming,'sequential');
+ assert.equal(b.weaponIds.length,3);
+ assert.equal(bindPublishedStrikeSeries({...a,abilities:[]},g.strike),undefined);
+ const state=[a,t],selection=choosePublishedStrikeSeries(a,state,g.strike);
+ // Plain claw/tail, claw/horn, and claw/jaws cohorts must execute, rather
+ // than merely bind. Other source cohorts still respect native trait gates.
+ if(['pathfinder-monster-core:DQbHmsmYuodcQ2KC','pathfinder-monster-core:5lbXQ6MSn4AndglU','pathfinder-monster-core:kLhBdqKOMHDGjdFz'].includes(root))assert.ok(selection,root+' ordinary frenzy must execute');
+ if(!selection)continue;
+ const start=initialCombatantSnapshot(state),done=dispatchCombatAction(start,publishedStrikeSeriesRequest('expanded-frenzy',a.id,selection),0,g,{next:()=>0.75});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const after=done.snapshot.state.find(c=>c.id===a.id)!;
+ assert.equal(after.actionsRemaining,a.actionsRemaining-2);
+ assert.equal(after.attacksThisTurn,3);
+ const attacks=done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.deepEqual(attacks.map(e=>e.data.map),[0,1,2]);
+ assert.ok(done.snapshot.state.find(c=>c.id===t.id)!.currentHp<t.currentHp);
+}

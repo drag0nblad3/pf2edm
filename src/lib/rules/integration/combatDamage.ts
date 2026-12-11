@@ -154,6 +154,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
+    let dyingDaily:Combatant['daily'];
 
     // Damage can snap a creature out of confusion (DC 11 flat check).
     if (dmg > 0 && c.id === targetId && newHp > 0) {
@@ -181,6 +182,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         defeated = true;
       } else {
         const dying=dyingAfterDamage(c,isCrit,c.id===targetId&&protectedByRegeneration);
+        dyingDaily=dying.daily;
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
@@ -207,7 +209,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       reactionAvailable: newHp===0||anyFerocity&&c.id===targetId?false:c.reactionAvailable,
       quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
-      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(c.daily,'Orc Ferocity')}:{}),
+      ...(dyingDaily?{daily:dyingDaily}:{}),
+      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(dyingDaily??c.daily,'Orc Ferocity')}:{}),
       actionsRemaining: nextActions,
       conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
       defeated,

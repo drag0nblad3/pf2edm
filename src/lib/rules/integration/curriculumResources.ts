@@ -6,13 +6,15 @@ import {approvedClericPreparation} from './clericDomains';
 type CurriculumRow=readonly [string,string];
 type School={id:string;name:string;curriculum:Record<string,readonly CurriculumRow[]>|null};
 const schools=catalog.schools as unknown as readonly School[];
+export const REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL=8;
+const maxRank=Math.ceil(REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL/2);
 export type CurriculumAcquisition={schoolId:string;revision:string;ownerId:string};
 const schoolFor=(id:string)=>schools.find(s=>s.id===id&&s.curriculum!==null);
 /** Exact base-rank curriculum names only. Heightened lower-rank admissions
  * need additional source review. No arbitrary GM-added curriculum here. */
 export function curriculumChoices(sc:SpellcasterProfile,rank:number):readonly CurriculumRow[]{
  const school=sc.curriculum&&schoolFor(sc.curriculum.schoolId);
- if(!school||!Number.isSafeInteger(rank)||rank<0||rank>3)return [];
+ if(!school||!Number.isSafeInteger(rank)||rank<0||rank>maxRank)return [];
  return (school.curriculum?.[String(rank)]??[]).filter(([name])=>{
   const hit=lookupCompendiumSpell(name);
   return hit?.n===name&&hit.rm===1&&hit.r===rank&&hit.tr.includes('arcane')&&
@@ -29,7 +31,7 @@ export function curriculumShapeValid(sc:SpellcasterProfile):boolean{
  if(!c)return !Object.values(sc.preparedSlots??{}).some(slots=>slots.some(s=>s.curriculum));
  return sc.castingType==='prepared'&&sc.tradition==='arcane'&&!sc.fontSlots&&
   Boolean(schoolFor(c.schoolId))&&typeof c.ownerId==='string'&&c.ownerId.length>0&&c.revision===catalog.revision&&Array.isArray(c.ranks)&&c.ranks.length>0&&
-  c.ranks.every((r,i)=>r===i+1&&r<=3&&Number.isSafeInteger(sc.slotsMax[r])&&sc.slotsMax[r]>=2)&&
+  c.ranks.every((r,i)=>r===i+1&&r<=maxRank&&Number.isSafeInteger(sc.slotsMax[r])&&sc.slotsMax[r]>=2)&&
   (c.cantripName===null||typeof c.cantripName==='string')&&
   Boolean(sc.preparedSlots)&&c.ranks.every(r=>sc.preparedSlots?.[r]?.filter(s=>s.curriculum).length===1)&&
   !Object.entries(sc.preparedSlots??{}).some(([r,slots])=>slots.some(s=>s.curriculum&&s.font)||
@@ -98,7 +100,7 @@ export function fillUnspentOrdinaryPreparations(sc:SpellcasterProfile):Spellcast
  * ordinary slot from an aggregate total or silently repair a stale pool. */
 export function curriculumProgressionValid(sc:SpellcasterProfile,level:number):boolean{
  if(!sc.curriculum||!curriculumShapeValid(sc)||sc.batterySlotRank!==undefined||
-  !Number.isSafeInteger(level)||level<1||level>5)return false;
+  !Number.isSafeInteger(level)||level<1||level>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL)return false;
  const ranks=Array.from({length:Math.ceil(level/2)},(_,i)=>i+1);
  return sc.curriculum.ranks.length===ranks.length&&
   Object.keys(sc.slotsMax).length===ranks.length&&
@@ -115,7 +117,7 @@ export function curriculumProgressionValid(sc:SpellcasterProfile,level:number):b
  * are copied exactly. No new acquisition approval or spellbook grant. */
 export function advanceReviewedCurriculum(previous:SpellcasterProfile,updated:SpellcasterProfile,
  fromLevel:number,toLevel:number):SpellcasterProfile|undefined{
- if(toLevel!==fromLevel+1||toLevel>5||!curriculumProgressionValid(previous,fromLevel)||
+ if(toLevel!==fromLevel+1||toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||!curriculumProgressionValid(previous,fromLevel)||
   updated.castingType!=='prepared'||updated.tradition!=='arcane'||updated.name!==previous.name)return;
  const ranks=Array.from({length:Math.ceil(toLevel/2)},(_,i)=>i+1);
  const slots:Record<number,PreparedSlot[]>={},max:Record<number,number>={},used:Record<number,number>={};
@@ -138,7 +140,7 @@ export function advanceReviewedCurriculum(previous:SpellcasterProfile,updated:Sp
 export function resliceReviewedCurriculum(previous:SpellcasterProfile,incoming:SpellcasterProfile,
  fromLevel:number,toLevel:number,ownerId:string):SpellcasterProfile|undefined{
  if(!curriculumProgressionValid(previous,fromLevel)||previous.curriculum!.ownerId!==ownerId||
-  !Number.isSafeInteger(toLevel)||toLevel<1||toLevel>5||incoming.name!==previous.name||
+  !Number.isSafeInteger(toLevel)||toLevel<1||toLevel>REVIEWED_CURRICULUM_ADVANCEMENT_MAX_LEVEL||incoming.name!==previous.name||
   incoming.castingType!=='prepared'||incoming.tradition!=='arcane'||incoming.curriculum||
   incoming.fontSlots!==undefined||incoming.fontAcquisition||incoming.batterySlotRank!==undefined)return;
  const ranks=Array.from({length:Math.ceil(toLevel/2)},(_,i)=>i+1);
