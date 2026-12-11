@@ -52,7 +52,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
    const {instance,originId,targetId,result}=invocation(state,v,true,sides=>{const value=checkedDie(dieRollerFromRandom(random),sides);dice.push({sides,value});return value;});
    const evidence=result.hits.length?{terrain:{path:json(result.path),dice:json(dice),hits:json(result.hits)}}:{};
    const events=result.hits.flatMap((hit,i)=>{
-    const event={transactionId:instance.rootId,actorId:hit.sourceId,actionId:instance.actionId,instance,targetIds:[targetId]};
+    const event={transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[targetId]};
     return [...(hit.check?[{...event,id:v.occurrenceId+':terrain-save:'+i,type:'check.degree' as const,data:{...hit.check,grantId:hit.grantId}}]:[]),{...event,id:v.occurrenceId+':terrain-damage:'+i,type:'damage.after' as const,data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}}];
    });
    return {status:'continue',events,trace:[],changes:[{id:v.occurrenceId+':move',type,entityId:targetId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,originId,distanceFt:result.distanceFt,...('pathBinding' in policy(v.effect.data)!?{path:json(result.path)}:{}),...evidence}}]};
@@ -71,7 +71,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   if(evidence!==undefined&&(!exact(evidence,['path','dice','hits'])||!Array.isArray(evidence.dice)))throw Error('Invalid forced terrain evidence');
   const dice=isRecord(evidence)&&Array.isArray(evidence.dice)?evidence.dice:[];let i=0;
   const result=transition(state,action,String(d.originId),change.entityId,movement,true,sides=>{const die=dice[i++];if(!exact(die,['sides','value'])||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid forced terrain replay die');return checkedDie(()=>die.value as number,sides);});
-  if(i!==dice.length||result.hits.length>0!==(evidence!==undefined)||evidence!==undefined&&!equalJson(json({path:result.path,dice,hits:result.hits}),evidence))throw Error('Forced terrain receipt mismatch');
+  if(i!==dice.length||(result.hits.length>0)!==(evidence!==undefined)||evidence!==undefined&&!equalJson(json({path:result.path,dice,hits:result.hits}),evidence))throw Error('Forced terrain receipt mismatch');
   if(result.distanceFt!==d.distanceFt||('pathBinding' in movement?!equalJson(json(result.path),d.path):Object.hasOwn(d,'path')))throw Error('Forced movement evidence mismatch');
   return result.state;
  }};
