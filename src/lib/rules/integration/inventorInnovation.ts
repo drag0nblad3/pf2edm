@@ -22,6 +22,46 @@ export const weaponModificationChoices:readonly WeaponModificationChoice[]=[
  ...physical.flatMap((a,i)=>physical.slice(i+1).map<WeaponModificationChoice>(b=>({id:COMPLEX_SIMPLICITY,name:'Complex Simplicity',label:'Weapon Innovation — simple weapon (Complex Simplicity, versatile '+short[a]+' and '+short[b]+')',types:[a,b]}))),
 ];
 export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:Modification;versatile?:readonly Physical[]};
+export const MANIFOLD_ALLOY='class-features:y62b9R6RUBbkZECA',ATTACK_REFINER='class-features:ZcoOMwEY8FX7UzMo',DEADLY_STRIKE='class-features:KcK3d8zw0bCEoaEG',ENHANCED_DAMAGE='class-features:KmFz27FVNXYWwgIc',EXTENSIBLE_WEAPON='class-features:YQs4G9YK3VskY2F6',IMPOSSIBLE_ALLOY='class-features:2xVLO3JDe4gYlqv4',MOMENTUM_ENHANCER='class-features:g9UMdKV1TxNdhpDO';
+const weaponBreakthrough='class-features:78HIjRbGoONMpF31',weaponRevolution='class-features:tXbadIT3LzwuSR19';
+type WeaponChoiceRecord=Pick<NonNullable<Combatant['feats']>[number],'publishedFeatSourceId'>;
+export function weaponProgressionChoices(owned:readonly WeaponChoiceRecord[],level:number){
+ const ids=new Set(owned.map(f=>f.publishedFeatSourceId));
+ if(!ids.has(WEAPON_INNOVATION))return [];
+ if(level===7)return [{id:MANIFOLD_ALLOY,name:'Manifold Alloy'}].filter(m=>!ids.has(m.id));
+ if(level!==15)return [];
+ const melee=ids.has(ENTANGLING_FORM)||ids.has(DYNAMIC_WEIGHTING);
+ return [{id:ATTACK_REFINER,name:'Attack Refiner'},{id:DEADLY_STRIKE,name:'Deadly Strike'},{id:IMPOSSIBLE_ALLOY,name:'Impossible Alloy'},...(!ids.has(COMPLEX_SIMPLICITY)?[{id:ENHANCED_DAMAGE,name:'Enhanced Damage'}]:[]),...(melee?[{id:EXTENSIBLE_WEAPON,name:'Extensible Weapon'},{id:MOMENTUM_ENHANCER,name:'Momentum Enhancer'}]:[])].filter(m=>!ids.has(m.id));
+}
+function acquiredWeaponUpgrade(a:Owner,level:7|15){
+ if(!selectedModification(a))return;
+ const rows=weaponProgressionChoices(a.feats.filter(f=>f.level<level),level).filter(m=>ownsClassChoice(a,{className:'Inventor',level,parentId:level===7?weaponBreakthrough:weaponRevolution,choiceId:m.id}));
+ return rows.length===1?rows[0].id:undefined;
+}
+function projectedUpgradeTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
+ const upgrade=acquiredWeaponUpgrade(pc,15);
+ let traits=[...w.traits],reachFt=w.reachFt;
+ const add=(t:string)=>{if(!traits.some(x=>x.toLowerCase()===t.toLowerCase()))traits.push(t);};
+ if(upgrade===ATTACK_REFINER){add('Backswing');add('Forceful');}
+ if(upgrade===MOMENTUM_ENHANCER&&!w.isRanged&&w.reload===0)add('Agile');
+ if(upgrade===DEADLY_STRIKE){
+  const existing=normalizeTraits(traits,'weapon').active.find(t=>t.id==='deadly')?.parameter;
+  const die=existing?.kind==='dice'?Math.min(12,existing.sides+4):8;
+  traits=traits.filter(t=>!/^deadly(?:\s|-)/i.test(t));
+  traits.push('Deadly d'+die);
+ }
+ if(upgrade===EXTENSIBLE_WEAPON&&!w.isRanged){
+  const had=normalizeTraits(traits,'weapon').active.some(t=>t.id==='reach');
+  reachFt=had?reachFt+10:Math.max(reachFt,10);
+  traits=traits.filter(t=>!/^reach(?:\s|-|$)/i.test(t));traits.push('Reach');
+ }
+ return {...w,traits,reachFt};
+}
+export function innovationWeaponMaterialGrants(a:Combatant,w:WeaponAttack):readonly string[]{
+ if(wieldedInnovation(a)?.id!==w.id)return [];
+ if(acquiredWeaponUpgrade(a as Combatant&Owner,15)===IMPOSSIBLE_ALLOY)return ['abysium','adamantine','djezet','inubrix','noqual','orichalcum','siccatite',...(acquiredWeaponUpgrade(a as Combatant&Owner,7)===MANIFOLD_ALLOY?['cold-iron','silver']:[])];
+ return acquiredWeaponUpgrade(a as Combatant&Owner,7)===MANIFOLD_ALLOY?['cold-iron','silver']:[];
+}
 type Owner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>;
 function selectedModification(pc:Owner){
  const matches=weaponModificationChoices.filter(m=>ownsClassChoice(pc,{className:'Inventor',level:1,parentId:INNOVATION,choiceId:WEAPON_INNOVATION,action:{id:m.id,cost:'passive'}}));
@@ -93,14 +133,15 @@ export function innovationWeaponTraits(pc:CharacterSheet,w:WeaponAttack):WeaponA
   extra.push('Two-Hand d'+(Number(die.slice(1))+2));
  }
  const traits=[...w.traits];for(const trait of extra)if(!traits.some(t=>t.toLowerCase()===trait.toLowerCase()))traits.push(trait);
- return {...w,traits};
+ return projectedUpgradeTraits(pc,{...w,traits});
 }
 /** A persistent upgrade is a live base-dice contribution, not a second
  * stored weapon die. The shared resolver deduplicates size-step changes. */
 export function innovationWeaponDieStep(a:Combatant,w:WeaponAttack){
  const i=a.weaponInnovation;
- return i?.modification===COMPLEX_SIMPLICITY&&wieldedInnovation(a)?.id===w.id&&i.documentId===w.equipmentSourceId?
- [{id:COMPLEX_SIMPLICITY+'/weapon-die-step',priority:0,mode:'upgrade' as const}]:[];
+ if(!i||wieldedInnovation(a)?.id!==w.id||i.documentId!==w.equipmentSourceId)return [];
+ const source=i.modification===COMPLEX_SIMPLICITY?COMPLEX_SIMPLICITY:acquiredWeaponUpgrade(a as Combatant&Owner,15)===ENHANCED_DAMAGE?ENHANCED_DAMAGE:undefined;
+ return source?[{id:source+'/weapon-die-step',priority:0,mode:'upgrade' as const}]:[];
 }
 export function isInnovationStartingGrant(pc:CharacterSheet,item:InventoryItemEntry){
  const i=projectWeaponInnovation(pc);
