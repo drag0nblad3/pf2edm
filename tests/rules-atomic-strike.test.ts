@@ -47,3 +47,5 @@ import './rules-atomic-strike.penalty-interact.cases';
 import './rules-atomic-strike.gunslinger-reloading-strike.cases';
 
 import './rules-atomic-strike.guardian-taunt.cases';
+
+import './rules-atomic-strike.guardian-intercept.cases';
