@@ -1,4 +1,4 @@
-import type {Combatant,GridTile,ImportedFeat} from '../../../types/pf2e';
+import type {Combatant,GridTile,ImportedFeat,WeaponAttack} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
 import {creatureDistanceFt,footprintFits,footprintsOverlap,getTileElevationFt,type OccupancyActor} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -177,4 +177,17 @@ export function advanceLiveThralls(state:Combatant[],ownerId:string,encounterId:
 export function ownsCommandThrall(owner:Owner){
  const edge=classLevelFeatureRequirements('Necromancer',1)?.find(g=>g.sourceId===grave);
  return !!edge&&validOwner(owner)&&owner.feats?.filter(f=>exact(f,'actions:Gja1hFvwLUVkcQC9')&&f.actions===1&&f.id==='class-edge:'+edge.classId+':'+edge.edge+':grant:actions:Gja1hFvwLUVkcQC9').length===1;
+}
+
+/** A temporary geometry/check projection, never an independent initiative
+ * entry. Only the documented thrall stats are authoritative. Zero AC/saves
+ * here are placeholders and must not be used as DCs or saving throw bonuses. */
+export function thrallCombatProjection(t:ThrallEntity,owner:Combatant):Combatant|undefined{
+ const p=thrallProfile(owner);
+ if(!p||t.ownerId!==owner.id||!validThrall(t,t.encounterId))return;
+ const weapon:WeaponAttack={id:t.id+':unarmed',name:'Thrall Strike',weaponCategory:'unarmed',group:'brawling',attackBonus:0,damageDice:p.damageDice,damageDie:6,damageBonus:0,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed']};
+ return {id:t.id,name:'Thrall',side:owner.side,level:-1,traits:p.traits,vision:'normal',x:t.x,y:t.y,zFt:t.zFt,size:t.size,maxHp:1,currentHp:1,tempHp:0,ac:0,speedFt:p.speedFt,perception:0,initiative:owner.initiative,
+  saves:{fortitude:0,reflex:0,will:0},skills:{},weapons:[weapon],immunities:p.immunities,
+  hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,
+  actionsRemaining:0,reactionAvailable:false,attacksThisTurn:0,conditions:t.prone?[{name:'Prone'}]:[],heroPoints:0,tokenColor:owner.tokenColor,subtitle:'Thrall',defeated:false,masterCombatantId:owner.id};
 }
