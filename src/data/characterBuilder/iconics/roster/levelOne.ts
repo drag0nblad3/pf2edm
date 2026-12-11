@@ -28,7 +28,7 @@ const profiles: Record<string,Profile> = {
     attr:[4,2,2,1,0,0], defenses:[20,18,5,7,7,3], heritage:'Skilled Human',background:'Farmhand',
     trained:'acrobatics athletics crafting diplomacy intimidation occultism',lores:['Farming Lore','Warfare Lore'],
     feats:[['Ancestry','Natural Ambition'],['Class','Double Slice'],['Class','Reactive Shield'],['Feature','Shield Block'],['Skill','Assurance (Athletics)'],['Feature','Reactive Strike']],
-    strikes:[['Longsword','sword',9,8,4,'slashing',['Versatile P']],['Shield Boss','shield',9,6,4,'bludgeoning',[]],bow(7)],
+    strikes:[['Longsword','sword',9,8,4,'slashing',['Versatile P']],['Shield Boss','shield',9,6,4,'bludgeoning',['Attached to Shield']],bow(7)],
     shield:shield('Wooden Shield',2,3,12), gear:['Breastplate','Longsword','Wooden Shield','Shield Boss','Shortbow','Arrows (×20)','Mug'],
     supplies:[['Minor Healing Potion',1]],languages:['Common','Goblin','Kelish'],specials:['Expert Martial Weapons'],
   },

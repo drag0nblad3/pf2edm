@@ -1,5 +1,6 @@
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
+import {pairedMeleeHands} from './pairedHandOwnership';
 import { hasActionGrant } from '../imports/actionGrants';
 import {PAIRED_RECHARGE,pairedRechargeIssue,planPairedRecharge} from './pairedActivityRecharge';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} from './bosunPike';
@@ -10,7 +11,7 @@ import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
 import { applyChanges } from '../core/transactions';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity,startActivityStep,finishActivityStep,interruptActivity } from '../resolution/activities.mjs';
-import { canDualWield,combineStrikePackets,weaponReady,monkFlurryWeaponEligible } from '../../playerRules';
+import { combineStrikePackets,weaponReady,monkFlurryWeaponEligible } from '../../playerRules';
 import { cannotAct,hasCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
@@ -52,7 +53,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  const first=a.weapons.find(w=>w.id===weaponIds[0]),second=a.weapons.find(w=>w.id===weaponIds[1]);
  if(!first||!second||!weaponReady(a,first)||!weaponReady(a,second))return ['Selected weapons not ready'];
  if(id==='double-slice'||id==='twin-takedown'||id==='twin-feint'){
-   if(first.id===second.id||!canDualWield(first)||!canDualWield(second)||!a.heldWeaponHands||a.heldWeaponHands[first.id]!==1||a.heldWeaponHands[second.id]!==1||a.shieldHeld)return ['Requires a distinct melee weapon in each hand'];
+   if(!pairedMeleeHands(a,first,second))return ['Requires a distinct melee weapon in each hand'];
  }
  if(id==='flurry-of-blows'&&(!monkFlurryWeaponEligible(a,first)||!monkFlurryWeaponEligible(a,second)))return ['Flurry requires unarmed attacks or eligible Monastic Weaponry'];
  if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
