@@ -157,6 +157,7 @@ export type ExplorationMarkerKind =
   | 'climax';
 
 export interface ExplorationInlineDialogueOption extends FlagGate {
+  checkAction?: ExplorationHotspot['checkAction'];
   timeMinutes?:number;
   id: string;
   choice?: StoryChoiceSpec;
