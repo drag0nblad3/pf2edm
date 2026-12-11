@@ -1,3 +1,4 @@
+import type {Combatant} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
@@ -33,7 +34,7 @@ for(const [name,rank,level] of [['Ashen Wind',1,1],['Ashen Wind',3,5],['Horrific
   assert.equal(rolls,request.targetIds.length,'No damage or additional rolls');
   const expected=(ash||rank<5?[2,1,0,0]:[3,2,1,0])[index],condition=ash?'Sickened':'Frightened';
   for(const id of request.targetIds){
-   const actor=result.snapshot.state.find(a=>a.id===id)!;
+   const actor:Combatant=result.snapshot.state.find(a=>a.id===id)!;
    assert.equal(actor.currentHp,100);
    const applied=actor.conditions.find(c=>c.name===condition);
    assert.equal(applied?.value??0,expected,name+' '+degree);
@@ -41,7 +42,7 @@ for(const [name,rank,level] of [['Ashen Wind',1,1],['Ashen Wind',3,5],['Horrific
    assert.equal(actor.conditions.some(c=>c.name==='Fleeing'),!ash&&rank>=5&&degree==='criticalFailure');
   }
   for(const id of [outside.id,...(!ash?[ally.id]:[])]){
-   const actor=result.snapshot.state.find(a=>a.id===id)!;
+   const actor:Combatant=result.snapshot.state.find(a=>a.id===id)!;
    assert.equal(actor.currentHp,100);assert.deepEqual(actor.conditions,[]);
   }
  }

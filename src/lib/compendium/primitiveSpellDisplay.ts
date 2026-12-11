@@ -142,16 +142,21 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
   return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
- if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
+ if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
   return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:{criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}}};
  }
  const check=steps[0];
  if(!isRecord(check)||check.primitive!=='check.roll'||!isRecord(check.input)||check.input.kind!=='save'||check.input.statistic!==hit.sv||check.input.basic!==!!hit.b)return spell;
  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
+ let saveImmunity:SpellEntry['saveImmunity'];
  for(const step of steps.slice(1)){
   if(!isRecord(step)||!isRecord(step.input))return spell;
   const input=step.input;
+  if(row.allDegreeImmunity&&step.primitive==='composition.immunity-window'&&input.recipient==='recipient'&&input.sourceBinding==='owning-spell'&&input.outcomePolicy==='all-degrees'&&isRecord(input.duration)&&input.duration.value===1&&input.duration.unit==='minute'){
+   if(saveImmunity)return spell;
+   saveImmunity={sourceId:row.sourceId,scope:'all-casters',degrees:[...degrees],duration:{kind:'turns',actor:'caster',boundary:'start',remaining:10}};continue;
+  }
   if(step.primitive==='damage.combat-application'&&step.using==='save-degree'&&input.multiplierBinding==='basic-save-degree'&&input.formula===spell.damageFormula&&input.type===spell.damageType){
    table.criticalFailure.damageMultiplier=2;table.failure.damageMultiplier=1;table.success.damageMultiplier=.5;continue;
   }
@@ -162,7 +167,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
-   const timing=projectConditionTiming(d);if(!timing)return spell;
+   const timing=row.allDegreeImmunity&&d===null?{}:projectConditionTiming(d);if(!timing)return spell;
    const link=c.lifetimeBinding;
    let dependency:Pick<import('../../types/pf2e').SpellSaveOutcomeCondition,'expiresWhileCondition'|'expiresWithConditionName'>={};
    if(link!==undefined){
@@ -175,5 +180,6 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    outcome.conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing,...dependency});
   }
  }
- return {...spell,manualOnly:false,saveOutcomes:table,...(row.areaConditionOnly&&area?{rangeFt:row.rangeFt,areaRadiusFt:area.value}:{}),...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+ if(row.allDegreeImmunity&&!saveImmunity)return spell;
+ return {...spell,manualOnly:false,saveOutcomes:table,...(saveImmunity?{saveImmunity}:{}),...(row.areaConditionOnly&&area?{rangeFt:row.rangeFt,areaRadiusFt:area.value}:{}),...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
 }

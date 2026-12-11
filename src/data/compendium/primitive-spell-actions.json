@@ -53333,6 +53333,1648 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:fZPCv2VHuM2yPbC8",
+      "sourceFingerprint": "8e7be06f34016d7e45cef96dfe4eccfe40061a9caf8bbe3fdea7cb4d26d75ccf",
+      "name": "Deafness",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 100,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:9PR9y0bi4JPKnHPR",
+                    "name": "Deafened",
+                    "value": null,
+                    "duration": {
+                      "value": 1,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ]
+      },
+      "allDegreeImmunity": true
+    },
+    {
+      "sourceId": "spells:VosLNn2M8S7JH67D",
+      "sourceFingerprint": "fc650f829ffa4df3713839f1dd80577f545f0e38d944ccd6607a6d959b6a328c",
+      "name": "Blindness",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "incapacitation",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "divine",
+        "occult",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "fortitude",
+              "actor": "recipient",
+              "basic": false
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "criticalFailure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": null
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "failure"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "when": {
+                "degree": "success"
+              },
+              "then": [
+                {
+                  "primitive": "condition.apply",
+                  "input": {
+                    "recipient": "recipient",
+                    "conditionId": "conditions:XgEqL1kFApUbl5Z2",
+                    "name": "Blinded",
+                    "value": null,
+                    "duration": {
+                      "boundary": "start",
+                      "owner": "recipient",
+                      "turn": "next"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "primitive": "composition.immunity-window",
+            "input": {
+              "recipient": "recipient",
+              "sourceBinding": "owning-spell",
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              },
+              "outcomePolicy": "all-degrees"
+            }
+          }
+        ]
+      },
+      "allDegreeImmunity": true
     }
   ]
 }

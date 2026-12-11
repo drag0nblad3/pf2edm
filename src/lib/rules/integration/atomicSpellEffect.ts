@@ -1,3 +1,4 @@
+import {isImmuneToSpell} from './spellImmunity';
 import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
@@ -164,7 +165,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(!spell)throw Error('Effect spell unavailable');
    const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
    if(!caster||!target||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
-   if(spellEffectImmunity(target,spell).length)return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
+   if(spellEffectImmunity(target,spell).length||profile?.row.allDegreeImmunity&&isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
    if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
