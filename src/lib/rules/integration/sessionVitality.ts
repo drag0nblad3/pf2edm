@@ -1,4 +1,5 @@
 import {reviewedRecoveryLock,isReviewedQuicksilverGrant} from './reviewedMutagenLifecycle';
+import {reviewedTimedDoseExpiresWithin} from './timedConsumableEffects';
 import {illuminationGrant} from './illumination';
 import {persistentAfflictionCondition} from './afflictionConditions';
 import {nativeDiehardAcquisition} from './dyingState';
@@ -26,11 +27,12 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  const before=sessionVitality(pc,hp,conditions);
  if(before.dead||before.dying>0)return {hp:before.hp,maxHp:before.maxHp,conditions:[...conditions]};
  // An uninterrupted night exceeds every reviewed Quicksilver duration.
+ // The same elapsed interval also expires other validated short-duration doses.
  const rested=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction);
  const after=clearWounded(healHp(rested,healing),{kind:'rest',minutes:480});
  const next=conditions.flatMap(c=>{
   if(persistentAfflictionCondition(c))return [c];
-  if(isReviewedQuicksilverGrant(c)||illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
+  if(reviewedTimedDoseExpiresWithin(c,480*60)||illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
   if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
   return [c];
  });
