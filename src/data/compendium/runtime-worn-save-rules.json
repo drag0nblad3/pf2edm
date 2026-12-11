@@ -371,6 +371,29 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:cw3onzGfq0Ori5Mn",
+      "name": "Everair Mask (Lesser)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Highhelm",
+      "file": "equipment/everair-mask-lesser.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "fortitude"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inhaled",
+            "item:trait:poison"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:dtiYqfBG2BcLHX92",
       "name": "Assassin's Bracers (Type II)",
       "usage": "wornbracers",
@@ -490,6 +513,28 @@
           "value": 1,
           "predicate": [
             "inflicts:prone"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:kK0ClM2NkZYKVs2Z",
+      "name": "Sun Goggles",
+      "usage": "worneyepiece",
+      "invested": false,
+      "publication": "Pathfinder NPC Core",
+      "file": "equipment/sun-goggles.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inflicts:dazzled"
           ]
         }
       ],
