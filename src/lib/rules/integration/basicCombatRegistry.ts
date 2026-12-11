@@ -17,6 +17,7 @@ import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillAc
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
+import {scoutsChargeDefinition} from './scoutsCharge';
 import { suddenChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition,quickShotDefinition } from './quickDraw';
@@ -193,6 +194,7 @@ for(const definition of exemplarSparkDefinitions)registry.registerAction(definit
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(scoutsChargeDefinition);
 registry.registerAction(finalSurgeDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);

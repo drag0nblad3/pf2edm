@@ -58,6 +58,7 @@ export type DefenseBinding={
   definition:ActionDefinition;
   admit:(state:readonly Combatant[],context:EffectInvocation['action']['context'],geometry:StrikeGeometry)=>string|undefined;
   onCriticalFailure?:(id:string,actorId:string,targetId:string,geometry:StrikeGeometry)=>StateChange;
+  onDegree?:(id:string,actor:Combatant,target:Combatant,degree:DegreeOfSuccess)=>StateChange|undefined;
 };
 const sameJson=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 export function ownsRankedSkillSource(actor:Combatant,rule:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number}){
@@ -128,6 +129,8 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
         if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id)).length)continue;
+        const degreeChange=binding.onDegree?.(i.occurrenceId+':degree:'+tid,actor,target,degree);
+        if(degreeChange)changes.push(degreeChange);
         if(history){
           const condition=interactionHistoryCondition(actor.id,history);
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
