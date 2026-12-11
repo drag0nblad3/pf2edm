@@ -1,4 +1,4 @@
-import {prepareTemporaryMutagenGrant,temporaryMutagenSkillRules,temporaryMutagenActivationIssue} from './temporaryMutagenSkills';
+import {prepareTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 import {canApplyBestialMutagen} from './mutagenWeapons';
 import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
 import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
@@ -126,10 +126,10 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(!item)return 'Drink consumable unavailable or unsupported';
   const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;
   if(choiceRule){
-   if(!prepareTemporaryMutagenGrant(item,recipient,mutagenSkill))return 'Select an eligible source-bound mutagen skill with verified recipient proficiency';
-   return temporaryMutagenActivationIssue;
-  }
-  if(mutagenSkill!==undefined)return 'This item does not authorize an activation skill choice';
+   const choice=prepareTemporaryMutagenGrant(item,recipient,mutagenSkill);
+   if(!choice)return 'Select an eligible source-bound mutagen skill with verified recipient proficiency';
+   if(!timedConsumableGrant(item,g.nowSeconds,recipientId,choice))return 'Skill-choice mutagen requires a trusted elapsed clock and valid grant';
+  }else if(mutagenSkill!==undefined)return 'This item does not authorize an activation skill choice';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='cognitive'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyCognitiveMutagen(recipient)))return 'Cognitive mutagen requires verified carrying capacity and elapsed clock';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='bestial'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyBestialMutagen(recipient)))return 'Bestial mutagen requires verified unarmed attack statistics and elapsed clock';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='bendy-arm'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Bendy-Arm requires a trusted elapsed clock';
