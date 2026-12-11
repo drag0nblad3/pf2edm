@@ -78,7 +78,11 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
       : `Blessed ${d.championBlessingChoice[0].toUpperCase()}${d.championBlessingChoice.slice(1)}`;
   }
   if (d.clericDomain) c['Deity Domain'] = `${d.clericDomain.domain} (${d.clericDomain.deityId})`;
-  set('Sanctification', d.clericSanctification?.choice);
+  set('Sanctification', d.clericSanctification?.choice??d.championDeity?.sanctification);
+  set('Champion Deity',d.championDeity?.deityId);
+  set('Qi Spell',d.monkQiSpell);
+  set('Background Additional Lore',d.backgroundAdditionalLore);
+  set('Language Access',d.languageAccess);
   set('Voice of Nature', d.className === 'Druid' && druidOrder(d.className, d.subclassName) ? resolveDruidVoiceOfNature(d.druidVoiceOfNature, d.selectedFeats) : undefined);
   set('Order Explorer', d.druidExploredOrder);
   set('Witch Initial Hex', d.witchInitialHex);

@@ -34,10 +34,15 @@ export interface CharacterBuilderDraft {
   heritageSkillChoice?: SkillKey;
   naturalSkillChoices?: SkillKey[];
   additionalLanguages?: string[];
+  /** Declared regional familiarity / cultural exposure; never grants free languages. */
+  languageAccess?:string[];
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
   backgroundLore?:string;
+  backgroundAdditionalLore?:string;
+  monkQiSpell?:'Qi Rush'|'Inner Upheaval';
+  championDeity?:{deityId:string;sanctification:NonNullable<CharacterSheet['sanctification']>};
   backgroundTraining?:'acrobatics'|'athletics';
   trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;
