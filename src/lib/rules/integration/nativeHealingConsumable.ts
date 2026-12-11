@@ -1,5 +1,6 @@
 import {storedEnergyChoice} from './energyMutagenRules';
 import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
+import {strongestPersistentConditions,persistentDamageType,removePersistentDamageType} from './persistentDamage';
 import {prepareTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 import {canApplyBestialMutagen} from './mutagenWeapons';
 import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
@@ -163,6 +164,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const recipient=state.find(c=>c.id===recipientId)!;
   const mutagen=reviewedMutagen(item.equipmentSourceId);
   const natural=mutagen&&activeReviewedMutagens(recipient.conditions).length?dice[cursor++]:undefined;
+  const antivenom=item.equipmentSourceId==='equipment:N3jcmW5XzEJZQVtJ'&&strongestPersistentConditions(recipient.conditions).some(c=>persistentDamageType(c)==='poison');
+  const poisonRecovery=antivenom?resolveFlatCheck(10,()=>{const n=dice[cursor++];if(!Number.isSafeInteger(n)||n<1||n>20)throw Error('Missing antivenom recovery die');return n;}):undefined;
   if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
   const paid=state.map(c=>{
    if(c.id!==actorId)return c;
@@ -188,13 +191,14 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const after=withDrawback.find(c=>c.id===recipientId)!;
    ownedGrant={...grant,unrecoverableHp:Math.max(0,before.currentHp-after.currentHp)};
   }
-  const effected=ownedGrant?settleCombatConditionGrants(withDrawback,recipientId,[ownedGrant]):withDrawback;
+  const recovered=poisonRecovery?.success?withDrawback.map(c=>c.id===recipientId?{...c,conditions:removePersistentDamageType(c.conditions,'poison')}:c):withDrawback;
+  const effected=ownedGrant?settleCombatConditionGrants(recovered,recipientId,[ownedGrant]):recovered;
   const withMutagen=grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected;
   const temporary=chirurgeonDiscoveryTempHp(state,item);
   const withTemporary=temporary>0?withMutagen.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):withMutagen;
   const next=reconcileCombatMutation(state,withTemporary);
   assertRegenerationMutation(state,next,undefined,g.regeneration);
-  return {next,amount,restored:healed.restored,counteract:replacement?.outcome};
+  return {next,amount,restored:healed.restored,counteract:replacement?.outcome,poisonRecovery};
  }
  const apply=(state:Readonly<Combatant[]>,change:StateChange):Combatant[]=>{
   if(change.type==='consumable.pay'){
@@ -248,9 +252,10 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const roll=dieRollerFromRandom(rng),dice:number[]=[];
    if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
    if(reviewedMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
-   const {amount,restored,counteract}=settle(state,dice);
+   if(item.equipmentSourceId==='equipment:N3jcmW5XzEJZQVtJ'&&strongestPersistentConditions(state.find(c=>c.id===recipientId)!.conditions).some(c=>persistentDamageType(c)==='poison'))dice.push(roll(20));
+   const {amount,restored,counteract,poisonRecovery}=settle(state,dice);
    const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,...(mutagenSkill!==undefined?{mutagenSkill}:{}),dice,amount,restored}};
-   const event:RuleEvent={id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId,...(counteract?{counteract}: {})}};
+   const event:RuleEvent={id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId,...(counteract?{counteract}: {}),...(poisonRecovery?{poisonRecovery}: {})}};
    return {changes:[change],events:[event],trace:[]};
   },
   mutate:apply,
