@@ -1,4 +1,7 @@
 import {ExemplarSparkActions} from './ExemplarSparkActions';
+import {TAUNT,tauntModes} from '../lib/rules/integration/guardianActions';
+import {tauntRequest} from '../lib/rules/integration/guardianTauntAction';
+import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING} from '../lib/rules/integration/exemplarSpark';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
@@ -11,13 +14,22 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}) {
-  const { inspect, longPressProps, setCombatants, actionTab, actionQuery, setActionQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
+  const { boardStrikeGeometry, combatantSnapshot, dispatchBoardTransaction, pilotSequence, inspect, longPressProps, setCombatants, actionTab, actionQuery, setActionQuery, activeCombatant, activeActionsRemaining, selectedTarget, pushLog, spendActions, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, handleClassFeat, activeFeats, pinnedSet, togglePin, visibleFeats } = context;
   if(!activeCombatant)return null;
   return (<>
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
                             <ExemplarSparkActions context={context}/>
+                            {activeFeats.some(ft=>ft.publishedFeatSourceId===TAUNT)&&<div className="rounded border border-white/15 p-2 space-y-1">
+                              <div className="text-xs font-semibold">Taunt · 1 action</div>
+                              <div className="text-[10px] text-[#9CA3AF]">{selectedTarget?'Target: '+selectedTarget.name:'Select an enemy within 30 ft'}</div>
+                              <div className="flex flex-wrap gap-1">{tauntModes.map(mode=>{
+                                const geometry=boardStrikeGeometry(),request=selectedTarget?tauntRequest('preview:taunt:'+mode,activeCombatant.id,selectedTarget.id,mode):undefined;
+                                const preview=request&&previewBasicAction(combatantSnapshot,request,geometry);
+                                return <button key={mode} type="button" disabled={!request||!preview||preview.route!=='resolver'||!preview.result.allowed} className="rounded border border-white/20 px-2 py-2 text-xs capitalize disabled:opacity-40" onClick={()=>selectedTarget&&dispatchBoardTransaction(tauntRequest('board:taunt:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,mode),boardStrikeGeometry())}>{mode}</button>;
+                              })}</div>
+                            </div>}
                             <AlchemistOracleActions
                               actor={activeCombatant}
                               actionsRemaining={activeActionsRemaining}
@@ -88,7 +100,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING).map((ft) => (
+                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==TAUNT&&ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING).map((ft) => (
                                 <div key={ft.id} className="flex items-stretch gap-1">
                                   <button
                                     type="button"
