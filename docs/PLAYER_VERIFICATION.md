@@ -2,23 +2,25 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: 05ea0f452c4307795e0a9ee2b15b46fba6bb787d
+Input revision: b16117bba5fd888e8b7dcccad13601a715e9db58
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 9 | 0 |
-| changed | 1 | 0 |
+| baseline-pass-needs-case | 7 | 0 |
+| changed | 7 | 0 |
 | dedicated-scoped-pass-needs-case | 2 | 0 |
-| failed | 2 | 0 |
+| failed | 4 | 0 |
 | never | 84 | 788 |
 | scoped-pass-needs-case | 51 | 0 |
-| stale | 3399 | 210 |
+| stale | 3393 | 210 |
 
-Pending direct changes: 1
+Pending direct changes: 7
 
 ## Current failures and source-review blockers
+- feat:barbarian dedication: Error: Regression suite failed: tests/archetype-dedications.test.ts Error: Command failed: bun tests/archetype-dedications.test.ts
 - feat:lunge: Error: Unsafe test path tests/rules-atomic-strike.fighter-strikes.cases.ts
-- feat:orc ferocity: Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts
+- feat:medic dedication: Error: Regression suite failed: tests/archetype-dedications.test.ts Error: Command failed: bun tests/archetype-dedications.test.ts
+- spell:scramble body: Error: Linked persistent outcome requires native primitive composition
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.
