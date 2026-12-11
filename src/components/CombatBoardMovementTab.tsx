@@ -4,6 +4,7 @@ import {autonomousConstructAction} from '../lib/rules/integration/constructCompa
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
 import {reviewedSwimSpeed} from '../lib/rules/combat/waterMovement';
 import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
+import {timedConsumableJumpActivity} from '../lib/rules/integration/timedConsumableEffects';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import {
   addOrUpdateCondition,
@@ -38,7 +39,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                                     : 'bg-[#11141B] border-white/10 text-[#F3F4F6]'
                                 }`}
                               >
-                                <div className="font-semibold leading-tight truncate">{m.label}</div>
+                                <div className="font-semibold leading-tight truncate">{m.mode==='quick_jump'&&timedConsumableJumpActivity(activeCombatant.conditions)?'Long Jump (Elixir)':m.label}</div>
                                 <div className="text-[10px] text-[#9CA3AF] truncate">{m.shortDesc}</div>
                               </button>
                             ))}
