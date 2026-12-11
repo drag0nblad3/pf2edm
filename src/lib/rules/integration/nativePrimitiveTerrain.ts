@@ -42,7 +42,7 @@ export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|unde
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);
   const area=v.effect.scope==='action',targetId=area?context.actorId:v.targetId;
   if(!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(action))||!targetId||
-   (area?v.targetId!==undefined||context.targetIds.length!==0:v.effect.scope!=='target'||!context.targetIds.includes(targetId)))throw Error('Unbound terrain invocation');
+   (area?v.targetId!==undefined||action.target.kind!=='area':v.effect.scope!=='target'||!context.targetIds.includes(targetId)))throw Error('Unbound terrain invocation');
   const value=grant(state,action,v.effect,context.actorId,targetId,v.occurrenceId);
   grantCombatTerrain(state,g.encounter,value);
   return {instance,value,targetId,originId:context.actorId,area};

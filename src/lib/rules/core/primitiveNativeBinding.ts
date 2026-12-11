@@ -89,7 +89,7 @@ export class PrimitiveNativeRegistry<S,A>{
   const fanout=review.targetFanout==='independent';
   const target=review.action.target;
   const multi=target.min!==1||target.max!==1;
-  if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<1||target.max<target.min||target.max>128))
+  if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<(target.kind==='area'&&plan.operations.some(o=>o.type==='terrain.zone'&&o.scope==='action')?0:1)||target.max<target.min||target.max>128))
    fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
   const hasAction=plan.operations.some(o=>o.scope==='action'),hasTarget=plan.operations.some(o=>o.scope==='target');
   const mixed=multi&&hasAction&&hasTarget;
