@@ -108,21 +108,29 @@ for(const [root,range] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',30],['pat
 console.log('Three published campaign tremorsense roots share native imprecise Seek.');
 
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {constructChoiceOptions,constructCombatFacts} from '../src/lib/rules/integration/constructCompanion';
+import {constructChoiceOptions,constructCombatFacts,createPrototypeConstruct,BREAKTHROUGH_INNOVATION,REVOLUTIONARY_INNOVATION} from '../src/lib/rules/integration/constructCompanion';
 import {constructTremorsenseRange} from '../src/lib/rules/integration/impreciseGroundSense';
-{
+import {directClassFeatureRecords} from '../src/lib/compendium/directClassFeatureGrants';
+import {OFFENSIVE_BOOST} from '../src/lib/rules/integration/inventorOffensiveBoost';
+for(const level of [1,7,15] as const){
  const draft=createRecommendedDraft('Inventor',1);
- const choice=constructChoiceOptions.find(c=>c.extra==='Medium:slashing:sensory-array')!;
+ const choice=constructChoiceOptions.find(c=>c.extra==='Medium:slashing:'+(level===1?'sensory-array':'accelerated-mobility'))!;
  assert.ok(choice);
- const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c)});
- const prototype=sheet.companions?.find(c=>c.constructPrototype);assert.ok(prototype);
+ const picks=draft.taggedClassChoices!.map(c=>c.flag==='innovation'?{...c,value:choice.label}:c);
+ const base=buildCharacterSheetFromDraft({...draft,taggedClassChoices:picks});
+ const original=base.companions?.find(c=>c.constructPrototype);assert.ok(original);
+ const selected=level===1?picks:[...picks,{sourceId:BREAKTHROUGH_INNOVATION,flag:'breakthroughModification',value:level===7?'Sensory Array':'Durable Construction'},...(level===15?[{sourceId:OFFENSIVE_BOOST,flag:'offensiveBoostDamage',value:'Ignition (fire)'},{sourceId:REVOLUTIONARY_INNOVATION,flag:'revolutionaryModification',value:'Sensory Array'}]:[])];
+ const feats=directClassFeatureRecords('Inventor',level,selected).records;
+ const prototype=createPrototypeConstruct(original.id,original.name,level,choice.choice,0,level===7?'sensory-array':level===15?'durable-construction':undefined,level===15,level===15?'sensory-array':undefined);
+ const sheet={...base,level,feats,companions:[prototype]};
  assert.equal(prototype.vision,'darkvision');
- const owner:Combatant={...a,id:'comb-pc-'+sheet.id,side:'pc',className:'Inventor',level:1,feats:sheet.feats,monsterSaveRoot:undefined,sourceEnemyId:undefined,abilities:[],conditions:[],x:0,y:1};
- const comp:Combatant={...a,...constructCombatFacts(sheet,prototype),id:'comb-comp-'+prototype.id,side:'pc',masterCombatantId:owner.id,companionKind:'minion',level:1,commandedThisTurn:true,actionsRemaining:2,monsterSaveRoot:undefined,sourceEnemyId:undefined,abilities:[],perception:prototype.perception,currentHp:prototype.maxHp,maxHp:prototype.maxHp};
+ const owner:Combatant={...a,id:'comb-pc-'+sheet.id,side:'pc',className:'Inventor',level,feats:sheet.feats,monsterSaveRoot:undefined,sourceEnemyId:undefined,abilities:[],conditions:[],x:0,y:1};
+ const comp:Combatant={...a,...constructCombatFacts(sheet,prototype),id:'comb-comp-'+prototype.id,side:'pc',masterCombatantId:owner.id,companionKind:'minion',level,commandedThisTurn:true,actionsRemaining:2,monsterSaveRoot:undefined,sourceEnemyId:undefined,abilities:[],perception:prototype.perception,currentHp:prototype.maxHp,maxHp:prototype.maxHp};
  const target:Combatant={...t,side:'enemy',conditions:[{name:'Undetected',vsId:comp.id}]};
  const geometry={...sightGeometry,strike:{...sightGeometry.strike,turnOwnerId:owner.id}};
  assert.equal(constructTremorsenseRange(comp,[owner,comp]),30);
  assert.equal(constructTremorsenseRange(comp,[comp]),undefined);
+ if(level>1)assert.equal(constructTremorsenseRange({...comp,level:level-1},[owner,comp]),undefined);
  const state=[owner,comp,target];
  assert.equal(packSeekCandidates(comp,state,geometry.strike)[0]?.precise,false);
  const request=packSeekRequest('construct-seek',comp.id);
