@@ -1,3 +1,4 @@
+import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
@@ -136,6 +137,7 @@ export function mutate(state: Readonly<Combatant[]>, change: StateChange,regener
 }
 /** Reviewed source eligibility is independent of the ledger policy. */
 export function reviewedReadinessWeapon(actor:Combatant,id:string){
+ if(id===REFILL_RESERVOIR)return reservoirWeapon(actor);
  if(id===DOCKHAND_DRAW_BOTTLE){const w=reviewedCarriedThrow(actor);return w&&!isPublishedPhysicalThrowId(w.id)?w:undefined;}
  return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):publishedReloadWeapon(actor,id);
 }
@@ -179,7 +181,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===OBJECT_TERRAIN_CHANGE)return applyObjectItemChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
-    (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):publishedReloadIssue(actor,id,clock));
+    (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):id===REFILL_RESERVOIR?reservoirRefillIssue(actor):publishedReloadIssue(actor,id,clock));
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change,regeneration);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);

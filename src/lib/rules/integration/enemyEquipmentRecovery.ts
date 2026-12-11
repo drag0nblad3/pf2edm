@@ -1,3 +1,4 @@
+import {reservoirRefillRequest} from './strikeAffliction';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {normalizeTraits} from '../traits/traitRegistry';
@@ -18,6 +19,7 @@ export function ordinaryEnemyReload(w:Combatant['weapons'][number]):boolean{
 /** Preserve exact source routes; ordinary NPC reloads use the same native
  * equipment action as PCs, with no invented ammunition inventory. */
 export function enemyReloadRequest(id:string,actor:Combatant,weapon:Combatant['weapons'][number]):ActionRequest|undefined{
+ const refill=reservoirRefillRequest(id,actor,weapon);if(refill)return refill;
  if(actor.side!=='enemy'||![1,2].includes(weapon.reload))return;
  if(isPublishedReloadWeaponId(weapon.id))return weapon.reload===1?publishedReloadRequest(id,actor,weapon.id):undefined;
  if(weapon.id===GUARD_CROSSBOW_ID)return weapon.reload===1?guardReloadRequest(id,actor.id):undefined;

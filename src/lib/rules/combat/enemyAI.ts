@@ -1,3 +1,4 @@
+import {reservoirWeapon,reservoirRefillIssue} from '../integration/strikeAffliction';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
@@ -155,6 +156,8 @@ export function decideEnemyAction(
   const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
   if(parry)return {type:'parry',weapon:parry};
   const canAttack=enemy.attacksThisTurn<profile.attackLimit;
+  const reservoir=reservoirWeapon(enemy);
+  if(reservoir?.loaded===false&&enemy.actionsRemaining>=2&&canAttack&&nativeGeometry?.strike&&!reservoirRefillIssue(enemy)&&!npcRangedThreat(enemy,allCombatants,tileMap)&&livePcs.some(t=>withinCreatureReach(enemy,t,meleeReachFt(enemy,reservoir))))return {type:'reload',weapon:reservoir};
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
   const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{
     // Mindless creatures attack whatever is closest.
