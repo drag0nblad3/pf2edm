@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {ConditionInstance,ConsumableItem} from '../src/types/pf2e';
-import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {sereneMutagenTiers,sereneGrant,sereneSpellDamageFormula,sereneSharedSpellDamage} from '../src/lib/rules/integration/sereneMutagenRules';
 import {damageFormulaDice,damageFormulaWithPerDiePenalty,adjustRolledDamagePerDie} from '../src/lib/rules/resolution/damagePerDie';
 import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveEffectSave,applySaveFeatures,getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
@@ -9,7 +9,8 @@ import {rollSpellDamagePackets,scaleBasicPackets} from '../src/lib/spellEffects'
 import {rollFormula} from '../src/lib/pf2eRules';
 import {rollAllocatedProjectiles} from '../src/lib/rules/integration/spellAllocation';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import {isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {routeNativeHealingConsumable,isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 assert.equal(damageFormulaDice('2d6+1d4+3'),3);
 assert.equal(damageFormulaWithPerDiePenalty('2d6+1d4+3',1),'2d6+1d4+3-3');
@@ -23,8 +24,16 @@ const clear={...hero,conditions:[],feats:[],className:undefined,skills:{medicine
 for(const [id,d] of Object.entries(sereneMutagenTiers)){
  const source=lookupEquipment(id)!;
  const item:ConsumableItem={id:'serene',name:source.n,equipmentSourceId:id,category:'elixir',quantity:1,usedThisSession:0};
- assert.equal(isNativeDrinkConsumable(item),false);
- const effect:ConditionInstance={name:'Consumable Effect',sourceId:id,applicationId:'activation:preventive-dose',value:d.value,expiresAtSeconds:120+d.seconds};
+ assert.equal(isNativeDrinkConsumable(item),true);
+ const owner={...clear,sourceCharacterId:'serene-owner',consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1 as const,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120},snapshot=initialCombatantSnapshot([owner]);
+ const activation=routeNativeHealingConsumable(snapshot,'serene:'+id,owner.id,item.id,g,{next:()=>{throw Error('Uncontested Serene rolled');}});
+ if(activation.kind!=='native'||activation.result.status!=='completed')throw Error('Serene activation failed '+id);
+ const after=activation.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,owner.actionsRemaining-1);assert.equal(after.consumables?.[0].usedThisSession,1);
+ const effect=after.conditions.find(c=>c.sourceId===id)!;
+ assert.equal(effect.expiresAtSeconds,120+d.seconds);assert.equal(effect.value,d.value);
+ assert.equal(routeNativeHealingConsumable(snapshot,'serene:no-clock:'+id,owner.id,item.id,{...g,nowSeconds:undefined},{next:()=>0.5}).kind,'unsupported');
  assert.equal(sereneGrant({...effect,value:99}),undefined);
  const active={...clear,conditions:[effect]};
  for(const sk of ['medicine','nature','religion','survival'] as const)assert.equal(resolveCombatSkillCheck(active,sk).total-resolveCombatSkillCheck(clear,sk).total,d.value);
@@ -52,4 +61,4 @@ for(const [id,d] of Object.entries(sereneMutagenTiers)){
  const expired=advanceElapsedConditions(active.conditions,120+d.seconds);
  assert.equal(sereneSpellDamageFormula(expired,'2d6'),'2d6');
 }
-console.log('Staged Serene: exact four-tier check modifiers, mental degrees, offensive DC, damage-only per-die scaling and shared healing isolation; native activation remains blocked');
+console.log('Serene: native paid activation, exact four-tier check modifiers, mental degrees, offensive DC, damage-only per-die scaling and shared healing isolation');

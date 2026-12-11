@@ -1,3 +1,4 @@
+import {reviewedMutagen} from './rules/integration/reviewedMutagenLifecycle';
 import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
 import {torchStock} from './torchStock';
@@ -305,10 +306,11 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   if(input.equipmentSourceId && (!exact || normItemName(exact.n)!==normItemName(cleanName))) return {ok:false,reason:'Selected equipment identity does not match the item name.'};
   const rec = exact ?? lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
   const choiceRule=exact?.id&&Object.hasOwn(temporaryMutagenSkillRules,exact.id)?temporaryMutagenSkillRules[exact.id]:undefined;
-  if(choiceRule&&input.category&&input.category!=='consumable'||choiceRule&&input.carryState==='worn')return {ok:false,reason:'Mutagen doses must be consumables, held or stowed.'};
+  const mutagenDose=!!choiceRule||reviewedMutagen(exact?.id)?.family==='serene';
+  if(mutagenDose&&input.category&&input.category!=='consumable'||mutagenDose&&input.carryState==='worn')return {ok:false,reason:'Mutagen doses must be consumables, held or stowed.'};
   if(input.mutagenCreationSkill!==undefined&&choiceRule?.phase!=='creation')return {ok:false,reason:'Creation choice is not authorized for this exact item.'};
   if(choiceRule?.phase==='creation'&&!input.mutagenCreationSkill)return {ok:false,reason:'Choose the skill fixed when this Cognitive dose was created.'};
-  const category = choiceRule?'consumable':input.category ?? inferCategoryFromRecord(cleanName, rec);
+  const category = mutagenDose?'consumable':input.category ?? inferCategoryFromRecord(cleanName, rec);
   const carryState = input.carryState ?? (category === 'armor' || category === 'worn' ? 'worn' : 'stowed');
   const hands = input.hands ?? (carryState === 'held' ? inferHandsFromUsage(rec?.usage) || 1 : undefined);
   const wornSlot =
@@ -353,7 +355,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
 
   const creationChoice=choiceRule?.phase==='creation'?createdMutagenChoice(exact!.id,'mutagen-'+newEntry.id,input.mutagenCreationSkill):undefined;
   if(choiceRule?.phase==='creation'&&!creationChoice)return {ok:false,reason:'Invalid source-bound Cognitive creation skill.'};
-  const mutagen:ConsumableItem|undefined=choiceRule?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{})}:undefined;
+  const mutagen:ConsumableItem|undefined=mutagenDose?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{})}:undefined;
   if(mutagen){newEntry.linkedConsumableId=mutagen.id;newEntry.category='consumable';newEntry.hands=1;}
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
