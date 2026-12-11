@@ -12,6 +12,8 @@ import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {boardPaidAuraCensus,savedPaidAuraCensus,restoredBoardPaidAuras} from '../src/lib/rules/integration/boardPaidAuraCheckpoint';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {planCastExecution} from '../src/lib/rules/integration/spellCastResources';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
@@ -41,6 +43,15 @@ assert.deepEqual(savedPaidAuraCensus(raw,6),boardPaidAuraCensus(snapshot,1,6));
 decodeEncounterCheckpoint(raw,'bless-board',undefined,undefined,undefined,undefined,undefined,undefined,arena,undefined,undefined,savedPaidAuraCensus(raw,6));
 assert.deepEqual(restoredBoardPaidAuras(snapshot,arena,1,6),authority);
 assert.throws(()=>decodeEncounterCheckpoint(raw,'bless-board',undefined,undefined,undefined,undefined,undefined,undefined,arena,undefined,undefined,undefined),Error,'aura children need the census');
+// Kyra's last action: a primitive spell (Guidance) still runs inside the aura.
+const guidance=buildCastOptions(kyra).find(o=>o.usable&&o.spell.name==='Guidance')!;
+const guidanceSelection={actorId:kyra.id,optionKey:guidance.key,rank:guidance.defaultRank??guidance.spell.rank,actionCost:1 as const};
+const guidancePlan=planCastExecution(snapshot.state.find(a=>a.id===kyra.id)!,guidanceSelection);
+assert.ok(guidancePlan.ok);
+const guided=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('board:spell-composition:2',guidanceSelection,valeros.id),snapshot.revision,g(kyra.id,1,6,{reviewedAuras:authority}).strike!,new SeededRandom(9),guidancePlan.spell);
+assert.equal(guided.status,'completed',JSON.stringify(guided).slice(0,500));
+assert.ok(guided.snapshot.state.find(a=>a.id===valeros.id)!.conditions.some(c=>c.name==='Guidance'));
+assert.equal(stackModifiers(liveCompiledModifiers(guided.snapshot.state.find(a=>a.id===valeros.id)!,'attack',undefined,reviewedAuraCheckClock(guided.snapshot.state,arena,tileMap,authority))).total,1,'Bless membership kept');
 // Valeros's turn: a Strike with the board's windows on reads the +1.
 const strike=dispatchCombatAction(snapshot,strikeRequest('board:strike:1',valeros.id,foe.id,valeros.weapons[0].id),snapshot.revision,g(valeros.id,1,6,{reviewedAuras:authority}),new SeededRandom(5));
 assert.equal(strike.route.route,'resolver');
