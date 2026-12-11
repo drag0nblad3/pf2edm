@@ -17,6 +17,18 @@ const labels:Record<string,string>={
  'fortune:ancestry-save:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
 };
+/** Decode only the server-created Intercept choice for display. The
+ * authoritative reaction window still validates the opaque ID on resume. */
+function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
+ const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
+ const name=state.find(a=>a.id===choice.reactorId)?.name??'Guardian';
+ try{
+  const parts=JSON.parse(choice.id);
+  if(Array.isArray(parts)&&parts.length===6&&['step','stride'].includes(parts[3])&&Number.isSafeInteger(parts[4])&&Number.isSafeInteger(parts[5]))return name+' — '+(parts[3]==='step'?'Step':'Stride')+' to ('+(parts[4]+1)+', '+(parts[5]+1)+') and intercept';
+ }catch{}
+ return name+' — '+base;
+}
 export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const pending=snapshot.pending;
  if(!pending)return null;
@@ -33,7 +45,7 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
    rootActorName:rootActor?.name??'Creature',actionId:pending.request.actionId,
    roll,actionLabel,
    position:rootActor?{x:rootActor.x,y:rootActor.y}:undefined,
-   choices:pending.choices.map(c=>({id:c.id,label:labels[c.actionId]??c.actionId,actionId:c.actionId}))};
+   choices:pending.choices.map(c=>({id:c.id,label:reactionLabel(c,pending.workingState),actionId:c.actionId}))};
 }
 /** IDs are bound to the observed window, not to any mutable selected unit. */
 export function combatPromptDecision(prompt:NonNullable<ReturnType<typeof pendingCombatPrompt>>,choiceId:string|null):ReactionDecision{
