@@ -1,3 +1,5 @@
+import {advanceConstructBreakage} from './constructVitality';
+import {grantGuardianTurnReaction} from './guardianReactionTime';
 import {advanceCombatOwnedEffects} from './liveCompiledEffects';
 import {advanceCombatTerrain} from './temporaryBattlefieldTerrain';
 import {encounterRoundSeconds} from './encounterTime';
@@ -27,10 +29,11 @@ export interface TurnBoundaryGeometry {
  sizeGeometry?:SizeGeometry;
  auraGeometry?:{encounter:CombatEncounterData;lightSources:MapLightSource[];darknessZones:DarknessZone[]};
  encounterStartSeconds?:number;
+ encounterId?:string;
 }
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
-export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[])=>Combatant[]){
+export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[])=>Combatant[]){
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const terrainBoundary=(state:Combatant[],ids:readonly string[],phase:'start'|'end')=>{
@@ -79,6 +82,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
     const state=(()=>{
       const mapped = prev.map((c, idx) => {
         let updated = c.compositionUsedThisTurn?{...c,compositionUsedThisTurn:false}:c;
+        if(wrapped)updated=advanceConstructBreakage(updated,1);
         // Hex limit is per active creature's turn, not per witch's round.
         if(updated.hexCastThisTurn)updated={...updated,hexCastThisTurn:false};
         if(c.firstRoundActive===true&&wrapped)updated={...updated,firstRoundActive:false};
@@ -179,7 +183,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
-      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:recoverLiveActorTurn(c)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:recoverLiveReaction(c)}:c);
+      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGuardianTurnReaction(recoverLiveActorTurn(c),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
