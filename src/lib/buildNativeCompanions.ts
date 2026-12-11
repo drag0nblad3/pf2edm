@@ -1,3 +1,4 @@
+import {createPrototypeConstruct,selectedConstructChoice} from './rules/integration/constructCompanion';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat } from './pf2eCompanions';
@@ -22,7 +23,10 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
   const companionKind=order?.companion ?? exploration?.order.companion ?? draft.companionKind;
   const attachCompanion=order && lvl<=3 ? Boolean(order.companion||exploration?.order.companion) : draft.attachCompanion || Boolean(order?.companion);
   const rangerCompanion=rangerAnimalCompanionGranted(draft);
-  if(cls.name==='Witch'){
+  const construct=selectedConstructChoice({id:'builder:construct',className:cls.name,level:lvl,feats});
+  if(construct){
+    companions.push(createPrototypeConstruct('comp-construct-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),draft.companionName||'Prototype',lvl,construct));
+  }else if(cls.name==='Witch'){
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
     companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
   }else if(rangerCompanion){
@@ -63,7 +67,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
   for (const c of dedications.companions) {
     if (c.kind === 'familiar') {
       if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
-    } else if (!companions.some((x) => x.kind === 'animal_companion')) {
+    } else if (!construct&&!companions.some((x) => x.kind === 'animal_companion')) {
       // Dedication companions start young; a Mature ... Companion archetype feat grows them.
       companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
         name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
