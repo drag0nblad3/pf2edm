@@ -67,7 +67,7 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
   for (const c of dedications.companions) {
     if (c.kind === 'familiar') {
       if (!companions.some((x) => x.kind === 'familiar')) companions.push(createFamiliar(lvl, ac, draft.companionKind === 'familiar' && draft.companionName ? draft.companionName : 'Pip'));
-    } else if (!construct&&!companions.some((x) => x.kind === 'animal_companion')) {
+    } else if (!companions.some((x) => x.kind === 'animal_companion')) {
       // Dedication companions start young; a Mature ... Companion archetype feat grows them.
       companions.push(createAnimalCompanion(draft.companionKind === 'animal_companion' ? draft.companionSubtype : 'Wolf', lvl, {
         name: draft.companionKind === 'animal_companion' && draft.companionName ? draft.companionName : undefined,
