@@ -1,4 +1,4 @@
-import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
+import {explorationTemporaryLores,mutagenLoreSubject,projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {resolveWornItemModifier} from '../imports/wornItemModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -41,5 +41,7 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
 /** Lore uses Intelligence. Require a known Lore and attribute-only base,
  * just as with standard skills; never infer a missing Lore or raise rank. */
 export function explorationLoreModifier(actor:CharacterSheet,lore:CharacterSheet['lores'][number]):number{
- return lore.modifier+untrainedAttributeBonus(actor,lore.profRank,lore.modifier,actor.attributes?.int);
+ const subject=mutagenLoreSubject(lore.name),matches=subject?explorationTemporaryLores(actor).filter(l=>mutagenLoreSubject(l.name)===subject):[];
+ const effective=matches.length===1?matches[0]:lore;
+ return effective.modifier+untrainedAttributeBonus(actor,effective.profRank,effective.modifier,actor.attributes?.int)+stackModifiers(timedConsumableSkillModifiers(actor.persistentConditions??[],'lore','recall-knowledge')).total;
 }

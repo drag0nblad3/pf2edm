@@ -1,4 +1,4 @@
-import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
+import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
 import {creatureDistanceFt} from './gridGeometry';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
@@ -177,7 +177,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // Lore subjects are explicit encounter facts or exact taxonomy matches.
   // An evocative creature display name, subtitle, or arbitrary word overlap
   // cannot authorize a reduced DC.
-  for (const lore of actor.lores ?? []) {
+  for (const lore of combatTemporaryLores(actor)) {
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
     const universal=subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
@@ -203,7 +203,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // the rolled modifier. Keep normal choices first (no hidden DC-based default).
   const fixedOptions=options.flatMap(opt=>{
     const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,projectCombatTemporarySkill(actor,opt.id.slice(6) as SkillKey)?.rank??actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
-      loreAssuranceResult(actor,opt.label);
+      loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},opt.label);
     return fixedTotal===undefined?[]:[{...opt,id:'assurance:'+opt.id,label:opt.label+' · Assurance',modifier:0,fixedTotal,notes:undefined}];
   });
   // Sort by effective advantage: modifier - dcAdjustment (higher is better!)
@@ -229,8 +229,8 @@ export function automaticRecallOption(actor:Combatant,option:RecallSkillOption,c
   return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&assuranceResult(actor,skill,actor.level,rank)===option.fixedTotal;
  }
  if(option.id.startsWith('assurance:lore:')){
-  const name=option.id.slice('assurance:lore:'.length),lores=actor.lores?.filter(l=>l.name===name)??[];
-  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&loreAssuranceResult(actor,name)===option.fixedTotal;
+  const name=option.id.slice('assurance:lore:'.length),lores=combatTemporaryLores(actor).filter(l=>l.name===name);
+  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},name)===option.fixedTotal;
  }
  return false;
 }
@@ -319,7 +319,7 @@ function resolveRecallKnowledgeInner(
   const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   const selectedId=current.id.replace(/^assurance:/,'');
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
-  const matchingLore=loreName===undefined?[]:(actor.lores??[]).filter(l=>l.name===loreName);
+  const matchingLore=loreName===undefined?[]:combatTemporaryLores(actor).filter(l=>l.name===loreName);
   const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
   const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
   const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
