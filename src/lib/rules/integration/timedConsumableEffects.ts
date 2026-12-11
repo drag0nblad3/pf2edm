@@ -4,7 +4,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 
 // Reviewed archive activation rows. The native healing primitive owns the
 // HP change, the elapsed clock owns expiry, and the numeric stack owns bonuses.
-type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true};
+type DoseDefinition={formula?:string;bonus:number;seconds:number;traits:readonly string[];fortitudeOnly?:true;landSpeed?:true;resistanceType?:string;darkvision?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;targetingRange?:number;swimSpeed?:number};
 const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:hDLbR56Id2OtU318':{formula:'1d6',bonus:1,seconds:600,traits:['disease','poison']},
  'equipment:TZUskLT7yvP7N2co':{formula:'3d6+6',bonus:1,seconds:600,traits:['disease','poison']},
@@ -44,6 +44,8 @@ const definitions:Readonly<Record<string,DoseDefinition>>={
  'equipment:zM9VX3QwM81DzDUA':{bonus:1,seconds:3600,traits:[],willBonus:true,fearBonus:2},
  'equipment:oCuwJ9IUDAuzsUwa':{bonus:2,seconds:3600,traits:[],willBonus:true,fearBonus:3},
  'equipment:sWPkbSlWAEAStBqD':{bonus:3,seconds:3600,traits:[],willBonus:true,fearBonus:4,fearSuccessUpgrade:true},
+ 'equipment:bQPRKEpnLakJBAAh':{bonus:1,seconds:60,traits:[],targetingRange:30},
+ 'equipment:zcJgT5RS8p2MEbOB':{bonus:20,seconds:600,traits:[],swimSpeed:20},
 };
 export function healingDoseEffect(item:ConsumableItem){
  const source=item.equipmentSourceId;
@@ -58,7 +60,7 @@ export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
  // do not silently consume them or execute only their bonus.
- return !!id&&(id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
+ return !!id&&(id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||['equipment:V2TUEoiDwJ125qzN','equipment:dzfmP3WsA15puenS','equipment:ywYt2SyZaV95KcZH','equipment:2hc1EEcb3pfr7Hac','equipment:i4D4B7tpYv9vMvQY'].includes(id)||Object.hasOwn(definitions,id)&&!definitions[id].formula);
 }
 export function hasReviewedHealingDoseEffectSource(item:ConsumableItem){
  return !!item.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId);
@@ -103,4 +105,15 @@ export function timedConsumableDarkvision(conditions:readonly ConditionInstance[
 }
 export function timedConsumableFearSuccessUpgrade(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.fearSuccessUpgrade===true);
+}
+
+/** Range-scoped targeting replacement changes the flat check only, never
+ * detection state, guessed-space requirements, line of effect or Seek. */
+export function timedConsumableTargetingDC(conditions:readonly ConditionInstance[],distanceFt:number,dc:0|3|5|9|11,hidden:boolean):0|3|5|9|11{
+ if(!Number.isFinite(distanceFt)||distanceFt<0||!conditions.some(c=>{const d=reviewedGrant(c);return d?.targetingRange!==undefined&&distanceFt<=d.targetingRange;}))return dc;
+ return hidden?(dc>5?5:dc):0;
+}
+export function timedConsumableSwimSpeed(conditions:readonly ConditionInstance[]):number|undefined{
+ const values=conditions.flatMap(c=>{const n=reviewedGrant(c)?.swimSpeed;return n===undefined?[]:[n];});
+ return values.length?Math.max(...values):undefined;
 }

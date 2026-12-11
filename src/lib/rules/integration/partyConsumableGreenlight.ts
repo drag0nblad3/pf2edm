@@ -1,3 +1,5 @@
+import {getTargetVisibilityState} from '../combat/visibility';
+import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {effectiveRageVision} from '../../playerRules';
 import {resolveEffectSave,applySaveFeatures} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -127,6 +129,14 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     }
     if(def.resistanceType&&!projectPacketDefenses(t).resistances.some(r=>r.type===def.resistanceType&&r.value>=def.bonus))issues.push('probe:timed-dose-resistance');
     if(def.darkvision&&effectiveRageVision({...t,vision:'normal'})!=='darkvision')issues.push('probe:timed-dose-darkvision');
+    if(def.swimSpeed&&reviewedSwimSpeed(t)!==def.swimSpeed)issues.push('probe:timed-dose-swim-speed');
+    if(def.targetingRange){
+     const observer={...t,vision:'normal' as const,conditions:[expected],x:0,y:0,zFt:0,size:'Medium' as const};
+     const foe={...observer,id:'timed-dose-concealed',side:'enemy' as const,conditions:[{name:'Concealed' as const}],x:1};
+     const bright={...g.encounter,ambientLight:'bright' as const};
+     const view=(x:number)=>getTargetVisibilityState(observer,{...foe,x},bright,new Map(),[],[]);
+     if(view(1).flatCheckDC!==0||view(1).state!=='concealed'||view(8).flatCheckDC===0)issues.push('probe:timed-dose-targeting-range');
+    }
     if(def.willBonus&&def.fearBonus){
      const isolated={...t,conditions:[expected],wornSaveAcquisition:undefined,wornSaveState:undefined,feats:[],className:undefined,hasBravery:false,compiledEffects:undefined};
      const clear={...isolated,conditions:[]};
