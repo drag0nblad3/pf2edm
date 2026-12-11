@@ -1,3 +1,4 @@
+import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSpeedModifiers,timedConsumableClimbSpeed,timedConsumableSwimEqualsLand,timedConsumableAllSpeedModifiers} from '../integration/timedConsumableEffects';
 import {constructClimbSpeed,constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
@@ -79,7 +80,8 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
-  const climbSpeed=mode==='climb'?constructClimbSpeed(actor):undefined;
+  const climbAlternatives=mode==='climb'?[constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING)].filter((n):n is number=>n!==undefined):[];
+  const climbSpeed=climbAlternatives.length?Math.max(...climbAlternatives):undefined;
   const consumableClimb=mode==='climb'?timedConsumableClimbSpeed(actor.conditions):undefined;
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?(climbSpeed===undefined?consumableClimb:Math.max(climbSpeed,consumableClimb??0)):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
