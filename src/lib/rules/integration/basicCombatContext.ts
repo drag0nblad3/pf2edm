@@ -1,3 +1,4 @@
+import {MONSTER_SCAMPER} from './publishedScamper';
 import {combatRepairIds} from './combatRepair';
 import {RESUSCITATE} from './nativeResuscitate';
 import {TREAT_POISON} from './nativePoisonTreatment';
@@ -130,7 +131,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
     }
     if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
-    if(d.id===SCAMPER){
+    if(d.id===SCAMPER||d.id===MONSTER_SCAMPER){
       if(typeof r.choices?.x==='number')facts['scamper.x']=r.choices.x;
       if(typeof r.choices?.y==='number')facts['scamper.y']=r.choices.y;
     }
