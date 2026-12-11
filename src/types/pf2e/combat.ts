@@ -255,6 +255,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicitly authored fordable water; never infer depth from tile elevation or label. */
+  shallowWater?: true;
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
