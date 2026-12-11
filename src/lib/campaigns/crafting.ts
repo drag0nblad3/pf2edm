@@ -5,6 +5,7 @@ import {canParticipate,sessionSkillModifiers} from './challengeChecks';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {getLevelDC} from '../pf2eRules';
 import {merchantCopper} from './merchantAccounting';
+import {specialtyCraftingChoice} from '../rules/exploration/skillTrainingFeats';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {resolveCraftTask} from '../rules/exploration/craft';
 import {stackModifiers} from '../rules/resolution/modifiers';
@@ -59,7 +60,7 @@ export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){
  const ordinary=toolkitCheckModifier(pc,'crafting',ownedToolkit([pc],'craft'));
  const rank=pc.skills?.crafting?.profRank??0,specialty=specialties[item.id];
  if(!craftable(item,pc)||!specialty||rank<2||!pc.feats?.some(feat=>
-  ownsActionSource({...pc,feats:[feat]},specialtySource)&&feat.extra?.trim().toLowerCase()===specialty))return ordinary;
+  ownsActionSource({...pc,feats:[feat]},specialtySource)&&specialtyCraftingChoice(feat.name,feat.extra)===specialty))return ordinary;
  const candidates=sessionSkillModifiers(pc,'crafting');
  const withSpecialty=stackModifiers([...candidates,{source:specialtySource,type:'circumstance',value:rank>=6?2:1}]).total;
  return ordinary+withSpecialty-stackModifiers(candidates).total;
