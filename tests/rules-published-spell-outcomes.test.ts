@@ -233,7 +233,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(ash.rangeFt,120);
    for(const [i,degree] of degrees.entries()){
      const result=resolveSpellSaveOutcome(ash,degree,[],{...context,casterLevel:rank*2,spellDC:23});
-     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:i-1,spellDC:23}]);
+     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:i-1,spellDC:23,counteractTarget:{kind:'spell',rank,dc:23}}]);
      assert.deepEqual(result.packets,[]);
    }
  }
@@ -244,7 +244,7 @@ console.log('Player Core spell migration: condition-only spells, no damage roll,
    assert.equal(vomit.targetType,'aoeCone');
    for(const [i,degree] of degrees.entries()){
      const result=resolveSpellSaveOutcome(vomit,degree,[],{...context,spellDC:19});
-     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:1,spellDC:19}]);
+     assert.deepEqual(result.conditions,i<2?[]:[{name:'Sickened',value:1,spellDC:19,counteractTarget:{kind:'spell',rank,dc:19}}]);
    }
    assert.deepEqual(resolveSpellSaveOutcome(vomit,'failure',[],context).conditions,[{name:'Sickened',value:1}]);
  }

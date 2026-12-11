@@ -73,6 +73,7 @@ for(const [name,rank,tradition,focus,expected] of [['Enfeeble',1,'arcane',false,
  assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
  assert.equal(result.snapshot.state[0].attacksThisTurn,0,name);
  if(expected)assert.ok(result.snapshot.state[1].conditions.some(c=>c.name===expected),name);
+ if(expected&&['Enfeebled','Stupefied','Frightened','Clumsy'].includes(expected))assert.deepEqual(result.snapshot.state[1].conditions.find(c=>c.name===expected)?.counteractTarget,{kind:'spell',rank,dc:19},name);
  if(spell.damageFormula)assert.ok(result.snapshot.state[1].currentHp<500,name);
  assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
 }
