@@ -1,3 +1,4 @@
+import {weaponModificationChoices} from './rules/integration/inventorInnovation';
 import {armorModifications,innovationSuits} from './rules/integration/inventorArmorInnovation';
 import {characterSourceRevision,classLevelFeatureRequirements} from './characterSourceFacts';
 import type {ImportedFeat,SkillKey} from '../types/pf2e';
@@ -45,7 +46,7 @@ const bodyIkons=[
  bodyIkon('GyvVXuL0fDaNsa93','Skin Hard as Horn',exemplarAction('Cu7P7NB3XH67mi1N','Crash Against Me',1,['transcendence'])),
 ];
 const groups:Group[]=[
- {className:'Inventor',level:1,parentId:'class-features:jIAgXe2FetAKBwt7',name:'Innovation',flags:['innovation'],options:[{...passive('inventor','Pathfinder Guns & Gears',[['bok3P78CMchFibxC','Weapon Innovation']])[0],selectionLabel:'Weapon Innovation — primary melee weapon (Entangling Form)',children:passive('inventor','Pathfinder Guns & Gears',[['Z1au5zxYcjZvdQpd','Entangling Form']])},
+ {className:'Inventor',level:1,parentId:'class-features:jIAgXe2FetAKBwt7',name:'Innovation',flags:['innovation'],options:[...weaponModificationChoices.map(m=>({...passive('inventor','Pathfinder Guns & Gears',[['bok3P78CMchFibxC','Weapon Innovation']])[0],selectionLabel:m.label,children:[{...passive('inventor','Pathfinder Guns & Gears',[[m.id.replace('class-features:',''),m.name]])[0],...(m.types.length?{extra:m.types.join(',')}:{})}]})),
  ...innovationSuits.flatMap(suit=>armorModifications.filter(m=>!m.suit||m.suit===suit.id).map(m=>({...passive('inventor','Pathfinder Guns & Gears',[['fpwtpm8pdwO1I6MO','Armor Innovation']])[0],extra:suit.id,selectionLabel:'Armor Innovation — '+suit.name+' ('+m.name+'; replaces starting armor)',children:passive('inventor','Pathfinder Guns & Gears',[[m.id.replace('class-features:',''),m.name]])})))]},
  {className:'Exemplar',level:1,parentId:'class-features:GtxSH6TudkQoKToW',name:'Divine Spark and Ikons',flags:['firstIkon','secondIkon','thirdIkon'],options:bodyIkons,fixed:{index:0,uuid:'Compendium.pf2e.actionspf2e.Item.Shift Immanence',option:exemplarAction('9cGJBXSJW6EpgibP','Shift Immanence',1,['divine','exemplar'])}},
  {className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',name:'Animistic Practice',flags:['animisticPractice'],options:[
