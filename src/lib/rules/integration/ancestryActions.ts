@@ -196,7 +196,7 @@ export function scamperReachableCells(
 }
 
 type ResolvedMove = Extract<GroundPlan, { route: 'resolver' }>;
-function planScamperMove(state: readonly Combatant[], actorId: string, x: number, y: number, geometry?: GroundGeometry,monster=false): { issue?: string; move?: ResolvedMove } {
+export function planScamperMove(state: readonly Combatant[], actorId: string, x: number, y: number, geometry?: GroundGeometry,monster=false): { issue?: string; move?: ResolvedMove } {
   const actor = find(state, actorId);
   if (!actor || !geometry?.strike || geometry.strike.turnOwnerId !== actor.id || !ownsScamper(actor,monster))
     return { issue: 'Scamper requires an eligible Kobold actor on their own turn' };
