@@ -38,9 +38,10 @@ export const nodes: Record<string, SessionNode> = {
         },
         {
           id: 'hs-s2-wayfinder-drizzle',
-          label: 'Check Your Wayfinders Near the Astrolabe Basin',
+          label: 'Identify the Wayfinder Resonance Near the Astrolabe Basin',
           description:
-            'Rain ripples across the courtyard fountain while the rotating brass rings hum faintly in the damp air.',
+            'Rain ripples across the courtyard fountain while the rotating brass rings hum faintly in the damp air. Your Wayfinder responds to a magical resonance; examine its properties.',
+          checkAction: 'identify-magic',
           skill: 'arcana',
           dc: 15,
           isSecret: true,
@@ -50,7 +51,7 @@ export const nodes: Record<string, SessionNode> = {
             criticalSuccess:
               'For three crisp heartbeats, your Wayfinder needles swing southwest—away from Siege Tower Seven and straight toward the earthquake-ruined Precipice Quarter! Someone is resonating an Azlanti astrolabe chart inside Absalom’s own walls.',
             success:
-              'Your Wayfinder needle shivers faintly southwest toward the Precipice Quarter before settling back to north.',
+              'You identify the same magical resonance, now drawing the Wayfinder needle southwest toward the Precipice Quarter before it settles back to north.',
             failure:
               'Rainwater beads cleanly off the polished bronze casing; the compass points steadily north.',
             criticalFailure:
