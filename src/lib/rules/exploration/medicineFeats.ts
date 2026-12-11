@@ -59,9 +59,13 @@ export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:nu
  return {total,degree};
 }
 
-/** A six-second round; the patient's feat, not the medic's, determines duration. */
+/** The investigator methodology and patient feats independently shorten immunity. */
+export function forensicMedicine(actor:{className?:string;playerSubclass?:string}):boolean{
+ return actor.className?.trim().toLowerCase()==='investigator'&&actor.playerSubclass?.trim().toLowerCase()==='forensic medicine';
+}
+/** One hour is 600 six-second encounter rounds. */
 export const GODLESS_BATTLE_MEDICINE_ROUNDS=600;
-type MedicineImmunityOwner={battleMedicineUsedOn?:readonly string[];battleMedicineUntilRound?:Readonly<Record<string,number>>};
+type MedicineImmunityOwner={className?:string;playerSubclass?:string;battleMedicineUsedOn?:readonly string[];battleMedicineUntilRound?:Readonly<Record<string,number>>};
 export function battleMedicineImmune(medic:MedicineImmunityOwner,patientId:string,round:number):boolean{
  return !!medic.battleMedicineUsedOn?.includes(patientId)||(medic.battleMedicineUntilRound?.[patientId]??0)>round;
 }
@@ -70,7 +74,7 @@ export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient
  const battleMedicineUsedOn=[...(medic.battleMedicineUsedOn??[])];
  const battleMedicineUntilRound={...medic.battleMedicineUntilRound};
  if(!battleMedicineImmune(medic,patient.id,round)){
-   if(shortBattleMedicineImmunity(patient))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
+   if(shortBattleMedicineImmunity(patient)||forensicMedicine(medic))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
    else {delete battleMedicineUntilRound[patient.id];battleMedicineUsedOn.push(patient.id);}
  }
  return {battleMedicineUsedOn,battleMedicineUntilRound};
