@@ -61,12 +61,15 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {CREATE_THRALL,advanceLiveThralls,liveThrallCheckpointIssue,thrallProfile,ownsCommandThrall} from '../src/lib/rules/integration/thrallLifecycle';
-import {COMMAND_THRALL,THRALL_CHARGE,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
+import {COMMAND_THRALL,THRALL_CHARGE,CONSUME_THRALL,thrallActionRequest,thrallCombatProjection} from '../src/lib/rules/integration/thrallCommands';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {normalizeTraits} from '../src/lib/rules/traits/traitRegistry';
 import {resolveRolledEffectSave,getEffectiveAC,isFlankedBy} from '../src/lib/rules/combat/statistics';
 import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {ensureDailyResources,refreshDailyResources} from '../src/lib/dailyResources';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 
 {
  const draft=createRecommendedDraft('Necromancer',1);
@@ -101,6 +104,32 @@ import {inheritedEffectSaveDegree} from '../src/lib/rules/imports/inheritedCheck
  assert.equal(created.state.length,1,'No additional initiative entry');
  assert.equal(created.state[0].actionsRemaining,2);
  assert.equal(created.state[0].focusPointsCurrent,2);
+ const puppet:Combatant={...owner,id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,focusPointsMax:pc.focusPointsMax,focusPointsCurrent:0,daily:ensureDailyResources(pc)};
+ const consumeG={...g,strike:{...strike,turnOwnerId:puppet.id}};
+ const spawn=thrallActionRequest('consume-create',puppet.id,CREATE_THRALL,{placements:[{x:1,y:0,size:'Small'},{x:0,y:1,size:'Medium'}]});
+ const spawned=dispatchCombatAction(initialCombatantSnapshot([puppet]),spawn,0,consumeG,{next:()=>{throw Error('Placement must not roll');}}).snapshot;
+ assert.equal(spawned.receipts.at(-1)?.status,'completed');
+ const consume=thrallActionRequest('consume-thrall',puppet.id,CONSUME_THRALL,{consumeThrallId:spawned.state[0].thralls![0].id});
+ const consumedResult=dispatchCombatAction(spawned,consume,spawned.revision,consumeG,{next:()=>{throw Error('Consume must not roll');}});
+ const consumed=consumedResult.snapshot;
+ assert.equal(consumed.receipts.at(-1)?.status,'completed',JSON.stringify(consumedResult.route));
+ const caster=consumed.state[0];assert.equal(caster.actionsRemaining,2);assert.equal(caster.attacksThisTurn,0);assert.equal(caster.focusPointsCurrent,1);assert.equal(caster.currentHp,11);assert.equal(caster.thralls?.length,1);assert.equal(caster.daily?.graveFocusRestricted,true);
+ assert.equal(caster.daily?.ownedPools?.find(p=>p.sourceId===CONSUME_THRALL)?.current,0);
+ const foreign=resolveSpellEntry('Lay on Hands',1,'focus',1,true);
+ const withForeign={...caster,focusSpells:[...caster.focusSpells!,foreign]};
+ const choices=buildCastOptions(withForeign);
+ const graveOption=choices.find(o=>o.spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE')!;
+ const foreignOption=choices.find(o=>o.key==='f-'+foreign.id)!;
+ assert.ok(graveOption.usable);assert.equal(foreignOption.usable,false);
+ const graveDebit=planCastResources(withForeign,{actorId:caster.id,optionKey:graveOption.key,rank:graveOption.spell.rank});
+ assert.ok(graveDebit.ok);if(graveDebit.ok){assert.equal(graveDebit.resources.focusPointsCurrent,0);assert.equal(graveDebit.resources.daily?.graveFocusRestricted,undefined);}
+ assert.equal(planCastResources(withForeign,{actorId:caster.id,optionKey:foreignOption.key,rank:foreignOption.spell.rank}).ok,false);
+ const ordinaryDebit=planCastResources({...withForeign,focusPointsCurrent:2},{actorId:caster.id,optionKey:foreignOption.key,rank:foreignOption.spell.rank});
+ assert.ok(ordinaryDebit.ok);if(ordinaryDebit.ok){assert.equal(ordinaryDebit.resources.focusPointsCurrent,1);assert.equal(ordinaryDebit.resources.daily,undefined);}
+ const spent=initialCombatantSnapshot([{...caster,focusPointsCurrent:0,daily:graveDebit.ok?graveDebit.resources.daily:caster.daily}]);
+ const repeat=thrallActionRequest('consume-repeat',puppet.id,CONSUME_THRALL,{consumeThrallId:caster.thralls![0].id});
+ assert.equal(dispatchCombatAction(spent,repeat,0,consumeG,{next:()=>{throw Error('Rejected action must not roll');}}).snapshot.revision,0);
+ const renewed=refreshDailyResources(pc,caster.daily);assert.equal(renewed.graveFocusRestricted,undefined);assert.equal(renewed.ownedPools?.find(p=>p.sourceId===CONSUME_THRALL)?.current,1);
  assert.equal(created.state[0].thralls?.length,2);
  assert.equal(liveThrallCheckpointIssue(created.state,encounter,tileMap),undefined);
  assert.equal(computeReachableCells(created.state[0],encounter,tileMap,created.state,'stride').has('1,0'),false);

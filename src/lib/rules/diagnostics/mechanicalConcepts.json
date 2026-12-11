@@ -1789,6 +1789,15 @@
     "testCandidate": "tests/additional-class-construction.test.ts"
   },
   {
+    "id": "resource.focus-point-restriction",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/castOptions.ts",
+      "symbol": "focusPointsAvailableForSpell"
+    },
+    "testCandidate": "tests/character-advancement-necromancer.cases.ts"
+  },
+  {
     "id": "affliction.stage-damage",
     "stage": "integrated",
     "implementation": {
