@@ -300,7 +300,7 @@ export const PcSpriteStudioPicker: React.FC<{
 
 export function useBuilderPcSprite(livePreview: CharacterSheet) {
   const [selection, setSelection] = useState<PcSpriteSelection>(() => selectionFromSheet(livePreview));
-  const [bakedUrl, setBakedUrl] = useState<string | undefined>(undefined);
+  const bakedUrl = usePcSprite(selection, 320);
   const [manualOverride, setManualOverride] = useState(false);
 
   const autoKey = `${livePreview.ancestry}|${livePreview.heritage}|${livePreview.className}|${livePreview.subclass ?? ''}|${livePreview.shield?.name ?? ''}|${livePreview.weapons[0]?.name ?? ''}|${livePreview.spellcasters[0]?.tradition ?? ''}`;
@@ -314,13 +314,13 @@ export function useBuilderPcSprite(livePreview: CharacterSheet) {
     );
   }, [autoKey, manualOverride]);
 
-  const updateSelection = (next: PcSpriteSelection, baked?: string, isManual = true) => {
+  const updateSelection = (next: PcSpriteSelection, _baked?: string, isManual = true) => {
     if (isManual) setManualOverride(true);
     setSelection(next);
-    if (baked !== undefined) setBakedUrl(baked);
+    // The keyed atlas hook owns the rendered image; caller-supplied images cannot go stale.
   };
 
-  return { selection, bakedUrl, setBakedUrl, updateSelection, resetAuto: () => setManualOverride(false) };
+  return { selection, bakedUrl, updateSelection, resetAuto: () => setManualOverride(false) };
 }
 
 /** Compact token appearance card rendered in the Character Builder live preview rail. */
@@ -332,9 +332,6 @@ export const PcSpriteBuilderCard: React.FC<{
 }> = ({ livePreview, selection, onChange, onAutoReset }) => {
   const previewSrc = usePcSprite(selection, 320);
 
-  useEffect(() => {
-    if (previewSrc) onChange(selection, previewSrc, false);
-  }, [previewSrc]);
 
   const handleAutoStyle = () => {
     onAutoReset?.();

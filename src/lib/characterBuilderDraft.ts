@@ -18,6 +18,10 @@ import { type PsychicSubconscious } from '../data/characterBuilder/classes';
 
 export interface CharacterBuilderDraft {
   name: string;
+  /** Cosmetic selection only; the rendered portrait is attached at creation. */
+  pcSprite?: CharacterSheet['pcSprite'];
+  portraitUrl?: string;
+  companionSpriteChoices?: Record<string, string>;
   level: number;
   faction: PfsFaction;
   ancestryName: string;
