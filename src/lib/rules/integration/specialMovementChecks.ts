@@ -39,7 +39,8 @@ export function startSpecialMovement(state:readonly Combatant[],i:EffectInvocati
  return actor&&mode!=='step'&&mode!=='sneak'&&actor.conditions.some(c=>c.name==='Hidden'||c.name==='Undetected')?result([mutation(i,'reveal','movement.reveal',{})]):result();
 }
 /** Checks occur at the exact attempted entry, after departure reactions. */
-export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource){
+/** climbDc: a reviewed surface's sample-task DC (e.g. a ladder), else the trained default. */
+export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15){
  const actor=state.find(c=>c.id===i.action.context.actorId),mode=movementMode(i.action.definition.id);
  if(!actor)return result([],[],true);
  const foes=mode==='tumble'?blockingMovementEnemies(actor,to,state):[];
@@ -48,7 +49,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const tumble=mode==='tumble'&&foe&&!footprintsOverlap({...actor,...from},foe);
  const climb=mode==='climb'&&index===1;
  if(!tumble&&!climb)return result();
- const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):15;
+ const skill=tumble?'acrobatics':'athletics',dc=tumble?10+getEffectiveSave(foe!,'reflex'):climbDc;
  const assured=i.action.context.facts['movement.assured']===true;
  const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.

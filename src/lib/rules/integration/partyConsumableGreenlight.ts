@@ -17,6 +17,7 @@ import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
 import {availableHands} from '../../playerEquipmentRules';
 import {probeCasterSpells} from './spellGreenlight';
+import {probeObjectItem,objectItemReview} from './partyObjectItemGreenlight';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {timedConsumableGrant,healingDoseEffect,preventiveDoseEffect} from './timedConsumableEffects';
 import {combatConditionCandidates} from './combatConditionModifiers';
@@ -26,9 +27,8 @@ import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 
 export interface ConsumableProbe {itemId:string;sourceId?:string;route:string;activationVerified:boolean;issues:string[]}
 const rng={next:()=>0.999999};
-/** Exercise the actual board-routed native damage activation, including
- * expenditure. Compatibility damage items are not equivalent to RAW scroll
- * casting; successful settlement earns scoped evidence only. */
+/** Exercise the board-routed native activation, including expenditure.
+ * Compatibility damage items earn scoped evidence only. */
 export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounterData):ConsumableProbe[]{
  if(actorIn.side!=='pc'||!actorIn.sourceCharacterId)return [];
  const actor={...actorIn,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],heroPoints:0} as Combatant;
@@ -45,6 +45,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
   if(scroll){result.activationVerified=probeScrollCast(actor,item,g,issues);return result;}
+  if(objectItemReview(item.equipmentSourceId)){result.route='native-object-item';result.activationVerified=probeObjectItem(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
   if(drink){
    result.activationVerified=probeOwnedHealing(actor,item,g,issues);
    if(!healing)issues.push('bind:published-timed-consumable-lifecycle-not-fully-verified');

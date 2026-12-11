@@ -34,8 +34,8 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const abilityProbes = new Map(arr(enemyAbilities).map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues]));
   const turnCapability = enemyTurns ? new Map(enemyTurns.map(r=>[key(r.session,r.nodeId,r.enemyId),r])) : undefined;
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  // Integrability marks from the whole-archive scan. Strong tiers block
-  // automation: the mechanic needs a redesigned alternative or removal.
+  // Whole-archive scan marks: strong tiers block automation unless a
+  // recorded decision overturns them.
   const STRONG_INTEGRABILITY=new Set(['not-integrable','needs-ruling','likely-not-integrable']);
   const integrabilityById=new Map(), integrabilityByAbility=new Map();
   for (const r of integrability?.rows??[]) {
@@ -54,7 +54,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     delete details.integrabilityRoot;
     if (mark) {
       details={...details,integrability:{status:mark.status,codes:mark.codes??mark.flags.map(f=>f.code)}};
-      if (STRONG_INTEGRABILITY.has(mark.status)) { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
+      if (STRONG_INTEGRABILITY.has(mark.status)&&mark.decision!=='integrable') { blockers=[...blockers,'integrability:'+mark.status]; if (status==='automated') status='partial'; }
     }
     if(dni) {
       details={...details,suitability:{status:'DNI',id:dni.id,reason:dni.reason}};

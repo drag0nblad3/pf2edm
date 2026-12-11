@@ -4,6 +4,7 @@ import type {TransactionReceipt,PendingTransaction} from '../core/transactions';
 import {buildTileMap,tileKey,getTileElevationFt,getPf2eDistanceFt} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {checkLineAndCover} from '../combat/visibility';
+import {ACTIVATE_OBJECT_ITEM,isObjectItemReceipt,projectObjectItemReceipt} from './transformedObjectItems';
 
 export const HEFT_CRATE='creature:dockhand-heft-crate';
 export const CRATE_TERRAIN_CHANGE='battlefield.heft-crate';
@@ -46,14 +47,17 @@ export function validateCrateTerrainChange(change:StateChange):CrateThrow{
  if(change.type!==CRATE_TERRAIN_CHANGE||change.source.id!==HEFT_CRATE||!choice||!Array.isArray(d.cells)||d.cells.length===0||d.cells.some(k=>typeof k!=='string')||new Set(d.cells).size!==d.cells.length)throw Error('Malformed crate terrain change');
  return choice;
 }
+/** Any committed receipt that may change the projected battlefield. */
+export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
 /** Receipts are the single persistent terrain journal. Replay only committed,
  * source-owned changes against the authored map, not pending state or UI. */
 export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:readonly TransactionReceipt[],actors:readonly Combatant[],base?:Map<string,GridTile>):Map<string,GridTile>{
- const hasChanges=receipts.some(r=>r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||r.request.actionId===HEFT_CRATE);
+ const hasChanges=receipts.some(battlefieldTerrainReceipt);
  if(!hasChanges)return base??buildTileMap(encounter.terrainTiles);
  let tiles=buildTileMap(encounter.terrainTiles);
  for(const r of receipts){
   const changes=r.changes.filter(c=>c.type===CRATE_TERRAIN_CHANGE);
+  if(r.request.actionId===ACTIVATE_OBJECT_ITEM||isObjectItemReceipt(r)){if(changes.length)throw Error('Foreign battlefield terrain change');tiles=projectObjectItemReceipt(encounter,tiles,r,actors);continue;}
   if(r.request.actionId!==HEFT_CRATE){if(changes.length)throw Error('Foreign battlefield terrain change');continue;}
   // A critically disrupted throw has paid its action cost but has not lifted
   // or broken the crate. Never project terrain or crate damage from it.
