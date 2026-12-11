@@ -1,3 +1,4 @@
+import {MINION_ACTION_GRANT,applyMinionCommandChange} from './minionCommand';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
 import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
@@ -173,6 +174,7 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
  (state,origin,recipient,source)=>origin===recipient&&source.id===WISP_FEED&&
    state.some(a=>a.id===origin&&resourceSpendEligible(a,source)));
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap): Combatant[] {
+  if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type)return reviewedOrdinaryHealing.mutate([...state],change);
