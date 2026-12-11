@@ -222,7 +222,7 @@ export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionIn
 /** Untyped mutagen drawbacks are not coerced into a typed penalty. */
 export function timedConsumableSaveDrawbacks(conditions:readonly ConditionInstance[],save:'fortitude'|'reflex'|'will',effectTraits?:readonly string[]):NumericModifier[]{
  const visual=effectTraits?.some(t=>t.trim().toLowerCase()==='visual');
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.ommatophoric&&visual||(d?.stoneBody||d?.bestial)&&save==='reflex'||d?.juggernautHp&&save==='will'||d?.quicksilverSpeed&&save==='fortitude'?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[];});
+ return [...stagedEquipmentModifiers(conditions,save),...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.ommatophoric&&visual||(d?.stoneBody||d?.bestial)&&save==='reflex'||d?.juggernautHp&&save==='will'||d?.quicksilverSpeed&&save==='fortitude'?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[];})];
 }
 export function timedConsumableFortitudeDegree(conditions:readonly ConditionInstance[],degree:import('../effects/afflictions').SaveDegree){
  const upgrades=conditions.map(c=>reviewedGrant(c)?.fortitudeUpgrade);
