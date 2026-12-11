@@ -8,7 +8,7 @@ import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompend
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 // Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3]] as const){
+for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
  const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
  const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
@@ -29,6 +29,11 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
   for(const id of request.targetIds){const sick:Combatant['conditions'][number] | undefined=result.snapshot.state.find(c=>c.id===id)?.conditions.find(c=>c.name==='Sickened');assert.equal(sick?.value,1);assert.equal(sick?.spellDC,30);}
  }
+ if(name==="Eagle's Cry"){
+  assert.equal(option.spell.saveOutcomes?.success.conditions[0]?.value,1);
+  for(const id of request.targetIds){const hit=result.snapshot.state.find(c=>c.id===id)!;assert.equal(hit.conditions.find(c=>c.name==='Frightened')?.value,2);assert.ok(hit.conditions.some(c=>c.name==='Fleeing'&&c.durationRounds===1));}
+ }
+ if(name==='Arrow Salvo')for(const id of request.targetIds)assert.ok(result.snapshot.state.find(c=>c.id===id)?.conditions.some(c=>c.name==='Prone'));
  if(request.targetIds.length>1)assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:request.targetIds.slice(1)},spellGeometry).allowed,false);
 }
 
