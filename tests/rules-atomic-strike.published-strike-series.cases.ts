@@ -122,7 +122,7 @@ for(const [root,item] of [["pathfinder-monster-core:7Uf4Q9w3dCDEV30e","aJ5Jw0ozW
   const rejected=dispatchCombatAction(start,publishedStrikeSeriesRequest('bad-mixed',a.id,bad),0,g,{next:()=>{throw Error('Invalid allocation rolled');}});
   assert.equal(rejected.snapshot.revision,0);
  }
- const optional={...b,min:1,mapTiming:'deferred' as const};
+ const optional={...b,min:1 as const,mapTiming:'deferred' as const};
  assert.equal(publishedSeriesTargets(optional,[near.id],[b.weaponIds[0]],[near.id]),undefined);
  assert.deepEqual(publishedSeriesTargets(optional,[near.id],[b.weaponIds[0]]),[near.id]);
 }

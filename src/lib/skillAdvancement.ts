@@ -1,5 +1,5 @@
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../types/pf2e';
-import { classAdvancementEntitlements } from './characterSourceFacts';
+import { classAdvancementEntitlements,classSourceFacts } from './characterSourceFacts';
 import { swashbucklerStyleSkill } from './generalFeatSlots';
 import { advanceAdditionalLores, additionalLoreChoice, loreIdentity } from './rules/exploration/skillTrainingFeats';
 import { ALL_SKILLS } from './pf2eRules';
@@ -8,6 +8,17 @@ import { ALL_SKILLS } from './pf2eRules';
 // and investigators). Master and legendary retain their universal level gates.
 const skillRankCap = (level:number):ProficiencyRank => level>=15?8:level>=7?6:level>=2?4:2;
 const proficiency = (rank:ProficiencyRank,level:number) => rank>0?rank+level:0;
+// Direct mandatory skill floors from the pinned class feature edges. These
+// do not consume an elective increase and do not lower an existing rank.
+const fixedSkillGrants=[
+ {sourceId:'class-features:YMKxN56w617BYwu4',skill:'crafting',rank:4},
+ {sourceId:'class-features:SXv9bJFbntDOMRIL',skill:'crafting',rank:6},
+] as const;
+export function mandatoryClassSkillRank(className:string,skill:SkillKey,level:number,rank:ProficiencyRank):ProficiencyRank{
+ const grants=classSourceFacts(className)?.grants??[];
+ return Math.max(rank,...fixedSkillGrants.filter(row=>row.skill===skill&&grants.some(g=>g.level<=level&&g.acquisition?.sourceId===row.sourceId)).map(row=>row.rank)) as ProficiencyRank;
+}
+
 const skillAbilities = Object.fromEntries(ALL_SKILLS.map(s => [s.key, s.ability])) as Record<SkillKey, AttributeKey>;
 
 /** Preserve automatic specialization preference, but spend an otherwise unusable
@@ -56,7 +67,7 @@ export function skillIncreaseChoiceSlots(
 ):SkillIncreaseChoiceSlot[]|undefined {
   const entitlement=classAdvancementEntitlements(className,level);
   if(!entitlement)return undefined;
-  const candidates=ALL_SKILLS.map(s=>s.key).filter(k=>Number.isSafeInteger(skills[k]?.profRank)&&[0,2,4,6].includes(skills[k].profRank)&&skills[k].profRank<skillRankCap(level));
+  const candidates=ALL_SKILLS.map(s=>s.key).filter(k=>Number.isSafeInteger(skills[k]?.profRank)&&[0,2,4,6].includes(skills[k].profRank)&&mandatoryClassSkillRank(className,k,level,skills[k].profRank)<skillRankCap(level));
   return entitlement.skillIncreases.map(slot=>slot.restriction==='stylish-tricks'
     ? {restriction:'stylish-tricks',candidates:candidates.filter(k=>k==='acrobatics'||k===styleSkill)}
     : {candidates:[...candidates]});
@@ -107,7 +118,7 @@ function resolveChoices(
     }
     const skill=choice.skill;
     if(!slots[i].candidates.includes(skill))return {ok:false,reason:'Ineligible skill for slot '+(i+1)};
-    const fromRank=ranks.get(skill)??skills[skill].profRank;
+    const fromRank=ranks.get(skill)??mandatoryClassSkillRank(className,skill,toLevel,skills[skill].profRank);
     const toRank=(fromRank+2) as ProficiencyRank;
     if(toRank>skillRankCap(toLevel))return {ok:false,reason:'Skill rank cap exceeded'};
     ranks.set(skill,toRank);
@@ -115,7 +126,7 @@ function resolveChoices(
   }
   const updated=Object.fromEntries(
     (Object.entries(skills) as [SkillKey,CharacterSheet['skills'][SkillKey]][]).map(([skill,value])=>{
-      const rank=ranks.get(skill)??value.profRank;
+      const rank=ranks.get(skill)??mandatoryClassSkillRank(className,skill,toLevel,value.profRank);
       return [skill,{...value,profRank:rank,modifier:value.modifier+proficiency(rank,toLevel)-proficiency(value.profRank,fromLevel)+attributeDeltas[skillAbilities[skill]]}];
     }),
   ) as CharacterSheet['skills'];

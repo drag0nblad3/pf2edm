@@ -7,7 +7,7 @@ import { cantripExpansionBonus } from '../lib/spellcasting';
 import { WIZARD_INITIAL_CANTRIPS, wizardInitialRankedBudget } from '../lib/rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardRankChoiceLimit } from '../lib/rules/spellcasting/bardAcquisition';
 import { formatMod } from '../lib/pf2eRules';
-import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
+import { getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
   ARMOR_CATALOG,
   SHIELD_CATALOG,
@@ -25,6 +25,7 @@ import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { SpellBrowser } from './RulesBrowser';
 import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
+import {FighterWeaponMasteryField} from './FighterWeaponMasteryField';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
 export function CharacterBuilderGearStep({context}: {context:CharacterBuilderViewContext}) {
@@ -57,18 +58,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   {draft.championBlessingChoice==='swiftness'&&<p className="text-xs text-[#B4BAC6]">Speed bonus follows your mount when mounted. Ally defenses against movement reactions are not yet automated.</p>}
                 </div>
               )}
-              {draft.className === 'Fighter' && draft.level >= 5 && (
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>
-                  <select id="fighter-weapon-group" value={draft.fighterWeaponGroup ?? ''}
-                    onChange={(e) => { const group = e.target.value; if (isFighterWeaponGroup(group)) setDraft(prev => ({...prev, fighterWeaponGroup: group})); }}
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                    <option value="" disabled>Choose a group</option>
-                    {FIGHTER_WEAPON_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}
-                  </select>
-                  <p className="text-xs text-[#B4BAC6] mt-1">Applies to this group only, even when your equipped weapon changes.</p>
-                </div>
-              )}
+              <FighterWeaponMasteryField context={context}/>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
@@ -208,6 +198,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                       </label>}
                     </div>}
                   </div>}
+                  {selectedClass.name==='Necromancer'&&<p className="text-[11px] text-[#9CA3AF]">Choose eight occult cantrips and four rank-one spells for your dirge. Harm is granted separately. Grave spells require the unfinished thrall mechanics.</p>}
                   {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
@@ -228,6 +219,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     const lowWizard = wizard&&draft.level<=3;
                     const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
                     const pickMax = mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                      selectedClass.name==='Necromancer'&&row.rank===0?8:selectedClass.name==='Necromancer'&&row.rank===1?4:
                       wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
                       lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):

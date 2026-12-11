@@ -9,6 +9,8 @@ export type { Combatant } from './combatant';
 export type ConditionName =
   | 'Affliction'
   | 'Distracting Feint'
+  | 'Intercepting Attack'
+  | 'Taunted'
   | 'Off-Guard'
   | 'Frightened'
   | 'Prone'
@@ -75,6 +77,7 @@ export type ConditionName =
   | 'Lay on Hands Penalty'
   | 'Soothe'
   | 'Frostbite Weakness'
+  | 'Fling Magic (Cold)'
   | 'Chilling Spray'
   /** Frost Vial: status penalty to Speeds (value in feet). */
   | 'Frost Vial'
