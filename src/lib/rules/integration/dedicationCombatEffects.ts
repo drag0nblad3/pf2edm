@@ -24,20 +24,24 @@ export function medicHealingBonus(medic: FeatOwner, dc: number): number {
   return dc >= 40 ? 15 : dc >= 30 ? 10 : dc >= 20 ? 5 : 0;
 }
 
-/**
- * Medic Dedication: once per day, Battle Medicine on a creature that's temporarily immune;
- * once per hour at master in Medicine. Encounters are shorter than an hour, so at master
- * the use returns each encounter; otherwise it is spent for the day (daily resources).
- */
-export function medicImmunityOverrideAvailable(medic: Pick<Combatant, 'feats' | 'daily' | 'skillRanks' | 'medicOverrideUsedThisEncounter'>): boolean {
+/** A trusted campaign time is available in authored encounters. Never
+ * manufacture elapsed hours from the number of encounters played. */
+const validMedicTime=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=Number.MAX_SAFE_INTEGER-3600;
+export function medicImmunityOverrideAvailable(medic: Pick<Combatant, 'feats' | 'daily' | 'skillRanks' | 'medicOverrideUsedThisEncounter'>,nowSeconds?:number): boolean {
   if (!hasFeat(medic, 'Medic Dedication')) return false;
-  if (medic.medicOverrideUsedThisEncounter) return false;
-  const master = (medic.skillRanks?.medicine ?? 0) >= 6;
-  return master || !medic.daily?.medicOverrideUsed;
+  const spent=medic.medicOverrideUsedThisEncounter||medic.daily?.medicOverrideUsed||medic.daily?.medicOverrideReadyAtSeconds!==undefined;
+  if(!spent)return true;
+  if((medic.skillRanks?.medicine??0)<6)return false;
+  const ready=medic.daily?.medicOverrideReadyAtSeconds;
+  // Old saves or standalone encounters without trusted time cannot certify
+  // that an hour passed; keep the use spent until daily preparations.
+  return validMedicTime(nowSeconds)&&validMedicTime(ready)&&nowSeconds>=ready;
 }
-
-export function spendMedicImmunityOverride<T extends Pick<Combatant, 'daily' | 'medicOverrideUsedThisEncounter'>>(medic: T): T {
-  return { ...medic, medicOverrideUsedThisEncounter: true, daily: { ...(medic.daily ?? {}), medicOverrideUsed: true } as DailyResources };
+export function spendMedicImmunityOverride<T extends Pick<Combatant, 'daily' | 'medicOverrideUsedThisEncounter'>>(medic: T,nowSeconds?:number): T {
+  const daily={...(medic.daily??{}),medicOverrideUsed:true} as DailyResources;
+  if(validMedicTime(nowSeconds))daily.medicOverrideReadyAtSeconds=nowSeconds+3600;
+  else delete daily.medicOverrideReadyAtSeconds;
+  return {...medic,medicOverrideUsedThisEncounter:true,daily};
 }
 
 /** Marshal's aura: 15-foot emanation, +1 status bonus to saves against fear for you and allies. */
