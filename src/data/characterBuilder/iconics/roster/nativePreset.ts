@@ -13,13 +13,15 @@ import {ensurePreparedSlots} from '../../../../lib/rules/spellcasting/preparatio
 import {recommendedWizardBook} from '../../../../lib/rules/spellcasting/wizardSpellbook';
 import {PRESET_BOOSTS,PRESET_SUBCLASSES,PRESET_CREATION_CHOICES} from './nativePresetChoices';
 import {openingIconicProfile} from './levelOne';
+import {buildReviewedRestrictedSpellCharacter,type RestrictedSpellApproval} from '../../../../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {clericDeityBenefits} from '../../../../lib/rules/integration/clericDomains';
 import {getIconicPlan} from '../../../../lib/iconicLevelPlans';
 
 const norm=(s:string)=>s.toLowerCase().replace(/[’‘]/g,"'").trim();
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const weaponName=(name:string)=>name==='Dwarven Waraxe'?'Dwarven War Axe':name==='Large Bastard Sword'?'Bastard Sword':name==='Fist'?'Unarmed Strike':name;
 const unique=(names:string[])=>[...new Set(names)];
-export type NativePresetResult={presetId:string;draft?:CharacterBuilderDraft;candidate?:CharacterSheet;issues:string[];notes:string[]};
+export type NativePresetResult={presetId:string;draft?:CharacterBuilderDraft;candidate?:CharacterSheet;restrictedApproval?:RestrictedSpellApproval;issues:string[];notes:string[]};
 const missing=(r:NativePresetResult,key:string)=>r.issues.push(key);
 
 /** Convert audited selections into the same draft a player uses. Source
@@ -65,7 +67,7 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
   if(isDniCompendiumSpell(hit)){missing(result,'dni:spell:'+name);return false;}
   return true;
  });
- const cantrips=spellChoices(profile.spells?.[0]??[]),ranked=spellChoices(profile.spells?.[1]??[]);
+ const cantrips=spellChoices((profile.spells?.[0]??[]).filter(n=>n!=='Boost Eidolon')),ranked=spellChoices(profile.spells?.[1]??[]);
  const companion=profile.keepCompanions?reference.companions?.[0]:undefined;
  const extraWizard=cls.name==='Wizard'?recommendedWizardBook(1,subclass):undefined;
  const draft:CharacterBuilderDraft={...defaults,name:reference.name,faction:reference.faction,level:1,
@@ -87,9 +89,15 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  };
  const selection=PRESET_CREATION_CHOICES[id];
  Object.assign(draft,selection?.choices??{});
+ const grantedBackground=resolveBuilderBackground(draft).bonusFeat;
+ draft.selectedFeats=draft.selectedFeats.filter(n=>canonicalFeatName(n)!==canonicalFeatName(grantedBackground));
  if(selection?.pendingAcquisition)missing(result,'acquisition:'+selection.pendingAcquisition);
  // Fixed class/background/heritage training and elective picks are separate.
  const locked=builderLockedSkills(draft);
+ // A selected deity skill is acquired by the reviewed creation transaction;
+ // it is not one of the draft's ordinary free training picks.
+ const deity=selection?.restrictedSelection?.kind==='font'?clericDeityBenefits(selection.restrictedSelection.deityId):undefined;
+ if(deity)locked.add(deity.skill);
  const available=(profile.trained.split(' ') as SkillKey[]).filter(k=>!locked.has(k));
  if(draft.heritageName==='Skilled Human'){draft.heritageSkillChoice=available.shift();if(draft.heritageSkillChoice)locked.add(draft.heritageSkillChoice);}
  if(picked.includes('Natural Skill')){draft.naturalSkillChoices=available.splice(0,2);draft.naturalSkillChoices.forEach(k=>locked.add(k));}
@@ -104,7 +112,19 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  const budgetIssue=validateBuilderSkillChoices(draft,locked,builderFreeSkillBudget(draft,reference.attributes.int));
  if(budgetIssue)missing(result,'choice:'+budgetIssue);
  let native:CharacterSheet;
- try{native=buildCharacterSheetFromDraft(draft,undefined,undefined,{id:reference.id,createdAt:reference.lastUpdatedAt});}
+ try{
+  const identity={id:reference.id,createdAt:reference.lastUpdatedAt};
+  if(selection?.restrictedSelection){
+   // Trusted published preset choice, not approval derived from a loaded sheet.
+   // Return the approval separately and keep the raw roster on compatibility
+   // until the campaign host can commit its acquisition journal atomically.
+   const pick=selection.restrictedSelection;
+   const built=buildReviewedRestrictedSpellCharacter(draft,pick,request=>request.kind==='font'&&pick.kind==='font'&&request.deityId===pick.deityId&&request.choice===pick.choice&&request.revision===pick.revision&&request.ownerId===reference.id?request:undefined,identity);
+   if(!built.ok){missing(result,'acquisition:'+built.reason);return result;}
+   native=built.sheet;result.restrictedApproval=built.approval;
+   missing(result,'acquisition:restricted-font-deity-and-domain-journal');
+  }else native=buildCharacterSheetFromDraft(draft,undefined,undefined,identity);
+ }
  catch(error){missing(result,'build:'+(error instanceof Error?error.message:String(error)));return result;}
  const candidate:CharacterSheet={...native,iconicPresetId:reference.id,
   portraitColor:reference.portraitColor,portraitUrl:reference.portraitUrl,tokenArtRequest:reference.tokenArtRequest,
@@ -132,11 +152,12 @@ export function buildNativeIconicPreset(reference:CharacterSheet):NativePresetRe
  }
  if(reference.shield&&(!candidate.shield||candidate.shield.name!==reference.shield.name||candidate.shield.maxHp!==reference.shield.maxHp))missing(result,'parity:shield');
  if(profile.spells&&candidate.spellcasters.find(s=>s.castingSource==='class')?.slotsMax[1]!==profile.spells[2]+(cls.name==='Cleric'?4:0))missing(result,'parity:rank-one-slot-count');
+ if(draft.championDeity&&candidate.sanctification!==draft.championDeity.sanctification)missing(result,'acquisition:champion-deity-sanctification-choice');
  if(reference.focusPointsMax!==candidate.focusPointsMax)missing(result,'parity:focus-pool');
  if(cls.name==='Wizard'&&!candidate.daily?.arcaneBond)missing(result,'acquisition:bonded-item');
  if(companion&&!candidate.companions?.some(c=>c.kind===companion.kind&&c.name===companion.name))missing(result,'parity:companion');
  if(candidate.feats.some(f=>isDniFeat(f.name,f.publishedFeatSourceId))||[...candidate.spellcasters.flatMap(s=>s.spells),...candidate.focusSpells].some(s=>isDniSpell(s.name,s.publishedSpellSourceId)))missing(result,'dni:retained-grant-needs-replacement');
- for(const l of reference.languages)if(!candidate.languages.includes(l))result.notes.push('language-choice-review:'+l);
+ for(const l of reference.languages)if(!candidate.languages.includes(l))missing(result,'parity:language:'+l);
  for(const l of reference.lores)if(!candidate.lores.some(c=>norm(c.name)===norm(l.name)))missing(result,'parity:lore:'+l.name);
  if(extraWizard)result.notes.push('Unspecified spellbook entries completed from normal wizard recommendations; prepared spells retain published order.');
  return result;

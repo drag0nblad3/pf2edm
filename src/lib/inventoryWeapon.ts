@@ -70,7 +70,7 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
   const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed');
   if(!item||!record||record.type!=='weapon'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
-  const rank=nativeAncestryWeaponRank(pc.className,pc.level,item,pc.feats,pc.fighterWeaponGroup,pc.subclass);
+  const rank=nativeAncestryWeaponRank(pc.className,pc.level,{...item,equipmentSourceId:record.id},pc.feats,pc.fighterWeaponGroup,pc.subclass);
   return {...mundaneWeaponProfile(item,id,pc.className,pc.level,pc.attributes,rank,pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief'),equipmentSourceId:record.id,sourceItemLevel:record.l};
 }
 export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined {
@@ -88,7 +88,7 @@ export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCa
 export function advanceAcquiredWeapon(pc:CharacterSheet,w:WeaponAttack,level:number,attributes:CharacterSheet['attributes'],selectedGroup:WeaponGroup|undefined=pc.fighterWeaponGroup):WeaponAttack|undefined {
  const item=acquiredCatalogWeapon(pc,w);
  if(!item||unsupportedWeaponTraining(pc))return;
- const rank=(l:number,group:WeaponGroup|undefined)=>nativeAncestryWeaponRank(pc.className,l,item,pc.feats,group,pc.subclass);
+ const rank=(l:number,group:WeaponGroup|undefined)=>nativeAncestryWeaponRank(pc.className,l,{...item,equipmentSourceId:w.equipmentSourceId},pc.feats,group,pc.subclass);
  const thief=pc.className==='Rogue'&&rogueRacketName(pc.subclass??'')==='thief';
  const before=mundaneWeaponProfile(item,w.id,pc.className,pc.level,pc.attributes,rank(pc.level,pc.fighterWeaponGroup),thief);
  const after=mundaneWeaponProfile(item,w.id,pc.className,level,attributes,rank(level,selectedGroup),thief);

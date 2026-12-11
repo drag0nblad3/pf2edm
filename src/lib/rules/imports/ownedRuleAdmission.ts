@@ -11,7 +11,7 @@ import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
 
-export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap'] as const;
+export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap','cold','olfactory','radiation'] as const;
 const registry=new RuleRegistry();
 const catalog=inventory as unknown as FeatRuleCatalog;
 const records=new Map(catalog.records.map(r=>[r.id,r]));
@@ -90,14 +90,19 @@ export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:R
     (rule.type!==undefined&&rule.type!=='save'&&rule.type!=='saves')||
     (rule.ignored!==undefined&&rule.ignored!==false))return {code:'unsupported-degree-shape'} as const;
  const adjustment=rule.adjustment;
- if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length||
-    Object.entries(adjustment).some(([from,to])=>!['criticalFailure','failure','success'].includes(from)||to!=='one-degree-better'))
+ if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length)
+  return {code:'unsupported-degree-adjustment'} as const;
+ // Foundry's `all` upgrade is the same native one-step improvement for
+ // every nonterminal result; critical success is already at the ceiling.
+ const entries=Object.entries(adjustment);
+ const all=entries.length===1&&entries[0][0]==='all'&&entries[0][1]==='one-degree-better';
+ if(!all&&entries.some(([from,to])=>!['criticalFailure','failure','success'].includes(from)||to!=='one-degree-better'))
   return {code:'unsupported-degree-adjustment'} as const;
  if(!Array.isArray(rule.predicate)||!rule.predicate.length)return {code:'unbound-degree-progression'} as const;
  const translated=translatePredicate(rule.predicate,new Map(options));
  if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
   return {code:translated.code??'unmapped-degree-predicate'} as const;
- return {from:Object.keys(adjustment),predicate:translated.predicate} as const;
+ return {from:all?['criticalFailure','failure','success']:Object.keys(adjustment),predicate:translated.predicate} as const;
 }
 
 /** Whole-root preflight. A registered handler alone does not establish
