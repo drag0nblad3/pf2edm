@@ -1811,7 +1811,47 @@
     "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/basicCombatState.ts: applies exact bound dose expiration",
-      "src/lib/rules/integration/ownedDoseActivity.ts: Final Surge source-bound cleanup"
+      "src/lib/rules/integration/ownedDoseActivity.ts: Final Surge source-bound cleanup",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: paid owned save activity finalizes exact source dose"
+    ]
+  },
+  {
+    "id": "check.movement-outcome-save-context",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/deadweightMutagenRules.ts",
+      "symbol": "movementSaveContext"
+    },
+    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellChecks.ts: authored save outcomes identify forced movement and Prone",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed save batches supply movement outcome context"
+    ]
+  },
+  {
+    "id": "equipment.immutable-creation-energy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/energyMutagenProfiles.ts",
+      "symbol": "createdEnergyChoice"
+    },
+    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryState.ts: exact physical dose acquisition",
+      "src/lib/rules/integration/timedConsumableEffects.ts: validates and binds stored choice to recipient"
+    ]
+  },
+  {
+    "id": "damage.persistent-tick-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timedConsumableEffects.ts",
+      "symbol": "timedPersistentDamageResistance"
+    },
+    "testCandidate": "tests/rules-native-mutagen-deadweight-energy.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamageMitigation.ts: only source-matched persistent tick defenses",
+      "src/lib/rules/integration/persistentDamage.ts: Blood Booster recovery DC"
     ]
   }
 ]
