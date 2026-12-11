@@ -4,6 +4,7 @@ import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
+import {reconcileMutagenWeapons} from '../integration/mutagenWeapons';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
@@ -507,7 +508,7 @@ export function initializeEncounterWithExploration(
   }
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
-  combatants = restoreMonsterHunterRewards(combatants);
+  combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random);
 
   // Oracular Warning: the oracle chose (at daily preparations) to warn allies whenever initiative is rolled.
