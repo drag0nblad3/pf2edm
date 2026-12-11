@@ -1,3 +1,5 @@
+import {DOCTORS_VISITATION} from '../lib/rules/integration/medicActions';
+import {BATTLE_MEDICINE} from '../lib/rules/integration/nativeBattleMedicine';
 import {presentDamageActivityEvent} from './presentDamageActivityEvent';
 import {presentPlayerAbilityReceipt} from './presentPlayerAbilityReceipt';
 import {STRIKE_FOLLOWUP} from '../lib/rules/integration/strikeFollowupDefinitions';
@@ -142,6 +144,17 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       if(presentSpellReceipt(receipt,actor,combatantSnapshot.state,{pushLog,spawnFloat,spawnVfx,spawnSaveOverlay,spawnDefenseOverlay,spawnImmunityOverlay,focusActionAndReturn,showResultBanner}))continue;
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId===DOCTORS_VISITATION||receipt.request.actionId===BATTLE_MEDICINE){
+        const check=receipt.events.find(e=>e.type==='check.degree'&&e.data.kind==='battle-medicine');
+        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        const action=receipt.request.actionId===DOCTORS_VISITATION?"Doctor's Visitation (1◆)":"Battle Medicine (1◆)";
+        if(check&&target){
+          const heal=Number(check.data.heal??0),hurt=Number(check.data.hurt??0);
+          if(heal)spawnFloat(target.x,target.y,'+'+heal,'heal');
+          if(hurt)spawnFloat(target.x,target.y,'-'+hurt,'hit');
+          pushLog({actorName:actor.name,side:actor.side,action,degree:check.data.degree as DegreeOfSuccess,detail:target.name+': Medicine '+String(check.data.total)+' vs DC '+String(check.data.dc)+' — '+degreeLabel(check.data.degree as DegreeOfSuccess)+(heal?' · '+heal+' healing':hurt?' · '+hurt+' damage':'')+(check.data.medicOverride?' · Medic immunity override spent':'')});
+        }else pushLog({actorName:actor.name,side:actor.side,action,detail:'Interrupted; any completed movement and spent action are retained.'});
+      }
       else if(receipt.request.actionId===SUDDEN_CHARGE){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){playSfx('move');}
