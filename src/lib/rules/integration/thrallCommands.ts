@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
-import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,planThrallSave,settleThrallSave,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,planConsumeThrall,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,planThrallSave,settleThrallSave,readThrallChoice as readChoice,thrallChoiceAttacks as attacks,type ThrallChoice,type ThrallStrikeChoice,createThrallPlacement,thrallProfile,thrallCombatProjection,validThrall,liveThrallSnapshot,storeThrallSnapshot,liveThrallCheckpointIssue,ownsCommandThrall,planThrallSacrifice,settleThrallDestruction,type ThrallSnapshot,type ThrallEntity,type CreateThrallRequest,type ThrallPlacement} from './thrallLifecycle';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planGroundMovement} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -15,7 +15,7 @@ import {RecordedRandom} from '../core/transactionSupport';
 import {applyChanges} from '../core/transactions';
 import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 
-import {CONSUME_THRALL} from './dailyOwnedResources';
+import {CONSUME_THRALL,spendCombatDailyOwnedResource} from './dailyOwnedResources';
 export {CONSUME_THRALL} from './dailyOwnedResources';
 export {COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT} from './thrallLifecycle';
 const command=COMMAND_THRALL;
@@ -245,4 +245,16 @@ export function createThrallStrideOptions(state:readonly Combatant[],actorId:str
  if(!projection)return [];
  const cells=computeReachableCells(projection,g.encounter,g.tileMap,[...storeThrallSnapshot(placed),projection],'stride');
  return [...cells.keys()].flatMap(key=>{const [x,y]=key.split(',').map(Number);return nativeThrallAvailable(state,actorId,CREATE_THRALL,{placements,destination:{x,y}},g)?[{x,y}]:[];});
+}
+
+/** Free action, daily acquisition debit and exact owned destruction commit together. */
+export function planConsumeThrall(state:ThrallSnapshot,ownerId:string,thrallId:string,encounterId:string,tiles:Map<string,GridTile>){
+ const owner=state.combatants.find(c=>c.id===ownerId);
+ if(!owner||cannotAct(owner)||!thrallProfile(owner)||owner.focusPointsCurrent!==0||!Number.isSafeInteger(owner.focusPointsMax)||owner.focusPointsMax!<1||owner.daily?.graveFocusRestricted||
+  combatActionRestrictions(owner,{id:CONSUME_THRALL,traits:['concentrate','necromancer','occult']}).length||!planThrallSacrifice(state,ownerId,thrallId,encounterId,tiles))return;
+ const daily=spendCombatDailyOwnedResource(owner,CONSUME_THRALL,'consume-thrall',1);
+ if(!daily)return;
+ const destroyed=settleThrallDestruction(state,[thrallId],encounterId);
+ if(!destroyed)return;
+ return {...destroyed,combatants:destroyed.combatants.map(c=>c.id===ownerId?{...c,focusPointsCurrent:1,daily:{...daily,graveFocusRestricted:true as const}}:c)};
 }
