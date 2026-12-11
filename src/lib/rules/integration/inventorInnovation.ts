@@ -1,43 +1,86 @@
 import type {CharacterSheet,Combatant,DailyResources,WeaponAttack,InventoryItemEntry} from '../../../types/pf2e';
 import {ownedArmorInnovation,wornArmorInnovationId} from './inventorArmorInnovation';
 import {ownsClassChoice} from '../imports/classChoiceAuthority';
+import {normalizeTraits} from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
 
 export const INNOVATION='class-features:jIAgXe2FetAKBwt7';
 export const WEAPON_INNOVATION='class-features:bok3P78CMchFibxC';
 export const ENTANGLING_FORM='class-features:Z1au5zxYcjZvdQpd';
 export const EXPLODE='actions:naKVqd8POxcnGclz';
-export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:typeof ENTANGLING_FORM};
+export const DYNAMIC_WEIGHTING='class-features:O9wpXEKtKYJOMIlK';
+export const COMPLEX_SIMPLICITY='class-features:qIOKqT93h6CX6V4k';
+type Physical='bludgeoning'|'piercing'|'slashing';
+const physical=['bludgeoning','piercing','slashing'] as const;
+const short={bludgeoning:'B',piercing:'P',slashing:'S'} as const;
+type Modification=typeof ENTANGLING_FORM|typeof DYNAMIC_WEIGHTING|typeof COMPLEX_SIMPLICITY;
+export const weaponModificationChoices=[
+ {id:ENTANGLING_FORM,name:'Entangling Form',label:'Weapon Innovation — primary melee weapon (Entangling Form)',types:[]},
+ ...physical.map(t=>({id:DYNAMIC_WEIGHTING,name:'Dynamic Weighting',label:'Weapon Innovation — eligible one-handed melee weapon (Dynamic Weighting, versatile '+short[t]+')',types:[t]})),
+ ...physical.flatMap((a,i)=>physical.slice(i+1).map(b=>({id:COMPLEX_SIMPLICITY,name:'Complex Simplicity',label:'Weapon Innovation — simple weapon (Complex Simplicity, versatile '+short[a]+' and '+short[b]+')',types:[a,b]}))),
+] as const;
+export type WeaponInnovation={itemId:string;weaponId:string;documentId:string;modification:Modification;versatile?:readonly Physical[]};
 type Owner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>;
-function ownsWeaponInnovation(pc:Owner){
- return ownsClassChoice(pc,{className:'Inventor',level:1,parentId:INNOVATION,choiceId:WEAPON_INNOVATION,action:{id:ENTANGLING_FORM,cost:'passive'}});
+function selectedModification(pc:Owner){
+ const matches=weaponModificationChoices.filter(m=>ownsClassChoice(pc,{className:'Inventor',level:1,parentId:INNOVATION,choiceId:WEAPON_INNOVATION,action:{id:m.id,cost:'passive'}}));
+ const ids=new Set(matches.map(m=>m.id));if(ids.size!==1)return;
+ const extra=pc.feats.find(f=>f.publishedFeatSourceId===matches[0].id)?.extra;
+ return matches.find(m=>m.id===ENTANGLING_FORM?!extra:extra===m.types.join(','));
+}
+function currentModification(pc:Owner,i:WeaponInnovation){
+ const m=selectedModification(pc);
+ return m&&m.id===i.modification&&JSON.stringify(m.types)===JSON.stringify(i.versatile??[])?m:undefined;
 }
 function eligibleWeapon(w:WeaponAttack){
  const item=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
  return !!item&&item.type==='weapon'&&item.l===0&&item.ra==='common'&&['ORC','OGL'].includes(item.license)&&
- ['simple','martial'].includes(w.weaponCategory??item.category??'')&&!w.isRanged&&!w.traits.some(t=>['unarmed','consumable'].includes(t.toLowerCase()));
+ ['simple','martial'].includes(w.weaponCategory??item.category??'')&&!w.traits.some(t=>['unarmed','consumable'].includes(t.toLowerCase()));
 }
-/** One explicitly selected primary melee weapon, one exact modification grant.
+/** Validate against the unmodified source, not traits previously projected
+ * onto this weapon. No implicit choice of a redundant alternate damage type. */
+function modificationEligible(w:WeaponAttack,m:NonNullable<ReturnType<typeof selectedModification>>){
+ if(!eligibleWeapon(w))return false;
+ const item=lookupEquipment(w.equipmentSourceId!)!;
+ const damage=item.stats.damage as {damageType?:string;die?:string}|undefined;
+ const types=normalizeTraits(item.t,'weapon');
+ const base=damage?.damageType;
+ const original=new Set([base,...types.active.flatMap(t=>t.id==='versatile'&&t.parameter?.kind==='damage-type'?[t.parameter.value]:[])]);
+ if(m.id===ENTANGLING_FORM)return !w.isRanged;
+ if(m.types.some(t=>original.has(t)))return false;
+ if(m.id===COMPLEX_SIMPLICITY)return item.category==='simple'&&m.types.length===2&&!!damage?.die;
+ // This initial slice excludes thrown weapons (tethered), existing two-hand
+ // profiles and unsupported grip traits rather than overwrite them.
+ return !w.isRanged&&item.usage==='held-in-one-hand'&&
+  !types.inputs.some(t=>['agile','attached','attached-to-shield','free-hand','thrown','two-hand'].includes(t.id))&&
+  /^d(4|6|8|10)$/.test(damage?.die??'')&&
+  (m.types[0]==='bludgeoning'||original.has('bludgeoning'));
+}
+/** One explicitly selected primary weapon, one exact modification grant.
  * No lookup by displayed weapon name and no modification of secondary copies. */
 export function initialWeaponInnovation(pc:CharacterSheet,primaryWeaponId:string):WeaponInnovation|undefined{
- if(pc.source!=='builder'||!ownsWeaponInnovation(pc))return;
+ const m=selectedModification(pc);if(pc.source!=='builder'||!m)return;
  const w=pc.weapons.find(w=>w.id===primaryWeaponId);
  const rows=pc.inventory?.filter(i=>i.linkedWeaponId===primaryWeaponId)??[];
- if(!w||!eligibleWeapon(w)||rows.length!==1||rows[0].equipmentSourceId!==w.equipmentSourceId||rows[0].quantity!==1)return;
- return {itemId:rows[0].id,weaponId:w.id,documentId:w.equipmentSourceId!,modification:ENTANGLING_FORM};
+ if(!w||!modificationEligible(w,m)||rows.length!==1||rows[0].equipmentSourceId!==w.equipmentSourceId||rows[0].quantity!==1)return;
+ return {itemId:rows[0].id,weaponId:w.id,documentId:w.equipmentSourceId!,modification:m.id,...(m.types.length?{versatile:m.types}:{})};
 }
 export function projectWeaponInnovation(pc:CharacterSheet):WeaponInnovation|undefined{
  const i=pc.weaponInnovation;
- if(!i||i.modification!==ENTANGLING_FORM||!ownsWeaponInnovation(pc))return;
+ const m=i&&currentModification(pc,i);if(!i||!m)return;
  const rows=pc.inventory?.filter(row=>row.id===i.itemId)??[],w=pc.weapons.filter(w=>w.id===i.weaponId);
  if(rows.length!==1||w.length!==1||rows[0].linkedWeaponId!==i.weaponId||rows[0].equipmentSourceId!==i.documentId||rows[0].quantity!==1||
- rows[0].category!=='weapon'||rows[0].carryState==='dropped'||w[0].equipmentSourceId!==i.documentId||!eligibleWeapon(w[0]))return;
+ rows[0].category!=='weapon'||rows[0].carryState==='dropped'||w[0].equipmentSourceId!==i.documentId||!modificationEligible(w[0],m))return;
  return i;
 }
 export function innovationWeaponTraits(pc:CharacterSheet,w:WeaponAttack):WeaponAttack{
  const i=projectWeaponInnovation(pc);
  if(i?.weaponId!==w.id)return w;
- const traits=[...w.traits];for(const trait of ['Disarm','Grapple','Trip'])if(!traits.some(t=>t.toLowerCase()===trait.toLowerCase()))traits.push(trait);
+ const extra:string[]=i.modification===ENTANGLING_FORM?['Disarm','Grapple','Trip']:(i.versatile??[]).map(t=>'Versatile '+short[t]);
+ if(i.modification===DYNAMIC_WEIGHTING){
+  const die=(lookupEquipment(i.documentId)?.stats.damage as {die:string}).die;
+  extra.push('Two-Hand d'+(Number(die.slice(1))+2));
+ }
+ const traits=[...w.traits];for(const trait of extra)if(!traits.some(t=>t.toLowerCase()===trait.toLowerCase()))traits.push(trait);
  return {...w,traits};
 }
 export function isInnovationStartingGrant(pc:CharacterSheet,item:InventoryItemEntry){
@@ -45,9 +88,9 @@ export function isInnovationStartingGrant(pc:CharacterSheet,item:InventoryItemEn
  return i?.itemId===item.id&&item.linkedWeaponId===i.weaponId&&item.itemLevel===0;
 }
 export function wieldedInnovation(a:Combatant):WeaponAttack|undefined{
- if(a.side!=='pc'||a.masterCombatantId||a.defeated||!a.weaponInnovation||!ownsWeaponInnovation({id:a.id,className:a.className??'',level:a.level,feats:a.feats??[]}))return;
- const i=a.weaponInnovation,w=a.weapons.find(w=>w.id===i.weaponId&&w.equipmentSourceId===i.documentId);
- return w&&eligibleWeapon(w)&&i.modification===ENTANGLING_FORM&&(a.heldWeaponHands?.[w.id]??0)>=(w.attackHands??w.handsRequired??1)?w:undefined;
+ if(a.side!=='pc'||a.masterCombatantId||a.defeated||!a.weaponInnovation)return;
+ const i=a.weaponInnovation,m=currentModification({id:a.id,className:a.className??'',level:a.level,feats:a.feats??[]},i),rows=a.weapons.filter(w=>w.id===i.weaponId&&w.equipmentSourceId===i.documentId),w=rows[0];
+ return rows.length===1&&m&&w&&modificationEligible(w,m)&&(a.heldWeaponHands?.[w.id]??0)>=(w.attackHands??w.handsRequired??1)?w:undefined;
 }
 
 /** Common physical item authority for weapon and worn armor activities. */
