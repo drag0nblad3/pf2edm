@@ -1,0 +1,596 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unregistered",
+  "campaignId": "fightin-round-the-world",
+  "notes": "Character-driven 4-beat rival story arcs for all 12 teams, 10 regional post-bout press conferences, 12 format corner-coach briefings, and 10 regional trophy chronicles. Pure narrative/metagame pacing and format coaching — zero invented PF2e combat modifiers.",
+  "pressStances": [
+    {
+      "id": "humble-craft",
+      "label": "Credit the Craft",
+      "crowdHypeDelta": 3,
+      "sponsorGoodwillDelta": 2,
+      "calloutHeatDelta": 0
+    },
+    {
+      "id": "bold-callout",
+      "label": "Call Out a Rival",
+      "crowdHypeDelta": 8,
+      "sponsorGoodwillDelta": -1,
+      "calloutHeatDelta": 2
+    },
+    {
+      "id": "crowd-showman",
+      "label": "Play to the Stands",
+      "crowdHypeDelta": 10,
+      "sponsorGoodwillDelta": 1,
+      "calloutHeatDelta": 0
+    },
+    {
+      "id": "tactical-analyst",
+      "label": "Break Down the Tape",
+      "crowdHypeDelta": 2,
+      "sponsorGoodwillDelta": 3,
+      "calloutHeatDelta": 1
+    }
+  ],
+  "rivalArcs": [
+    {
+      "rivalId": "iron-wall",
+      "captainMemberId": "borin-ironmantle",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 1,
+          "quote": "Borin Ironmantle raps his shield rim twice: 'Fancy footwork wins cheers. Held ground wins purses. Show us which you brought.'",
+          "paddockNote": "Ser Alessa Vane inspects your formation spacing before the bell; the Iron Wall respects discipline over bravado."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 5,
+          "quote": "Borin nods at the chalked lane markers: 'You broke our first wedge in Alkenstar. We rebuilt the hinge so it turns instead of cracks.'",
+          "paddockNote": "Hedra Stonevoice and Korr Deepdelver now drill split-zone rotations specifically to answer flanking teams."
+        },
+        "heated-grudge": {
+          "minLevel": 10,
+          "quote": "Borin plants his hammer into the sand: 'Three regions, three razor margins. Tonight nobody steps off the line until the horn sounds.'",
+          "paddockNote": "Bookmakers across the Inner Sea call any Iron Wall rematch 'The Hammer and the Anvil'."
+        },
+        "championship-respect": {
+          "minLevel": 15,
+          "quote": "After the final salute, Borin offers a Highhelm iron tankard: 'You forced us to become sharper than the shield-wall we left home with.'",
+          "paddockNote": "The Iron Wall stands in the Absalom corridor to applaud your walkout onto the Grand Championship floor."
+        }
+      }
+    },
+    {
+      "rivalId": "scrapyard-saints",
+      "captainMemberId": "nix-rattle",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 1,
+          "quote": "Nix Rattle grins behind smoked goggles: 'Don't worry about the ticking crate, friend—only half our contraptions explode on schedule!'",
+          "paddockNote": "Pippa Cog and Brakka Fizz have already sketched every loose crate and catwalk bolt in the arena."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 5,
+          "quote": "Nix tosses a polished brass wrench skyward: 'Sponsors finally stopped calling us junk-rats. Turns out winning buys better springs.'",
+          "paddockNote": "Joss Quickstep runs timed relay laps with smoke canisters that double as crowd-pleasing spectacle."
+        },
+        "heated-grudge": {
+          "minLevel": 10,
+          "quote": "Nix snaps their visor down: 'You stole our favorite rooftop stunt in the last stop! Let's see how you like Version Four.'",
+          "paddockNote": "Both paddocks trade friendly pranks—oiled bootlaces and decoy blueprints—before weigh-in."
+        },
+        "championship-respect": {
+          "minLevel": 15,
+          "quote": "Nix slides a souvenir brass gear across the rail: 'From Alkenstar scrapheaps to the Grand Ring—best dance partners on the whole circuit.'",
+          "paddockNote": "The Saints invite your crew to co-sign a youth workshop in Alkenstar after the season closes."
+        }
+      }
+    },
+    {
+      "rivalId": "red-tide",
+      "captainMemberId": "rakka-redhand",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 2,
+          "quote": "Rakka Redhand rolls her shoulders at the chalk line: 'First bell, we charge. If you're still standing at bell two, we talk.'",
+          "paddockNote": "Doran Ash and Suri Stone treat early rounds like a sprint, betting everything on tempo."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 5,
+          "quote": "Rakka spits onto the gravel: 'You weathered our rush once. Veska taught us to set the snare before the wave breaks.'",
+          "paddockNote": "Veska Omen now calls measured cadence beats from the backline so the Tide peaks on round two."
+        },
+        "heated-grudge": {
+          "minLevel": 10,
+          "quote": "Rakka points straight across the ring: 'Every crowd from Katapesh to Mendev paid to watch us collide. Give them thunder!'",
+          "paddockNote": "Arena stewards reinforce the center stanchions whenever your roster draws the Red Tide."
+        },
+        "championship-respect": {
+          "minLevel": 15,
+          "quote": "Rakka clasps forearms hard enough to bruise: 'No tricks, no excuses—just pure grit. Come drink with the Tide when the dust settles.'",
+          "paddockNote": "The Red Tide's banner hangs beside yours in the season highlight montage."
+        }
+      }
+    },
+    {
+      "rivalId": "long-hunt",
+      "captainMemberId": "elan-thorn",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 3,
+          "quote": "Elan Thorn checks the stadium pennant for crosswind: 'Every arena has blind angles. We find them before the judges seat.'",
+          "paddockNote": "Mira Reed and Tavin Flint pace the perimeter measuring exact sightlines from every high pillar."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 5,
+          "quote": "Elan taps a notched arrow against his bow: 'You closed the gap faster than our charts predicted. Sable has new trail markers ready.'",
+          "paddockNote": "Sable Fox now anchors mid-field escape lanes so the Long Hunt never gets pinned in a corner."
+        },
+        "heated-grudge": {
+          "minLevel": 10,
+          "quote": "Elan speaks quietly in the tunnel: 'We've studied forty hours of your movement lanes. Let's see what you've hidden from the scouts.'",
+          "paddockNote": "Tacticians crowd the upper balcony just to chart the opening three rounds of this matchup."
+        },
+        "championship-respect": {
+          "minLevel": 15,
+          "quote": "Elan inclines his head with a hunter's salute: 'Quarry that turns the stalker into the hunted earns the whole forest's respect.'",
+          "paddockNote": "The Long Hunt shares their complete venue wind-and-sightline almanac for the Grand Finals."
+        }
+      }
+    },
+    {
+      "rivalId": "gilded-corsairs",
+      "captainMemberId": "maris-voss",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 3,
+          "quote": "Maris Voss flourishes a gold-trimmed hat: 'Keep your eyes on the banner, landlubbers—while Fenn pockets the points behind you!'",
+          "paddockNote": "Ren Tide and Nalu Wave treat rigging, planks, and raised ledges like home deck."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 5,
+          "quote": "Maris laughs over a cup of Shackles rum: 'You caught our feint in Port Peril. Good—an easy heist bores the gallery.'",
+          "paddockNote": "Fenn Gold has added theatrical misdirection signals that keep referees and rivals guessing."
+        },
+        "heated-grudge": {
+          "minLevel": 10,
+          "quote": "Maris narrows her eyes with a sharp smile: 'Double purse on the scoreboard, darling. Winner buys the entire dockside tavern.'",
+          "paddockNote": "Shackles bookies post side-wagers on how many times the lead will change before the final whistle."
+        },
+        "championship-respect": {
+          "minLevel": 15,
+          "quote": "Maris tosses a stamped Free Captains' medallion: 'Never thought an inland outfit could out-sail the Corsairs in open water. Fair winds.'",
+          "paddockNote": "The Corsairs charter a brass band to escort your team through the Absalom harbor gate."
+        }
+      }
+    },
+    {
+      "rivalId": "arcane-assembly",
+      "captainMemberId": "orren-quill",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 5,
+          "quote": "Orren Quill adjusts his spectacles without looking up from his slate: 'Your win rate is statistically charming. Today we test variance.'",
+          "paddockNote": "Lysa Ink and Vey Rune chalk geometric control arcs across the warm-up courtyard."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 8,
+          "quote": "Orren closes his ledger sharply: 'You disrupted our standard sequence. Soren has revised our counter-tempo theorem accordingly.'",
+          "paddockNote": "Soren Glass now drafts layered contingency scrolls tailored to objective-heavy formats."
+        },
+        "heated-grudge": {
+          "minLevel": 12,
+          "quote": "Orren's calm slips into fierce focus: 'You keep breaking models that took Nexian fellows three semesters to prove. Hold still this time!'",
+          "paddockNote": "Arcanamirium students fill an entire section waving chalkboards comparing both teams' playbooks."
+        },
+        "championship-respect": {
+          "minLevel": 16,
+          "quote": "Orren presents a bound thesis titled after your squad: 'Empirical proof that adaptable craft outlasts rigid theory. Well played.'",
+          "paddockNote": "The Assembly cites your matches in their next monograph on competitive arena geometry."
+        }
+      }
+    },
+    {
+      "rivalId": "dawn-company",
+      "captainMemberId": "celia-dawn",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 5,
+          "quote": "Celia Dawn lifts her blade in formal salute: 'May the ring test our resolve cleanly and leave every spectator brighter for it.'",
+          "paddockNote": "Aeron Lumen and Tess Hymn check on injured rookies from earlier undercards before suiting up."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 8,
+          "quote": "Celia smiles warmly at the weigh-in: 'You showed us that mercy doesn't mean hesitation. Jin has sharpened our counter-tempo.'",
+          "paddockNote": "Jin Sun now leads crisp synchronized drills that turn defensive holds into swift counters."
+        },
+        "heated-grudge": {
+          "minLevel": 12,
+          "quote": "Celia's voice rings clear across the stone: 'No quarter asked, no shortcuts taken—let the best discipline carry the banner today.'",
+          "paddockNote": "Even rival fans hush for the ceremonial salute whenever your team faces the Dawn Company."
+        },
+        "championship-respect": {
+          "minLevel": 16,
+          "quote": "Celia bows from the waist under the stadium lamps: 'If the Grand Trophy must pass from our hands, let it rest with rivals of true honor.'",
+          "paddockNote": "The Dawn Company joins your charity exhibition in Mendev after the championship concludes."
+        }
+      }
+    },
+    {
+      "rivalId": "unseen-hand",
+      "captainMemberId": "shade-merrow",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 7,
+          "quote": "Shade Merrow speaks from just outside your peripheral vision: 'We already know your opening play. Question is—do you know ours?'",
+          "paddockNote": "Ira Clue and Moth Veil quietly watch your paddock exits instead of your public warm-ups."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 10,
+          "quote": "Shade tilts their head in rare amusement: 'You fed our watcher a false formation card in Taldor. Clever. Nyra insists on returning the favor.'",
+          "paddockNote": "Nyra Dusk swaps lineups moments before the lock bell to thwart counter-scouting."
+        },
+        "heated-grudge": {
+          "minLevel": 13,
+          "quote": "Shade taps a black token onto the scorer's desk: 'Smoke, mirrors, and steel—only one crew walks out of this fog with the point lead.'",
+          "paddockNote": "Referees add two extra corner judges specifically to track objective handoffs cleanly."
+        },
+        "championship-respect": {
+          "minLevel": 17,
+          "quote": "Shade leaves an unsealed calling card on your bench: 'Only team on the circuit we couldn't read two moves ahead. Respect.'",
+          "paddockNote": "The Unseen Hand tips you off to a sly media ambush before the Absalom press gala."
+        }
+      }
+    },
+    {
+      "rivalId": "clockwork-collective",
+      "captainMemberId": "otto-rivet",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 7,
+          "quote": "Otto Rivet taps a pocket chronometer: 'Your last bout ran six seconds inefficient. We aim to conclude inside four turns.'",
+          "paddockNote": "Greta Lock and Klem Gear calibrate their gear-locks to the arena's exact bell cadence."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 10,
+          "quote": "Otto flips open a copper tuning diagram: 'Your improvisation introduced unacceptable friction. Bex rebuilt our relay timers to compensate.'",
+          "paddockNote": "Bex Spark coordinates precision switch-offs across hazards and siege checkpoints."
+        },
+        "heated-grudge": {
+          "minLevel": 13,
+          "quote": "Otto sets the chronometer down hard: 'Enough anomalies! Tonight precision answers chaos on an even floor.'",
+          "paddockNote": "Alkenstar and Absalom guild-wrights wager whole crates of brass on the match clock."
+        },
+        "championship-respect": {
+          "minLevel": 17,
+          "quote": "Otto offers a bespoke brass stopwatch engraved with your team crest: 'A mechanism that adapts faster than brass deserves a master's mark.'",
+          "paddockNote": "The Collective maintains your arena travel wagon free of charge through the finals."
+        }
+      }
+    },
+    {
+      "rivalId": "cataclysm",
+      "captainMemberId": "ash-cinder",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 11,
+          "quote": "Ash Cinder cracks knuckles shimmering with heat-haze: 'Small arenas crack around us. Hope you brought boots that hold in storm weather.'",
+          "paddockNote": "Syl Wind, Briar Storm, and Vasha Ember turn wide Mwangi and Nexian arenas into living tempests."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 13,
+          "quote": "Ash laughs like dry thunder: 'You stood inside the gale without blinking! Next time we bring both the flood and the spark.'",
+          "paddockNote": "The Cataclysm shifts from raw elemental bursts to relentless zone denial around objectives."
+        },
+        "heated-grudge": {
+          "minLevel": 16,
+          "quote": "Ash flares their cloak at center ring: 'Every storm meets a mountain eventually. Let's see who erodes first!'",
+          "paddockNote": "Ward-mages double the spectator barrier shimmer before the Cataclysm enters the floor."
+        },
+        "championship-respect": {
+          "minLevel": 18,
+          "quote": "Ash raises a fist to the roaring stands alongside yours: 'Now THAT was weather worth crossing three oceans to make!'",
+          "paddockNote": "Crowd chants from your Cataclysm rematch echo through the Absalom Grand Championship."
+        }
+      }
+    },
+    {
+      "rivalId": "fourfold-path",
+      "captainMemberId": "mei-lin",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 13,
+          "quote": "Mei Lin bows serenely before the Tian Xia pavilion: 'Four seasons move without colliding. Show us the harmony in your stance.'",
+          "paddockNote": "Ren Jade, Kaoru Moon, and Sai River flow seamlessly between offense and objective defense."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 15,
+          "quote": "Mei Lin traces a quiet arc in the air: 'Your cadence surprised even Kaoru. Today we meet your rhythm with stillness.'",
+          "paddockNote": "The Fourfold Path adjusts its relay pairings so no single duel dictates the match tempo."
+        },
+        "heated-grudge": {
+          "minLevel": 17,
+          "quote": "Mei Lin's gaze sharpens to pure steel: 'Respect does not soften a master's strike. Show us everything you learned on the road.'",
+          "paddockNote": "Martial masters from across Tian Xia travel to Absalom solely to witness the rematch."
+        },
+        "championship-respect": {
+          "minLevel": 19,
+          "quote": "Mei Lin pours four cups of mountain tea at the post-match table: 'Walk the road long enough and rivals become fellow teachers.'",
+          "paddockNote": "The Fourfold Path extends a permanent invitation to guest-coach at the Celestial Masters."
+        }
+      }
+    },
+    {
+      "rivalId": "sovereigns",
+      "captainMemberId": "valerius-unbroken",
+      "beats": {
+        "first-meeting": {
+          "minLevel": 17,
+          "quote": "Valerius the Unbroken looks down from the champion's dais: 'Many crews reach Mendev on momentum. Few survive the air at the summit.'",
+          "paddockNote": "Ilyana Starweaver, Brother Aurel, and Kestrel Windwalker carry three seasons of unbeaten poise."
+        },
+        "mid-tour-evolution": {
+          "minLevel": 18,
+          "quote": "Valerius studies your bracket sheet without condescension: 'You solved every format on the tour. Now answer the standard we set.'",
+          "paddockNote": "The Sovereigns unveil their full championship playbook—flawless synergy across every zone."
+        },
+        "heated-grudge": {
+          "minLevel": 19,
+          "quote": "Valerius draws steel under the Absalom dome: 'No legacy is handed over gently. Take the crown from our hands if you can!'",
+          "paddockNote": "Every seat in the Starstone-shadowed stadium sells out weeks ahead of the title clash."
+        },
+        "championship-respect": {
+          "minLevel": 20,
+          "quote": "Valerius clasps the championship wreath onto your banner staff: 'The circuit needed a new benchmark. Wear it worthy of the climb.'",
+          "paddockNote": "The Sovereigns lead the standing ovation across the Grand Championship floor."
+        }
+      }
+    }
+  ],
+  "regionalPressConferences": [
+    {
+      "regionId": "rust-belt-rumble",
+      "venue": "Alkenstar Foundry Ring",
+      "broadsheet": "The Smogline Gazette",
+      "prompt": "A soot-smudged reporter shouts over the pistons: 'Rookies never survive the Rust Belt cleanly—what makes your outfit different?'",
+      "headlines": {
+        "humble-craft": "NEWCOMERS CREDIT GRIT & FOOTWORK AFTER FOUNDRY CLASH",
+        "bold-callout": "FIGHTING WORDS IN ALKENSTAR: CHALLENGERS TARGET TOP SEED",
+        "crowd-showman": "FOUNDRY ROARS AS RISING CREW STEALS THE SPOTLIGHT",
+        "tactical-analyst": "CHALKBOARD CLINIC: UNDERDOGS DISSECT RUST BELT ANGLES"
+      }
+    },
+    {
+      "regionId": "free-captains-cup",
+      "venue": "Port Peril Floating Docks",
+      "broadsheet": "The Hurricane Broadside",
+      "prompt": "A Shackles crier leans off a capstan: 'Salt water ruins inland timing—did luck carry you across the planks, or pure nerve?'",
+      "headlines": {
+        "humble-craft": "SEA LEGS EARNED: VISITORS PRAISE SHACKLES DECK-CRAFT",
+        "bold-callout": "GUNPOWDER ON THE PIER: CREW DARES CORSARS TO REMATCH",
+        "crowd-showman": "PORT PERIL TOASTS DARING RING ACROBATICS",
+        "tactical-analyst": "TIDE CHARTS & TIMING WIN THE FREE CAPTAINS' DOCKS"
+      }
+    },
+    {
+      "regionId": "golden-gauntlet",
+      "venue": "Katapesh Grand Bazaar Sands",
+      "broadsheet": "The Pactmaster's Ledger",
+      "prompt": "A silk-robed syndic lifts a quill: 'Big purses draw sharp syndicates—are you chasing gold, or chasing the Absalom banner?'",
+      "headlines": {
+        "humble-craft": "MEASURED AMBITION WINS RESPECT IN KATAPESH SANDS",
+        "bold-callout": "NO ODDS TOO STEEP: CHALLENGERS CALL OUT CIRCUIT FAVORITES",
+        "crowd-showman": "BAZAAR ERUPTS OVER DAZZLING GOLDEN GAUNTLET FINISH",
+        "tactical-analyst": "SMART LINEUP MANAGEMENT PAYS DIVIDENDS IN THE HEAT"
+      }
+    },
+    {
+      "regionId": "crowns-challenge",
+      "venue": "Oppara Imperial Amphitheater",
+      "broadsheet": "The Taldan Herald",
+      "prompt": "A powdered court chronicler arches an eyebrow: 'Taldan patrons expect elegance as well as victory—how do you answer the critics?'",
+      "headlines": {
+        "humble-craft": "POISE UNDER PRESSURE WINS OVER OPPARA'S SENATORS",
+        "bold-callout": "SCANDAL IN THE PAVILION: OUTSIDERS CHALLENGE NOBLE FAVORITES",
+        "crowd-showman": "STANDING OVATION IN OPPARA FOR CROWD-PLEASING FINALE",
+        "tactical-analyst": "IMPERIAL TACTICIANS APPLAUD TEXTBOOK ARENA CONTROL"
+      }
+    },
+    {
+      "regionId": "trial-of-ancestors",
+      "venue": "Tusk Mountains Ice Ring",
+      "broadsheet": "The Cairn Caller",
+      "prompt": "A Mammoth Lord skald strikes a drum: 'Cold bone strips away false boasts—what truth did the mountain prove about your squad?'",
+      "headlines": {
+        "humble-craft": "ENDURANCE HONORED AT THE TRIAL OF THE ANCESTORS",
+        "bold-callout": "THUNDER ON THE GLACIER: CHALLENGERS PROMISE REMATCH FIRE",
+        "crowd-showman": "FOLLOWINGS ROAR AS CONTENDERS BRAVE THE ICE RING",
+        "tactical-analyst": "DISCIPLINED FORMATION OUTLASTS BRUTAL HIGHLAND GAUNTLET"
+      }
+    },
+    {
+      "regionId": "five-winds",
+      "venue": "Quantium Floating Spire",
+      "broadsheet": "The Nexian Prism",
+      "prompt": "An archmage-correspondent floats three quills at once: 'Quantium arenas bend geometry itself—how did you stay ahead of the field?'",
+      "headlines": {
+        "humble-craft": "ADAPTABILITY TRIUMPHS OVER NEXIAN ARENA COMPLEXITY",
+        "bold-callout": "SPARKS OVER QUANTIUM: BOLD CHALLENGE SHAKES FIVE WINDS",
+        "crowd-showman": "SPECTACULAR SPIRE STUNT CAPTIVATES FIVE WINDS GALLERY",
+        "tactical-analyst": "PRECISION COUNTERPLAY STUNS QUANTIUM'S SCHOLARS"
+      }
+    },
+    {
+      "regionId": "emerald-crucible",
+      "venue": "Nantambu Canopy Amphitheater",
+      "broadsheet": "The Magaambya Chronicle",
+      "prompt": "A Nantambu scholar gestures to the living terrace: 'The Crucible rewards harmony with the terrain—what lesson travels with you north?'",
+      "headlines": {
+        "humble-craft": "CONTENDERS HONOR MWANGI CRAFT IN EMERALD CRUCIBLE",
+        "bold-callout": "CANOPY CLASH: FIERCE RIVALRY IGNITES BEFORE SEMIFINALS",
+        "crowd-showman": "NANTAMBU CELEBRATES HIGH-FLYING CRUCIBLE SHOWCASE",
+        "tactical-analyst": "OBJECTIVE TEMPO MASTERCLASS AT THE EMERALD CRUCIBLE"
+      }
+    },
+    {
+      "regionId": "celestial-masters",
+      "venue": "Goka Jade Pavilion",
+      "broadsheet": "The Goka Lantern",
+      "prompt": "A veteran Tian Xia commentator bows: 'Here form and spirit weigh equally—are you truly ready for the top four in the world?'",
+      "headlines": {
+        "humble-craft": "QUIET MASTERY EARNS DEEP BOWS IN GOKA'S JADE RING",
+        "bold-callout": "TITLE STATEMENT: CHALLENGERS DECLARE FOR GRAND CROWN",
+        "crowd-showman": "GOKA LANTERN NIGHT LIT UP BY UNFORGETTABLE PERFORMANCE",
+        "tactical-analyst": "RELAY DISCIPLINE SETS NEW CELESTIAL MASTERS BENCHMARK"
+      }
+    },
+    {
+      "regionId": "dragons-crown",
+      "venue": "Nerosyan Citadel Ring",
+      "broadsheet": "The Mendevian Dispatch",
+      "prompt": "A scarred crusade veteran asks flatly: 'Only championship contenders survive Mendev intact—do you belong on the Absalom stage?'",
+      "headlines": {
+        "humble-craft": "HARD-WON QUALIFICATION EARNS NEROSYAN'S SALUTE",
+        "bold-callout": "FINAL WARNING TO THE SOVEREIGNS: CONTENDERS ARE COMING",
+        "crowd-showman": "CITADEL STANDS THUNDER FOR DRAGON'S CROWN HEROICS",
+        "tactical-analyst": "ENDGAME EXECUTION PROVES CHAMPIONSHIP PEDIGREE"
+      }
+    },
+    {
+      "regionId": "world-grand-championship",
+      "venue": "Absalom Grand Irorium",
+      "broadsheet": "The Absalom Eyes",
+      "prompt": "Ten nations' chroniclers crowd the marble rail: 'From Alkenstar dust to the center of the world—how should history name this run?'",
+      "headlines": {
+        "humble-craft": "TEAMWORK & CRAFT DEFINE AN UNFORGETTABLE WORLD TOUR",
+        "bold-callout": "A NEW ERA IN ABSALOM: CHAMPIONS REWRITE THE PECKING ORDER",
+        "crowd-showman": "GRAND IRORIUM ERUPTS FOR THE PEOPLE'S TOURNAMENT LEGENDS",
+        "tactical-analyst": "MASTERCLASS ACROSS TEN NATIONS CROWNS COMPLETE CHAMPIONS"
+      }
+    }
+  ],
+  "formatCornerBriefings": [
+    {
+      "formatId": "elimination",
+      "focus": "Focus fire cleanly without stranding your anchor; keep healing lanes open before committing deep.",
+      "pitfall": "Splitting damage across four targets lets defensive squads stabilize and swing the attrition clock."
+    },
+    {
+      "formatId": "capture-flag",
+      "focus": "Assign one dedicated carrier and one screen before lifting the flag; score clean exits over brawls.",
+      "pitfall": "Over-committing all four fighters into the enemy flag room leaves your home pedestal undefended."
+    },
+    {
+      "formatId": "territory",
+      "focus": "Hold two contiguous zones reliably instead of chasing all three; force rivals to spend actions crossing open lanes.",
+      "pitfall": "Stepping off a scoring circle to chase a fleeing skirmisher hands away uncontested round points."
+    },
+    {
+      "formatId": "relic-scramble",
+      "focus": "Track deposit count every round; denying the third deposit matters more than winning side skirmishes.",
+      "pitfall": "Hoarding relics in mid-field without an escort invites steals right before the timeout bell."
+    },
+    {
+      "formatId": "escort",
+      "focus": "Clear choke lanes one stride ahead of the official and keep a flanker ready for rear intercepts.",
+      "pitfall": "Outrunning your ward leaves the official exposed to mobile flankers at the midpoint turn."
+    },
+    {
+      "formatId": "siege",
+      "focus": "Commit sustained object-breaking actions during safe windows while pinning repairers off the objective.",
+      "pitfall": "Treating a siege match like pure elimination runs out the clock while the opposing core stays intact."
+    },
+    {
+      "formatId": "monster-hunt",
+      "focus": "Identify resistances and terrain hazards early; preserve daily resources if multiple bouts remain on the card.",
+      "pitfall": "Bunching tightly against apex arena creatures invites devastating area effects on round one."
+    },
+    {
+      "formatId": "survival",
+      "focus": "Pace consumables and focus points across waves; use terrain chokepoints to keep flanks clean.",
+      "pitfall": "Burning peak burst abilities on wave one leaves the roster thin when elite finishers enter."
+    },
+    {
+      "formatId": "gauntlet",
+      "focus": "Use short inter-bout recovery windows strictly; track spell slots and healing cooldowns across the full card.",
+      "pitfall": "Chasing flashy first-bout margins at the expense of HP or focus costs the deciding finale."
+    },
+    {
+      "formatId": "relay-duels",
+      "focus": "Match specialists to favorable solo lanes and save your best synergy combo for the closing team round.",
+      "pitfall": "Sending an immobile defender into a wide kite lane concedes easy early series points."
+    },
+    {
+      "formatId": "three-way",
+      "focus": "Avoid becoming the center target; let the other two crews trade blows while you bank quiet zone points.",
+      "pitfall": "Taking an early runaway lead invites both rival squads to dogpile your scoring anchor simultaneously."
+    },
+    {
+      "formatId": "hazard-course",
+      "focus": "Prioritize movement actions and safe checkpoint tagging; disrupt rivals only when it directly slows their clock.",
+      "pitfall": "Bogging down in a mid-course brawl hands uncontested checkpoints to faster scouts."
+    }
+  ],
+  "regionalTrophies": [
+    {
+      "regionId": "rust-belt-rumble",
+      "trophyName": "The Iron Piston Cup",
+      "championMoment": "Alkenstar's foundry sirens sound three long blasts as your banner rises over the Rust Belt.",
+      "podiumMoment": "A hard-fought podium finish earns your crew guaranteed travel vouchers out of Alkenstar."
+    },
+    {
+      "regionId": "free-captains-cup",
+      "trophyName": "The Salt-Brass Compass",
+      "championMoment": "Port Peril's harbor bells clang across forty ships as the Free Captains salute the cup winners.",
+      "podiumMoment": "Surviving the Shackles planks intact earns respect from every seasoned dockside captain."
+    },
+    {
+      "regionId": "golden-gauntlet",
+      "trophyName": "The Sun-Gilt Gauntlet",
+      "championMoment": "Katapesh's bazaar erupts in saffron petals as the Pactmasters stamp your victory charter.",
+      "podiumMoment": "A top finish in the sands turns your outfit into a sought-after draw for regional sponsors."
+    },
+    {
+      "regionId": "crowns-challenge",
+      "trophyName": "The Lion's Laurel",
+      "championMoment": "Oppara's imperial amphitheater rises in applause as the silver laurel crowns your circuit lead.",
+      "podiumMoment": "Holding poise before Taldan critics proves your roster belongs among the Inner Sea's elite."
+    },
+    {
+      "regionId": "trial-of-ancestors",
+      "trophyName": "The Ivory Tusks of Endurance",
+      "championMoment": "Mammoth Lord skalds chant your squad's deeds across the bonfire ring beneath the aurora.",
+      "podiumMoment": "Standing firm in the ice ring earns warm furs and winter trail-marks from the highland followings."
+    },
+    {
+      "regionId": "five-winds",
+      "trophyName": "The Prism of Five Winds",
+      "championMoment": "Quantium's floating banners align in gold above the spire to mark your mastery of the Shifting Ring.",
+      "podiumMoment": "Outsmarting Nexian arena geometry places your name in every Grand Championship projection."
+    },
+    {
+      "regionId": "emerald-crucible",
+      "trophyName": "The Living Canopy Wreath",
+      "championMoment": "Nantambu's terraced amphitheater sings as woven emerald laurels crown your team at dusk.",
+      "podiumMoment": "Strong play in the Mwangi heat proves your crew thrives under any sky on Golarion."
+    },
+    {
+      "regionId": "celestial-masters",
+      "trophyName": "The Jade Lotus Seal",
+      "championMoment": "Goka's lantern fleets drift across the bay reflecting your squad's emblem on the harbor water.",
+      "podiumMoment": "Earning a podium bow at the Celestial Masters cements your reputation across both hemispheres."
+    },
+    {
+      "regionId": "dragons-crown",
+      "trophyName": "The Mendevian Steel Circlet",
+      "championMoment": "Nerosyan's veterans hammer shields against the stone rail to send the Dragon's Crown champions to Absalom.",
+      "podiumMoment": "Emerging battle-tested from Mendev locks in your seeded berth for the World Grand Championship."
+    },
+    {
+      "regionId": "world-grand-championship",
+      "trophyName": "The Starstone World Crown",
+      "championMoment": "Beneath Absalom's towering dome, ten nations roar as the Starstone World Crown settles into your hands.",
+      "podiumMoment": "Standing on the Grand Irorium podium etches your banner forever into Golarion's tournament annals."
+    }
+  ]
+}

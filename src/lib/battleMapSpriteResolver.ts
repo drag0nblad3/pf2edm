@@ -5,6 +5,7 @@ import type {
   MapLightSource,
 } from '../types/pf2e/combat';
 import type { BoardEffectArea } from './rules/integration/boardEffectPreview';
+import type { ProjectedClassEntitySprite } from './rules/integration/boardVisualState';
 import type { ExpendedPhysicalCopy } from './rules/integration/physicalGroundInventory';
 import { getSpriteLayer, isBattleMapSpriteId, type BattleMapSpriteId, type SpriteLayer } from '../data/battleMapSpriteMetadata';
 
@@ -55,6 +56,7 @@ export interface BattleMapSpriteSceneInput {
   extraGroundLoot?: readonly GroundLootVisual[];
   occupiedTileKeys?: ReadonlySet<string>;
   summonedUnits?: readonly { id: string; x: number; y: number; span?: number }[];
+  attachedClassEntities?: readonly ProjectedClassEntitySprite[];
 }
 
 const UNDERLAY_EMISSIVE_SPRITES: ReadonlySet<BattleMapSpriteId> = new Set([
@@ -360,6 +362,7 @@ export function collectBattleMapSpritePlacements(
     extraGroundLoot = [],
     occupiedTileKeys,
     summonedUnits = [],
+    attachedClassEntities = [],
   } = input;
 
   const hasBackgroundMap = Boolean(encounter.backgroundMapUrl);
@@ -522,6 +525,10 @@ export function collectBattleMapSpritePlacements(
         opacity: (placement.opacity ?? 0.6) * rulesOpacityScale,
       });
     }
+  }
+
+  for (const e of attachedClassEntities) {
+    placements.push({ key: `class-entity:${e.id}`, spriteId: e.spriteId, layer: inferLayer(e.spriteId), renderBand: 'overlay', x: e.x, y: e.y, scale: e.scale, offsetXRatio: e.offsetXRatio, offsetYRatio: e.offsetYRatio, opacity: (e.opacity ?? 0.94) * rulesOpacityScale, label: e.label });
   }
 
   return placements;

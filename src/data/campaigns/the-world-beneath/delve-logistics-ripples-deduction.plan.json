@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unregistered",
+  "campaignId": "the-world-beneath",
+  "notes": "16-region Darklands delve logistics & camp-watch map, 8 cross-layer world ripples, and 8-secret Wayfinder deduction board illuminating all 5 Heart endings. Pure exploration logistics, world-state continuity, and mystery synthesis — zero invented PF2e combat modifiers.",
+  "regionLogistics": [
+    { "regionId": "gateworks", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
+    { "regionId": "waterways", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
+    { "regionId": "rootworks", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "moderate" },
+    { "regionId": "ossuary", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "moderate" },
+    { "regionId": "drowned-halls", "layer": "Nar-Voth", "rationCost": 2, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "high" },
+    { "regionId": "iron-roads", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
+    { "regionId": "sporewild", "layer": "Sekamina", "rationCost": 2, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "moderate" },
+    { "regionId": "under-veyr", "layer": "Sekamina", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
+    { "regionId": "glass-wastes", "layer": "Sekamina", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
+    { "regionId": "inverted-keep", "layer": "Orv", "rationCost": 2, "lightCost": 4, "hasWaystation": true, "campWatchRisk": "moderate" },
+    { "regionId": "blackwater", "layer": "Orv", "rationCost": 2, "lightCost": 3, "hasWaystation": true, "campWatchRisk": "moderate" },
+    { "regionId": "engineworks", "layer": "Orv", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
+    { "regionId": "memory-vault", "layer": "Orv", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
+    { "regionId": "hollow-sun", "layer": "Orv", "rationCost": 3, "lightCost": 2, "hasWaystation": false, "campWatchRisk": "high" },
+    { "regionId": "roots-of-night", "layer": "Orv", "rationCost": 3, "lightCost": 5, "hasWaystation": false, "campWatchRisk": "extreme" },
+    { "regionId": "heart", "layer": "Orv", "rationCost": 3, "lightCost": 5, "hasWaystation": false, "campWatchRisk": "extreme" }
+  ],
+  "crossLayerRipples": [
+    {
+      "id": "ripple-cistern-flow",
+      "triggerEventId": "three-cisterns",
+      "affectedRegions": ["waterways", "drowned-halls"],
+      "lightReduction": 1,
+      "rationReduction": 0,
+      "effect": "Balanced cistern levels drop stagnant water along Waterways ledges and lower flood-surge risk inside Drowned Halls."
+    },
+    {
+      "id": "ripple-pressure-lock-drain",
+      "triggerEventId": "drowned-halls.puzzle.pressure-lock",
+      "affectedRegions": ["drowned-halls", "rootworks"],
+      "lightReduction": 0,
+      "rationReduction": 1,
+      "effect": "Equalized chamber locks open dry masonry galleries between Drowned Halls and lower Rootworks."
+    },
+    {
+      "id": "ripple-sporewild-cleanse",
+      "triggerEventId": "sporewild.puzzle.runoff-station",
+      "affectedRegions": ["sporewild", "waterways", "memory-vault"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Diverted industrial brine restores bioluminescent trails across Sporewild toward the Memory Vault edge."
+    },
+    {
+      "id": "ripple-prism-cooling",
+      "triggerEventId": "glass-wastes.puzzle.prism-foundry",
+      "affectedRegions": ["glass-wastes", "under-veyr"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Latched cooling mirrors tame glare-heat corridors across Glass Wastes, easing ration drain on Sekamina crossings."
+    },
+    {
+      "id": "ripple-gravity-anchored",
+      "triggerEventId": "inverted-keep.puzzle.counterweight",
+      "affectedRegions": ["inverted-keep", "engineworks"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Anchored plumb-rings end vertigo tremors between the Inverted Keep and Engineworks' upper gallery."
+    },
+    {
+      "id": "ripple-blackwater-beacons",
+      "triggerEventId": "blackwater.puzzle.tide-station",
+      "affectedRegions": ["blackwater", "under-veyr"],
+      "lightReduction": 1,
+      "rationReduction": 0,
+      "effect": "Calibrated tide buoys guide skiffs cleanly across Blackwater without burning extra signal oil."
+    },
+    {
+      "id": "ripple-engineworks-rails",
+      "triggerEventId": "engineworks.puzzle.broken-engine",
+      "affectedRegions": ["engineworks", "iron-roads", "hollow-sun"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Restored auxiliary steam-lights and rail bogies halve expedition wear descending from Iron Roads to Orv."
+    },
+    {
+      "id": "ripple-eclipse-stabilized",
+      "triggerEventId": "hollow-sun.puzzle.eclipse-control",
+      "affectedRegions": ["hollow-sun", "roots-of-night", "heart"],
+      "lightReduction": 2,
+      "rationReduction": 1,
+      "effect": "Regulated artificial daylight spills cleanly down the outer shaft toward Roots of Night and the Heart approach."
+    }
+  ],
+  "secretSynthesis": [
+    {
+      "secretId": "missing-king",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-regents-wax-seal"],
+      "npcFavorIds": ["irena-sable", "archivist-mir"],
+      "eventIds": ["ossuary.puzzle.procession"],
+      "synthesis": "The Missing King did not flee defeat—he sealed his own succession charter underground to stop rival houses from cracking the Heart."
+    },
+    {
+      "secretId": "ninth-station",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-lockkeepers-gauge", "relic-compact-master-pin"],
+      "npcFavorIds": ["jorek-slate", "mechanic-daro"],
+      "eventIds": ["iron-roads.puzzle.freight-exchange"],
+      "synthesis": "The Sealed Ninth Station was bricked over deliberately as a pressure relief bulkhead linking Iron Roads straight to Engineworks."
+    },
+    {
+      "secretId": "silent-bells",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-silent-clapper-shard"],
+      "npcFavorIds": ["mara-flint", "oren-bale"],
+      "eventIds": ["three-cisterns"],
+      "synthesis": "The Silent Bells were muffled to avoid waking deep resonant faults beneath Gateworks and Drowned Halls."
+    },
+    {
+      "secretId": "broken-crown",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-star-iron-diadem-splinter", "relic-caligni-tide-lantern"],
+      "npcFavorIds": ["warden-orr", "tel-anris"],
+      "eventIds": ["inverted-keep.puzzle.counterweight"],
+      "synthesis": "Fragments of the Broken Crown were distributed across Orv's factions so no single warden could rewrite the vault alignments alone."
+    },
+    {
+      "secretId": "false-constellation",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-glass-star-plate"],
+      "npcFavorIds": ["keeper-ash", "saren-glass"],
+      "eventIds": ["glass-wastes.puzzle.prism-foundry"],
+      "synthesis": "The False Constellation etched above Glass Wastes is an inverted maintenance map pointing to Hollow Sun's calibration lenses."
+    },
+    {
+      "secretId": "first-expedition",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-first-wayfinder"],
+      "npcFavorIds": ["sella-marr", "veyla-rusk"],
+      "eventIds": ["drowned-halls.puzzle.pressure-lock"],
+      "synthesis": "The First Expedition survived far deeper than surface records admit, leaving Wayfinder caches to warn successors against tampering blindly."
+    },
+    {
+      "secretId": "sundering-conspiracy",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-keeper-tuning-fork", "relic-memory-wax-cylinder"],
+      "npcFavorIds": ["custodian-serat", "archivist-mir"],
+      "eventIds": ["memory-vault.puzzle.contradictory-archive"],
+      "synthesis": "Contradictory vault logs prove an ancient splinter faction staged the Sundering to claim exclusive custody of Engineworks."
+    },
+    {
+      "secretId": "original-seal",
+      "requiredEvidenceCount": 2,
+      "relicIds": ["relic-spore-amber-lens", "relic-hollow-sun-prism"],
+      "npcFavorIds": ["speaker-of-threads", "custodian-serat"],
+      "eventIds": ["roots-of-night.puzzle.graft-junction", "hollow-sun.puzzle.eclipse-control"],
+      "synthesis": "The Original Seal was built as a balanced symbiosis between living root networks and Keeper machinery—not a cage meant to run forever unattended."
+    }
+  ],
+  "endingInsights": [
+    {
+      "endingId": "restoration",
+      "illuminatedBySecrets": ["original-seal", "ninth-station", "false-constellation"],
+      "insight": "Knowing the Original Seal's dual organic-mechanical design reveals how to repair the Heart without crushing the Mycelial Concord."
+    },
+    {
+      "endingId": "severance",
+      "illuminatedBySecrets": ["sundering-conspiracy", "silent-bells"],
+      "insight": "Understanding the acoustic faults and Sundering sabotage allows a clean shutdown without triggering cascading collapses."
+    },
+    {
+      "endingId": "new-dominion",
+      "illuminatedBySecrets": ["missing-king", "broken-crown"],
+      "insight": "Recovering the Missing King's charter and Broken Crown shards exposes how legitimacy can be shared across Darklands factions."
+    },
+    {
+      "endingId": "descent",
+      "illuminatedBySecrets": ["first-expedition", "original-seal"],
+      "insight": "Following the First Expedition's survival trail shows how surface and deep communities can thrive beneath the vaults intentionally."
+    },
+    {
+      "endingId": "evacuation",
+      "illuminatedBySecrets": ["ninth-station", "first-expedition", "silent-bells"],
+      "insight": "Charting every bulkhead, hoist, and surface exit enables an orderly evacuation of Darklands havens before sealing the deep."
+    }
+  ]
+}

@@ -607,7 +607,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   sheet.lores=classLoreFloors(sheet);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);
-  const inventory = ensureCharacterInventory(sheet);
   const inventory = [...ensureCharacterInventory(sheet),...initialCommanderBanner(sheet)];
   const initial=initialArmorInnovation({...sheet,creationRecord,levelHistory,inventory});
   const weaponInnovation=initialWeaponInnovation(initial,'wpn-b-'+draft.primaryWeaponId);

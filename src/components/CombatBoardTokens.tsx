@@ -101,6 +101,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       ? c.mountedRiderId
         ? 'MNT'
         : 'CMP'
+      : c.constructPrototype
+      ? 'CST'
       : c.isSummoned
       ? 'SUM'
       : c.companionKind === 'familiar'

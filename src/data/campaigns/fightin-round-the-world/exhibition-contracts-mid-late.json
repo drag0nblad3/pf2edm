@@ -1,0 +1,810 @@
+{
+  "schemaVersion": 1,
+  "status": "authored-draft-not-live",
+  "campaignId": "fightin-round-the-world",
+  "levelRange": [5, 20],
+  "defaultPartySize": 4,
+  "economicPolicy": "Companion catalog to exhibition-contracts.json (levels 1-4), providing two finite exhibition/sponsor contract slots per level for levels 5-20 matching economy.json's exact 15% copper pool. Every creature and optional item-in-lieu references a pinned Foundry compendium ID with exact PF2e 80 XP moderate budgets.",
+  "contracts": [
+    {
+      "id": "golden-gauntlet-exhibition-l5-a",
+      "regionId": "golden-gauntlet",
+      "level": 5,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 10125,
+      "sponsorId": "golden-chalice-alchemicals",
+      "title": "Sun-Market Swarm Containment Showcase",
+      "venue": "Katapesh — Sun Market Ring",
+      "arenaId": "sun-market",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Golden Chalice apothecaries pay contenders to subdue two desert army ant swarms released onto the sandstone floor for an alchemical splash-proof trial.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:drcSWbCIWc7P4lKO", "name": "Army Ant Swarm", "level": 5, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:3v03D7qP6ewN03SN",
+        "name": "Admonishing Band",
+        "quantity": 1,
+        "creditedCp": 2000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "golden-gauntlet-exhibition-l5-b",
+      "regionId": "golden-gauntlet",
+      "level": 5,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 10125,
+      "sponsorId": "gilded-exchange",
+      "title": "Pactmaster's Planar Sparring Exhibition",
+      "venue": "Katapesh — Sun Market Ring",
+      "arenaId": "sun-market",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "The Gilded Exchange stages a crowd-pleasing exhibition pitting contenders against a pair of licensed azuretzi tricksters under strict nonlethal wards.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:cRBVKMNukkRgELMs", "name": "Azuretzi", "level": 5, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:3v03D7qP6ewN03SN",
+        "name": "Admonishing Band",
+        "quantity": 1,
+        "creditedCp": 2000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "golden-gauntlet-exhibition-l6-a",
+      "regionId": "golden-gauntlet",
+      "level": 6,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 15000,
+      "sponsorId": "ironmark-armories",
+      "title": "Granitescale Armor-Breaker Proof",
+      "venue": "Katapesh — Sun Market Ring",
+      "arenaId": "sun-market",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Ironmark Armories hires the roster to test Highhelm blunt steel against two heavily armored ankylosauruses in Katapesh's open sand bowl.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:CYt04IKRQeiC9Ly9", "name": "Ankylosaurus", "level": 6, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:QSVIv5obLhKkmy67",
+        "name": "Absolute Solvent (Lesser)",
+        "quantity": 1,
+        "creditedCp": 2100
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "golden-gauntlet-exhibition-l6-b",
+      "regionId": "golden-gauntlet",
+      "level": 6,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 15000,
+      "sponsorId": "wayfarers-guild",
+      "title": "Oasis Canopy Warden Bout",
+      "venue": "Katapesh — Sun Market Ring",
+      "arenaId": "sun-market",
+      "format": "territory",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Wayfarers' Guild sponsors a spirited ring-control exhibition against two awakened palm-trees animated for Katapesh's summer festival.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:0Dsy2I3mu86Czjm0", "name": "Awakened Tree", "level": 6, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:QSVIv5obLhKkmy67",
+        "name": "Absolute Solvent (Lesser)",
+        "quantity": 1,
+        "creditedCp": 2100
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "crowns-challenge-exhibition-l7-a",
+      "regionId": "crowns-challenge",
+      "level": 7,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 21750,
+      "sponsorId": "peoples-champion-fund",
+      "title": "Oppara Royal Menagerie Hunt",
+      "venue": "Oppara — Royal Lists",
+      "arenaId": "royal-lists",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Crowd favorites step onto raked Taldan sand to subdue two licensed allosauruses released from Oppara's imperial beast-pens.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:RfpphckQI1o3qOWO", "name": "Allosaurus", "level": 7, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:CrOj1a997n9tku6x",
+        "name": "Affliction Suppressant (Moderate)",
+        "quantity": 1,
+        "creditedCp": 3500
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "crowns-challenge-exhibition-l7-b",
+      "regionId": "crowns-challenge",
+      "level": 7,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 21750,
+      "sponsorId": "grand-arcane-consortium",
+      "title": "Crown Court Briar-Warden Showcase",
+      "venue": "Oppara — Crown Court",
+      "arenaId": "crown-court",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Grand Arcane Consortium underwrites a high-discipline tactical showcase against two towering arboreal reapers inside the marble colonnade.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:9Gex7SavD3YJDPBs", "name": "Arboreal Reaper", "level": 7, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:CrOj1a997n9tku6x",
+        "name": "Affliction Suppressant (Moderate)",
+        "quantity": 1,
+        "creditedCp": 3500
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "crowns-challenge-exhibition-l8-a",
+      "regionId": "crowns-challenge",
+      "level": 8,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 30000,
+      "sponsorId": "grand-arcane-consortium",
+      "title": "Mirrored Dream-Weave Undercard",
+      "venue": "Oppara — Crown Court",
+      "arenaId": "crown-court",
+      "format": "relic-scramble",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Arcanamirium guests conjure two tethered animate dreams to test contenders' composure under eerie illusion light.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:r3PNRpEir4BVjnCC", "name": "Animate Dream", "level": 8, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:Q9eMehKFlxMc9qoQ",
+        "name": "Bottled Melody",
+        "quantity": 1,
+        "creditedCp": 7000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "crowns-challenge-exhibition-l8-b",
+      "regionId": "crowns-challenge",
+      "level": 8,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 30000,
+      "sponsorId": "golden-chalice-alchemicals",
+      "title": "Hive-Acid Neutralization Trial",
+      "venue": "Oppara — Royal Lists",
+      "arenaId": "royal-lists",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Golden Chalice funds a public safety bout clearing two captive ankhrav hive mothers before Oppara's semifinals.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:qYw2ToefDK5Vrwgu", "name": "Ankhrav Hive Mother", "level": 8, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:Q9eMehKFlxMc9qoQ",
+        "name": "Bottled Melody",
+        "quantity": 1,
+        "creditedCp": 7000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "trial-of-ancestors-exhibition-l9-a",
+      "regionId": "trial-of-ancestors",
+      "level": 9,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 42750,
+      "sponsorId": "ironmark-armories",
+      "title": "Highhelm Furnace-Construct Proving",
+      "venue": "Five Kings — Glacier Crossing",
+      "arenaId": "glacier-crossing",
+      "format": "siege",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Dwarven master-smiths fire up two roaring animated furnaces on the granite ice-floor to test contender positioning and cold-iron weapons.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:P3jFBFnHhjl6VsLd", "name": "Animated Furnace", "level": 9, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:OOli8iQmLZoMOoG0",
+        "name": "Alloy Orb (Standard-Grade)",
+        "quantity": 1,
+        "creditedCp": 8000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "trial-of-ancestors-exhibition-l9-b",
+      "regionId": "trial-of-ancestors",
+      "level": 9,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 42750,
+      "sponsorId": "gilded-exchange",
+      "title": "Young Adamantine Drake Showcase",
+      "venue": "Five Kings — Glacier Crossing",
+      "arenaId": "glacier-crossing",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two proud young adamantine dragons accept an exhibition purse from Highhelm heralds to test Inner Sea champions under strict yield rules.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ", "name": "Adamantine Dragon (Young)", "level": 9, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:OOli8iQmLZoMOoG0",
+        "name": "Alloy Orb (Standard-Grade)",
+        "quantity": 1,
+        "creditedCp": 8000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "trial-of-ancestors-exhibition-l10-a",
+      "regionId": "trial-of-ancestors",
+      "level": 10,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 60000,
+      "sponsorId": "wayfarers-guild",
+      "title": "Glacier Pack Relay Exhibition",
+      "venue": "Five Kings — Glacier Crossing",
+      "arenaId": "glacier-crossing",
+      "format": "capture-flag",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Frost-swift adlet runners challenge the party across frozen flag-lanes for a Wayfarers' Guild winter purse.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:Zaixy2G1NHnaYhEo", "name": "Adlet", "level": 10, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:aSvDtG5i5l7scgru",
+        "name": "Arbor Wine",
+        "quantity": 1,
+        "creditedCp": 13000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "trial-of-ancestors-exhibition-l10-b",
+      "regionId": "trial-of-ancestors",
+      "level": 10,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 60000,
+      "sponsorId": "peoples-champion-fund",
+      "title": "Thunder-Lizard Ring Endurance",
+      "venue": "Five Kings — Glacier Crossing",
+      "arenaId": "glacier-crossing",
+      "format": "survival",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "A pair of colossal brontosauruses test contenders' footing and nonlethal herding skill before a roaring mountain crowd.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:wy8Ve0m3wbHMo1U1", "name": "Brontosaurus", "level": 10, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:aSvDtG5i5l7scgru",
+        "name": "Arbor Wine",
+        "quantity": 1,
+        "creditedCp": 13000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "five-winds-exhibition-l11-a",
+      "regionId": "five-winds",
+      "level": 11,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 86250,
+      "sponsorId": "ironmark-armories",
+      "title": "Ash Giant Boulder-Ring Bout",
+      "venue": "Jalmeray — Elemental Court",
+      "arenaId": "elemental-court",
+      "format": "territory",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two traveling ash giant wrestlers step into Jalmeray's stone rings to test Inner Sea contenders' martial balance.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2", "name": "Ash Giant", "level": 11, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:F9VX2CR9NaFmbTj4",
+        "name": "Affliction Suppressant (Greater)",
+        "quantity": 1,
+        "creditedCp": 16000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "five-winds-exhibition-l11-b",
+      "regionId": "five-winds",
+      "level": 11,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 86250,
+      "sponsorId": "grand-arcane-consortium",
+      "title": "Houses of Perfection Mind-Mirror Trial",
+      "venue": "Jalmeray — Elemental Court",
+      "arenaId": "elemental-court",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Grand Arcane Consortium funds an extraordinary mental-discipline bout against two manifested brainchildren under Iroran safety wards.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:6WgGNVcmuwNlGDJP", "name": "Brainchild", "level": 11, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:F9VX2CR9NaFmbTj4",
+        "name": "Affliction Suppressant (Greater)",
+        "quantity": 1,
+        "creditedCp": 16000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "five-winds-exhibition-l12-a",
+      "regionId": "five-winds",
+      "level": 12,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 123750,
+      "sponsorId": "wayfarers-guild",
+      "title": "Monsoon Pavilion Archive Challenge",
+      "venue": "Jalmeray — Elemental Court",
+      "arenaId": "elemental-court",
+      "format": "relic-scramble",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two ancient arboreal archives spar courteously with the roster across Jalmeray's rain-slick elemental terraces.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:zs7dPbTetShR8T3D", "name": "Arboreal Archive", "level": 12, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:ne00KCUcrmRT3PM9",
+        "name": "Anathema Fulu",
+        "quantity": 1,
+        "creditedCp": 25000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "five-winds-exhibition-l12-b",
+      "regionId": "five-winds",
+      "level": 12,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 123750,
+      "sponsorId": "golden-chalice-alchemicals",
+      "title": "Twilight Footstep Sparring Match",
+      "venue": "Jalmeray — Elemental Court",
+      "arenaId": "elemental-court",
+      "format": "hazard-course",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Golden Chalice sponsors a lantern-lit perception showcase against two elusive betobeto-san spirits on the cliffside stone.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:440q9qZ4A7fDNQJQ", "name": "Betobeto-San", "level": 12, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:ne00KCUcrmRT3PM9",
+        "name": "Anathema Fulu",
+        "quantity": 1,
+        "creditedCp": 25000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "emerald-crucible-exhibition-l13-a",
+      "regionId": "emerald-crucible",
+      "level": 13,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 187500,
+      "sponsorId": "wayfarers-guild",
+      "title": "Canopy Ambush Endurance Run",
+      "venue": "Nantambu — Canopy Crossing",
+      "arenaId": "canopy-crossing",
+      "format": "escort",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Magaambya wardens clear two aggressive ambush copses with the party's help in an open canal-garden exhibition.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:mUZShqYE6yFl90P3", "name": "Ambush Copse", "level": 13, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:mR9RD9S08jIX1IPm",
+        "name": "Absolute Solvent (Moderate)",
+        "quantity": 1,
+        "creditedCp": 32500
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "emerald-crucible-exhibition-l13-b",
+      "regionId": "emerald-crucible",
+      "level": 13,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 187500,
+      "sponsorId": "gilded-exchange",
+      "title": "Adamantine Dragon Crown Exhibition",
+      "venue": "Nantambu — Canopy Crossing",
+      "arenaId": "canopy-crossing",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "A pair of adult adamantine dragons headline Nantambu's twilight gala in a sanctioned display of legendary resilience.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:hybmXlTxljL9L1dW", "name": "Adamantine Dragon (Adult)", "level": 13, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:mR9RD9S08jIX1IPm",
+        "name": "Absolute Solvent (Moderate)",
+        "quantity": 1,
+        "creditedCp": 32500
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "emerald-crucible-exhibition-l14-a",
+      "regionId": "emerald-crucible",
+      "level": 14,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 273750,
+      "sponsorId": "peoples-champion-fund",
+      "title": "Caldera Oni Martial Showcase",
+      "venue": "Nantambu — Canopy Crossing",
+      "arenaId": "canopy-crossing",
+      "format": "gauntlet",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two boastful caldera oni challenge Nantambu's top contenders to a thunderous crowd-funded exhibition clash.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:Wlupxz7dmKb6BYcr", "name": "Caldera Oni", "level": 14, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:ah9jxSBerznPowW7",
+        "name": "Binding Coil (Greater)",
+        "quantity": 1,
+        "creditedCp": 45000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "emerald-crucible-exhibition-l14-b",
+      "regionId": "emerald-crucible",
+      "level": 14,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 273750,
+      "sponsorId": "golden-chalice-alchemicals",
+      "title": "Cinder-Wing Sun-Mirror Bout",
+      "venue": "Nantambu — Canopy Crossing",
+      "arenaId": "canopy-crossing",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Golden Chalice equips the floor with fire-damping wards as two adult cinder dragons test the roster's elemental countermeasures.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:plgIbSqjCRc7JFFF", "name": "Cinder Dragon (Adult)", "level": 14, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:ah9jxSBerznPowW7",
+        "name": "Binding Coil (Greater)",
+        "quantity": 1,
+        "creditedCp": 45000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "celestial-masters-exhibition-l15-a",
+      "regionId": "celestial-masters",
+      "level": 15,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 408750,
+      "sponsorId": "ironmark-armories",
+      "title": "Quantium Colossus Stress Test",
+      "venue": "Quantium — Lotus Lists",
+      "arenaId": "lotus-lists",
+      "format": "siege",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Nexian Fleshforges and Ironmark artificers unleash two gleaming animated colossi across the obsidian lists for a master-tier proving match.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:G0BuqHfjITO4ZLi3", "name": "Animated Colossus", "level": 15, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:njXFDv63y1w0qvz0",
+        "name": "Affliction Suppressant (Major)",
+        "quantity": 1,
+        "creditedCp": 67500
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "celestial-masters-exhibition-l15-b",
+      "regionId": "celestial-masters",
+      "level": 15,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 408750,
+      "sponsorId": "grand-arcane-consortium",
+      "title": "Thousand Steps Leviathan Trial",
+      "venue": "Quantium — Thousand Steps",
+      "arenaId": "thousand-steps",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Arcane Consortium scholars stage a high-altitude basin match against two massive benthic worms transported via planar lock.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:v7LH85fl189pXMsR", "name": "Benthic Worm", "level": 15, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:njXFDv63y1w0qvz0",
+        "name": "Affliction Suppressant (Major)",
+        "quantity": 1,
+        "creditedCp": 67500
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "celestial-masters-exhibition-l16-a",
+      "regionId": "celestial-masters",
+      "level": 16,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 618750,
+      "sponsorId": "ironmark-armories",
+      "title": "Brass-Wing Clockwork Dragon Gala",
+      "venue": "Quantium — Lotus Lists",
+      "arenaId": "lotus-lists",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Alkenstar and Quantium's finest engineers unveil twin clockwork dragons for a roaring championship warm-up.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:44cDgnq0KY88X70E", "name": "Clockwork Dragon", "level": 16, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:kF8FRuRq04ucUKj7",
+        "name": "Blast-Off Bottle (Greater)",
+        "quantity": 1,
+        "creditedCp": 100000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "celestial-masters-exhibition-l16-b",
+      "regionId": "celestial-masters",
+      "level": 16,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 618750,
+      "sponsorId": "grand-arcane-consortium",
+      "title": "Aeon Hourglass Precision Match",
+      "venue": "Quantium — Thousand Steps",
+      "arenaId": "thousand-steps",
+      "format": "territory",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two contracted bythos aeons test the party's temporal awareness across shimmering obsidian score zones.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:oLfyxHNz8IX06ZcU", "name": "Bythos", "level": 16, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:kF8FRuRq04ucUKj7",
+        "name": "Blast-Off Bottle (Greater)",
+        "quantity": 1,
+        "creditedCp": 100000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "dragons-crown-exhibition-l17-a",
+      "regionId": "dragons-crown",
+      "level": 17,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 960000,
+      "sponsorId": "gilded-exchange",
+      "title": "Goka Bandersnatch Pavilion Hunt",
+      "venue": "Goka — Dragon Bowl",
+      "arenaId": "dragon-bowl",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "The Gilded Exchange posts a lavish Tian Xia exhibition purse for subduing two legendary bandersnatches beneath Goka's waterfall lanterns.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:fgZx6VJkVZ26GFyI", "name": "Bandersnatch", "level": 17, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:s0DffbZbYlav3mu1",
+        "name": "Alloy Orb (High-Grade)",
+        "quantity": 1,
+        "creditedCp": 150000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "dragons-crown-exhibition-l17-b",
+      "regionId": "dragons-crown",
+      "level": 17,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 960000,
+      "sponsorId": "wayfarers-guild",
+      "title": "Ancient Conspirator Dragon Invitational",
+      "venue": "Goka — Broken Bastion",
+      "arenaId": "broken-bastion",
+      "format": "relic-scramble",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two ancient conspirator dragons test top-seeded rosters in a dazzling battle of wits and jade banners.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:7ikLoTK1gQJ08YDR", "name": "Conspirator Dragon (Ancient)", "level": 17, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:s0DffbZbYlav3mu1",
+        "name": "Alloy Orb (High-Grade)",
+        "quantity": 1,
+        "creditedCp": 150000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "dragons-crown-exhibition-l18-a",
+      "regionId": "dragons-crown",
+      "level": 18,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 1560000,
+      "sponsorId": "ironmark-armories",
+      "title": "Adamant Sentinel Bastion Trial",
+      "venue": "Goka — Broken Bastion",
+      "arenaId": "broken-bastion",
+      "format": "siege",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Ironmark unveils two mythic adamant sentinels to test World Championship finalists' siege discipline.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:w6MKljfQYYaCYsFR", "name": "Adamant Sentinel", "level": 18, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:GxVwATDdSGbZbx9B",
+        "name": "Animal Pheromones (Greater)",
+        "quantity": 1,
+        "creditedCp": 300000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "dragons-crown-exhibition-l18-b",
+      "regionId": "dragons-crown",
+      "level": 18,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 1560000,
+      "sponsorId": "peoples-champion-fund",
+      "title": "Twin Ancient Adamantine Showcase",
+      "venue": "Goka — Dragon Bowl",
+      "arenaId": "dragon-bowl",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Forty thousand Goka fans pack the Dragon Bowl as two ancient adamantine dragons salute the circuit's elite challengers.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:KdUMMd6ol83JpP62", "name": "Adamantine Dragon (Ancient)", "level": 18, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:GxVwATDdSGbZbx9B",
+        "name": "Animal Pheromones (Greater)",
+        "quantity": 1,
+        "creditedCp": 300000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "world-grand-exhibition-l19-a",
+      "regionId": "world-grand-championship",
+      "level": 19,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 2662500,
+      "sponsorId": "gilded-exchange",
+      "title": "Irorium Ancient Cinder-Wyrm Showcase",
+      "venue": "Absalom — Starstone Qualifier Ring",
+      "arenaId": "starstone-qualifier-ring",
+      "format": "survival",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "On the eve of the World Grand Championship, two ancient cinder dragons light up Absalom's evening sky in an unforgettable exhibition.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:dbcJTXE93zLQQ3Vx", "name": "Cinder Dragon (Ancient)", "level": 19, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:jdkMRl7zxOVGUuGI",
+        "name": "Absolute Solvent (Greater)",
+        "quantity": 1,
+        "creditedCp": 325000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "world-grand-exhibition-l19-b",
+      "regionId": "world-grand-championship",
+      "level": 19,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 2662500,
+      "sponsorId": "peoples-champion-fund",
+      "title": "Empyreal Blessing Honor Bout",
+      "venue": "Absalom — Starstone Qualifier Ring",
+      "arenaId": "starstone-qualifier-ring",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Two ancient empyreal dragons descend under Kurgess's golden banner to honor World Championship contenders in a noble exhibition clash.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:mRtBMD6vmFEdlgzA", "name": "Empyreal Dragon (Ancient)", "level": 19, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:jdkMRl7zxOVGUuGI",
+        "name": "Absolute Solvent (Greater)",
+        "quantity": 1,
+        "creditedCp": 325000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "world-grand-exhibition-l20-a",
+      "regionId": "world-grand-championship",
+      "level": 20,
+      "rewardSlotId": "exhibition-1",
+      "maxPayoutCp": 3675000,
+      "sponsorId": "grand-arcane-consortium",
+      "title": "Starstone Summit Baomal Spectacle",
+      "venue": "Absalom — Starstone Qualifier Ring",
+      "arenaId": "starstone-qualifier-ring",
+      "format": "monster-hunt",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Distributed strictly after level-20 settlement: two mythic baomals shake the Irorium sands in the grandest monster-hunt showcase on Golarion.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core-2:Hk2cd4HlPbhBJKfx", "name": "Baomal", "level": 20, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:xQS1MSqGQz44FWUh",
+        "name": "Black Lotus Extract",
+        "quantity": 1,
+        "creditedCp": 650000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    },
+    {
+      "id": "world-grand-exhibition-l20-b",
+      "regionId": "world-grand-championship",
+      "level": 20,
+      "rewardSlotId": "exhibition-2",
+      "maxPayoutCp": 3675000,
+      "sponsorId": "gilded-exchange",
+      "title": "Golden Laurel Ancient Diabolic Finale",
+      "venue": "Absalom — Starstone Qualifier Ring",
+      "arenaId": "starstone-qualifier-ring",
+      "format": "elimination",
+      "threat": "moderate",
+      "xpBudget": 80,
+      "summary": "Distributed strictly after level-20 settlement: two ancient diabolic dragons step onto Absalom's sacred sand under joint Irori-Kurgess-Abadar seal.",
+      "roster": [
+        { "compendiumId": "pathfinder-monster-core:mz7ZO0g4begL6EGH", "name": "Diabolic Dragon (Ancient)", "level": 20, "count": 2 }
+      ],
+      "optionalSponsorGrant": {
+        "compendiumId": "equipment:xQS1MSqGQz44FWUh",
+        "name": "Black Lotus Extract",
+        "quantity": 1,
+        "creditedCp": 650000
+      },
+      "repeatPolicy": "once-per-playthrough"
+    }
+  ]
+}

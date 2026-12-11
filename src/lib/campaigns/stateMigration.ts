@@ -6,6 +6,7 @@ import {
 } from '../../types/pf2e';
 import { campaignDefinition, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../data/tokenAssets';
+import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
 import { applyClassSpellRules } from '../spellcasting';
 import { applyPf2eLevelUp } from './characterAdvancement';
 
@@ -27,7 +28,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       ...comp,
       portraitUrl:
         (comp.portraitUrl && !isLegacyCodeArtUrl(comp.portraitUrl) ? comp.portraitUrl : undefined) ??
-        resolveGeneratedTokenUrl({ id: comp.id, name: comp.name }),
+        resolveCompanionSpriteUri(comp),
     }));
 
     const migratedSpellcasters = pc.spellcasters?.map((sc) => ({

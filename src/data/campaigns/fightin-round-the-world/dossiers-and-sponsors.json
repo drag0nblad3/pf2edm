@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "status": "authored-draft-not-live",
+  "campaignId": "fightin-round-the-world",
+  "notes": "Scoutable tactical dossiers, pre-bout press callouts, bounded sponsor contract clauses, and Golarion venue atmosphere for Fightin' 'Round the World. Zero invented combat modifiers.",
+  "rivalDossiers": [
+    {
+      "rivalId": "iron-wall",
+      "favoriteFormats": ["territory", "siege", "escort"],
+      "scoutableFacts": [
+        { "id": "iw-shield-lock", "summary": "Borin Ironmantle and Ser Alessa Vane stack adjacent shield coverage to bait frontline melee trades." },
+        { "id": "iw-earth-slab", "summary": "Korr Deepdelver uses kinetic basalt slabs to wall off choke gates once their team claims center ground." },
+        { "id": "iw-warpriest-anchor", "summary": "Hedra Stonevoice stays two strides behind Borin, saving Heal slots for whichever flank dips first." }
+      ],
+      "counterplayNote": "Split objectives across wide lanes and force Korr to spend actions repositioning his earth barriers.",
+      "falseLeads": [
+        { "id": "iw-false-1", "text": "Tavern rumor claims Borin drops his shield in round two for a two-handed greataxe rush." },
+        { "id": "iw-false-2", "text": "A dockside tout swears Hedra prepares only offensive harm spells in group stages." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Borin taps his Highhelm tower shield twice: 'Show us solid footwork, rookies. Flash wins cheers; posture wins rings.'",
+        "rematch": "Ser Alessa lowers her visor with a respectful nod: 'You tested our shield line once. Let us see if your flankers learned anything new.'",
+        "heatedGrudge": "Borin grins through his braided beard: 'Every stop we cross paths, the crowd doubles! Step up and try to crack granite!'",
+        "legendaryRival": "The Iron Wall slams four boots down in unison as the stands roar—Borin lifts his hammer in salute: 'One more classic for the Irorium annals!'"
+      }
+    },
+    {
+      "rivalId": "scrapyard-saints",
+      "favoriteFormats": ["relic-scramble", "capture-flag", "hazard-course"],
+      "scoutableFacts": [
+        { "id": "ss-girder-flank", "summary": "Nix Rattle climbs scaffolds and girders on round one to threaten backline casters from elevated angles." },
+        { "id": "ss-clockwork-feint", "summary": "Pippa Cog deploys noisy gadget decoys near objectives to draw reactions before Joss Quickstep dashes in." },
+        { "id": "ss-splash-pressure", "summary": "Brakka Fizz focuses persistent splash bombs on bunched formations rather than chasing lone duelists." }
+      ],
+      "counterplayNote": "Spread out against splash flasks, deny vertical perches, and isolate Joss when he overextends for style.",
+      "falseLeads": [
+        { "id": "ss-false-1", "text": "Smokeside gossip claims Pippa's clockwork harness always misfires in damp weather." },
+        { "id": "ss-false-2", "text": "An off-duty pit sweeper insists the Saints never contest relics until round four." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Nix waves from atop the weigh-in banner: 'Hope your boots are laced tight—we already checked your pockets!'",
+        "rematch": "Joss sweeps a dramatic ratfolk bow: 'Round two! Pippa built a brand-new whistle just for your frontline!'",
+        "heatedGrudge": "Brakka clinks two certified flasks together: 'Still sore from Smokeside? Good—makes the fireworks sweeter!'",
+        "legendaryRival": "The whole Smokeside section erupts in brass horns as Pippa shouts: 'Two scrappy crews, one ring—give the cheap seats a legend!'"
+      }
+    },
+    {
+      "rivalId": "red-tide",
+      "favoriteFormats": ["elimination", "gauntlet", "three-way"],
+      "scoutableFacts": [
+        { "id": "rt-opening-charge", "summary": "Rakka Redhand triggers an immediate round-one rush synced to Veska Omen's bronze-anklet war cadence." },
+        { "id": "rt-grapple-chain", "summary": "Doran Ash looks to Trip and Grapple frontline anchors so Suri Stone can swarm past to softer targets." },
+        { "id": "rt-tunnel-vision", "summary": "Once committed to a crimson charge, Red Tide rarely leaves a defender on rear objectives." }
+      ],
+      "counterplayNote": "Use difficult terrain, kiting lanes, and split scoring objectives to punish their all-in opening bell.",
+      "falseLeads": [
+        { "id": "rt-false-1", "text": "A drunken gambler swears Rakka always hangs back until round three to conserve rage." },
+        { "id": "rt-false-2", "text": "Pit chatter insists Suri Stone refuses to grapple and only uses ranged shuriken." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Rakka beats a scarred fist against her chest: 'Stand your ground when the bell tolls! Let Kurgess judge the louder clash!'",
+        "rematch": "Doran rattles his brass chain-wraps: 'You survived the first surge. Tonight we test your ankles again.'",
+        "heatedGrudge": "Veska's bronze anklets ring across the tunnel: 'Every bruise you left on us has a name on it—yours!'",
+        "legendaryRival": "Rakka raises both axes to the rafters and salutes your captain: 'Thunder meets thunder! Give Golarion a brawl worth singing!'"
+      }
+    },
+    {
+      "rivalId": "long-hunt",
+      "favoriteFormats": ["monster-hunt", "survival", "hazard-course"],
+      "scoutableFacts": [
+        { "id": "lh-crossfire-lanes", "summary": "Elan Thorn and Tavin Flint split to opposite corners immediately to establish overlapping sight lines." },
+        { "id": "lh-briar-snare", "summary": "Mira Reed seeds tangling vegetation along the shortest direct approaches toward their perches." },
+        { "id": "lh-spotter-calls", "summary": "Sable Fox avoids direct trades, prioritizing Seek and Aid to feed clean shots to Tavin's rifle." }
+      ],
+      "counterplayNote": "Advance behind full cover, break sight lines with mist or obstacles, and force them off elevated rails.",
+      "falseLeads": [
+        { "id": "lh-false-1", "text": "Word in the stables says Elan prefers close-quarters daggers on sand arenas." },
+        { "id": "lh-false-2", "text": "A rival coach whispers that Mira Reed never prepares terrain-control spells." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Elan tests the stadium wind with a single blade of grass: 'Cross the open sand if you wish. We have measured every pace.'",
+        "rematch": "Tavin clicks his flintlock hammer calmly: 'You closed the gap faster last time. We adjusted our sights.'",
+        "heatedGrudge": "Sable Fox smirks from the rail: 'Still chasing shadows across the sand? Watch your step near the pillars.'",
+        "legendaryRival": "Elan draws an arrow dipped in gilded chalk and touches his brow: 'A worthy quarry makes the cleanest hunt.'"
+      }
+    },
+    {
+      "rivalId": "gilded-corsairs",
+      "favoriteFormats": ["capture-flag", "relic-scramble", "escort"],
+      "scoutableFacts": [
+        { "id": "gc-wave-alley", "summary": "Nalu Wave floods narrow lanes to slow pursuers while launching Ren Tide across slick boards." },
+        { "id": "gc-shanty-tempo", "summary": "Fenn Gold keeps inspiring sea-shanties rolling while drawing crowd cheers near contested banners." },
+        { "id": "gc-rigging-heist", "summary": "Maris Voss feints a duel with your strongest fighter purely to free Ren Tide for an uncontested flag snatch." }
+      ],
+      "counterplayNote": "Guard objective carriers first, anchor choke routes against water shoves, and don't chase Maris's bait.",
+      "falseLeads": [
+        { "id": "gc-false-1", "text": "Port Peril rumor insists Maris Voss never passes the banner once she touches it." },
+        { "id": "gc-false-2", "text": "A tipsy bosun swears Nalu Wave refuses to fight near dry stone arenas." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Maris tips her plumed tricorne: 'Keep a hand on your banner, landlubbers—Besmara favors light fingers!'",
+        "rematch": "Fenn pumps his concertina into a jaunty jig: 'Back for another dance on the quarterdeck? Try keeping dry this time!'",
+        "heatedGrudge": "Ren Tide ruffles salt-grey feathers: 'You clipped our haul once. Tonight we take the trophy and the applause!'",
+        "legendaryRival": "Maris salutes with her sabre as half the stadium chants along: 'No sweeter prize on the Inner Sea than besting you lot!'"
+      }
+    },
+    {
+      "rivalId": "arcane-assembly",
+      "favoriteFormats": ["territory", "siege", "survival"],
+      "scoutableFacts": [
+        { "id": "aa-geometric-zone", "summary": "Orren Quill opens with layered control templates designed to separate martials from healers." },
+        { "id": "aa-hex-setup", "summary": "Lysa Ink targets Fortitude or Reflex saves right before Soren Glass drops an area burst." },
+        { "id": "aa-magus-bodyguard", "summary": "Vey Rune stays poised in mid-field to intercept anyone rushing Orren with a crisp Spellstrike." }
+      ],
+      "counterplayNote": "Scatter formations early, pressure Lysa and Orren from two angles, and bait Vey's reaction before diving.",
+      "falseLeads": [
+        { "id": "aa-false-1", "text": "Arcanamirium gossip claims Soren Glass only prepares fire spells and ignores force effects." },
+        { "id": "aa-false-2", "text": "A scribe insists Vey Rune fights exclusively with a longbow from the far wall." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Orren adjusts his brass spectacles: 'Your previous bouts show promising improvisation—unfortunately, geometry always wins.'",
+        "rematch": "Lysa's familiar caws from the barrier: 'We revised our theorem after last circuit. Let us test the new variables.'",
+        "heatedGrudge": "Vey Rune traces an incandescent arc along their blade: 'Chaos seldom survives peer review twice.'",
+        "legendaryRival": "Orren closes his ledger with rare warmth: 'At last, an opponent whose counter-proofs deserve the grand stage.'"
+      }
+    },
+    {
+      "rivalId": "dawn-company",
+      "favoriteFormats": ["gauntlet", "escort", "survival"],
+      "scoutableFacts": [
+        { "id": "dc-redeemer-screen", "summary": "Celia Dawn positions within 15 feet of Aeron Lumen to blunt burst damage with Champion reactions." },
+        { "id": "dc-anthem-sustain", "summary": "Tess Hymn maintains steady bardic buffs while Jin Sun intercepts flankers with stunning sweeps." },
+        { "id": "dc-endurance-pace", "summary": "Dawn Company prefers long, clean bouts where opponents run dry of consumables and focus first." }
+      ],
+      "counterplayNote": "Score objective points early, pull Celia away from Aeron, and deny them free resets between waves.",
+      "falseLeads": [
+        { "id": "dc-false-1", "text": "Paddock chatter claims Dawn Company forfeits immediately if any teammate falls unconscious." },
+        { "id": "dc-false-2", "text": "A bookie claims Jin Sun wears heavy plate and struggles in mobile formats." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Celia bows with sunlit grace: 'May Kurgess and the Dawnflower bless a fair, clean bout—no shortcuts, all heart.'",
+        "rematch": "Aeron Lumen smiles warmly: 'Your discipline impressed Qadira's crowd last time. Let us raise the bar higher today.'",
+        "heatedGrudge": "Jin Sun settles into a serene stance: 'Respect does not mean yielding. Show us everything you have trained.'",
+        "legendaryRival": "Tess Hymn strikes a golden chord as the whole amphitheater rises: 'When Dawn meets your banner, every spectator wins!'"
+      }
+    },
+    {
+      "rivalId": "unseen-hand",
+      "favoriteFormats": ["relic-scramble", "three-way", "elimination"],
+      "scoutableFacts": [
+        { "id": "uh-decoy-opener", "summary": "Moth Veil projects false silhouettes toward obvious choke points while Shade Merrow slips along the far wall." },
+        { "id": "uh-investigator-call", "summary": "Ira Clue tracks which hero burns reactions early and marks them for Nyra Dusk's debuff hexes." },
+        { "id": "uh-isolated-strike", "summary": "Unseen Hand avoids head-on 4v4 brawls, patiently peeling lone objective runners." }
+      ],
+      "counterplayNote": "Move in paired buddies, carry Seek/reveal tools, and force them to contest bright open objectives.",
+      "falseLeads": [
+        { "id": "uh-false-1", "text": "Back-alley whispers claim Shade Merrow never enters melee until round four." },
+        { "id": "uh-false-2", "text": "A nervous usher swears Ira Clue refuses to participate in non-elimination bouts." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Ira Clue taps a leather notebook shut: 'Your left flank turns a half-beat slow on whistles. Thought you should know.'",
+        "rematch": "Shade Merrow's voice drifts from an empty doorway: 'Bring brighter lanterns this time.'",
+        "heatedGrudge": "Nyra Dusk raises a pale moth-lantern: 'You saw through one veil. Let us see how you handle three.'",
+        "legendaryRival": "Ira Clue offers a crisp Lion Blade salute from the shadows: 'Finally, a roster that forces us to write new pages.'"
+      }
+    },
+    {
+      "rivalId": "clockwork-collective",
+      "favoriteFormats": ["siege", "territory", "monster-hunt"],
+      "scoutableFacts": [
+        { "id": "cc-metronome-volley", "summary": "Greta Lock times jezzail shots immediately after Otto Rivet's brass construct locks down movement lanes." },
+        { "id": "cc-acid-primers", "summary": "Bex Spark targets shields and heavy armor anchors with persistent acid and alchemical fire." },
+        { "id": "cc-shared-link", "summary": "Klem Gear's sentinel eidolon guards Greta's flank, sharing health pressure with its summoner." }
+      ],
+      "counterplayNote": "Exploit electricity or mobility against their tight firing box, and pressure Klem directly to drain the sentinel.",
+      "falseLeads": [
+        { "id": "cc-false-1", "text": "Foundry gossip claims Otto's construct freezes completely if struck by cold damage." },
+        { "id": "cc-false-2", "text": "A brass-polisher insists Greta Lock only carries short-range pistols." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Otto Rivet checks a brass pocket-chronometer: 'Precision beats bravado by four seconds every heat. Shall we verify?'",
+        "rematch": "Greta Lock shoulders her jezzail: 'We recalibrated our recoil springs after your last flank. Step carefully.'",
+        "heatedGrudge": "Bex Spark cackles behind thick goggles: 'Wait till you hear the new ticking pitch we tuned for your shields!'",
+        "legendaryRival": "Otto snaps his chronometer closed with genuine admiration: 'Even Brigh's finest gears spark brighter against worthy steel!'"
+      }
+    },
+    {
+      "rivalId": "cataclysm",
+      "favoriteFormats": ["hazard-course", "elimination", "three-way"],
+      "scoutableFacts": [
+        { "id": "ca-updraft-drop", "summary": "Syl Wind uses air currents to vault Ash Cinder directly behind enemy cover on round one." },
+        { "id": "ca-storm-funnel", "summary": "Briar Storm shapes lightning and squall zones to herd opponents into Vasha Ember's fire blasts." },
+        { "id": "ca-hot-openers", "summary": "Cataclysm burns high-impact elemental bursts early to seize crowd momentum and arena center." }
+      ],
+      "counterplayNote": "Prepare elemental resistances, stagger positioning against area templates, and weather their opening storm.",
+      "falseLeads": [
+        { "id": "ca-false-1", "text": "Jalmeray dock gossip insists Ash Cinder cannot operate in water-themed arenas." },
+        { "id": "ca-false-2", "text": "A street herald claims Briar Storm never casts offensive lightning indoors." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Vasha Ember snaps sparks off her fingertips: 'Hope your sponsors packed fireproof cloaks—the forecast is loud!'",
+        "rematch": "Syl Wind hovers an inch off the marble: 'You kept your footing in one squall. Tonight we bring the monsoon.'",
+        "heatedGrudge": "Ash Cinder leaves glowing footprints toward the chalk line: 'You stole our spotlight in the last stop—we are taking it back in embers!'",
+        "legendaryRival": "Briar Storm cracks thunder overhead while the stadium roars: 'Elements unleashed! Show the Inner Sea how legends weather a storm!'"
+      }
+    },
+    {
+      "rivalId": "fourfold-path",
+      "favoriteFormats": ["relay-duels", "elimination", "capture-flag"],
+      "scoutableFacts": [
+        { "id": "fp-hand-signals", "summary": "Mei Lin calls rapid target switches with silent hand signs, collapsing four angles on one exposed hero." },
+        { "id": "fp-polearm-hinge", "summary": "Ren Jade anchors the center with reach control while Sai River tumbles through flanks." },
+        { "id": "fp-crescent-burst", "summary": "Kaoru Moon holds Spellstrike until Mei Lin or Sai River confirms an off-guard opening." }
+      ],
+      "counterplayNote": "Deny free flanking triangles, protect isolated duelists in relay matchups, and disrupt Mei Lin's tempo.",
+      "falseLeads": [
+        { "id": "fp-false-1", "text": "Goka tea-house talk claims Fourfold Path refuses to use magic during relay duels." },
+        { "id": "fp-false-2", "text": "A visiting monk insists Ren Jade never leaves the starting corner." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Mei Lin bows crisply in Goka fashion: 'Four steps, one breath. Show us the harmony of your company.'",
+        "rematch": "Kaoru Moon tilts a silver mask: 'Your footwork lingered in our meditation. Today we answer every stance.'",
+        "heatedGrudge": "Sai River flicks a steel war-fan open: 'You broke our cadence once. You will not find that seam twice!'",
+        "legendaryRival": "All four members of the Fourfold Path bow in seamless unison—Mei Lin smiles: 'At the summit of Irori's mountain, only equals meet.'"
+      }
+    },
+    {
+      "rivalId": "sovereigns",
+      "favoriteFormats": ["world-grand-championship", "elimination", "territory", "relay-duels"],
+      "scoutableFacts": [
+        { "id": "sv-six-second-read", "summary": "Kestrel Windwalker scouts opponent openings on round one so Valerius can pivot from defense to kill pressure cleanly." },
+        { "id": "sv-archmage-tempo", "summary": "Ilyana Starweaver holds counter-control tools specifically to shut down enemy win-conditions rather than chasing raw damage." },
+        { "id": "sv-calm-sustain", "summary": "Brother Aurel paces healing and condition removal so the Sovereigns never panic in sudden death." }
+      ],
+      "counterplayNote": "Vary your opening script across rounds; forcing Ilyana and Aurel to spend high-rank slots early opens late-bout windows.",
+      "falseLeads": [
+        { "id": "sv-false-1", "text": "Absalom broadsheets rumor Valerius fights solo in round one out of pride." },
+        { "id": "sv-false-2", "text": "A retired ref swears Ilyana never prepares wall spells at the Irorium." }
+      ],
+      "pressCallouts": {
+        "firstMeeting": "Valerius the Unbroken offers a steady hand across the barrier: 'Welcome to the deep water, contenders. Earn the sands.'",
+        "rematch": "Ilyana Starweaver smiles softly: 'Few rosters force Brother Aurel to adjust his prayers. We look forward to this.'",
+        "heatedGrudge": "Valerius draws steel cleanly as the Irorium falls hushed: 'You want the Golden Laurel? Come take it from all four of us.'",
+        "legendaryRival": "The Irorium shakes with a standing ovation before the horn even blows—Valerius raises his blade: 'This is why we stayed on the circuit!'"
+      }
+    }
+  ],
+  "sponsorContracts": [
+    {
+      "sponsorId": "ironmark-armories",
+      "minCrowdHype": 0,
+      "incompatibleWith": [],
+      "perkSummary": "Stamped Highhelm & Gunworks gear vouchers and field-repair stipends funded from the disclosed optional contract pool.",
+      "clauses": [
+        { "id": "ironmark-anvil-stand", "title": "Hold the Iron Line", "objective": "Win or draw any Territory or Siege bout without losing control of your home zone.", "maxRewardCp": 800 },
+        { "id": "ironmark-clean-steel", "title": "Field-Proven Craftsmanship", "objective": "Complete a sanctioned match with zero broken shields or unattended equipment penalties.", "maxRewardCp": 600 }
+      ]
+    },
+    {
+      "sponsorId": "wayfarers-guild",
+      "minCrowdHype": 0,
+      "incompatibleWith": [],
+      "perkSummary": "Guaranteed Starstone packet berths, fresh horses, and port customs stipends drawn within the optional pool.",
+      "clauses": [
+        { "id": "wayfarer-swift-flag", "title": "First Across the Chalk", "objective": "Score the opening objective point in Capture-the-Flag, Relic Scramble, or Hazard Course.", "maxRewardCp": 750 },
+        { "id": "wayfarer-clean-escort", "title": "Safe Passage Guarantee", "objective": "Finish an Escort bout with the convoy carrier above half Hit Points.", "maxRewardCp": 650 }
+      ]
+    },
+    {
+      "sponsorId": "golden-chalice-alchemicals",
+      "minCrowdHype": 0,
+      "incompatibleWith": [],
+      "perkSummary": "Referee-certified elixir and bomb allowances credited strictly in lieu of optional contract coin.",
+      "clauses": [
+        { "id": "chalice-certified-flask", "title": "Gilded Goblet Showcase", "objective": "Use at least two referee-approved alchemical consumables cleanly during a sanctioned bout.", "maxRewardCp": 700 },
+        { "id": "chalice-no-casualty", "title": "Tonic-Tested Recovery", "objective": "Finish a Gauntlet or Survival bout with all four party members conscious at the final bell.", "maxRewardCp": 850 }
+      ]
+    },
+    {
+      "sponsorId": "grand-arcane-consortium",
+      "minCrowdHype": 1,
+      "incompatibleWith": [],
+      "perkSummary": "Access to Quantium & Nantambu scroll/talisman requisitions credited against optional exhibition budgets.",
+      "clauses": [
+        { "id": "arcane-dossier-proof", "title": "Tactical Telemetry Bonus", "objective": "Successfully scout an upcoming rival before facing them and win using an observed counterplay.", "maxRewardCp": 900 },
+        { "id": "arcane-clean-dispel", "title": "Disciplined Spellwork", "objective": "Complete a bout with zero friendly-fire area spells or referee foul warnings.", "maxRewardCp": 700 }
+      ]
+    },
+    {
+      "sponsorId": "peoples-champion-fund",
+      "minCrowdHype": 0,
+      "incompatibleWith": ["gilded-exchange"],
+      "perkSummary": "Tavern-league underdog purses backed by Heralds of Kurgess; mutually exclusive with Gilded Exchange brokerage.",
+      "clauses": [
+        { "id": "peoples-upset-cheer", "title": "Smokeside Underdog Roar", "objective": "Score an upset win or gallant close match against a higher-seeded rival roster.", "maxRewardCp": 950 },
+        { "id": "peoples-honorable-bell", "title": "Kurgess's Fair Ring", "objective": "Win crowd favor by completing a bout with clean nonlethal takedowns and no unsportsmanlike fouls.", "maxRewardCp": 650 }
+      ]
+    },
+    {
+      "sponsorId": "gilded-exchange",
+      "minCrowdHype": 2,
+      "incompatibleWith": ["peoples-champion-fund"],
+      "perkSummary": "High-profile Abadaran & Pactmaster purse incentives for top-seeded contenders; mutually exclusive with People's Champion Fund.",
+      "clauses": [
+        { "id": "gilded-decisive-bracket", "title": "Decisive Knockout Dividend", "objective": "Advance to Semifinals or Finals of a regional stop cleanly within the bracket round limit.", "maxRewardCp": 1100 },
+        { "id": "gilded-headline-rivalry", "title": "Box-Office Rivalry Main Event", "objective": "Headline a regional bout against a Heated or Legendary rival team.", "maxRewardCp": 900 }
+      ]
+    }
+  ],
+  "venueAtmospheres": [
+    {
+      "regionId": "rust-belt-rumble",
+      "city": "Alkenstar (Mana Wastes)",
+      "crowdChant": "CLANK! SPARK! HOLD THE FLOOR!",
+      "arenaDetail": "Overhead crane chains rattle above brass blast-plates while Shieldmarshal timekeepers drop iron weights on the gong.",
+      "refereeRule": "Only Golden Chalice or Gunworks-stamped black powder permitted; magic surges trigger mandatory referee safety pauses."
+    },
+    {
+      "regionId": "free-captains-cup",
+      "city": "Port Peril (The Shackles)",
+      "crowdChant": "HOIST THE RAG! SWAB THE SAND!",
+      "arenaDetail": "Salt-spray washes over lashed ship decks floating inside a tidal amphitheater ring surrounded by jeering pirate sloops.",
+      "refereeRule": "Pushing foes into shallow bilge nets scores no instant knockout—swimmers may climb rope ladders back into play."
+    },
+    {
+      "regionId": "golden-gauntlet",
+      "city": "Katapesh (Grand Bazaar)",
+      "crowdChant": "GOLD WEIGHS TRUE! STRIKE CLEAN!",
+      "arenaDetail": "Saffron silk awnings shade sandstone obelisks while Zephyr Guard heralds announce every sponsor wager from brass megaphones.",
+      "refereeRule": "Pactmaster arbiters audit every consumable pouch at the tunnel gate; undeclared contraband forfeits optional bonuses."
+    },
+    {
+      "regionId": "crowns-challenge",
+      "city": "Oppara (Taldor)",
+      "crowdChant": "LION'S HONOR! STAND THE LINE!",
+      "arenaDetail": "Gilded marble colonnades and trumpet fanfare frame formal dueling sand raked fresh between every single heat.",
+      "refereeRule": "Captains exchange formal blade salutes before initiative; striking a yielded opponent incurs an immediate Kurgess foul."
+    },
+    {
+      "regionId": "trial-of-ancestors",
+      "city": "Highhelm & Tolal (Five Kings Borderlands)",
+      "crowdChant": "STONE ENDURES! FORGE AND SHIELD!",
+      "arenaDetail": "Carved granite tiers echo with deep dwarven war-drums and glowing forge-braziers lighting rune-marked elevation terraces.",
+      "refereeRule": "Structural hazards and heavy boulders follow strict Torag-mason inspection; deliberate pillar collapse is barred."
+    },
+    {
+      "regionId": "five-winds",
+      "city": "Jalmeray (Houses of Perfection)",
+      "crowdChant": "WATER, EARTH, AIR, FIRE—FLOW!",
+      "arenaDetail": "Five elemental mosaic rings circle a cliffside pavilion where monsoon breezes snap prayer pennants across open sparring stone.",
+      "refereeRule": "Masters of Irori enforce crisp nonlethal precision—ring-out boundaries reset fighters cleanly at the edge with zero cliff deaths."
+    },
+    {
+      "regionId": "emerald-crucible",
+      "city": "Nantambu (Mwangi Expanse)",
+      "crowdChant": "BRIGHT ROOTS! SHARP MINDS!",
+      "arenaDetail": "Canal-laced amphitheater gardens bloom around Magaambyan sun-mirrors that illuminate living canopy platforms.",
+      "refereeRule": "Living arena flora is protected; wanton fire-destruction beyond sanctioned spell templates forfeits local sponsor favor."
+    },
+    {
+      "regionId": "celestial-masters",
+      "city": "Quantium (Nex)",
+      "crowdChant": "MEASURE! WEAVE! ASCEND!",
+      "arenaDetail": "Floating crystal pylons project shimmering spell-grid lines across polished obsidian while arcane chroniclers record every tactic.",
+      "refereeRule": "Counterspell wards protect spectator galleries; planar banishment effects default to temporary referee timeout zones."
+    },
+    {
+      "regionId": "dragons-crown",
+      "city": "Goka (Tian Xia)",
+      "crowdChant": "PHOENIX FLAME! IRON WILL!",
+      "arenaDetail": "Lantern-lit jade pavilions rise beside misty waterfall bridges modeled after the famed Ruby Phoenix exhibition halls.",
+      "refereeRule": "Relay duels require clean tag-in handshakes at the lacquer gate; premature entry costs a tactical warning."
+    },
+    {
+      "regionId": "world-grand-championship",
+      "city": "Absalom (The Irorium)",
+      "crowdChant": "LAUREL! LAUREL! KURGESS WITNESS!",
+      "arenaDetail": "Forty thousand Inner Sea voices shake the colossal white-stone bowls of Absalom's Irorium beneath the Golden Laurel banner.",
+      "refereeRule": "Joint tribunal of Kurgess, Irori, and Abadar oversees every round; sudden-death ties resolve via clean objective tie-breakers."
+    }
+  ]
+}

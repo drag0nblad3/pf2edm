@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed",
+  "campaignId": "beyond-the-frontier",
+  "notes": "Completes career milestones for the remaining 20 of 30 specialists, adds staged chronicles for all 6 legendary frontier wonders, and authors 8 caravan trade-route incidents. Strictly isolated and non-exploitable.",
+  "additionalSpecialistMilestones": [
+    {
+      "specialistId": "brother-aldren",
+      "experiencedMilestoneId": "aldren-hearth-sanctuary-bell",
+      "experiencedVignette": "Brother Aldren casts a bronze dawn-bell beside Fort Wayfarer's hospice, turning it into a respected neutral refuge for travelers of every faith.",
+      "masterMilestoneId": "aldren-ashwater-concord-shrine",
+      "masterVignette": "Brother Aldren consecrates an open interfaith sanctuary where Pharasmin funeral rites, Erastil harvests, and Desnan wayfarer blessings share one courtyard."
+    },
+    {
+      "specialistId": "sable-venn",
+      "experiencedMilestoneId": "sable-marsh-antidote-alembic",
+      "experiencedVignette": "Sable refines Witchreed bog-resin into clean field antitoxins and long-burning watch-oil without fouling nearby wells.",
+      "masterMilestoneId": "sable-alchemical-assay-house",
+      "masterVignette": "Sable establishes an audited Riverlands reagent conservatory whose stamped vials rival Katapeshi apothecaries for purity."
+    },
+    {
+      "specialistId": "kestrel-marr",
+      "experiencedMilestoneId": "kestrel-ridge-cairn-trails",
+      "experiencedVignette": "Kestrel blazes elevated dry-season ridge paths connecting Millbrook to Frostspine outposts far above spring floodlines.",
+      "masterMilestoneId": "kestrel-warden-pathfinder-guild",
+      "masterVignette": "Kestrel trains a band of frontier outriders who map monster migrations and safely guide immigrant wagons across the entire march."
+    },
+    {
+      "specialistId": "veyra-sol",
+      "experiencedMilestoneId": "veyra-chisel-rune-bench",
+      "experiencedVignette": "Veyra builds a vibration-damped granite bench letting Wayfarer transfer fundamental runes accurately without traveling to Restov.",
+      "masterMilestoneId": "veyra-imperial-transfer-crucible",
+      "masterVignette": "Veyra unlocks ancient Jistkan etching geometry, making Ashwater a renowned destination for masterwork rune-craft."
+    },
+    {
+      "specialistId": "corvin-ash",
+      "experiencedMilestoneId": "corvin-sundry-charter-archive",
+      "experiencedVignette": "Corvin catalogs pre-Sundering boundary stones and drowned-chapel rubbings, resolving three bitter land disputes peacefully.",
+      "masterMilestoneId": "corvin-ashwater-living-chronicle",
+      "masterVignette": "Corvin's open frontier library draws Pathfinder Society chroniclers and prevents ancient regional hazards from being forgotten."
+    },
+    {
+      "specialistId": "nym-silverglass",
+      "experiencedMilestoneId": "nym-warded-scriptorium",
+      "experiencedVignette": "Nym anchors grounded copper ward-frames around Wayfarer's scroll vault, protecting ink and parchment from marsh humidity and First World static.",
+      "masterMilestoneId": "nym-sellen-collegiate-sanctum",
+      "masterVignette": "Nym opens an apprentice hedge-college teaching practical abjuration and planar safety to frontier spellcasters."
+    },
+    {
+      "specialistId": "rusk-stonebreaker",
+      "experiencedMilestoneId": "rusk-counterweight-gate-winch",
+      "experiencedVignette": "Rusk outfits Fort Wayfarer's timber-and-stone gates with geared iron winches operable by two militia guards in an alarm.",
+      "masterMilestoneId": "rusk-sky-citadel-revetments",
+      "masterVignette": "Rusk adapts Highhelm bastion angles into terraced ramparts that shelter civilians cleanly during major regional sieges."
+    },
+    {
+      "specialistId": "thalia-starweaver",
+      "experiencedMilestoneId": "thalia-ley-line-triangulation",
+      "experiencedVignette": "Thalia calibrates star-metal mirrors across three hills to forecast planar ripples radiating out of Starfall Crater.",
+      "masterMilestoneId": "thalia-harmonic-aether-chorus",
+      "masterVignette": "Thalia aligns regional arcane wards so peaceful teleportation circles and weather beacons operate without destabilizing local leylines."
+    },
+    {
+      "specialistId": "pella-reins",
+      "experiencedMilestoneId": "pella-marsh-draft-paddocks",
+      "experiencedVignette": "Pella breeds sure-footed Brevic pack-mules accustomed to Witchreed mire and Frostspine ice-roads.",
+      "masterMilestoneId": "pella-post-relay-stables",
+      "masterVignette": "Pella builds a five-station remount network cutting courier travel time across Ashwater Marches in half."
+    },
+    {
+      "specialistId": "jori-reedboat",
+      "experiencedMilestoneId": "jori-shallow-draft-skiffs",
+      "experiencedVignette": "Jori constructs iron-shod flatboats that glide over low summer sandbars and carry double cargo between Ashwater and Crosswater.",
+      "masterMilestoneId": "jori-sellen-packet-yard",
+      "masterVignette": "Jori's boatyard launches dependable river packets respected from Daggermark to the Lake of Mists and Veils."
+    },
+    {
+      "specialistId": "aster-moonbough",
+      "experiencedMilestoneId": "aster-neutral-truce-pavilion",
+      "experiencedVignette": "Aster sets up a woven willow pavilion where fey emissaries, Kellid clans, and river captains can parley under clear hospitality rules.",
+      "masterMilestoneId": "aster-march-ombudsman-court",
+      "masterVignette": "Aster mediates a standing frontier ombudsman council that resolves trade and border grievances before steel is drawn."
+    },
+    {
+      "specialistId": "edda-snowmantle",
+      "experiencedMilestoneId": "edda-winter-depot-ledger",
+      "experiencedVignette": "Edda rotates salted stores, lamp-oil, and wool blankets across frontier outposts so no watchtower runs dry in January snows.",
+      "masterMilestoneId": "edda-six-road-commissariat",
+      "masterVignette": "Edda's unified supply schedules keep caravans, defense garrisons, and winter relief sleds running like Abadaran clockwork."
+    },
+    {
+      "specialistId": "lys-copperleaf",
+      "experiencedMilestoneId": "lys-open-tally-exchange",
+      "experiencedVignette": "Lys replaces informal IOUs with audited copper-and-silver tally sticks accepted equally at Crosswater Docks and Southgate.",
+      "masterMilestoneId": "lys-ashwater-clearinghouse",
+      "masterVignette": "Lys builds a transparent frontier clearinghouse that funds settler cabins and craft guilds without predatory debt."
+    },
+    {
+      "specialistId": "oren-seedkeeper",
+      "experiencedMilestoneId": "oren-blight-resistant-rootstock",
+      "experiencedVignette": "Oren grafts hardy highland apple and rye strains that shrug off Witchreed damp and mild Greenveil spore-drift.",
+      "masterMilestoneId": "oren-living-seed-conservatory",
+      "masterVignette": "Oren's terraced glass-and-timber seedhouse supplies drought-and-frost-proof crops across the entire Sellen valley."
+    },
+    {
+      "specialistId": "vaska-granite",
+      "experiencedMilestoneId": "vaska-arch-culvert-masonry",
+      "experiencedVignette": "Vaska replaces muddy plank bridges with keyed limestone arches that stand firm against spring thaw ice-jams.",
+      "masterMilestoneId": "vaska-frontier-mason-lodge",
+      "masterVignette": "Vaska's stonecutters raise fireproof granaries, aqueduct piers, and public cisterns built to stand for three centuries."
+    },
+    {
+      "specialistId": "sera-lantern",
+      "experiencedMilestoneId": "sera-quarantine-ward-protocol",
+      "experiencedVignette": "Sera pairs clean-water boiling stations with spotless dressing rooms, halting marsh-fever outbreaks at Fort Wayfarer.",
+      "masterMilestoneId": "sera-ashwater-academy-of-physic",
+      "masterVignette": "Sera's teaching infirmary trains frontier midwives and battlefield chirurgeons admired across Brevoy and the River Kingdoms."
+    },
+    {
+      "specialistId": "torren-iceward",
+      "experiencedMilestoneId": "torren-frost-patrol-doctrine",
+      "experiencedVignette": "Torren drills winter watch squads in snowshoe formations and layered signal flares along the Frostspine approaches.",
+      "masterMilestoneId": "torren-march-warden-corps",
+      "masterVignette": "Torren coordinates joint patrol timetables with Frostspine scouts and Red Banner veterans without infringing civilian charters."
+    },
+    {
+      "specialistId": "mira-longstep",
+      "experiencedMilestoneId": "mira-cipher-pouch-service",
+      "experiencedVignette": "Mira establishes waterproof leather dispatch pouches and twice-weekly relay runs linking every chartered homestead.",
+      "masterMilestoneId": "mira-sellen-express-network",
+      "masterVignette": "Mira's fast couriers carry verified treaty writs and market bulletins across all eight regions in record time."
+    },
+    {
+      "specialistId": "irin-skyscript",
+      "experiencedMilestoneId": "irin-horizon-transit-almanac",
+      "experiencedVignette": "Irin publishes seasonal river-flood and starfall almanacs that help farmers plant early and caravans dodge seasonal storms.",
+      "masterMilestoneId": "irin-cosmic-caravan-atlas",
+      "masterVignette": "Irin's precision brass armillary charts planar conjunctions over Starfall Rim years ahead of any crisis."
+    },
+    {
+      "specialistId": "kal-brasshand",
+      "experiencedMilestoneId": "kal-waterwheel-bellows-drive",
+      "experiencedVignette": "Kal harnesses Ashwater's mill-race to power automated forge bellows and grain-hulling gears cleanly.",
+      "masterMilestoneId": "kal-brighite-precision-foundry",
+      "masterVignette": "Kal's clockwork-assisted workshop produces surveying lenses, crane gears, and sturdy tools sought across the Inner Sea."
+    }
+  ],
+  "legendaryWonderChronicles": [
+    {
+      "projectId": "grand-aethergate",
+      "stages": [
+        { "stage": 1, "title": "Ley-Anchor Excavation", "summary": "Set star-iron plinths at Aethergate Foundation and clear ancient Azlanti grounding channels." },
+        { "stage": 2, "title": "Archstone Carving & Tuning", "summary": "Raise twin engraved granite pillars under Thalia Starweaver's harmonic alignment." },
+        { "stage": 3, "title": "First Chartered Transit", "summary": "Open a stable ceremonial link with neutral Pathfinder and Abadaran observers witnessing safe return." }
+      ],
+      "legacyPlaque": "Here stands the Ashwater Aethergate—built by free hands, opened without tribute, and anchored for travelers of every road."
+    },
+    {
+      "projectId": "adamantine-bastion",
+      "stages": [
+        { "stage": 1, "title": "Bedrock Trenching", "summary": "Pin deep dwarven foundation piers straight into the granite shelf beneath Adamantine Gate." },
+        { "stage": 2, "title": "Skymetal Gate-Leaves", "summary": "Mount cold-iron and adamantine-braced double doors engineered with clear civilian sally-ports." },
+        { "stage": 3, "title": "Curtain Wall & Beacon Crown", "summary": "Complete interlocking watch-parapets and sheltered inner refuges tested in a full community drill." }
+      ],
+      "legacyPlaque": "Not a tyrant's keep, but a shield for every homestead within sight of the three beacons."
+    },
+    {
+      "projectId": "living-aqueduct",
+      "stages": [
+        { "stage": 1, "title": "Springhead Settling Basins", "summary": "Restore Jistkan intake arches with Rootwatch reed-bed filters at the highland headwaters." },
+        { "stage": 2, "title": "Root-Bound Marble Span", "summary": "Weave living willow supports along limestone channels so seasonal frost cannot crack the mortar." },
+        { "stage": 3, "title": "Public Cistern Dedication", "summary": "Release sparkling meltwater into Fort Wayfarer's fountains, clinics, and irrigated Millbrook terraces." }
+      ],
+      "legacyPlaque": "Clean water flows free to every hearth—proof that stone engineering and living groves can strengthen one another."
+    },
+    {
+      "projectId": "imperial-grand-forge",
+      "stages": [
+        { "stage": 1, "title": "Crucible Flue Reconstruction", "summary": "Line the ancient Forge Heart chimney with dwarven firebrick and spark-arresting baffles." },
+        { "stage": 2, "title": "Balanced Air-Blast & Rune Bench", "summary": "Couple water-driven bellows to Veyra Sol's resonance anvil for clean skymetal and rune work." },
+        { "stage": 3, "title": "First Masterwork Ingot Pour", "summary": "Tap the furnace under Highhelm safety charters and strike the town's commemorative cold-iron bell." }
+      ],
+      "legacyPlaque": "Forged without bonded labor—where craftspeople of five ancestries share the heat and keep their own marks."
+    },
+    {
+      "projectId": "accord-of-six-banners",
+      "stages": [
+        { "stage": 1, "title": "Neutral Council Floor", "summary": "Raise the six-sided cedar-and-stone Council Sanctum where no banner hangs higher than another." },
+        { "stage": 2, "title": "Charter Ratification Tables", "summary": "Inscribe reciprocal passage, watershed protection, and honest-scale trade clauses in common, Dwarven, Hallit, and Elven." },
+        { "stage": 3, "title": "Assembly of the Marches", "summary": "Convene envoys from all willing frontier factions to seal the mutual-defense and arbitration compact." }
+      ],
+      "legacyPlaque": "Six banners raised by consent—proving the River Kingdoms can build lasting law without surrendering freedom."
+    },
+    {
+      "projectId": "worldwatch-observatory",
+      "stages": [
+        { "stage": 1, "title": "Spire Masonry & Brass Track", "summary": "Stabilize Worldwatch Spire's upper drum and fit Kal Brasshand's hand-turned azimuth gears." },
+        { "stage": 2, "title": "Star-Glass Lens Polishing", "summary": "Grind clarity lenses from harmless Starfall rim quartz to track distant atmospheric and planar ripples." },
+        { "stage": 3, "title": "First Cosmic Caravan Watch", "summary": "Log the inaugural sky-chart and distribute storm-and-anomaly forecasts to every frontier settlement." }
+      ],
+      "legacyPlaque": "Eyes turned upward so the Ashwater Marches never meet the next falling star unprepared."
+    }
+  ],
+  "caravanIncidents": [
+    {
+      "id": "sellen-fog-toll",
+      "factionId": "crosswater-free-company",
+      "title": "Unchartered Fog-Chain Across Sellen Bend",
+      "summary": "Opportunistic river-ruffians string a rusted boom chain across a foggy bend, demanding 'pilotage coin' from Ashwater grain barges.",
+      "choices": [
+        { "id": "joint-rivermen-parley", "label": "Send Speaker Jalen's factors and town watch to dismantle the chain publicly", "yieldDelta": { "treasury": 1 }, "factionStandingDelta": { "crosswater-free-company": 1 }, "disruptsRoute": false },
+        { "id": "portage-overland", "label": "Portage cargo along the gravel towpath until the fog lifts", "yieldDelta": { "provisions": -1 }, "factionStandingDelta": {}, "disruptsRoute": false },
+        { "id": "pay-emergency-fee", "label": "Pay a temporary passage fee to keep urgent winter medicine moving", "yieldDelta": { "treasury": -2, "provisions": 1 }, "factionStandingDelta": { "crosswater-free-company": -1 }, "disruptsRoute": false }
+      ]
+    },
+    {
+      "id": "ironhold-axle-shortfall",
+      "factionId": "ironhold-consortium",
+      "title": "Cracked Ore-Wagon Axles on Broken Pick Grade",
+      "summary": "Heavy spring rain washes ruts into the mine grade, snapping iron axles on two loaded Ironhold ore drays.",
+      "choices": [
+        { "id": "send-wayfarer-smiths", "label": "Dispatch spare forged pins and timber planks to repair the roadbed", "yieldDelta": { "materials": -1, "industry": 2 }, "factionStandingDelta": { "ironhold-consortium": 1 }, "disruptsRoute": false },
+        { "id": "split-cargo-packs", "label": "Transfer ore onto pack-mules for a slower, lighter delivery", "yieldDelta": { "industry": 1 }, "factionStandingDelta": {}, "disruptsRoute": false },
+        { "id": "delay-ore-run", "label": "Suspend the ore run one week until the mud dries naturally", "yieldDelta": {}, "factionStandingDelta": {}, "disruptsRoute": true }
+      ]
+    },
+    {
+      "id": "greenveil-spore-inspection",
+      "factionId": "rootwatch-circle",
+      "title": "Rootwatch Bark-Beetle Quarantine",
+      "summary": "Birch-bark leshies halt a southward cedar raft, warning that three logs carry invasive First World bark-beetles.",
+      "choices": [
+        { "id": "burn-tainted-logs", "label": "Respect the quarantine, char the three tainted logs, and haul clean windfall instead", "yieldDelta": { "materials": 1 }, "factionStandingDelta": { "rootwatch-circle": 1 }, "disruptsRoute": false },
+        { "id": "alchemical-pitch-seal", "label": "Coat the raft with herbal bog-tar under druid supervision to neutralize larvae", "yieldDelta": { "materials": 2, "treasury": -1 }, "factionStandingDelta": { "rootwatch-circle": 1 }, "disruptsRoute": false },
+        { "id": "push-raft-past", "label": "Haul the whole raft downriver immediately to meet a construction deadline", "yieldDelta": { "materials": 3 }, "factionStandingDelta": { "rootwatch-circle": -1 }, "disruptsRoute": true }
+      ]
+    },
+    {
+      "id": "southgate-counterfeit-seal",
+      "factionId": "southgate-authority",
+      "title": "Counterfeit Charter Wax at Old Tollhouse",
+      "summary": "Southgate clerks flag a caravan carrying forged Ashwater tax-exempt papers stamped with clumsy brass imitations.",
+      "choices": [
+        { "id": "co-audit-manifests", "label": "Verify genuine Wayfarer seals on the spot and share clean registry copies", "yieldDelta": { "treasury": 1 }, "factionStandingDelta": { "southgate-authority": 1 }, "disruptsRoute": false },
+        { "id": "fine-forgers-fairly", "label": "Collect lawful restitution from the smugglers without seizing honest drovers' wagons", "yieldDelta": { "treasury": 2 }, "factionStandingDelta": { "crosswater-free-company": 1 }, "disruptsRoute": false },
+        { "id": "ignore-southgate-writs", "label": "Wave the caravan through via a side road to avoid bureaucratic delay", "yieldDelta": { "provisions": 1 }, "factionStandingDelta": { "southgate-authority": -1 }, "disruptsRoute": false }
+      ]
+    },
+    {
+      "id": "red-banner-escort-bid",
+      "factionId": "red-banner-company",
+      "title": "Competing Escort Bid at Bannerfield Crossing",
+      "summary": "Captain Ves's veterans offer disciplined pike-escorts for a nervous glass-and-salt caravan—for a transparent cut of the freight fee.",
+      "choices": [
+        { "id": "hire-joint-escort", "label": "Co-fund a joint Wayfarer and Red Banner guard detail", "yieldDelta": { "treasury": -1, "materials": 2 }, "factionStandingDelta": { "red-banner-company": 1 }, "disruptsRoute": false },
+        { "id": "run-local-militia", "label": "Escort the wagons strictly with Fort Wayfarer's own watch", "yieldDelta": { "treasury": 1 }, "factionStandingDelta": {}, "disruptsRoute": false },
+        { "id": "wait-for-convoy", "label": "Hold the shipment to bundle with next week's larger river convoy", "yieldDelta": {}, "factionStandingDelta": {}, "disruptsRoute": true }
+      ]
+    },
+    {
+      "id": "frostspine-avalanche-portage",
+      "factionId": "frostspine-clans",
+      "title": "Snow-Slide Across Frostspine Pass",
+      "summary": "A late-winter cornice buries forty yards of the high wagon track, stranding fur-and-herb sleds between Oath Hall and Caravanserai.",
+      "choices": [
+        { "id": "shovel-with-clans", "label": "Send warm rations and work crews to dig out the track alongside Kellid guides", "yieldDelta": { "provisions": -1, "materials": 2 }, "factionStandingDelta": { "frostspine-clans": 1 }, "disruptsRoute": false },
+        { "id": "sled-relay-bypass", "label": "Transfer packs onto dog-sleds across the upper ridge trail", "yieldDelta": { "treasury": 1 }, "factionStandingDelta": {}, "disruptsRoute": false },
+        { "id": "close-pass-early", "label": "Close the northern route for a week until sun melts the slide", "yieldDelta": {}, "factionStandingDelta": {}, "disruptsRoute": true }
+      ]
+    }
+  ]
+}

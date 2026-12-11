@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "status": "campaign-only delve content draft",
+  "campaignId": "the-world-beneath",
+  "notes": "Cross-faction Darklands diplomatic dilemmas, haven rumor boards, and faction service tiers across Nar-Voth, Sekamina, and Orv. Bounded standings (-3..+3), no global moral alignment, no dead ends.",
+  "dilemmas": [
+    {
+      "id": "unfiltered-ore-washer",
+      "stratum": "Sekamina",
+      "regionId": "iron-roads",
+      "title": "The Unfiltered Ore-Washer",
+      "summary": "Iron Compact foremen can double ore output immediately by venting mine-sluice runoff into the lower aqueduct—straight toward the Mycelial Concord's spore-terraces.",
+      "choices": [
+        {
+          "id": "approve-fast-sluice",
+          "label": "Open the raw ore-washer immediately for rapid freight recovery",
+          "factionDeltas": { "iron-compact": 1, "mycelial-concord": -1 },
+          "setWorldFlags": ["iron-roads.runoff-dispute"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "install-charcoal-baffles",
+          "label": "Delay output to fit charcoal-and-moss filtration baffles with Concord help",
+          "factionDeltas": { "mycelial-concord": 1, "iron-compact": 1, "free-houses": 1 },
+          "setWorldFlags": ["iron-roads.clean-filtration"],
+          "clearWorldFlags": ["iron-roads.runoff-dispute"]
+        },
+        {
+          "id": "halt-washer-for-charter-review",
+          "label": "Hold the sluice closed until Under-Veyr's Free Houses arbitrate water rights",
+          "factionDeltas": { "free-houses": 1, "mycelial-concord": 1, "iron-compact": -1 },
+          "setWorldFlags": ["iron-roads.water-arbitration"],
+          "clearWorldFlags": []
+        }
+      ]
+    },
+    {
+      "id": "charter-of-bones",
+      "stratum": "Nar-Voth",
+      "regionId": "ossuary",
+      "title": "Regent Istrava's Charter of Bones",
+      "summary": "Regent Istrava demands Lantern Company scouts surrender three pre-Sundering signet rings recovered near the Bell Vault before crossing the Bone Bridge.",
+      "choices": [
+        {
+          "id": "return-signets-with-rubbings",
+          "label": "Return the physical signets to the Sepulchral Court while preserving wax rubbings for Lantern archives",
+          "factionDeltas": { "sepulchral-court": 1, "lantern-company": 1 },
+          "setWorldFlags": ["ossuary.restitution-accord"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "cede-full-sovereignty",
+          "label": "Recognize Istrava's exclusive toll right over Bone Bridge in exchange for Blackwater escort writs",
+          "factionDeltas": { "sepulchral-court": 2, "blackwater-league": 1, "lantern-company": -1 },
+          "setWorldFlags": ["ossuary.court-toll-recognized"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "publish-dissenter-testimony",
+          "label": "Circulate the Dissenters' Chapel records proving Istrava's regency expired at the Sundering",
+          "factionDeltas": { "lantern-company": 1, "free-houses": 1, "sepulchral-court": -2 },
+          "setWorldFlags": ["ossuary.regency-contested"],
+          "clearWorldFlags": []
+        }
+      ]
+    },
+    {
+      "id": "freight-lift-toll-compact",
+      "stratum": "Sekamina",
+      "regionId": "iron-roads",
+      "title": "The Gateworks Freight Lift Charter",
+      "summary": "With the restored lift humming between Nar-Voth and Sekamina, Jorek Slate proposes exclusive Iron Compact haulage while Mara Flint demands affordable open access for rescue crews.",
+      "choices": [
+        {
+          "id": "shared-access-schedule",
+          "label": "Broker a split daylight/nightshift schedule audited by Free Houses clerks",
+          "factionDeltas": { "lantern-company": 1, "iron-compact": 1, "free-houses": 1 },
+          "setWorldFlags": ["iron-roads.lift-shared-charter"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "grant-compact-monopoly",
+          "label": "Award exclusive lift maintenance and tariff control to Iron Compact engineers",
+          "factionDeltas": { "iron-compact": 2, "lantern-company": -1, "free-houses": -1 },
+          "setWorldFlags": ["iron-roads.lift-compact-monopoly"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "reserve-for-rescue-convoys",
+          "label": "Dedicate the lift first to Lantern Company rescue and surface relief runs",
+          "factionDeltas": { "lantern-company": 2, "iron-compact": -1 },
+          "setWorldFlags": ["iron-roads.lift-lantern-priority"],
+          "clearWorldFlags": []
+        }
+      ]
+    },
+    {
+      "id": "singing-mycelium-conduit",
+      "stratum": "Sekamina",
+      "regionId": "sporewild",
+      "title": "The Singing Mycelium Conduit",
+      "summary": "Bioluminescent fungal roots have grown through a Vault Keeper ley-conduit, nourishing a living svirfneblin grove while slowly draining power needed at the Engineworks.",
+      "choices": [
+        {
+          "id": "graft-living-bypass",
+          "label": "Help Keeper technicians and the Speaker of Threads braid a parallel bypass channel",
+          "factionDeltas": { "mycelial-concord": 1, "keepers": 1 },
+          "setWorldFlags": ["sporewild.symbiotic-conduit"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "purge-conduit-for-seal",
+          "label": "Cut back the root-mat immediately to restore full emergency power to Engineworks rings",
+          "factionDeltas": { "keepers": 2, "mycelial-concord": -2 },
+          "setWorldFlags": ["sporewild.conduit-purged"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "siphon-for-unbound-renegades",
+          "label": "Allow Unbound scouts to tap the leaked glow in exchange for maps of Roots of Night",
+          "factionDeltas": { "unbound": 1, "keepers": -2, "mycelial-concord": -1 },
+          "setWorldFlags": ["sporewild.unbound-tap"],
+          "clearWorldFlags": []
+        }
+      ]
+    },
+    {
+      "id": "blackwater-quarantine-barge",
+      "stratum": "Orv",
+      "regionId": "blackwater",
+      "title": "The Sightless Sea Quarantine Barge",
+      "summary": "Harbor-Master Tel Anris impounds a Free Houses grain-and-oil barge suspected of smuggling damaged Vault Sun capacitor shards.",
+      "choices": [
+        {
+          "id": "joint-manifest-audit",
+          "label": "Inspect the hold transparently and turn any Vault shards over to Custodian Serat",
+          "factionDeltas": { "blackwater-league": 1, "keepers": 1, "free-houses": 1 },
+          "setWorldFlags": ["blackwater.clean-manifest"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "back-harbor-seizure",
+          "label": "Uphold Blackwater admiralty law and let Tel Anris confiscate the full cargo",
+          "factionDeltas": { "blackwater-league": 2, "sepulchral-court": 1, "free-houses": -1 },
+          "setWorldFlags": ["blackwater.admiralty-seizure"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "clear-free-houses-smugglers",
+          "label": "Pay the harbor fine privately to rush the grain barge through to hungry Sekamina wards",
+          "factionDeltas": { "free-houses": 2, "lantern-company": 1, "blackwater-league": -1 },
+          "setWorldFlags": ["blackwater.relief-waiver"],
+          "clearWorldFlags": []
+        }
+      ]
+    },
+    {
+      "id": "cracked-containment-ring",
+      "stratum": "Orv",
+      "regionId": "engineworks",
+      "title": "The Disillusioned Unbound Acolytes",
+      "summary": "A splinter cell of Unbound engineers realizes The Aperture's breach will flood Orv with qlippoth seepage—and quietly offers stolen alignment schematics in exchange for amnesty.",
+      "choices": [
+        {
+          "id": "grant-keeper-amnesty",
+          "label": "Broker safe sanctuary with Custodian Serat and Mara Flint in exchange for the schematics",
+          "factionDeltas": { "keepers": 2, "lantern-company": 1, "unbound": -2 },
+          "setWorldFlags": ["engineworks.unbound-defectors-sheltered", "engineworks.ring-schematics-recovered"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "open-public-tribunal",
+          "label": "Expose the sabotage logs before all Free Houses and Sepulchral Court envoys",
+          "factionDeltas": { "free-houses": 1, "sepulchral-court": 1, "keepers": 1, "unbound": -1 },
+          "setWorldFlags": ["engineworks.sundering-exposed", "engineworks.ring-schematics-recovered"],
+          "clearWorldFlags": []
+        },
+        {
+          "id": "bargain-directly-with-aperture",
+          "label": "Refuse the defectors and negotiate controlled access to the Roots of Night directly with The Aperture",
+          "factionDeltas": { "unbound": 2, "keepers": -2, "lantern-company": -1 },
+          "setWorldFlags": ["engineworks.aperture-truce"],
+          "clearWorldFlags": []
+        }
+      ]
+    }
+  ],
+  "havenRumorBoards": [
+    {
+      "havenId": "gateworks-lantern-camp",
+      "name": "Gateworks Lantern Camp",
+      "stratum": "Nar-Voth",
+      "quartermaster": "Sella Marr",
+      "rumors": [
+        { "id": "rumor-cistern-marks", "secretId": "ninth-station", "text": "Old lockkeepers etched a ninth freight spur onto the cistern sluice ledger—below the marks on any modern map." },
+        { "id": "rumor-silent-clappers", "secretId": "silent-bells", "text": "Three bronze bells hang un-rung above the Gateworks stair; Pharasmin rubbings say their order unlocks an untouched vault." },
+        { "id": "rumor-lost-wayfinder", "secretId": "first-expedition", "text": "The very first Pathfinder-chartered crew never turned back at the Waterways—their spare survey log is still locked in Sella's chest." }
+      ]
+    },
+    {
+      "havenId": "under-veyr-neutral-exchange",
+      "name": "Under-Veyr Neutral Exchange",
+      "stratum": "Sekamina",
+      "quartermaster": "Councilor Damas Venn",
+      "rumors": [
+        { "id": "rumor-split-archives", "secretId": "sundering-conspiracy", "text": "Compare the Ossuary succession tablet with Under-Veyr's tax rolls—an entire decade of maintenance records was scratched out." },
+        { "id": "rumor-shattered-diadem", "secretId": "broken-crown", "text": "A caligni diver pulled a star-iron crown shard out of the Drowned Halls customs lock, still warm to the touch." },
+        { "id": "rumor-false-sky", "secretId": "false-constellation", "text": "Glass Wastes caravaneers swear the ceiling stars match pre-Earthfall Azlanti charts, pointing straight at the Inverted Keep." }
+      ]
+    },
+    {
+      "havenId": "blackwater-pier",
+      "name": "Blackwater Pier",
+      "stratum": "Orv",
+      "quartermaster": "Harbor-Master Tel Anris",
+      "rumors": [
+        { "id": "rumor-hollow-sun-purpose", "secretId": "original-seal", "text": "Older undine pilots whisper the Hollow Sun wasn't built to light Orv—it was built as a cage." },
+        { "id": "rumor-missing-monarch", "secretId": "missing-king", "text": "Every ship that docks from the Memory Vault brings whispers that Veyr's last monarch signed the treaty before vanishing." },
+        { "id": "rumor-ring-hum", "secretId": "sundering-conspiracy", "text": "When the Sunless Sea tide drops low, you can hear a cracked containment ring groaning beneath the Engineworks pilings." }
+      ]
+    }
+  ],
+  "factionServiceTiers": [
+    {
+      "factionId": "lantern-company",
+      "cordial": "Free camp bunking, dry oil replenishment, and verified Nar-Voth survey sketches.",
+      "allied": "Priority rescue-beacon relays and discounted wayfinder supply resupplies at Gateworks.",
+      "trusted": "Full Pathfinder Horizon Hunter archive access and dedicated scout escorts across cleared strata."
+    },
+    {
+      "factionId": "iron-compact",
+      "cordial": "Standard freight-cart rides along cleared Iron Roads spurs and basic smithy repair access.",
+      "allied": "Waived lift tariffs, spare structural shoring lots, and early rockfall warnings.",
+      "trusted": "Co-signatory rights on Sekamina rail schedules and masterwork dwarven engineering support."
+    },
+    {
+      "factionId": "sepulchral-court",
+      "cordial": "Safe diplomatic passage across Bone Bridge and supervised access to outer Ossuary inscriptions.",
+      "allied": "Portable heraldic safe-conduct writs honored by Court patrols and Blackwater captains.",
+      "trusted": "Unrestricted Royal Archive reading rights and formal coalition backing in the endgame."
+    },
+    {
+      "factionId": "mycelial-concord",
+      "cordial": "Safe spore-lantern guidance through Sporewild paths and clean aquifer refill stations.",
+      "allied": "Natural antitoxin herbal stores and living-root shortcuts bypassing polluted runoff galleries.",
+      "trusted": "Concord voice in Orvian seal councils and living-memory testimony from ancient fungal networks."
+    },
+    {
+      "factionId": "free-houses",
+      "cordial": "Neutral embassy lodging in Under-Veyr and honest Abadaran currency exchange.",
+      "allied": "Diplomatic mediation between rival Sekamina factions and priority trade-map updates.",
+      "trusted": "Full merchant-house coalition charter and coordinated logistics across all three strata."
+    },
+    {
+      "factionId": "blackwater-league",
+      "cordial": "Reliable Sightless Sea ferry crossings at standard published pier tariffs.",
+      "allied": "Priority storm-shelter berths and charted shortcut landings along the sunless coast.",
+      "trusted": "Private fast-skiff charters to Engineworks and Roots of Night outer anchorages."
+    },
+    {
+      "factionId": "keepers",
+      "cordial": "Verified technical diagnostics on ancient Veyran machinery and hazard placards.",
+      "allied": "Access to Engineworks relay schematics and safe containment maintenance corridors.",
+      "trusted": "Custodian Serat's master authorization keys for Restoration or Severance ending paths."
+    },
+    {
+      "factionId": "unbound",
+      "cordial": "Parley truce with outer Unbound lookouts and cryptic notes on Roots of Night approaches.",
+      "allied": "Uncontested scouting of outer Void-touched breach points and defector contacts.",
+      "trusted": "Direct audience with The Aperture at the Vault Seal (never forces party compliance)."
+    }
+  ]
+}

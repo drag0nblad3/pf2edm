@@ -38,6 +38,7 @@ import type {RandomSource} from '../core/contracts';
 import type { ProficiencyRank, SkillKey } from '../../../types/pf2e';
 
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
+import { resolveCompanionSpriteUri } from '../../../data/companionSpriteMetadata';
 import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
@@ -466,15 +467,8 @@ export function initializeEncounterWithExploration(
           conditions: [],
           heroPoints: 0,
           tokenColor: comp.portraitColor,
-          portraitUrl:
-            (comp.portraitUrl && !isLegacyCodeArtUrl(comp.portraitUrl) ? comp.portraitUrl : undefined) ??
-            resolveGeneratedTokenUrl({ id: comp.id, name: comp.name }),
-          subtitle:
-            comp.kind === 'eidolon'
-              ? `${comp.subtype} (Shared HP)`
-              : comp.kind === 'familiar'
-              ? 'Familiar Minion'
-              : `${comp.subtype} Companion${comp.isMature ? ' · Mature' : ''}`,
+          portraitUrl:(comp.portraitUrl&&!isLegacyCodeArtUrl(comp.portraitUrl)?comp.portraitUrl:undefined)??resolveCompanionSpriteUri(comp),
+          subtitle:comp.kind==='eidolon'?`${comp.subtype} (Shared HP)`:comp.kind==='familiar'?'Familiar Minion':`${comp.subtype}${comp.constructPrototype?'':' Companion'}${comp.isMature?' · Mature':''}`,
           defeated: isEidolon?downed:comp.constructPrototype?comp.constructDestroyed===true:companionHp(comp)===0,
           ...constructCombatFacts(pc,comp),
           companionKind: comp.kind,

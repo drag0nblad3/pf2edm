@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 1,
+  "status": "design-seed",
+  "campaignId": "beyond-the-frontier",
+  "golarionSetting": "Ashwater Marches (River Kingdoms / Brevoy-Sellen Frontier)",
+  "notes": "Authored delegated specialist missions, seasonal frontier events, career milestone vignettes, and faction treaty charters for Beyond the Frontier. Strictly bounded, non-exploitable, zero invented PF2e combat modifiers.",
+  "delegatedMissions": [
+    {
+      "id": "patrol-caravan-crossing",
+      "title": "Shield-Wall Road Patrol",
+      "siteId": "caravan-crossing",
+      "requiredCapability": "military",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": "black-briar-raiders",
+      "summary": "Escort grain carts along the Sellen ford and post signal-lantern pickets to force Black Briar extortionists back into the brush.",
+      "outcomes": {
+        "critical-success": { "summary": "Raider lookouts scattered cleanly; merchants tip the watch chest and road safety holds for two weeks.", "yieldDelta": { "treasury": 2 } },
+        "success": { "summary": "Caravans pass unmolested and Black Briar pressure is suppressed for one week.", "yieldDelta": { "treasury": 1 } },
+        "failure": { "summary": "Patrol returns intact after a standoff at the ford, but raider scouts slip past.", "yieldDelta": {} },
+        "critical-failure": { "summary": "Ambushed baggage mule costs rations; patrol withdraws cleanly with no forced casualties.", "yieldDelta": { "provisions": -1 } }
+      }
+    },
+    {
+      "id": "survey-poisoned-spring",
+      "title": "Willow-Bark Spring Filtration",
+      "siteId": "poisoned-spring",
+      "requiredCapability": "medicine",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": "greenveil-blight",
+      "summary": "Sample tainted ash-silt near the springhead, set charcoal reed-filters, and distribute antitoxin poultices to homesteaders.",
+      "outcomes": {
+        "critical-success": { "summary": "Clean catchment diverts blight runoff for two weeks and yields medicinal bog-myrtle stock.", "yieldDelta": { "provisions": 2 } },
+        "success": { "summary": "Blight spread slows for one week and homesteaders stay healthy.", "yieldDelta": { "provisions": 1 } },
+        "failure": { "summary": "Charcoal beds clog early; water remains drinkable only after boiling.", "yieldDelta": {} },
+        "critical-failure": { "summary": "Tainted silt ruins the first batch of filter linen; extra stores spent on clean water.", "yieldDelta": { "materials": -1 } }
+      }
+    },
+    {
+      "id": "timber-raft-greenveil",
+      "title": "Marked-Ring Sustainable Timber Raft",
+      "siteId": "greenveil-logging",
+      "requiredCapability": "sustainable-harvest",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": null,
+      "summary": "Coordinate windfall felling with Rootwatch wardens and float seasoned cedar logs down the Ashwater bend.",
+      "outcomes": {
+        "critical-success": { "summary": "Rootwatch leshies guide the crew to prime storm-felled ironwood without harming living groves.", "yieldDelta": { "materials": 3 } },
+        "success": { "summary": "Clean cedar raft reaches Wayfarer landing on schedule.", "yieldDelta": { "materials": 2 } },
+        "failure": { "summary": "Low river sandbar delays half the raft; modest salvage only.", "yieldDelta": { "materials": 1 } },
+        "critical-failure": { "summary": "Snagged logjam forces the crew to cut lashings and return empty-handed.", "yieldDelta": {} }
+      }
+    },
+    {
+      "id": "reinforce-millbrook-granary",
+      "title": "Timber-Frame Storm Granary Bracing",
+      "siteId": "millbrook-homestead",
+      "requiredCapability": "construction",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": null,
+      "summary": "Raise stone plinths and dry-shingle eaves so Ashwater harvests survive spring squalls and marsh damp.",
+      "outcomes": {
+        "critical-success": { "summary": "Dwarven mortise joinery saves spoiled sacks and frees extra lumber for town works.", "yieldDelta": { "provisions": 2, "materials": 1 } },
+        "success": { "summary": "Granary sealed tight against rain and rodents.", "yieldDelta": { "provisions": 2 } },
+        "failure": { "summary": "Damp beams slow raising; roof patched for now.", "yieldDelta": { "provisions": 1 } },
+        "critical-failure": { "summary": "Warped joists must be recut from spare timber.", "yieldDelta": { "materials": -1 } }
+      }
+    },
+    {
+      "id": "cold-iron-ore-assay",
+      "title": "Ironroot Deep Vein Assay",
+      "siteId": "ironroot-approach",
+      "requiredCapability": "mining",
+      "minimumRank": "established",
+      "durationWeeks": 2,
+      "targetThreatId": "ironridge-below",
+      "summary": "Sound drift-pillars, shore loose shale, and check subterranean tremor seams before miners cut deeper.",
+      "outcomes": {
+        "critical-success": { "summary": "High-grade cold-iron pocket mapped safely while acoustic shoring calms subterranean tremors for two weeks.", "yieldDelta": { "industry": 2, "materials": 2 } },
+        "success": { "summary": "Ore assay yields solid bloomery iron and stabilizes one shift against tremors.", "yieldDelta": { "industry": 1, "materials": 1 } },
+        "failure": { "summary": "Seam pinches out into slate; survey still prevents wasted picks.", "yieldDelta": { "materials": 1 } },
+        "critical-failure": { "summary": "Minor rockfall cracks two timber props; crew withdraws safely.", "yieldDelta": { "materials": -1 } }
+      }
+    },
+    {
+      "id": "forge-frontier-tool-lot",
+      "title": "Cold-Iron Plough & Hinge Run",
+      "siteId": "fort-wayfarer",
+      "requiredCapability": "smithing",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": null,
+      "summary": "Turn rough Ironridge blooms into axle-pins, harrow blades, and lantern brackets prized by Crosswater factors.",
+      "outcomes": {
+        "critical-success": { "summary": "Anvil-stamped hardware sells out at Crosswater Docks with spare hinges left for the fort.", "yieldDelta": { "industry": 2, "treasury": 2 } },
+        "success": { "summary": "Clean forge run bolsters local industry and brings fair coin.", "yieldDelta": { "industry": 1, "treasury": 1 } },
+        "failure": { "summary": "Brittle slag slows the bellows; only basic farm repairs completed.", "yieldDelta": { "industry": 1 } },
+        "critical-failure": { "summary": "Cracked crucible wastes charcoal and ore stock.", "yieldDelta": { "industry": -1 } }
+      }
+    },
+    {
+      "id": "fen-causeway-recon",
+      "title": "Witchreed Fog-Bell Scouting",
+      "siteId": "fen-causeway",
+      "requiredCapability": "intelligence",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": "drowned-court",
+      "summary": "Chart dry hummocks through Witchreed Marsh and log where the Drowned Court's marsh lanterns drift after dusk.",
+      "outcomes": {
+        "critical-success": { "summary": "Recovered pre-Sundering ferry pilings let boats bypass haunted reeds for two weeks.", "yieldDelta": { "treasury": 1, "materials": 1 } },
+        "success": { "summary": "Fresh reed-marker poles keep marsh traffic moving and stall Court unrest for one week.", "yieldDelta": { "materials": 1 } },
+        "failure": { "summary": "Thick fen fog cuts the survey short, though all scouts return safely.", "yieldDelta": {} },
+        "critical-failure": { "summary": "Sunken skiff loses a supply pack in knee-deep silt.", "yieldDelta": { "provisions": -1 } }
+      }
+    },
+    {
+      "id": "crosswater-river-brokerage",
+      "title": "Six-Freedoms Charter Trade Run",
+      "siteId": "crosswater-docks",
+      "requiredCapability": "commerce",
+      "minimumRank": "established",
+      "durationWeeks": 1,
+      "targetThreatId": null,
+      "summary": "Broker surplus Ashwater smoked trout, resin, and ironware on the Crosswater quay under fair River Freedoms scales.",
+      "outcomes": {
+        "critical-success": { "summary": "Bidding war between Restov and Daggermark factors nets brisk silver and cheap salt-pork.", "yieldDelta": { "treasury": 3, "provisions": 1 } },
+        "success": { "summary": "Fair ledgers close with reliable treasury surplus.", "yieldDelta": { "treasury": 2 } },
+        "failure": { "summary": "Soft river prices break even after dockage.", "yieldDelta": { "treasury": 1 } },
+        "critical-failure": { "summary": "Spoiled crate forces a markdown to keep merchant goodwill.", "yieldDelta": { "provisions": -1 } }
+      }
+    },
+    {
+      "id": "alchemical-pitch-distillation",
+      "title": "Marsh-Tar & Lantern-Oil Distillation",
+      "siteId": "fort-wayfarer",
+      "requiredCapability": "alchemy",
+      "minimumRank": "experienced",
+      "durationWeeks": 1,
+      "targetThreatId": null,
+      "summary": "Refine bog-resin into waterproof hull pitch and long-burn night-watch oil for riverboats and palisade braziers.",
+      "outcomes": {
+        "critical-success": { "summary": "Crystal-clear alchemical oil doubles watch efficiency and draws premium buyers.", "yieldDelta": { "industry": 2, "treasury": 2 } },
+        "success": { "summary": "Steady batch of waterproof pitch and smokeless oil stocked.", "yieldDelta": { "industry": 2 } },
+        "failure": { "summary": "Cloudy batch works only for caulking barges.", "yieldDelta": { "materials": 1 } },
+        "critical-failure": { "summary": "Boiled-over retort scorches the bench; minor cleanup cost.", "yieldDelta": { "treasury": -1 } }
+      }
+    },
+    {
+      "id": "frostspine-envoy-escort",
+      "title": "Hearth-Clan Oath Parley",
+      "siteId": "northern-caravanserai",
+      "requiredCapability": "diplomacy",
+      "minimumRank": "experienced",
+      "durationWeeks": 2,
+      "targetThreatId": "frostspine-warbands",
+      "summary": "Carry salt, salted cider, and verified boundary maps to Oathspeaker Branna's winter cairns to ease pass tensions.",
+      "outcomes": {
+        "critical-success": { "summary": "Kellid scouts share high-pass trail blazes and hold warband raids at bay for two weeks.", "yieldDelta": { "provisions": 2, "treasury": 1 } },
+        "success": { "summary": "Honorable parley secures safe caravanserai passage for the week.", "yieldDelta": { "provisions": 1 } },
+        "failure": { "summary": "Clan elders accept hospitality but defer border talks until next moon.", "yieldDelta": {} },
+        "critical-failure": { "summary": "Blizzard delays the envoys; extra rations consumed on the pass.", "yieldDelta": { "provisions": -1 } }
+      }
+    },
+    {
+      "id": "imperial-relay-decryption",
+      "title": "Brass-Relay Cipher Rubbing",
+      "siteId": "regent-relay",
+      "requiredCapability": "research",
+      "minimumRank": "experienced",
+      "durationWeeks": 2,
+      "targetThreatId": "brass-regent",
+      "summary": "Transcribe Taldan-era clockwork heliograph signals from a safe ridge to anticipate Brass Regent patrol timetables.",
+      "outcomes": {
+        "critical-success": { "summary": "Decoded mirror-table reveals maintenance blind spots, stalling Regent pressure for two weeks.", "yieldDelta": { "industry": 2 } },
+        "success": { "summary": "Signal cadence logged cleanly, delaying Regent road requisitions for one week.", "yieldDelta": { "industry": 1 } },
+        "failure": { "summary": "Cloud cover breaks the cipher sequence halfway through.", "yieldDelta": {} },
+        "critical-failure": { "summary": "Signal mirror glint draws distant drones; team retreats cleanly without salvage.", "yieldDelta": {} }
+      }
+    },
+    {
+      "id": "starfall-horizon-calibration",
+      "title": "Aetherwell Star-Chart Calibration",
+      "siteId": "aetherwell",
+      "requiredCapability": "arcane",
+      "minimumRank": "master",
+      "durationWeeks": 2,
+      "targetThreatId": "hollow-star",
+      "summary": "Anchor Desnan astrolabe wards around the Aetherwell perimeter to dampen Hollow Star planar bleed.",
+      "outcomes": {
+        "critical-success": { "summary": "Harmonic ley-anchors arrest Hollow Star surges for two weeks and crystallize star-glass dust.", "yieldDelta": { "industry": 2, "treasury": 2 } },
+        "success": { "summary": "Wards stabilize the outer rim for one week.", "yieldDelta": { "industry": 1, "treasury": 1 } },
+        "failure": { "summary": "Planar static drifts the astrolabe mirrors; no ground lost, no gain.", "yieldDelta": {} },
+        "critical-failure": { "summary": "Cracked focusing lens drains spare reagent funds.", "yieldDelta": { "treasury": -1 } }
+      }
+    }
+  ],
+  "seasonalEvents": [
+    {
+      "id": "sellen-spring-thaw",
+      "season": "spring",
+      "title": "Sellen Spring Thaw & Drift-Barge Salvage",
+      "summary": "Ice-break flushes abandoned Brevic timber barges and fresh sturgeon runs past Ashwater Landing, while swollen banks test the south culvert.",
+      "choices": [
+        {
+          "id": "salvage-timber",
+          "label": "Launch flatboats to haul drifting Brevic pine beams",
+          "yieldDelta": { "materials": 3, "provisions": -1 },
+          "factionStandingDelta": { "crosswater-free-company": 1 }
+        },
+        {
+          "id": "bless-fish-weirs",
+          "label": "Open Erastil's spring weirs for a community smokehouse stock",
+          "yieldDelta": { "provisions": 3 },
+          "factionStandingDelta": { "rootwatch-circle": 1 }
+        },
+        {
+          "id": "reinforce-culvert",
+          "label": "Shore the tollhouse causeway and invite Southgate surveyors",
+          "yieldDelta": { "treasury": 2, "materials": -1 },
+          "factionStandingDelta": { "southgate-authority": 1 }
+        }
+      ]
+    },
+    {
+      "id": "first-furrow-fair",
+      "season": "spring",
+      "title": "First-Furrow Seed & Cider Exchange",
+      "summary": "Homesteaders, Caydenite rivermen, and Kellid horse-traders gather outside Fort Wayfarer to swap winter seed-grain and frontier rumors.",
+      "choices": [
+        {
+          "id": "subsidize-seed",
+          "label": "Share treasury coin to buy hardy Restov oat seed for settlers",
+          "yieldDelta": { "provisions": 3, "treasury": -1 },
+          "factionStandingDelta": { "frostspine-clans": 1 }
+        },
+        {
+          "id": "charter-fair-stalls",
+          "label": "Collect fair booth fees under transparent River Freedoms scales",
+          "yieldDelta": { "treasury": 2, "provisions": 1 },
+          "factionStandingDelta": { "crosswater-free-company": 1 }
+        },
+        {
+          "id": "sponsor-militia-drills",
+          "label": "Host a friendly sparring ring with Red Banner veterans",
+          "yieldDelta": { "industry": 1, "provisions": -1 },
+          "factionStandingDelta": { "red-banner-company": 1 }
+        }
+      ]
+    },
+    {
+      "id": "ironhold-assay-fair",
+      "season": "summer",
+      "title": "Highhelm Cold-Iron Assay Fair",
+      "summary": "Director Halla Ironmark brings portable crucibles and dwarven safety inspectors to bid on Ashwater ore samples and smithwork.",
+      "choices": [
+        {
+          "id": "co-audit-mines",
+          "label": "Adopt Highhelm shaft-safety timbers alongside Ironhold inspectors",
+          "yieldDelta": { "industry": 2, "materials": -1 },
+          "factionStandingDelta": { "ironhold-consortium": 1 }
+        },
+        {
+          "id": "auction-ironware",
+          "label": "Auction local cold-iron hardware to visiting river captains",
+          "yieldDelta": { "treasury": 3 },
+          "factionStandingDelta": { "crosswater-free-company": 1 }
+        },
+        {
+          "id": "share-slag-charcoal",
+          "label": "Divert clean charcoal and lime to neutralize Greenveil runoff",
+          "yieldDelta": { "materials": 1 },
+          "factionStandingDelta": { "rootwatch-circle": 1 }
+        }
+      ]
+    },
+    {
+      "id": "greenveil-mist-drift",
+      "season": "summer",
+      "title": "First World Summer Mist-Drift",
+      "summary": "Luminous spore-fog rolls out of Greenveil for three twilight evenings, blooming moon-radishes overnight while confounding compass needles.",
+      "choices": [
+        {
+          "id": "respect-grove-boundary",
+          "label": "Hang iron-free lanterns and follow Keeper Nessa's boundary rites",
+          "yieldDelta": { "provisions": 2 },
+          "factionStandingDelta": { "rootwatch-circle": 1 }
+        },
+        {
+          "id": "harvest-luminescent-sap",
+          "label": "Collect fallen dew-sap carefully at the mist edge for workshops",
+          "yieldDelta": { "industry": 2, "treasury": 1 },
+          "factionStandingDelta": {}
+        },
+        {
+          "id": "escort-lost-drovers",
+          "label": "Send horn-blowers to guide stranded Southgate wagons back to road",
+          "yieldDelta": { "treasury": 2 },
+          "factionStandingDelta": { "southgate-authority": 1 }
+        }
+      ]
+    },
+    {
+      "id": "abadaran-charter-audit",
+      "season": "autumn",
+      "title": "Autumn Harvest Scales & Charter Audit",
+      "summary": "Magistrate Rian Sol arrives with brass scales to inspect Ashwater roads, weights, and mutual-aid ledgers before winter snows.",
+      "choices": [
+        {
+          "id": "open-clean-ledgers",
+          "label": "Publish open books and invite Southgate charter endorsements",
+          "yieldDelta": { "treasury": 2, "industry": 1 },
+          "factionStandingDelta": { "southgate-authority": 1 }
+        },
+        {
+          "id": "prioritize-granaries",
+          "label": "Keep harvest surplus inside Ashwater winter cellars first",
+          "yieldDelta": { "provisions": 3 },
+          "factionStandingDelta": {}
+        },
+        {
+          "id": "co-sign-free-roads",
+          "label": "Co-sign a toll-free river-and-road compact with Crosswater",
+          "yieldDelta": { "treasury": 2, "provisions": 1 },
+          "factionStandingDelta": { "crosswater-free-company": 1 }
+        }
+      ]
+    },
+    {
+      "id": "witchreed-lantern-tide",
+      "season": "autumn",
+      "title": "Witchreed Pharasmin Lantern-Tide",
+      "summary": "Autumn fog rises off the Drowned Chapel; local fishers float reed-candles to honor restless dead and beg calm crossings.",
+      "choices": [
+        {
+          "id": "fund-memorial-vigil",
+          "label": "Donate tallow and copper chimes for a proper Pharasmin vigil",
+          "yieldDelta": { "treasury": -1, "provisions": 2 },
+          "factionStandingDelta": { "rootwatch-circle": 1 }
+        },
+        {
+          "id": "salvage-low-tide-stone",
+          "label": "Quarry exposed riverbank flagstones while the marsh is low",
+          "yieldDelta": { "materials": 3 },
+          "factionStandingDelta": { "ironhold-consortium": 1 }
+        },
+        {
+          "id": "hire-red-banner-pickets",
+          "label": "Pay Captain Ves's veterans to guard the causeway crossings",
+          "yieldDelta": { "treasury": -1, "materials": 1 },
+          "factionStandingDelta": { "red-banner-company": 1 }
+        }
+      ]
+    },
+    {
+      "id": "deep-winter-sled-convoy",
+      "season": "winter",
+      "title": "Frostspine Midwinter Sled Convoy",
+      "summary": "Frozen river bends open a fast ice-road from the northern passes; Kellid dog-sleds haul furs, medicinal lichens, and snow-hardened oak.",
+      "choices": [
+        {
+          "id": "host-hearth-feast",
+          "label": "Throw open the warm longhouse and trade hearth-bread for pass maps",
+          "yieldDelta": { "provisions": -1, "materials": 2, "treasury": 1 },
+          "factionStandingDelta": { "frostspine-clans": 1 }
+        },
+        {
+          "id": "barter-iron-runners",
+          "label": "Swap Ashwater forged sled-runners for winter salted meat",
+          "yieldDelta": { "provisions": 3, "industry": -1 },
+          "factionStandingDelta": { "ironhold-consortium": 1 }
+        },
+        {
+          "id": "joint-winter-watch",
+          "label": "Share watchfires along the ice-road with Red Banner outriders",
+          "yieldDelta": { "materials": 1, "provisions": 1 },
+          "factionStandingDelta": { "red-banner-company": 1 }
+        }
+      ]
+    },
+    {
+      "id": "starfall-winter-aurora",
+      "season": "winter",
+      "title": "Starfall Rim Winter Aurora",
+      "summary": "Emerald-violet ribbons shimmer south of Starfall Crater, inspiring Desnan travelers and lighting forgotten sky-metal veins on the ridge.",
+      "choices": [
+        {
+          "id": "guide-desnan-pilgrims",
+          "label": "Offer safe campfires and trail guides for aurora pilgrims",
+          "yieldDelta": { "treasury": 2, "provisions": 1 },
+          "factionStandingDelta": { "frostspine-clans": 1 }
+        },
+        {
+          "id": "catalog-ley-lines",
+          "label": "Map the glowing frost-veins for future foundry and arcane works",
+          "yieldDelta": { "industry": 2 },
+          "factionStandingDelta": { "ironhold-consortium": 1 }
+        },
+        {
+          "id": "audit-winter-reserves",
+          "label": "Distribute firewood equitably so no outlying homestead freezes",
+          "yieldDelta": { "materials": -1, "provisions": 2 },
+          "factionStandingDelta": { "southgate-authority": 1 }
+        }
+      ]
+    }
+  ],
+  "specialistMilestones": [
+    {
+      "specialistId": "mara-flint",
+      "experiencedMilestoneId": "mara-timber-bridge-truss",
+      "experiencedVignette": "Mara adapts Highhelm cantilever trusses to span the Ashwater ford without choking fish migrations.",
+      "masterMilestoneId": "mara-stone-hall-capstone",
+      "masterVignette": "Mara carves Torag's keystone mark into Wayfarer's vaulted timber-and-granite hall, training a full local carpentry guild."
+    },
+    {
+      "specialistId": "osric-vale",
+      "experiencedMilestoneId": "osric-flood-meadow-terraces",
+      "experiencedVignette": "Osric terraces the Millbrook flats with willow windbreaks so spring floods enrich rather than drown crops.",
+      "masterMilestoneId": "osric-four-season-seedbank",
+      "masterVignette": "Osric's frost-hardy Ashwater rye seedbank becomes the breadbasket guarantee for three neighboring baronies."
+    },
+    {
+      "specialistId": "dagna-ironhand",
+      "experiencedMilestoneId": "dagna-cold-iron-bloomery",
+      "experiencedVignette": "Dagna finishes a water-driven trip-hammer forge turning raw Ironridge ore into clean cold-iron billets.",
+      "masterMilestoneId": "dagna-guild-apprentice-charter",
+      "masterVignette": "Dagna establishes a free-labor smiths' charter stamped with her anvil mark—respected from Highhelm to Restov."
+    },
+    {
+      "specialistId": "nell-reed",
+      "experiencedMilestoneId": "nell-reed-antitoxin-dispensary",
+      "experiencedVignette": "Nell builds a sunlit herb-drying loft offering free willow-bark poultices and marsh-fever tinctures to any settler.",
+      "masterMilestoneId": "nell-lantern-clinic-network",
+      "masterVignette": "Nell trains circuit chirurgeons across Ashwater, cutting winter fever outbreaks across the frontier."
+    },
+    {
+      "specialistId": "garran-holt",
+      "experiencedMilestoneId": "garran-beacon-watch-code",
+      "experiencedVignette": "Garran institutes a three-horn beacon code across watchtowers so homesteaders can summon aid without panic.",
+      "masterMilestoneId": "garran-river-freedoms-charter-watch",
+      "masterVignette": "Garran codifies a citizen-accountable watch charter that deters raiders while prohibiting arbitrary arrests."
+    },
+    {
+      "specialistId": "tessa-quickwater",
+      "experiencedMilestoneId": "tessa-barge-schedule-ledger",
+      "experiencedVignette": "Tessa aligns Wayfarer warehouse departures with Crosswater packet schedules, slashing spoilage.",
+      "masterMilestoneId": "tessa-sellen-factor-exchange",
+      "masterVignette": "Tessa opens an open-scale Sellen exchange hall where independent Riverlands craftspeople trade without cartel tolls."
+    },
+    {
+      "specialistId": "fen-mosswalker",
+      "experiencedMilestoneId": "fen-dry-hummock-atlas",
+      "experiencedVignette": "Fen inks a waterproof bark-cloth atlas mapping every safe dry crossing in Witchreed Marsh.",
+      "masterMilestoneId": "fen-frontier-signal-network",
+      "masterVignette": "Fen trains silent trail-runners who telegraph distant threat movements weeks before raiders reach the fields."
+    },
+    {
+      "specialistId": "borin-deepdelve",
+      "experiencedMilestoneId": "borin-acoustic-pillar-plan",
+      "experiencedVignette": "Borin installs dwarven sounding-rods in Ironroot Deep to warn shifts days before any tremor collapse.",
+      "masterMilestoneId": "borin-deep-ventilation-shaft",
+      "masterVignette": "Borin's balanced air-shafts let Ironridge crews work clean deep veins without polluting Greenveil's watershed."
+    },
+    {
+      "specialistId": "ilyra-dawnleaf",
+      "experiencedMilestoneId": "ilyra-coppice-ring-accord",
+      "experiencedVignette": "Ilyra pairs Ashwater woodcutters with Rootwatch leshies to turn storm-falls into steady renewable lumber.",
+      "masterMilestoneId": "ilyra-living-watershed-compact",
+      "masterVignette": "Ilyra binds springhead reed-beds and town sluices into a self-cleansing watershed praised by Gozreh wardens."
+    },
+    {
+      "specialistId": "elara-westwind",
+      "experiencedMilestoneId": "elara-six-banners-protocol",
+      "experiencedVignette": "Elara drafts a neutral parley protocol accepted by Southgate magistrates, Red Banner captains, and Kellid oathspeakers alike.",
+      "masterMilestoneId": "elara-ashwater-regional-accord",
+      "masterVignette": "Elara convenes the first multi-faction Ashwater frontier assembly, turning rival claims into audited treaties."
+    }
+  ],
+  "treatyCharters": [
+    {
+      "factionId": "ironhold-consortium",
+      "agreementId": "mining-concession",
+      "title": "Highhelm-Code Shared Assay & Ore Charter",
+      "perkSummary": "Unlocks audited Ironhold ore purchases, shared shaft safety gear, and priority forge-coal deliveries without surrendering local mineral rights."
+    },
+    {
+      "factionId": "crosswater-free-company",
+      "agreementId": "free-passage",
+      "title": "Six Freedoms Toll-Free River Compact",
+      "perkSummary": "Guarantees tariff-free flatboat moorings at Crosswater Docks and mutual relief escorts whenever raiders threaten Sellen trade."
+    },
+    {
+      "factionId": "rootwatch-circle",
+      "agreementId": "sustainable-harvest",
+      "title": "Greenveil Living-Ring Harvest Accord",
+      "perkSummary": "Grants steady windfall cedar harvests, springhead blight monitoring, and early leshy warnings of First World anomalies."
+    },
+    {
+      "factionId": "southgate-authority",
+      "agreementId": "charter-recognition",
+      "title": "Abadaran Scales Frontier Charter Recognition",
+      "perkSummary": "Recognizes Ashwater deeds in regional courts, lowers merchant credit rates, and authorizes neutral boundary arbitration."
+    },
+    {
+      "factionId": "red-banner-company",
+      "agreementId": "mutual-defense",
+      "title": "Bannerfield Honest-Steel Mutual Defense Pact",
+      "perkSummary": "Provides disciplined flank-watch during major regional defenses and clean apprentice-sharing between Wayfarer and Bannerfield."
+    },
+    {
+      "factionId": "frostspine-clans",
+      "agreementId": "seasonal-passage",
+      "title": "Frostspine Oathstone Seasonal Passage Treaty",
+      "perkSummary": "Secures winter sled-road guide marks and northern pass hospitality while explicitly guaranteeing Kellid land sovereignty."
+    }
+  ]
+}

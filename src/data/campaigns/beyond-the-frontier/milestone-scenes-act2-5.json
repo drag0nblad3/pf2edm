@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "campaignId": "beyond-the-frontier",
+  "notes": "Authored Act 2-5 milestone scene sequences matching opening-scenes.json schema and placing every authored encounterId from opportunities-act2.json through opportunities-act5.json cleanly.",
+  "scenes": [
+    {
+      "act": 2,
+      "questId": "broken-pick-claims",
+      "hook": "Director Halla Ironmark's dwarven survey crew discovers old five-kings timbering beneath Broken Pick Mine—alongside unstable shale pockets and rival claim-jumpers eager to strip the seam without shoring.",
+      "sequence": [
+        { "kind": "briefing", "text": "Review Highhelm shaft-safety standards and verify local miner consent at the mine head before descending." },
+        { "kind": "combat", "encounterId": "broken-pick-claims-combat-1" },
+        { "kind": "hazard", "encounterId": "broken-pick-claims-hazard" },
+        { "kind": "combat", "encounterId": "broken-pick-claims-combat-2" },
+        { "kind": "investigation", "encounterId": "broken-pick-claims-discovery", "skills": ["Crafting", "Society", "Perception"], "success": "Confirm original dwarven boundary plates and locate the richest cold-iron pocket safely.", "failure": "Map the seam through slower manual sounding with extra shift time." },
+        { "kind": "combat", "encounterId": "broken-pick-claims-combat-3" },
+        { "kind": "decision", "encounterId": "broken-pick-claims-resolution", "choices": ["Co-sign Highhelm safety concession with Ironhold", "Charter an independent local miners' cooperative", "Shore the shaft and defer extraction"], "outcome": "Establishes honest mineral rights without uncompensated seizure." }
+      ]
+    },
+    {
+      "act": 2,
+      "questId": "greenveil-pact",
+      "hook": "Keeper Nessa Willow invites the party beneath birch-canopy arches at Rootwatch Grove where creeping blight threatens both timber harvests and First World boundary stones.",
+      "sequence": [
+        { "kind": "briefing", "text": "Observe Green Faith grove etiquette—sheathed steel and iron-free lanterns—before approaching the ring." },
+        { "kind": "combat", "encounterId": "greenveil-pact-combat-1" },
+        { "kind": "combat", "encounterId": "greenveil-pact-combat-2" },
+        { "kind": "investigation", "encounterId": "greenveil-pact-discovery", "skills": ["Nature", "Survival", "Medicine"], "success": "Trace the blight spores to disturbed watershed silt rather than timber cutters.", "failure": "Gather sap samples for Nell Reed or Nessa to identify after camp study." },
+        { "kind": "combat", "encounterId": "greenveil-pact-combat-3" },
+        { "kind": "decision", "encounterId": "greenveil-pact-resolution", "choices": ["Sign the Sustainable Ring Harvest Accord", "Establish a protected neutral buffer sanctuary", "Trade river-hauled lumber while leaving Greenveil untouched"], "outcome": "Secures Rootwatch consent through mutual stewardship rather than force." }
+      ]
+    },
+    {
+      "act": 2,
+      "questId": "the-merchant-road",
+      "hook": "Smoke rises over Longmile Station as Black Briar outriders test Fort Wayfarer's southern supply line—forcing Speaker Jalen Quay's rivermen to shelter behind overturned grain carts.",
+      "sequence": [
+        { "kind": "briefing", "text": "Coordinate wagon defense lanes and civilian refuge exits before stepping onto the burning causeway." },
+        { "kind": "combat", "encounterId": "the-merchant-road-combat-1" },
+        { "kind": "combat", "encounterId": "the-merchant-road-combat-2" },
+        { "kind": "investigation", "encounterId": "the-merchant-road-discovery", "skills": ["Diplomacy", "Society", "Tracking"], "success": "Recover the stolen tally-ledger proving who bankrolled the road arsonists.", "failure": "Piece together the ambush route from scorched wheel tracks." },
+        { "kind": "combat", "encounterId": "the-merchant-road-combat-3" },
+        { "kind": "decision", "encounterId": "the-merchant-road-resolution", "choices": ["Establish toll-free joint patrols with Crosswater", "Post Wayfarer beacon towers along Longmile", "Offer restitution terms to surrendered road-hands"], "outcome": "Reopens the southern merchant road under visible River Freedoms law." }
+      ]
+    },
+    {
+      "act": 2,
+      "questId": "witchreed-remedy",
+      "hook": "Pale marsh-fever mist rolls out of Witchreed Marsh toward outlying homesteads; Nell Reed suspects sunken alchemical barrels and restless fen-wardens around the old causeway.",
+      "sequence": [
+        { "kind": "briefing", "text": "Pack charcoal poultices, pole-skiffs, and Fen Mosswalker's dry-hummock sketches." },
+        { "kind": "combat", "encounterId": "witchreed-remedy-combat-1" },
+        { "kind": "hazard", "encounterId": "witchreed-remedy-hazard" },
+        { "kind": "combat", "encounterId": "witchreed-remedy-combat-2" },
+        { "kind": "investigation", "encounterId": "witchreed-remedy-discovery", "skills": ["Medicine", "Nature", "Crafting"], "success": "Identify the exact bog-myrtle antidote neutralizing the marsh runoff.", "failure": "Stabilize samples at the camp clinic with additional preparation time." },
+        { "kind": "combat", "encounterId": "witchreed-remedy-combat-3" },
+        { "kind": "decision", "encounterId": "witchreed-remedy-resolution", "choices": ["Build free public reed-filter cisterns", "Post warning lanterns and divert traffic to highland roads", "Partner with Rootwatch herbalists for long-term monitoring"], "outcome": "Breaks the marsh-fever outbreak and restores safe passage across Witchreed." }
+      ]
+    },
+    {
+      "act": 3,
+      "questId": "ironroot-compact",
+      "hook": "Tremors beneath Ironroot Deep crack mine support pillars and expose ancient subterranean galleries—threatening both Ironhold crews and Ashwater's cold-iron foundry supply.",
+      "sequence": [
+        { "kind": "briefing", "text": "Inspect acoustic sounding rods with Borin Deepdelve and mark evacuation shafts before lowering the cage." },
+        { "kind": "combat", "encounterId": "ironroot-compact-combat-1" },
+        { "kind": "hazard", "encounterId": "ironroot-compact-site-hazard" },
+        { "kind": "combat", "encounterId": "ironroot-compact-combat-2" },
+        { "kind": "investigation", "encounterId": "ironroot-compact-discovery", "skills": ["Crafting", "Society", "Occultism"], "success": "Chart the boundary markers separating surface veins from deep-dwelling territorial borders.", "failure": "Map the cavern junction carefully with dwarven chalk markers." },
+        { "kind": "combat", "encounterId": "ironroot-compact-combat-3" },
+        { "kind": "decision", "encounterId": "ironroot-compact-resolution", "choices": ["Ratify shared underground boundary markers", "Reinforce deep bulkheads and cap lower galleries", "Co-manage audited Ironhold ore shifts"], "outcome": "Secures Ironroot Deep without triggering subterranean collapse." }
+      ]
+    },
+    {
+      "act": 3,
+      "questId": "court-of-reeds",
+      "hook": "Lantern-lit barges gather before half-sunken Reedcourt Palace where the Drowned Court demands formal reckoning over forgotten pre-Sundering burial charters.",
+      "sequence": [
+        { "kind": "briefing", "text": "Bring copied Pharasmin liturgy, burial records, and clear parley terms before stepping onto the sunken causeway." },
+        { "kind": "combat", "encounterId": "court-of-reeds-combat-1" },
+        { "kind": "hazard", "encounterId": "court-of-reeds-site-hazard" },
+        { "kind": "combat", "encounterId": "court-of-reeds-combat-2" },
+        { "kind": "investigation", "encounterId": "court-of-reeds-discovery", "skills": ["Religion", "Society", "Diplomacy"], "success": "Present verified burial rolls proving Ashwater settlers never plundered the inner crypts.", "failure": "Negotiate a temporary Pharasmin vigil while archive copies are fetched." },
+        { "kind": "combat", "encounterId": "court-of-reeds-combat-3" },
+        { "kind": "decision", "encounterId": "court-of-reeds-resolution", "choices": ["Return burial records and consecrate peaceful rest", "Seal hostile flooded crypts with Pharasmin wards", "Forge a bounded dusk-passage pact with quiet spirits"], "outcome": "Ends Drowned Court unrest and reopens the eastern marsh waterways." }
+      ]
+    },
+    {
+      "act": 3,
+      "questId": "the-northern-charter",
+      "hook": "Frostspine outriders block the Northern Caravanserai, warning that southern surveyors have crossed traditional Kellid migration cairns without Oathspeaker Branna's leave.",
+      "sequence": [
+        { "kind": "briefing", "text": "Leave heavy siege banners behind and carry salt, spiced cider, and honest maps to the caravanserai hearth." },
+        { "kind": "combat", "encounterId": "the-northern-charter-combat-1" },
+        { "kind": "combat", "encounterId": "the-northern-charter-combat-2" },
+        { "kind": "investigation", "encounterId": "the-northern-charter-discovery", "skills": ["Diplomacy", "Survival", "Society"], "success": "Expose provocateur stakes planted by Brass Regent agents to spark a border war.", "failure": "Verify traditional clan cairn lines directly with Kellid scouts." },
+        { "kind": "combat", "encounterId": "the-northern-charter-combat-3" },
+        { "kind": "decision", "encounterId": "the-northern-charter-resolution", "choices": ["Guarantee Frostspine sovereignty with seasonal road access", "Establish a neutral joint winter refuge at the caravanserai", "Maintain separate southern routes without northern claims"], "outcome": "Turns a looming northern border war into respectful mutual recognition." }
+      ]
+    },
+    {
+      "act": 3,
+      "questId": "the-ancient-foundry",
+      "hook": "Clockwork automatons stir inside the Imperial Smeltery—awakening Taldan-and-Jistkan furnaces stamped with the Brass Regent's requisition sigil.",
+      "sequence": [
+        { "kind": "briefing", "text": "Review Dagna Ironhand's safety cutoffs and watch for pressurized slag conduits inside the vaulted hall." },
+        { "kind": "combat", "encounterId": "the-ancient-foundry-combat-1" },
+        { "kind": "hazard", "encounterId": "the-ancient-foundry-site-hazard" },
+        { "kind": "combat", "encounterId": "the-ancient-foundry-combat-2" },
+        { "kind": "investigation", "encounterId": "the-ancient-foundry-discovery", "skills": ["Crafting", "Arcana", "Thievery"], "success": "Extract the Regent's master dispatch timetable and disengage the foundry's automated levy locks.", "failure": "Manually vent the furnace flues to halt construct production safely." },
+        { "kind": "combat", "encounterId": "the-ancient-foundry-combat-3" },
+        { "kind": "decision", "encounterId": "the-ancient-foundry-resolution", "choices": ["Reclaim the smeltery as a free guild foundry", "Decommission the Brass Regent relays cleanly", "Share forge rights with Ironhold and Red Banner"], "outcome": "Denies the Brass Regent a forward war-foundry in the heart of the marches." }
+      ]
+    },
+    {
+      "act": 4,
+      "questId": "frostspine-pass",
+      "hook": "Gale-force blizzards and contested high-ridge blockades seal Frostspine Pass right as northern relief caravans and Oathspeaker Branna's envoys need safe transit.",
+      "sequence": [
+        { "kind": "briefing", "text": "Coordinate snowshoe pickets with Torren Iceward and check avalanche horn signals across the canyon." },
+        { "kind": "combat", "encounterId": "frostspine-pass-combat-1" },
+        { "kind": "combat", "encounterId": "frostspine-pass-combat-2" },
+        { "kind": "investigation", "encounterId": "frostspine-pass-discovery", "skills": ["Survival", "Athletics", "Nature"], "success": "Chart a sheltered Desnan wind-lee trail bypassing the exposed scree choke.", "failure": "Clear the lower switchback slowly using rope-anchored teams." },
+        { "kind": "combat", "encounterId": "frostspine-pass-combat-3" },
+        { "kind": "decision", "encounterId": "frostspine-pass-resolution", "choices": ["Dedicate joint Wayfarer-Kellid shelter cairns", "Hand full pass stewardship to the Frostspine Clans", "Fortify an open winter waystation with neutral tolls"], "outcome": "Keeps the high northern corridor open through winter's teeth." }
+      ]
+    },
+    {
+      "act": 4,
+      "questId": "ironroot-descent",
+      "hook": "Below the Deep Fault, subterranean rifts glow with strange star-metal resonance—forcing an expedition to seal unstable fissures and rescue trapped Ironridge surveyors.",
+      "sequence": [
+        { "kind": "briefing", "text": "Check rope winches, dwarven canary-lamps, and fallback rally markers before dropping into the fault." },
+        { "kind": "combat", "encounterId": "ironroot-descent-combat-1" },
+        { "kind": "hazard", "encounterId": "ironroot-descent-site-hazard" },
+        { "kind": "combat", "encounterId": "ironroot-descent-combat-2" },
+        { "kind": "investigation", "encounterId": "ironroot-descent-discovery", "skills": ["Arcana", "Crafting", "Occultism"], "success": "Link the fault's crystalline veins directly to the ancient Starfall impact below Ashwater.", "failure": "Log safe sealing anchor points for dwarven masons." },
+        { "kind": "combat", "encounterId": "ironroot-descent-combat-3" },
+        { "kind": "decision", "encounterId": "ironroot-descent-resolution", "choices": ["Seal the deep fault with Torag keystone wards", "Establish a monitored scientific perimeter", "Negotiate a clean subterranean boundary treaty"], "outcome": "Resolves Ironridge Below permanently and frees regional mine shifts." }
+      ]
+    },
+    {
+      "act": 4,
+      "questId": "regents-envoy",
+      "hook": "A gleaming clockwork palanquin halts before the Bronze Embassy: the Brass Regent's chief herald arrives offering 'imperial protection' in exchange for Ashwater's sovereignty.",
+      "sequence": [
+        { "kind": "briefing", "text": "Assemble allied faction delegates and review every charter, road ledger, and defense pledge before entering the hall." },
+        { "kind": "combat", "encounterId": "regents-envoy-combat-1" },
+        { "kind": "combat", "encounterId": "regents-envoy-combat-2" },
+        { "kind": "investigation", "encounterId": "regents-envoy-discovery", "skills": ["Diplomacy", "Deception", "Society"], "success": "Unmask the Regent's hidden annexation clauses and rally undecided border stewards.", "failure": "Stand firm on transparent River Freedoms charter terms." },
+        { "kind": "combat", "encounterId": "regents-envoy-combat-3" },
+        { "kind": "decision", "encounterId": "regents-envoy-resolution", "choices": ["Reject imperial vassalage under the Six Banners", "Negotiate a strict non-aggression armistice", "Challenge the Regent's claim directly before the frontier assembly"], "outcome": "Sets the political stage for the final confrontation at Regent Citadel." }
+      ]
+    },
+    {
+      "act": 5,
+      "questId": "the-regents-citadel",
+      "hook": "Brass heliographs blaze across the eastern ridge as the Brass Regent mobilizes clockwork legions—forcing a decisive strike into the tiered bastions of Regent Citadel.",
+      "sequence": [
+        { "kind": "briefing", "text": "Assign allied faction diversions along outer roads and check evacuation corridors before breaching the brass gate." },
+        { "kind": "combat", "encounterId": "the-regents-citadel-combat-1" },
+        { "kind": "hazard", "encounterId": "the-regents-citadel-site-hazard" },
+        { "kind": "combat", "encounterId": "the-regents-citadel-combat-2" },
+        { "kind": "investigation", "encounterId": "the-regents-citadel-discovery", "skills": ["Crafting", "Arcana", "Thievery"], "success": "Deactivate the citadel's automated garrison relays without shattering civilian workshops.", "failure": "Disable individual clockwork pylons room by room." },
+        { "kind": "combat", "encounterId": "the-regents-citadel-combat-3" },
+        { "kind": "decision", "encounterId": "the-regents-citadel-resolution", "choices": ["Dismantle the Regent's war-engine permanently", "Repurpose the citadel as a neutral regional defense beacon", "Offer honorable surrender terms to surviving human auxiliaries"], "outcome": "Breaks the Brass Regent's dominion over the eastern marches." }
+      ]
+    },
+    {
+      "act": 5,
+      "questId": "the-worldwatch",
+      "hook": "Violet planar auroras ripple outward from Starfall Crater; atop Worldwatch Spire, Irin Skyscript and Thalia Starweaver race to align the ancient Azlanti astrolabe before the rift widens.",
+      "sequence": [
+        { "kind": "briefing", "text": "Prepare planar shielding consumables and confirm ley-line telemetry from allied specialists." },
+        { "kind": "combat", "encounterId": "the-worldwatch-combat-1" },
+        { "kind": "combat", "encounterId": "the-worldwatch-combat-2" },
+        { "kind": "investigation", "encounterId": "the-worldwatch-discovery", "skills": ["Arcana", "Occultism", "Nature"], "success": "Pinpoint the exact harmonic frequency stabilizing the Hollow Star's outer rim.", "failure": "Chart a safe physical approach down into the crater core." },
+        { "kind": "combat", "encounterId": "the-worldwatch-combat-3" },
+        { "kind": "decision", "encounterId": "the-worldwatch-resolution", "choices": ["Focus the spire on sealing the planar tear", "Prepare a controlled planar redirection conduit", "Broadcast early warnings across every Ashwater settlement"], "outcome": "Illuminates the path into the Level 20 climax at Hollow Star Core." }
+      ]
+    },
+    {
+      "act": 5,
+      "questId": "the-hollow-star",
+      "hook": "At the glowing heart of Starfall Crater, the Hollow Star fractures Golarion's sky—summoning every ally, specialist, and charter forged across twenty levels of frontier survival to decide the fate of the Ashwater Marches.",
+      "sequence": [
+        { "kind": "briefing", "text": "Review every surviving community, ratified treaty, and completed wonder before descending into Hollow Star Core." },
+        { "kind": "combat", "encounterId": "the-hollow-star-combat-1" },
+        { "kind": "hazard", "encounterId": "the-hollow-star-site-hazard" },
+        { "kind": "combat", "encounterId": "the-hollow-star-combat-2" },
+        { "kind": "investigation", "encounterId": "the-hollow-star-discovery", "skills": ["Arcana", "Occultism", "Crafting", "Religion"], "success": "Verify all three viable finale calibrations: Seal fracture, Contain via regional wards, or Redirect safely.", "failure": "Stabilize the anchor rings directly through heroic willpower and manual disable actions." },
+        { "kind": "combat", "encounterId": "the-hollow-star-combat-3" },
+        { "kind": "decision", "encounterId": "the-hollow-star-resolution", "choices": ["Seal the Hollow Star fracture permanently", "Contain the core via negotiated regional wards", "Redirect the planar surge cleanly to a safe empty plane"], "outcome": "Resolves the Hollow Star climax and seals the permanent Ashwater Marches legacy chronicle." }
+      ]
+    }
+  ]
+}

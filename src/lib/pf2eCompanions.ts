@@ -8,7 +8,7 @@ import {
   VisionType,
   WeaponAttack,
 } from '../types/pf2e';
-import { resolveGeneratedTokenUrl } from '../data/tokenAssets';
+import { isCompanionSpriteUri, resolveCompanionSpriteUri } from '../data/companionSpriteMetadata';
 
 export interface AnimalPresetDef {
   subtype: string;
@@ -342,15 +342,19 @@ export function createAnimalCompanion(
     weapons.push(makeWeapon(`ac-${preset.subtype.toLowerCase()}-2`, preset.secondaryWeapon));
   }
 
+  const companionName = options?.name?.trim() || preset.defaultName;
+  const companionSize = isMature ? (preset.size === 'Small' ? 'Medium' : preset.size === 'Medium' ? 'Large' : preset.size) : preset.size;
+  const isMount = options?.isMount ?? preset.isMount;
+
   return {
     id: `comp-ac-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-    name: options?.name?.trim() || preset.defaultName,
+    name: companionName,
     kind: 'animal_companion',
     subtype: preset.subtype,
     // Mature Animal Companion: grows one size (Small → Medium, Medium → Large).
-    size: isMature ? (preset.size === 'Small' ? 'Medium' : preset.size === 'Medium' ? 'Large' : preset.size) : preset.size,
+    size: companionSize,
     isMature,
-    isMount: options?.isMount ?? preset.isMount,
+    isMount,
     supportBenefit: preset.supportBenefit,
     supportEffectKey: preset.supportEffectKey,
     maxHp,
@@ -375,7 +379,14 @@ export function createAnimalCompanion(
       `Support: ${preset.supportBenefit}`,
     ],
     portraitColor: preset.color,
-    portraitUrl: resolveGeneratedTokenUrl({ name: options?.name?.trim() || preset.defaultName, role: `${preset.subtype} companion` }),
+    portraitUrl: resolveCompanionSpriteUri({
+      kind: 'animal_companion',
+      subtype: preset.subtype,
+      name: companionName,
+      size: companionSize,
+      isMature,
+      isMount,
+    }),
   };
 }
 
@@ -448,7 +459,12 @@ export function createEidolon(
     ],
     specialAbilities: preset.specialAbilities,
     portraitColor: preset.color,
-    portraitUrl: resolveGeneratedTokenUrl({ name: name?.trim() || preset.defaultName, role: preset.subtype }),
+    portraitUrl: resolveCompanionSpriteUri({
+      kind: 'eidolon',
+      subtype: preset.subtype,
+      name: name?.trim() || preset.defaultName,
+      size: preset.size,
+    }),
   };
 }
 
@@ -480,7 +496,7 @@ export function createFamiliar(masterLevel: number, masterAc: number, name = 'Pi
     weapons: [],
     specialAbilities: ['Tiny Minion (2 actions when Commanded, does not flank)', 'Touch Spell Delivery / Scout'],
     portraitColor: '#6997B8',
-    portraitUrl: resolveGeneratedTokenUrl({ name, role: 'familiar' }),
+    portraitUrl: resolveCompanionSpriteUri({ kind: 'familiar', subtype: 'Familiar', name, size: 'Tiny' }),
   };
 }
 
@@ -526,6 +542,11 @@ export function rescaleCompanionToLevel(
   const projected=comp.kind==='familiar'
     ? applyFamiliarStats({...rebuilt,subtype:comp.subtype,specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities},newMasterLevel)
     : rebuilt;
+  const prevAutoSprite = resolveCompanionSpriteUri(comp);
+  const portraitUrl =
+    !comp.portraitUrl || (isCompanionSpriteUri(comp.portraitUrl) && comp.portraitUrl === prevAutoSprite)
+      ? rebuilt.portraitUrl ?? resolveCompanionSpriteUri(projected)
+      : comp.portraitUrl;
   return {
     ...projected,
     id: comp.id,
@@ -534,7 +555,7 @@ export function rescaleCompanionToLevel(
     sheetDetails:comp.sheetDetails,
     tokenArtRequest: comp.tokenArtRequest,
     eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
-    portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
+    portraitUrl,
   };
 }
 
@@ -644,6 +665,7 @@ export function createSummonedMinionCombatant(
     conditions: [],
     heroPoints: 0,
     tokenColor: tpl.color,
+    portraitUrl: resolveCompanionSpriteUri({ kind: 'summon', summonCategory: summonSubtype, spellRank: rank, name: tpl.name, size: 'Medium' }),
     subtitle: `Summoned Minion (R${rank})`,
     defeated: false,
     companionKind: 'minion',

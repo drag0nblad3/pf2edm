@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unregistered",
+  "campaignId": "fightin-round-the-world",
+  "notes": "12 off-screen paddock drama & rival shakeup stories and 10 PF2e-standard venue signature arena twists covering all 10 regions.json stops and all 12 rivals.json teams. Strictly standard PF2e terrain/concealment/elevation/hazard round timing — zero invented combat modifiers.",
+  "scoringTable": {
+    "champion": 12,
+    "runner-up": 8,
+    "semifinalist": 5,
+    "participant": 2
+  },
+  "paddockDrama": [
+    {
+      "id": "drama-alkenstar-spring-upset",
+      "regionId": "rust-belt-rumble",
+      "headline": "SCRAPYARD SAINTS SNAP IRON WALL'S WIN STREAK WITH CATWALK FLANK",
+      "involvedRivalIds": ["scrapyard-saints", "iron-wall"],
+      "sponsorId": "ironmark-armories",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "scrapyard-saints",
+      "summary": "Nix Rattle's spring-grapnel relay caught Borin Ironmantle's wedge mid-rotation, jolting Alkenstar odds."
+    },
+    {
+      "id": "drama-shackles-rigging-protest",
+      "regionId": "free-captains-cup",
+      "headline": "GILDED CORSAIRS DISPUTE RED TIDE'S DECK-CLEAT WEIGHTS ON PIER FOUR",
+      "involvedRivalIds": ["gilded-corsairs", "red-tide"],
+      "sponsorId": "wayfarers-guild",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "gilded-corsairs",
+      "summary": "Maris Voss won a spirited referee review before out-scoring Rakka Redhand in a wet-plank thriller."
+    },
+    {
+      "id": "drama-katapesh-sponsor-poach",
+      "regionId": "golden-gauntlet",
+      "headline": "GILDED EXCHANGE SIGNS LONG HUNT AFTER PERFECT BAZAAR SHOOTOUT",
+      "involvedRivalIds": ["long-hunt", "gilded-corsairs"],
+      "sponsorId": "gilded-exchange",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "long-hunt",
+      "summary": "Elan Thorn's sightline clinic drew prime Katapesh syndicate backing right out from under the Corsairs."
+    },
+    {
+      "id": "drama-oppara-salute-rivalry",
+      "regionId": "crowns-challenge",
+      "headline": "DAWN COMPANY EDGES ARCANE ASSEMBLY IN OPPARA OVERTIME CLASSIC",
+      "involvedRivalIds": ["dawn-company", "arcane-assembly"],
+      "sponsorId": "peoples-champion-fund",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "dawn-company",
+      "summary": "Celia Dawn held the central marble circle through Orren Quill's last-second spell barrage."
+    },
+    {
+      "id": "drama-mammoth-cold-endurance",
+      "regionId": "trial-of-ancestors",
+      "headline": "IRON WALL REBOUNDS IN GLACIER RING, HALTS RED TIDE SURGE",
+      "involvedRivalIds": ["iron-wall", "red-tide"],
+      "sponsorId": "ironmark-armories",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "iron-wall",
+      "summary": "Borin Ironmantle's highland discipline weathered three straight Red Tide charges on glare ice."
+    },
+    {
+      "id": "drama-quantium-chronometer-appeal",
+      "regionId": "five-winds",
+      "headline": "CLOCKWORK COLLECTIVE FILES 40-PAGE APPEAL OVER NEXIAN PLATFORM TIMING",
+      "involvedRivalIds": ["clockwork-collective", "arcane-assembly"],
+      "sponsorId": "grand-arcane-consortium",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "arcane-assembly",
+      "summary": "Otto Rivet protested floating-ring drift, only for Orren Quill to prove the cadence was mathematically symmetric."
+    },
+    {
+      "id": "drama-mwangi-canopy-ambush",
+      "regionId": "emerald-crucible",
+      "headline": "UNSEEN HAND SPOILS CLOCKWORK COLLECTIVE'S UNBEATEN RUN IN NANTAMBU",
+      "involvedRivalIds": ["unseen-hand", "clockwork-collective"],
+      "sponsorId": "golden-chalice-alchemicals",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "unseen-hand",
+      "summary": "Shade Merrow swapped lineups seconds before the bell, breaking Otto Rivet's pre-timed relay."
+    },
+    {
+      "id": "drama-goka-storm-vs-stillness",
+      "regionId": "celestial-masters",
+      "headline": "FOURFOLD PATH TURNS BACK CATACLYSM'S ELEMENTAL TEMPEST IN GOKA",
+      "involvedRivalIds": ["fourfold-path", "cataclysm"],
+      "sponsorId": "wayfarers-guild",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "fourfold-path",
+      "summary": "Mei Lin's relay pacing drained Ash Cinder's opening storm and earned a standing bow in the Jade Pavilion."
+    },
+    {
+      "id": "drama-mendev-summit-clash",
+      "regionId": "dragons-crown",
+      "headline": "SOVEREIGNS MAKE FIRST APPEARANCE, STUNNING CATACLYSM IN NEROSYAN",
+      "involvedRivalIds": ["sovereigns", "cataclysm"],
+      "sponsorId": "peoples-champion-fund",
+      "winnerBonusPoints": 3,
+      "featuredWinnerId": "sovereigns",
+      "summary": "Valerius the Unbroken entered the late-season bracket and shut down the Cataclysm's zone control cold."
+    },
+    {
+      "id": "drama-absalom-paddock-pact",
+      "regionId": "world-grand-championship",
+      "headline": "VETERAN SQUADS SHARE SCOUTING CHARTS BEFORE ABSALOM SEMIFINALS",
+      "involvedRivalIds": ["sovereigns", "fourfold-path"],
+      "sponsorId": "grand-arcane-consortium",
+      "winnerBonusPoints": 2,
+      "featuredWinnerId": "sovereigns",
+      "summary": "High-seeded finalists traded sparring drills beneath the Grand Irorium as Absalom ticket prices doubled."
+    },
+    {
+      "id": "drama-saints-alchemy-deal",
+      "regionId": "golden-gauntlet",
+      "headline": "GOLDEN CHALICE ALCHEMICALS SPONSORS SCRAPYARD SAINTS AFTER CROWD VOTE",
+      "involvedRivalIds": ["scrapyard-saints", "dawn-company"],
+      "sponsorId": "golden-chalice-alchemicals",
+      "winnerBonusPoints": 1,
+      "featuredWinnerId": "scrapyard-saints",
+      "summary": "Fan ballots awarded Nix Rattle's crew a mid-tour exhibition purse and fresh smoke-gear."
+    },
+    {
+      "id": "drama-unseen-long-hunt-truce",
+      "regionId": "celestial-masters",
+      "headline": "LONG HUNT AND UNSEEN HAND SPLIT SILENT RELAY DRAW IN GOKA",
+      "involvedRivalIds": ["long-hunt", "unseen-hand"],
+      "sponsorId": "gilded-exchange",
+      "winnerBonusPoints": 1,
+      "featuredWinnerId": "unseen-hand",
+      "summary": "Two of the circuit's sharpest scouting outfits fought to a rare zero-turnover tiebreak."
+    }
+  ],
+  "venueArenaTwists": [
+    {
+      "regionId": "rust-belt-rumble",
+      "twistName": "Foundry Steam Vents",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "On every even round, marked floor grates vent steam creating ordinary concealment in 10-foot bursts until the start of the next round.",
+      "tacticalCue": "Reposition through steam columns to break ranged sightlines without stepping into foundry slag."
+    },
+    {
+      "regionId": "free-captains-cup",
+      "twistName": "Rising Harbor Swell",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Alternating rounds flood the lower pier planks into ordinary difficult terrain while raised gangplanks stay clear high ground.",
+      "tacticalCue": "Time objective carries on low-tide rounds or claim the upper spar bridges early."
+    },
+    {
+      "regionId": "golden-gauntlet",
+      "twistName": "Shifting Bazaar Dunes",
+      "cadenceRounds": 3,
+      "pf2eTerrainRule": "Every third round, desert wind sweeps soft sand across marked outer lanes (ordinary difficult terrain) and uncovers stone flagstones in the center.",
+      "tacticalCue": "Control exposed flagstones to preserve Stride distance during late-round pushes."
+    },
+    {
+      "regionId": "crowns-challenge",
+      "twistName": "Imperial Counterweight Pillars",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Marked marble columns rise and recess on a 2-round cycle, alternating standard cover lanes and open sightlines across the amphitheater.",
+      "tacticalCue": "Read the brass bell chime so carriers are not stranded when a pillar drops."
+    },
+    {
+      "regionId": "trial-of-ancestors",
+      "twistName": "Glacier Crosswind & Uneven Ice",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Marked snow-free patches are uneven ground requiring standard Balance checks when moving fast; wind gusts every second round scatter light smoke.",
+      "tacticalCue": "Anchor along gravel-strewn cairn rings rather than sprinting across glare ice."
+    },
+    {
+      "regionId": "five-winds",
+      "twistName": "Rotating Quantium Discs",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Two suspended stone bridges rotate 90 degrees at the end of every even round, changing which elevated islands connect cleanly without Leap.",
+      "tacticalCue": "Count bridge turns ahead so your support caster is never isolated on an outer spire."
+    },
+    {
+      "regionId": "emerald-crucible",
+      "twistName": "Canopy Rain & Living Vines",
+      "cadenceRounds": 3,
+      "pf2eTerrainRule": "Every third round, sudden warm downpour turns sloped earth trails into difficult terrain while braided vine walkways remain dry elevated lanes.",
+      "tacticalCue": "Keep at least one ally positioned on the terrace canopy to watch both vine approaches."
+    },
+    {
+      "regionId": "celestial-masters",
+      "twistName": "Jade Lantern Mist",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Fragrant harbor mist drifts across the outer ring on odd rounds (standard concealment outside 15 feet) while the central pavilion stays brightly lit.",
+      "tacticalCue": "Use the clear central lantern ring for decisive duels and the misty rim for quiet rotations."
+    },
+    {
+      "regionId": "dragons-crown",
+      "twistName": "Citadel Ward Braziers",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Four perimeter signal braziers cycle on and off every two rounds, illuminating hidden alcoves and marking active safe-cover plinths.",
+      "tacticalCue": "Track active plinth cover before advancing into the open central kill-lane."
+    },
+    {
+      "regionId": "world-grand-championship",
+      "twistName": "Grand Irorium Rotating Ring Tiers",
+      "cadenceRounds": 2,
+      "pf2eTerrainRule": "Concentric arena gates open and close on a 2-round public bell schedule, alternating direct center rushes with elevated outer-gallery flanks.",
+      "tacticalCue": "Master the bell cadence across the Grand Irorium to dictate tempo in the title bout."
+    }
+  ]
+}

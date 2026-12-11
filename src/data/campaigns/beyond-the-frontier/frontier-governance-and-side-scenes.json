@@ -1,0 +1,499 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-unregistered",
+  "campaignId": "beyond-the-frontier",
+  "notes": "Wayfarer Town Hall petitions & civic decrees (12 across Tiers 1-4), Expedition Dispatch & Scouting Board targets for all 4 regional-systems.json expeditionTemplates, and 20 Act 1-5 side-opportunity scene packs. Strictly narrative, logistical, and civic state — zero invented PF2e combat modifiers.",
+  "townHallPetitions": [
+    {
+      "id": "petition-winter-granary-share",
+      "minSettlementTier": 1,
+      "title": "Refugee Winter Granary Share",
+      "presenter": "Timber-ward families & homesteaders",
+      "dilemma": "Late-autumn arrivals ask to draw from Wayfarer's winter granary reserves rather than pay upfront silver.",
+      "choices": [
+        {
+          "id": "open-granary-rolls",
+          "label": "Open the granary on deferred labor pledges",
+          "moraleDelta": 2,
+          "resourceDelta": { "provisions": -2 },
+          "factionDelta": { "rootwatch-circle": 1 },
+          "decree": "Wayfarer Charter of Winter Hospitality",
+          "landmark": "Shared Hearth Pantry"
+        },
+        {
+          "id": "enforce-equal-ration",
+          "label": "Enforce strict paid rations to guard winter reserves",
+          "moraleDelta": -1,
+          "resourceDelta": { "treasury": 2 },
+          "factionDelta": { "southgate-authority": 1 },
+          "decree": "Strict Winter Reserve Accounting",
+          "landmark": "Sealed Granary Tally House"
+        }
+      ]
+    },
+    {
+      "id": "petition-timber-line-boundary",
+      "minSettlementTier": 1,
+      "title": "Greenveil Timber Line Boundary",
+      "presenter": "Sawmill crew vs. Rootwatch wardens",
+      "dilemma": "Sawyers want to cut old-growth pine along the western ridge; Rootwatch wardens warn the slope anchors spring runoff.",
+      "choices": [
+        {
+          "id": "honor-living-boundary",
+          "label": "Mark a permanent shelterbelt and harvest windfall only",
+          "moraleDelta": 1,
+          "resourceDelta": { "timber": -1 },
+          "factionDelta": { "rootwatch-circle": 2, "ironhold-consortium": -1 },
+          "decree": "Greenveil Shelterbelt Covenant",
+          "landmark": "Carved Boundary Cairns"
+        },
+        {
+          "id": "grant-logging-charter",
+          "label": "Grant a single-season logging charter with replanting bond",
+          "moraleDelta": 0,
+          "resourceDelta": { "timber": 3 },
+          "factionDelta": { "ironhold-consortium": 1, "rootwatch-circle": -1 },
+          "decree": "Bonded Ridge Timber Charter",
+          "landmark": "Ridge Flume Chute"
+        }
+      ]
+    },
+    {
+      "id": "petition-river-ferry-tolls",
+      "minSettlementTier": 1,
+      "title": "Crosswater Ferry Toll Schedule",
+      "presenter": "River keelboat captains & local farmers",
+      "dilemma": "Crosswater boats ask for exclusive pier rights in exchange for dredging the shallows; local farmers fear higher tolls.",
+      "choices": [
+        {
+          "id": "capped-public-pier",
+          "label": "Guarantee toll-free market mornings for valley farmers",
+          "moraleDelta": 2,
+          "resourceDelta": { "treasury": 1 },
+          "factionDelta": { "crosswater-free-company": 1 },
+          "decree": "Open Dawn Ferry Ordinance",
+          "landmark": "Public Market Slipway"
+        },
+        {
+          "id": "exclusive-dredging-lease",
+          "label": "Grant Crosswater a five-year dredging and toll lease",
+          "moraleDelta": -1,
+          "resourceDelta": { "treasury": 3, "stone": 1 },
+          "factionDelta": { "crosswater-free-company": 2 },
+          "decree": "Crosswater Pier Charter",
+          "landmark": "Stone Customs Jetty"
+        }
+      ]
+    },
+    {
+      "id": "petition-militia-or-mercenaries",
+      "minSettlementTier": 2,
+      "title": "Road Watch: Town Militia vs. Hired Outriders",
+      "presenter": "Wayfarer Watch vs. Red Banner envoys",
+      "dilemma": "Spring traffic outpaces the town watch; Red Banner captains offer patrolled road contracts for steady coin.",
+      "choices": [
+        {
+          "id": "train-citizen-watch",
+          "label": "Fund local volunteer militia drills and signal towers",
+          "moraleDelta": 2,
+          "resourceDelta": { "treasury": -2, "timber": -1 },
+          "factionDelta": { "southgate-authority": 1, "red-banner-company": -1 },
+          "decree": "Wayfarer Citizen Watch Roll",
+          "landmark": "Bell-Tower Drill Green"
+        },
+        {
+          "id": "contract-red-banner",
+          "label": "Sign a strict seasonal escort contract with Red Banner",
+          "moraleDelta": 0,
+          "resourceDelta": { "treasury": -3 },
+          "factionDelta": { "red-banner-company": 2 },
+          "decree": "Red Banner Road Escort Compact",
+          "landmark": "Outrider Post Station"
+        }
+      ]
+    },
+    {
+      "id": "petition-ore-assay-court",
+      "minSettlementTier": 2,
+      "title": "Independent Ore Assay Office",
+      "presenter": "Independent prospectors vs. Ironhold factors",
+      "dilemma": "Small-claim miners suspect Ironhold scales under-weigh frontier ore and request an impartial town assayer.",
+      "choices": [
+        {
+          "id": "charter-neutral-assayer",
+          "label": "Establish a neutral public assay hall with stamped weights",
+          "moraleDelta": 2,
+          "resourceDelta": { "treasury": -1, "iron": 2 },
+          "factionDelta": { "ironhold-consortium": -1, "crosswater-free-company": 1 },
+          "decree": "Public Weights & Assay Seal",
+          "landmark": "Brass Scales Hall"
+        },
+        {
+          "id": "adopt-ironhold-standards",
+          "label": "Adopt Ironhold's bonded assay weights and share smelting kilns",
+          "moraleDelta": 0,
+          "resourceDelta": { "iron": 3, "treasury": 1 },
+          "factionDelta": { "ironhold-consortium": 2 },
+          "decree": "Ironhold Standard Smelt Accord",
+          "landmark": "Twin Smelting Stacks"
+        }
+      ]
+    },
+    {
+      "id": "petition-fen-reclamation",
+      "minSettlementTier": 2,
+      "title": "Reedbank Drainage vs. Wetland Sanctuary",
+      "presenter": "Agrarian guild vs. herbalists",
+      "dilemma": "Draining the eastern marsh adds wheat fields, but destroys rare witchreed beds used by Wayfarer's apothecaries.",
+      "choices": [
+        {
+          "id": "preserve-herb-marsh",
+          "label": "Protect the eastern witchreed fen as a managed herb reserve",
+          "moraleDelta": 1,
+          "resourceDelta": { "provisions": 1 },
+          "factionDelta": { "rootwatch-circle": 2 },
+          "decree": "Reedbank Apothecary Sanctuary",
+          "landmark": "Boardwalk Herb Gardens"
+        },
+        {
+          "id": "build-reclamation-dykes",
+          "label": "Build terraced dykes to expand valley grain harvests",
+          "moraleDelta": 1,
+          "resourceDelta": { "provisions": 4, "stone": -2 },
+          "factionDelta": { "southgate-authority": 1, "rootwatch-circle": -1 },
+          "decree": "East-Fen Dyke Works",
+          "landmark": "Terraced Meadow Sluices"
+        }
+      ]
+    },
+    {
+      "id": "petition-frostspine-winter-fair",
+      "minSettlementTier": 3,
+      "title": "Frostspine Snowline Trade Fair",
+      "presenter": "Frostspine clan emissaries",
+      "dilemma": "Highland clans propose an annual weapon-free wool, fur, and iron fair at the northern meadow.",
+      "choices": [
+        {
+          "id": "host-weapon-free-fair",
+          "label": "Guarantee neutral fairgrounds under joint clan-town wardens",
+          "moraleDelta": 2,
+          "resourceDelta": { "treasury": 3, "provisions": 2 },
+          "factionDelta": { "frostspine-clans": 2 },
+          "decree": "Equinox Snowline Fair Charter",
+          "landmark": "Six-Hearth Fair Pavilion"
+        },
+        {
+          "id": "tax-pass-caravans",
+          "label": "Require customs inspection and Southgate tariff stamps at the gate",
+          "moraleDelta": -1,
+          "resourceDelta": { "treasury": 4 },
+          "factionDelta": { "southgate-authority": 2, "frostspine-clans": -1 },
+          "decree": "Northern Gate Tariff Ordinance",
+          "landmark": "Customs Inspection Arch"
+        }
+      ]
+    },
+    {
+      "id": "petition-frontier-charter-court",
+      "minSettlementTier": 3,
+      "title": "Wayfarer Home-Rule Magistrate Court",
+      "presenter": "Town council vs. Southgate circuit judge",
+      "dilemma": "Southgate offers imperial legal recognition if Wayfarer accepts an appointed southern magistrate over local juries.",
+      "choices": [
+        {
+          "id": "elected-frontier-bench",
+          "label": "Codify an elected frontier bench with open appeal to Southgate",
+          "moraleDelta": 3,
+          "resourceDelta": { "treasury": -1 },
+          "factionDelta": { "crosswater-free-company": 1, "frostspine-clans": 1 },
+          "decree": "Wayfarer Home-Rule Bench",
+          "landmark": "Open-Timber Law Hall"
+        },
+        {
+          "id": "accept-circuit-magistrate",
+          "label": "Seat the Southgate magistrate in exchange for crown road funds",
+          "moraleDelta": 0,
+          "resourceDelta": { "treasury": 4, "stone": 2 },
+          "factionDelta": { "southgate-authority": 2 },
+          "decree": "Southgate Circuit Accord",
+          "landmark": "Magistrate Seal-House"
+        }
+      ]
+    },
+    {
+      "id": "petition-arcane-salvage-registry",
+      "minSettlementTier": 3,
+      "title": "Imperial Ruin Salvage Registry",
+      "presenter": "Wayfarer archive scholars & delvers",
+      "dilemma": "Unregulated brass-relic hunters are tripping old Regent wards; scholars propose mandatory logging and safety inspection.",
+      "choices": [
+        {
+          "id": "public-archive-registry",
+          "label": "Require free safety logging at the Wayfarer Archive",
+          "moraleDelta": 1,
+          "resourceDelta": { "arcane": 2 },
+          "factionDelta": { "ironhold-consortium": 1 },
+          "decree": "Frontier Relic Safety Registry",
+          "landmark": "Catalogued Vault Gallery"
+        },
+        {
+          "id": "open-salvage-market",
+          "label": "Keep salvage unregulated and auction finds at the town bazaar",
+          "moraleDelta": 0,
+          "resourceDelta": { "treasury": 3, "arcane": 1 },
+          "factionDelta": { "crosswater-free-company": 1 },
+          "decree": "Free Delver Auction Charter",
+          "landmark": "Brass Curio Arcade"
+        }
+      ]
+    },
+    {
+      "id": "petition-bastion-shelter-rings",
+      "minSettlementTier": 4,
+      "title": "Deep Shelter Vaults for Outlying Steadings",
+      "presenter": "Outer-valley homestead representatives",
+      "dilemma": "With Regent armies and planar rifts looming, outlying farmers ask Wayfarer to dedicate stone reserves to emergency valley shelters.",
+      "choices": [
+        {
+          "id": "build-valley-shelters",
+          "label": "Construct fortified stone shelters at three valley crossroads",
+          "moraleDelta": 3,
+          "resourceDelta": { "stone": -3, "timber": -2 },
+          "factionDelta": { "frostspine-clans": 1, "rootwatch-circle": 1 },
+          "decree": "Valley Refuge Network",
+          "landmark": "Three Crossroads Bunkers"
+        },
+        {
+          "id": "concentrate-inner-keep",
+          "label": "Concentrate all masonry inside Wayfarer's inner citadel walls",
+          "moraleDelta": -1,
+          "resourceDelta": { "stone": 1, "iron": 2 },
+          "factionDelta": { "red-banner-company": 1 },
+          "decree": "Inner Bastion Consolidation",
+          "landmark": "Double-Ring Keep"
+        }
+      ]
+    },
+    {
+      "id": "petition-six-banner-embassy",
+      "minSettlementTier": 4,
+      "title": "Permanent Six-Banner Embassy Row",
+      "presenter": "Regional envoys",
+      "dilemma": "All six frontier powers ask for permanent diplomatic houses inside Wayfarer to negotiate post-war trade and mutual defense.",
+      "choices": [
+        {
+          "id": "grant-equal-commons",
+          "label": "Dedicate a circular commons with six equal timber halls",
+          "moraleDelta": 2,
+          "resourceDelta": { "timber": -2, "treasury": -2 },
+          "factionDelta": {
+            "ironhold-consortium": 1,
+            "crosswater-free-company": 1,
+            "rootwatch-circle": 1,
+            "southgate-authority": 1,
+            "red-banner-company": 1,
+            "frostspine-clans": 1
+          },
+          "decree": "Wayfarer Circular Embassy Commons",
+          "landmark": "Ring of Six Halls"
+        },
+        {
+          "id": "lease-commercial-plots",
+          "label": "Auction embassy lots to fund frontier defense stores",
+          "moraleDelta": 0,
+          "resourceDelta": { "treasury": 5 },
+          "factionDelta": { "ironhold-consortium": 1, "southgate-authority": 1 },
+          "decree": "Diplomatic Leasehold Charter",
+          "landmark": "Envoy Promenade"
+        }
+      ]
+    },
+    {
+      "id": "petition-frontier-chronicle-monument",
+      "minSettlementTier": 4,
+      "title": "The Valley Memorial & Charter Stone",
+      "presenter": "Founding families & specialist guilds",
+      "dilemma": "As the Hollow Star crisis peaks, citizens ask to carve every frontier town, guild, and fallen scout onto a central plaza stone.",
+      "choices": [
+        {
+          "id": "carve-every-name",
+          "label": "Inscribe every homestead, specialist, and allied banner equally",
+          "moraleDelta": 3,
+          "resourceDelta": { "stone": -1 },
+          "factionDelta": { "rootwatch-circle": 1, "frostspine-clans": 1 },
+          "decree": "Charter Stone of Wayfarer",
+          "landmark": "Wayfarer Charter Obelisk"
+        },
+        {
+          "id": "build-living-lantern-square",
+          "label": "Raise a beacon square whose lanterns guide winter travelers home",
+          "moraleDelta": 2,
+          "resourceDelta": { "iron": -1, "arcane": -1 },
+          "factionDelta": { "crosswater-free-company": 1, "ironhold-consortium": 1 },
+          "decree": "Everlit Frontier Square",
+          "landmark": "Lantern Compass Plaza"
+        }
+      ]
+    }
+  ],
+  "scoutingTargets": [
+    {
+      "id": "intel-broken-pick-vent",
+      "templateId": "survey-route",
+      "targetDungeonId": "dungeon-broken-pick-mine",
+      "reveal": "Scouts locate the timbered ventilation bypass and map kobold sentry bells before entry."
+    },
+    {
+      "id": "intel-north-road-patrol",
+      "templateId": "patrol-road",
+      "targetOpportunityId": "the-merchant-road",
+      "reveal": "Mounted wardens clear low-level road ambushes along the ridge switchbacks for one season."
+    },
+    {
+      "id": "intel-drowned-parish-rolls",
+      "templateId": "research-clue",
+      "targetDungeonId": "dungeon-drowned-chapel",
+      "reveal": "Archivists uncover the original parish hymnbook, unlocking peaceful dialogue at the chapel sluice."
+    },
+    {
+      "id": "intel-ironroot-supply-cache",
+      "templateId": "supply-expedition",
+      "targetOpportunityId": "ironroot-compact",
+      "reveal": "Pack mules deliver fresh pit-props and lantern oil to the Ironroot lift camp."
+    },
+    {
+      "id": "intel-regent-relay-frequencies",
+      "templateId": "research-clue",
+      "targetDungeonId": "dungeon-regent-relay",
+      "reveal": "Decrypted brass-drum timings expose the maintenance corridor bypassing the live antenna chamber."
+    },
+    {
+      "id": "intel-hollow-star-rim-bridge",
+      "templateId": "survey-route",
+      "targetDungeonId": "dungeon-hollow-star-rim",
+      "reveal": "High-altitude spotters chart the stable evacuation tunnel and rim-bridge anchor piers."
+    }
+  ],
+  "sideOpportunityScenes": [
+    {
+      "opportunityId": "watch-on-the-hill",
+      "level": 1,
+      "openingBeat": "A collapsed signal cairn overlooks the eastern timber road; fresh bootprints circle the shattered lantern housing.",
+      "approaches": ["Repair the shutter-beacon with Crafting to warn passing wagons", "Track the saboteurs' mud trail down to the creek ford"]
+    },
+    {
+      "opportunityId": "the-carpenters-debt",
+      "level": 1,
+      "openingBeat": "Master wright Halden's timber barge sits impounded over a disputed Southgate tally note while rain threatens the roof frames.",
+      "approaches": ["Audit the tally ink with Society to prove double-billing", "Negotiate a work-for-timber settlement with the factor"]
+    },
+    {
+      "opportunityId": "quarry-claims",
+      "level": 2,
+      "openingBeat": "Two rival stone-cutting crews face off across a cracked limestone shelf where buried masonry peeks through the scree.",
+      "approaches": ["Broker a shared vein line with Diplomacy", "Inspect the unstable overhang with Crafting to prevent a slide"]
+    },
+    {
+      "opportunityId": "clean-water",
+      "level": 2,
+      "openingBeat": "Wayfarer's lower well turns chalky after spring thaw; livestock balk at the trough.",
+      "approaches": ["Trace the uphill culvert with Nature to clear an iron-clay blockage", "Purify and flush the cistern sluice with Medicine or Crafting"]
+    },
+    {
+      "opportunityId": "ferry-rights",
+      "level": 2,
+      "openingBeat": "A snapped haul-cable leaves the Crosswater flatboat wedged on a gravel bar with winter salt sacks aboard.",
+      "approaches": ["Rig a block-and-tackle recovery from the willow bank", "Parley with the stranded keelboat crew over fair river customs"]
+    },
+    {
+      "opportunityId": "orchard-at-dusk",
+      "level": 2,
+      "openingBeat": "Lanterns bob silently between abandoned apple rows where territorial forest spirits guard an old boundary stone.",
+      "approaches": ["Offer pruned graft-wood and respect the boundary oath", "Escort terrified pickers safely out before dusk deepens"]
+    },
+    {
+      "opportunityId": "forest-compact",
+      "level": 3,
+      "openingBeat": "Rootwatch elders convene beneath three braided oaks to test whether Wayfarer honors spoken timber borders.",
+      "approaches": ["Present signed logging tallies and replanting stakes", "Walk the boundary trail unarmed to seal the mutual compact"]
+    },
+    {
+      "opportunityId": "briar-parley",
+      "level": 3,
+      "openingBeat": "A disaffected Black Briar lieutenant hangs a white strip on the milestone, offering prisoner locations for safe exile.",
+      "approaches": ["Verify the map details with Sense Motive before committing", "Stage an ambush-proof prisoner exchange at the stone bridge"]
+    },
+    {
+      "opportunityId": "shrine-of-the-lost",
+      "level": 3,
+      "openingBeat": "Moss covers an old trail-shrine to Desna and Erastil where travelers once left chalk arrows for winter stragglers.",
+      "approaches": ["Restore the weathered directional stones and bless the hearth", "Decode the older pilgrim initials pointing to a sheltered pass"]
+    },
+    {
+      "opportunityId": "the-farrier",
+      "level": 5,
+      "openingBeat": "Wayfarer's master farrier loses a shipment of frost-shod iron nails along the flooded creek track right before caravan week.",
+      "approaches": ["Salvage the waterproof iron kegs from the snag-pool", "Trade surplus quarry stone for emergency nails at Ironhold camp"]
+    },
+    {
+      "opportunityId": "salt-of-the-fen",
+      "level": 6,
+      "openingBeat": "Brine-boilers at the marsh edge report odd luminescent reeds poisoning their evaporation pans.",
+      "approaches": ["Sample the seep with Nature to redirect clean brine channels", "Harvest the glowing reeds carefully for the town apothecary"]
+    },
+    {
+      "opportunityId": "the-forest-witness",
+      "level": 7,
+      "openingBeat": "An ancient carved marker tree stands at the center of a three-way boundary quarrel between settlers, druids, and merchants.",
+      "approaches": ["Take charcoal rubbings to prove the tree predates all three claims", "Draft a shared right-of-way easement recognized by all three"]
+    },
+    {
+      "opportunityId": "the-winter-store",
+      "level": 8,
+      "openingBeat": "Early blizzards trap a grain convoy halfway down the north pass; wolf packs circle the unlit campfires.",
+      "approaches": ["Break a snowshoe relief trail with sleds and lanterns", "Hold the wagon circle cleanly until the wind drops at dawn"]
+    },
+    {
+      "opportunityId": "letters-of-credit",
+      "level": 9,
+      "openingBeat": "Forged Wayfarer promissory notes surface in Crosswater docks, threatening to freeze valley trade credit.",
+      "approaches": ["Compare paper watermarks with Society to trace the print-press", "Confront the courier syndicate quietly before panic hits the market"]
+    },
+    {
+      "opportunityId": "the-root-vault",
+      "level": 10,
+      "openingBeat": "Living roots cradle a sealed seed-vault from a vanished highland kingdom, vibrating as planar tremors begin.",
+      "approaches": ["Coax the living door open with Nature instead of axes", "Catalog the frost-hardy heirloom grains for Wayfarer's farms"]
+    },
+    {
+      "opportunityId": "the-stone-bridge",
+      "level": 11,
+      "openingBeat": "Spring ice-jams batter the keystones of the valley's sole arched span carrying heavy iron wagons.",
+      "approaches": ["Anchor relief cables and clear the upstream logjam safely", "Direct emergency barge crossings until masons reset the keystone"]
+    },
+    {
+      "opportunityId": "the-lantern-hospital",
+      "level": 12,
+      "openingBeat": "Refugees fleeing Brass Regent patrols overflow Wayfarer's infirmary with arcane-burn fever.",
+      "approaches": ["Coordinate herbal and clerical triage with Medicine", "Secure clean grounding-salt shipments from the eastern fen"]
+    },
+    {
+      "opportunityId": "the-snow-beacon",
+      "level": 13,
+      "openingBeat": "The highest Frostspine cairn-lantern goes dark during a three-day whiteout, stranding clan messengers on the ridge.",
+      "approaches": ["Climb the leeward chimney to relight the oil mirror", "Guide stranded riders down by horn-and-rope line"]
+    },
+    {
+      "opportunityId": "the-couriers-vow",
+      "level": 14,
+      "openingBeat": "A wounded imperial defector collapses at the north postern clutching cipher plates meant for Wayfarer's council.",
+      "approaches": ["Shield the defector from pursuing clockwork hounds", "Cross-check the cipher plates against the Regent Relay logs"]
+    },
+    {
+      "opportunityId": "the-world-road",
+      "level": 20,
+      "openingBeat": "With the frontier horizon quiet at last, caravans from six nations gather at Wayfarer's northern arch to dedicate the permanent trade road.",
+      "approaches": ["Walk the ceremonial milestone line with all allied banners", "Set Wayfarer's charter seal into the keystone of the northern gate"]
+    }
+  ]
+}

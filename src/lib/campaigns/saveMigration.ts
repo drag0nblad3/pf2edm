@@ -2,6 +2,7 @@ import type { CampaignState } from '../../types/pf2e';
 import { createCampaignState } from '../../data/campaigns/factory';
 import { campaignDefinition } from '../../data/campaigns/definitions';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl, resolveRequestedTokenAsset } from '../../data/tokenAssets';
+import { resolveCompanionSpriteUri } from '../../data/companionSpriteMetadata';
 import { migrateCampaignState } from '../campaignEngine';
 import { validCampaignGeneralAcquisitions } from '../rules/integration/campaignGeneralAcquisitions';
 import { readSessionProgressRaw } from './storageKeys';
@@ -35,7 +36,10 @@ export function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, pre
       resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });
     const nextCompanions = pc.companions?.map((c) => ({
       ...c,
-      portraitUrl: resolveRequestedTokenAsset(c.tokenArtRequest?.id) || (isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl),
+      portraitUrl:
+        resolveRequestedTokenAsset(c.tokenArtRequest?.id) ||
+        (isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl) ||
+        resolveCompanionSpriteUri(c),
     }));
     return {
       ...pc,

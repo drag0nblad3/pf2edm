@@ -120,7 +120,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {!hideMobileBottomNav && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 border-t border-white/10 bg-[#11141B]/95 backdrop-blur-md px-1 grid grid-cols-4"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 border-t border-white/10 bg-[#11141B]/95 backdrop-blur-md px-1 grid grid-cols-5"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           {navItems.map((item) => {

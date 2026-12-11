@@ -129,6 +129,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     const sheet = buildCharacterSheetFromDraft(draft, undefined, (r) => { dedications = r; });
     return [sheet, dedications] as const;
   }, [draft]);
+  const pcSpriteState = useBuilderPcSprite(livePreview);
   const restrictedPick=resolveRestrictedSpellSelection(draft,restrictedSelection);
   const chosenDeity=restrictedPick?.kind==='font'?restrictedPick.deityId:undefined;
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
@@ -416,13 +417,14 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(draft.reviewedGeneralChoices?.length){
       const built=buildReviewedPilotCharacter(draft);
       if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
-      onCreate(built.sheet,built.approvals);
+      onCreate(pcSpriteState.bakedUrl?{...built.sheet,portraitUrl:pcSpriteState.bakedUrl,pcSprite:pcSpriteState.selection}:built.sheet,built.approvals);
       return;
     }
-    onCreate(buildCharacterSheetFromDraft(draft));
+    const baseSheet=buildCharacterSheetFromDraft(draft);
+    onCreate(pcSpriteState.bakedUrl?{...baseSheet,portraitUrl:pcSpriteState.bakedUrl,pcSprite:pcSpriteState.selection}:baseSheet);
   };
 
-  return { onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
+  return { pcSpriteState, onCreateRestricted, restrictedCreationPending, onCancel, freeArchetype, SPELL_PICK_ROWS, QUICK_GENERAL_FEATS, isArchetypeFeat, isDedicationFeat, FACTIONS, ATTRS, STEPS, step, setStep, draft, setDraft, restrictedSelection, setRestrictedSelection, faError, setFaError, showFeatBrowser, setShowFeatBrowser, showFaBrowser, setShowFaBrowser, spellBrowserRank, setSpellBrowserRank, selectedAncestry, selectedBackground, selectedClass, tradition, liveMods, livePreview, dedicationPreview, chosenDeity, deityBenefits, domainDeity, domainOptions, builderCtx, bonusSkillFeatOptions, generalAudit, ancestryAudit, slotAudit, languagePlan, heritageMagic, heritageTradition, heritageCantrips, activeAncestryMagic, generalTrainingActive, obsessionActive, trainingOptions, requiredAncestryFree, order, exploration, druidCompanionKind, companionKind, secondCompanion, bloodline, ancestrySkills, maxExtraTrainedSkills, lockedSkills, patron, basicLesson, extraTrainedCount, maxSpellRank, handleClassChange, handleAncestryChange, handleBackgroundChange, toggleInList, toggleSkill, featError, selectionIssue, toggleFeat, handleAddCustomFeat, faSlots, faFeats, archetypeAudit, handleAddFreeArchetypeFeat, handleRemoveFreeArchetypeFeat, handleFinish };
 }
 
 export type CharacterBuilderViewContext = ReturnType<typeof useCharacterBuilderController>;
@@ -432,6 +434,7 @@ import { CharacterBuilderSkillsStep } from './CharacterBuilderSkillsStep';
 import { CharacterBuilderGearStep } from './CharacterBuilderGearStep';
 import { CharacterBuilderReviewStep } from './CharacterBuilderReviewStep';
 import { CharacterBuilderPreview } from './CharacterBuilderPreview';
+import { useBuilderPcSprite } from './PcSpriteStudioPicker';
 
 export const CharacterBuilder: React.FC<CharacterBuilderProps> = (props) => {
   const context = useCharacterBuilderController(props);

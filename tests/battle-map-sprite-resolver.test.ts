@@ -13,8 +13,10 @@ import {
   resolveBarrierPropSpriteId,
 } from '../src/lib/battleMapSpriteResolver';
 import { projectVisibleTiles } from '../src/lib/rules/integration/mapHazardKnowledge';
+import { projectBoardClassEntitySprites } from '../src/lib/rules/integration/boardVisualState';
+import { COMMANDER_BANNER_ITEM } from '../src/lib/rules/integration/commanderBanner';
 import { spriteCellClipPath } from '../src/lib/rules/integration/mapOverlayGeometry';
-import type { CombatObjective, GridTile } from '../src/types/pf2e/combat';
+import type { Combatant, CombatObjective, GridTile } from '../src/types/pf2e/combat';
 
 test('hazard sprite resolver maps real campaign hazards and disarmed markers', () => {
   const molten: GridTile = { x: 9, y: 4, terrain: 'hazard', hazardDamage: '2d6 fire', label: 'Molten Brass Crucible' };
@@ -223,7 +225,7 @@ test('atlas metadata has exactly one sprite per cell and safe defaults for inval
   assert.ok(!occupied.has(key),key);
   occupied.add(key);
  }
- assert.equal(occupied.size,80);
+ assert.equal(occupied.size,96);
  assert.equal(getSpriteLayer('wall_fire_segment'),'emissive');
  assert.equal(getSpriteBlendMode('patch_darkness_void'),'multiply');
  assert.equal(getSpriteLayer('light_lantern'),'object');
@@ -275,4 +277,39 @@ test('large summons receive a full footprint sigil, not a single-tile marker', (
   summonedUnits:[{id:'large',x:3,y:4,span:2}],
  }).find(p=>p.key==='summon:large');
  assert.deepEqual([p?.x,p?.y,p?.spanCols,p?.spanRows,p?.renderBand],[3,4,2,2,'underlay']);
+});
+
+test('class entity sprites project Commander banner states, Animist apparitions, and Psychic unleashed echoes', () => {
+ const base = { side: 'pc', defeated: false, conditions: [] } as unknown as Combatant;
+ const heldBanner = {
+  ...base, id: 'cmd-1', name: 'Vaelor', x: 2, y: 3,
+  commanderBanner: { itemId: COMMANDER_BANNER_ITEM, worn: false },
+  heldItemHands: { [COMMANDER_BANNER_ITEM]: 1 },
+ } as Combatant;
+ const wornBanner = {
+  ...base, id: 'cmd-2', name: 'Tamsin', x: 4, y: 3,
+  commanderBanner: { itemId: COMMANDER_BANNER_ITEM, worn: true },
+ } as Combatant;
+ const fallenBanner = {
+  ...wornBanner, id: 'cmd-3', x: 6, y: 3,
+  conditions: [{ name: 'Dying', value: 1 }],
+ } as Combatant;
+ const animist = { ...base, id: 'ani-1', name: 'Nera', x: 5, y: 5, animistApparitions: ['Steward of Stone and Fire'] } as Combatant;
+ const psychic = { ...base, id: 'psy-1', name: 'Kael', x: 7, y: 5, psychicPsyche: { castThisTurn: false, window: false, activeTurns: 2, recoveryTurns: 0 } } as Combatant;
+
+ const projected = projectBoardClassEntitySprites([heldBanner, wornBanner, fallenBanner, animist, psychic], false);
+ const byId = new Map(projected.map((e) => [e.id, e]));
+ assert.equal(byId.get('banner:cmd-1')?.spriteId, 'cmd_banner_gold_crimson');
+ assert.equal(byId.get('banner:cmd-2')?.spriteId, 'cmd_banner_blue_compass');
+ assert.equal(byId.get('banner:cmd-3')?.spriteId, 'cmd_banner_tattered');
+ assert.equal(byId.get('apparition:ani-1')?.spriteId, 'animist_vessel_apparition');
+ assert.equal(byId.get('psyche:psy-1')?.spriteId, 'psychic_mind_echo');
+
+ const placed = collectBattleMapSpritePlacements({
+  encounter: { gridWidth: 10, gridHeight: 10 },
+  visibleTiles: [], lightSources: [], areas: [], showEffectAreas: true, completedObjectiveIds: [], hazardsDisabled: false, mapLayerMode: 'art_rules',
+  attachedClassEntities: projected,
+ });
+ assert.equal(placed.find((p) => p.key === 'class-entity:banner:cmd-1')?.renderBand, 'overlay');
+ assert.equal(placed.find((p) => p.key === 'class-entity:psyche:psy-1')?.spriteId, 'psychic_mind_echo');
 });

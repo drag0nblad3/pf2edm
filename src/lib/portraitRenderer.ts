@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isCompanionSpriteUri, parseCompanionSpriteUri } from '../data/companionSpriteMetadata';
 
 const transparentCache = new Map<string, string>();
 const inflightCache = new Map<string, Promise<string>>();
@@ -42,6 +43,22 @@ export function removeBackdropToTransparentPng(
 
   const existingPromise = inflightCache.get(srcUrl);
   if (existingPromise) return existingPromise;
+
+  const companionSpriteId = parseCompanionSpriteUri(srcUrl);
+  if (companionSpriteId) {
+    const spriteTask = import('../data/companionSpriteAtlas')
+      .then((m) => m.resolveCompanionSpriteUrl(companionSpriteId))
+      .then((out) => {
+        if (out) transparentCache.set(srcUrl, out);
+        return out ?? '';
+      })
+      .catch(() => '')
+      .finally(() => {
+        inflightCache.delete(srcUrl);
+      });
+    inflightCache.set(srcUrl, spriteTask);
+    return spriteTask;
+  }
 
   const tolerance = options?.tolerance ?? 36;
   const featherRange = options?.featherRange ?? 26;
@@ -275,7 +292,9 @@ export function removeBackdropToTransparentPng(
 export function useTransparentTokenSrc(src?: string): string | undefined {
   const [resolved, setResolved] = useState<string | undefined>(() => {
     if (!src || src.startsWith('data:image/svg+xml')) return undefined;
-    return transparentCache.get(src) ?? src;
+    const cached = transparentCache.get(src);
+    if (cached) return cached;
+    return isCompanionSpriteUri(src) ? undefined : src;
   });
 
   useEffect(() => {
@@ -289,7 +308,7 @@ export function useTransparentTokenSrc(src?: string): string | undefined {
       return;
     }
     let alive = true;
-    setResolved(src);
+    setResolved(isCompanionSpriteUri(src) ? undefined : src);
     removeBackdropToTransparentPng(src).then((out) => {
       if (alive && out) setResolved(out);
     });

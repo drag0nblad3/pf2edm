@@ -7,7 +7,7 @@ import {
 import type { BoardEffectArea } from '../lib/rules/integration/boardEffectPreview';
 import { projectExpendedPhysicalCopies } from '../lib/rules/integration/physicalGroundInventory';
 import type {Combatant,MapLightSource} from '../types/pf2e';
-import {projectBoardSummonAnchors} from '../lib/rules/integration/boardVisualState';
+import {projectBoardClassEntitySprites,projectBoardSummonAnchors} from '../lib/rules/integration/boardVisualState';
 import { occupiedSquareKeys } from '../lib/combatEngine';
 import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
@@ -128,6 +128,7 @@ export function useBattleMapSpritePlacements(
       physicalGroundCopies,
       occupiedTileKeys,
       summonedUnits: projectBoardSummonAnchors(visualActors,dmMode),
+      attachedClassEntities: projectBoardClassEntitySprites(visualActors,dmMode),
     });
     const underlay: BattleMapSpritePlacement[] = [];
     const overlay: BattleMapSpritePlacement[] = [];
