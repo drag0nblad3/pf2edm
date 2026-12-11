@@ -35,6 +35,6 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
  const condition=nativePrimitiveCondition(lookup,eligible,(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,originId,source,formula)=>{const a=state.find(c=>c.id===originId);const owner=a&&explodeOwner(state,a,g);return source.id===EXPLODE&&formula==='2d6'&&owner?Math.max(2,owner.level)+'d6':undefined;});
- const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId}:undefined);
+ const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,independentConstructLinks:true}:undefined);
  return {save,condition,sharedRoll,damage};
 }
